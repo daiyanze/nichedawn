@@ -37,11 +37,11 @@ body,.panel{background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256
 .rail{box-sizing:border-box;min-height:0;display:flex;flex-direction:column;gap:20px;padding:14px 8px 14px 12px;overflow-y:auto;user-select:none;-webkit-user-select:none}
 .panel{min-width:0;min-height:0;margin:8px 8px 8px 0;border-radius:12px;background-color:var(--surface-1);box-shadow:0 0 0 1px var(--line),0 1px 2px rgb(0 0 0/.05);overflow:hidden}
 /* the page keeps a readable width and sits in the middle of the panel, however wide the window */
-.scroll{box-sizing:border-box;height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:0 max(24px,calc((100% - 1400px)/2));display:flex;flex-direction:column}
+.pagescroll{box-sizing:border-box;height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:0 max(24px,calc((100% - 1400px)/2));display:flex;flex-direction:column}
 /* the page fills the panel, so the footer rests at its bottom when the page is short */
 #app{flex:1 0 auto;padding-bottom:48px}
 /* the space above the page is an element, not padding: a sticky table head then rests against the very top of the panel */
-.scroll::before{content:"";display:block;flex:none;height:16px}
+.pagescroll::before{content:"";display:block;flex:none;height:16px}
 #app:focus{outline:none}
 .railtop{display:flex;align-items:center;gap:4px;min-height:28px;padding-left:8px}
 .brand{display:inline-flex;align-items:center;gap:7px;min-width:0;font-weight:600;font-size:15px;color:var(--text-primary);text-decoration:none;margin-right:auto}
@@ -101,7 +101,7 @@ html[lang="zh-CN"] .checks .cn::before{content:"需要 "}
  .nav{display:none;padding:10px 0 4px}.rail.open .nav{display:block}
  .nav a{height:36px}
  .panel{margin:0;border-radius:12px 12px 0 0;min-height:100vh;overflow:visible}
- .scroll{height:auto;overflow:visible;padding:0 16px;min-height:100vh}.scroll::before{height:12px}
+ .pagescroll{height:auto;overflow:visible;padding:0 16px;min-height:100vh}.pagescroll::before{height:12px}
 }
 /* Moving between pages: the page on screen stays until the next one is drawn, with no fade and no blank.
    When the next page's files take longer than a blink, a thin line runs along the top of the panel. */
@@ -462,15 +462,19 @@ form.grow{flex:1 1 320px}
 .rname{display:flex;align-items:center;gap:8px;max-width:20rem}.rname a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rname .ico{flex:none}
 .rbars td.meta{white-space:nowrap}
 @media (max-width:640px){.rbars td:nth-child(5){display:none}.rbar{width:30%}.rstats{gap:12px 24px}}
-/* ---- the footer: under every page, quiet, one line of links and one of small print */
-.foot{flex:none;display:grid;gap:8px;padding:16px 0 20px;border-top:1px solid var(--line);color:var(--text-secondary);font-size:12px}
-.footlinks{display:flex;flex-wrap:wrap;gap:4px 16px}
+/* ---- the footer: under every page, in classic columns: the brand and what the site does, then four lists of links, then one line of small print */
+.foot{flex:none;padding:40px 0 20px;border-top:1px solid var(--line);color:var(--text-secondary);font-size:13px}
+.footgrid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:32px 24px;padding-bottom:32px}
+.footbrand .brand,:root[data-rail="icons"] .footbrand .brand{display:inline-flex;margin:0 0 12px}
+.footbrand p{margin:0 0 8px;max-width:34ch;line-height:1.5}
+.footcol h2{margin:0 0 12px;font-size:13px;font-weight:500;color:var(--text-primary)}
+.footcol ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .foot a{color:var(--text-secondary);text-decoration:none}.foot a:hover{color:var(--text-primary)}
-.footlinks a{color:var(--text-primary)}.footlinks a:hover{text-decoration:underline;text-underline-offset:2px}
-.footnote{margin:0;display:flex;flex-wrap:wrap;gap:2px 16px}
-.footend{display:inline-flex;gap:12px;margin-left:auto}
-
-@media (max-width:860px){.footend{margin-left:0}.foot{padding-bottom:calc(20px + env(safe-area-inset-bottom))}}
+.footbrand .brand,.footbrand .brand:hover{color:var(--text-primary)}
+.footnote{margin:0;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px}
+@media (max-width:1100px){.footgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.footbrand{grid-column:1/-1}}
+@media (max-width:600px){.footgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){.foot{padding-bottom:calc(20px + env(safe-area-inset-bottom))}}
 @media print{.foot{display:none}}
 /* a day filter in a table head: the range picker as a small pill the width of the column */
 .dtf .dp{display:flex}.dtf .dp-btn{min-height:24px;width:100%;justify-content:space-between;padding:0 4px 0 8px;font-size:12px}
@@ -480,3 +484,11 @@ form.grow{flex:1 1 320px}
 .dp-type input{width:100%;box-sizing:border-box;min-height:28px;padding:0 8px;font-family:var(--mono,ui-monospace,monospace);font-size:12px}
 .dp-type input[aria-invalid]{border-color:var(--spam)}
 .rbars-wrap{overflow-x:auto}
+
+/* ---- agent page: text to copy into an agent ---- */
+.code{margin:.5rem 0;padding:10px 12px;border-radius:var(--r-ctl);background:var(--surface-1);font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:16rem;overflow:auto}
+.card .seg{margin-bottom:4px}
+.asks{list-style:none;margin:0;padding:0}
+.asks li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
+.asks li:first-child{border-top:0}
+.asks button{flex:none;background:none;padding:0 8px}

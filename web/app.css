@@ -444,3 +444,19 @@ form.grow{flex:1 1 320px}
 /* Explore: a users sparkline with its number beside it; overlapping washes stay light when terms are compared */
 .sparkn{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end;white-space:nowrap}.sparkn svg{flex:none;width:90px;height:22px}.multi .area{fill-opacity:.06}:root[data-theme="dark"] .multi .area{fill-opacity:.1}
 .card.note ul{margin:.5rem 0 0;padding-left:1.1rem}.card.note li{margin:.25rem 0}
+/* /replay: the headline numbers as an aligned row of label and figure, no tiles */
+.rstats{display:flex;flex-wrap:wrap;gap:16px 40px;margin:16px 0 8px}
+.rstats dt{color:var(--text-secondary);font-size:12px}
+.rstats dd{margin:4px 0 0;font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
+.rstats dd span{font-size:13px;color:var(--text-secondary);font-weight:400;margin-left:4px}
+.rbars{max-width:960px}.rbars td{border-bottom:0;padding:4px 8px}
+.rbars .rgrp th{position:static;box-shadow:none;background:none;padding:16px 8px 4px;font-weight:400;color:var(--text-secondary);font-size:12px}
+.rbars tbody .rgrp:first-child th{padding-top:4px}
+.rbar{width:40%}.rbar i{display:block;height:8px;min-width:2px;border-radius:2px;background:var(--axis)}
+.rbars .rtop .rbar i{background:var(--series-1)}.rbars .rtop td.mono{color:var(--series-1)}
+.rbars tbody tr:hover td{background:none}
+.rtable td:first-child{min-width:0}
+.rsub{max-width:none}
+.rname{display:flex;align-items:center;gap:8px;max-width:20rem}.rname a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rname .ico{flex:none}
+.rbars td.meta{white-space:nowrap}
+@media (max-width:640px){.rbars td:nth-child(5){display:none}.rbar{width:30%}.rstats{gap:12px 24px}}

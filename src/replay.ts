@@ -11,7 +11,7 @@ import type { Payoff, PayoffBand } from "./record";
 import { find, grams } from "./terms";
 import type { Item } from "./types";
 
-export const REPLAY = { days: 365, stepDays: 7, settledDays: 30, newDays: 45, rows: 600 };
+export const REPLAY = { days: 365, stepDays: 7, settledDays: 30, newDays: 45, rows: 5000 };
 
 export interface ReplayRow {
   term: string;

@@ -47,4 +47,8 @@ test("the replay and the store-wide publishers", () => {
   expect(zh('From 2,045 waves of the past year in the <a href="/replay">Replay</a>, with today’s user counts. Extensions younger than 30 days are left out.'))
     .toBe('来自<a href="/replay">回放</a>里过去一年的 2,045 个波次，用的是今天的用户数。上线不到 30 天的插件不计入。');
   expect(zh("Replay")).toBe("回放");
+  expect(zh("median 14 users")).toBe("中位数 14 用户");
+  expect(zh("0.3% at 10,000+")).toBe("0.3% 达到 10,000+");
+  expect(zh('The term finder rerun weekly from <span class="mono">2025-12-20</span> to <span class="mono">2026-11-14</span> with today’s users, not the <a href="/record">Track record</a>'))
+    .toBe('把找词放回 <span class="mono">2025-12-20</span> 到 <span class="mono">2026-11-14</span> 每周重跑，用的是今天的用户数，不是<a href="/record">战绩</a>');
 });

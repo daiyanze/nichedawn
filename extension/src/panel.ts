@@ -16,10 +16,11 @@ import { buildBrief, conclusion, itemUrl, termUrl } from "./words";
 import type { Status } from "../../src/score";
 import type { VerdictKind } from "../../src/types";
 import { ic, type IconName } from "../../web/icons";
+import { statusCls, termChart } from "../../web/termchart";
 
 const L: Lang = langOf(globalThis.chrome?.i18n?.getUILanguage?.() ?? navigator.language);
 const W = WORDS[L];
-document.documentElement.lang = L === "zh" ? "zh-CN" : "en";
+document.documentElement.lang = L === "zh" ? "zh-Hans" : "en";
 
 const area = chrome.storage.local;
 const cache = new DayCache(area);
@@ -45,8 +46,7 @@ const icon = (name: IconName) => svg(ic(name));
 const MARK = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="sun" d="M6.5 16a5.5 5.5 0 0 1 11 0zM12 4.25v2.5M4.75 8.5l1.75 1.75M19.25 8.5 17.5 10.25"/><path d="M2.75 19.75h18.5"/></svg>';
 
 /** A status or a verdict is a coloured dot and plain words, as on the site: no capsule, no fill. */
-const STATUS_CLASS: Record<Status, string> = { New: "new", Heating: "heat", Crowded: "crowd", Taken: "taken", "Suspected spam": "spam", Dormant: "dorm" };
-const chip = (s: Status) => h("span", { class: `chip s-${STATUS_CLASS[s] ?? "dorm"}` }, h("i", { "aria-hidden": "true" }), statusLabel(s, L));
+const chip = (s: Status) => h("span", { class: `chip ${statusCls(s)}` }, h("i", { "aria-hidden": "true" }), statusLabel(s, L));
 const VERDICT_CLASS: Record<VerdictKind, string> = { GO: "go", WATCH: "watch", SKIP: "skip" };
 const verdictChip = (v: VerdictKind) => h("span", { class: `chip v-${VERDICT_CLASS[v] ?? "skip"}` }, h("i", { "aria-hidden": "true" }), verdictLabel(v, L));
 
@@ -74,7 +74,36 @@ const detailOf = (e: ApiError) => [e.status ? `HTTP ${e.status}` : "", e.message
 function row(label: string, value: Kid, note?: string | null, lead = false): Node[] {
   return [h("dt", {}, label), h("dd", {}, h("span", { class: lead ? "v lead" : "v" }, value), note ? h("span", { class: "s" }, note) : null)];
 }
-const meter = (n: number) => h("span", { class: "meter", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(0, Math.min(100, n))}%` }));
+/** Width the trend is drawn at: the panel's content width, so its 11px labels stay 11px. */
+const CHART_W = 388;
+
+/**
+ * The term's trend, drawn by the site's own chart (web/termchart.ts): users of the new entrants as a
+ * smooth area, and under it one band segment a day in that day's status colour. The space is kept
+ * while it loads so nothing below it jumps; a term with fewer than two readings shows no chart.
+ */
+function trendView(term: string, n: number): HTMLElement {
+  const read = h("span", { class: "facts sub" });
+  const box = h("div", { class: "chart", role: "img", "aria-label": W.trendAria });
+  const sec = h("section", { class: "trend" }, h("div", { class: "hrow" }, h("h2", {}, W.trend), read), box);
+  void data.trend(term).then((days) => {
+    if (n !== seq) return;
+    const vals = days.filter((d) => d.v !== undefined);
+    if (vals.length < 2) return sec.remove();
+    box.replaceChildren(svg(termChart(days, (v) => num(v, L), CHART_W)));
+    const last = vals[vals.length - 1];
+    const say = (day: string, v?: string, st?: string) => read.replaceChildren(...[day, v, st].filter(Boolean).map((x) => h("span", {}, x!)));
+    const rest = () => say(last.day, num(last.v!, L), last.status ? statusLabel(last.status as Status, L) : "");
+    rest();
+    box.addEventListener("pointerover", (e) => {
+      const t = e.target as Element;
+      if (t.classList.contains("hit")) say(t.getAttribute("data-l") ?? "", t.getAttribute("data-v") ?? "");
+      else if (t.classList.contains("sb")) say(t.getAttribute("data-v") ?? "", "", statusLabel((t.getAttribute("data-l") ?? "").split(",")[0] as Status, L));
+    });
+    box.addEventListener("pointerleave", rest);
+  }).catch(() => { if (n === seq) sec.remove(); });
+  return sec;
+}
 
 function readingView(r: Reading): HTMLElement {
   const left = r.daysLeft === null ? "–" : r.daysLeft > 0 ? windowLeft(r.daysLeft, L) : W.closed;
@@ -97,11 +126,12 @@ function readingView(r: Reading): HTMLElement {
     h("dl", { class: "kv" },
       ...row(W.verdict, verdictChip(r.verdict), null, true),
       ...row(W.daysLeft, left, null, true),
-      ...row(W.early, h("span", {}, `${r.early}`, h("span", { class: "sub" }, " /100"), meter(r.early))),
+      ...row(W.early, h("span", {}, `${r.early}`, h("span", { class: "sub" }, " /100"))),
       ...row(W.age, r.age === null ? "–" : days(r.age, L), r.firstSeen ? `${W.firstSeen} ${r.firstSeen}` : W.noEntrant),
       ...row(W.entrants, num(r.entrants, L), W.entrantsSub),
       ...row(W.leader, r.leader ? users(r.leader.users, L) : "–", growth)),
     h("p", { class: "concl" }, conclusion(r, L)),
+    trendView(r.term, seq),
     note.length ? h("p", { class: "note" }, note.join(L === "zh" ? "；" : "; ")) : null,
     r.rivals.length ? h("section", {},
       h("h2", {}, W.rivals),
@@ -152,14 +182,14 @@ function todayView(list: { day: string | null; terms: NewTerm[] }): HTMLElement 
 }
 
 function searchBox(): HTMLElement {
-  const input = h("input", { type: "search", placeholder: W.searchHint, "aria-label": W.search, autocomplete: "off", spellcheck: "false" }) as HTMLInputElement;
+  const input = h("input", { type: "search", placeholder: W.searchHint, "aria-label": W.search, autocomplete: "off", spellcheck: "false", "aria-keyshortcuts": "/" }) as HTMLInputElement;
   input.addEventListener("keydown", (e) => {
     if ((e as KeyboardEvent).key !== "Enter" || (e as KeyboardEvent).isComposing) return;
     const term = cleanWords(input.value);
     if (term) show({ screen: "term", term, typed: true });
     else if (input.value.trim()) show({ screen: "unreadable", typed: input.value.trim() });
   });
-  return h("div", { class: "search" }, icon("search"), input);
+  return h("div", { class: "search" }, icon("search"), input, h("kbd", { "aria-hidden": "true" }, "/"));
 }
 
 function paint(back: boolean, ...body: Kid[]): void {
@@ -191,6 +221,13 @@ async function show(v: View): Promise<void> {
     if (n === seq) { const f = failure(e); paint(back, h("div", { class: "head" }, h("h1", { translate: "no" }, v.term)), state(f.kind, () => show(v), detailOf(f))); }
   }
 }
+
+// "/" puts the cursor in the box, as on the site
+window.addEventListener("keydown", (e: KeyboardEvent) => {
+  if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || (e.target as Element)?.closest?.("input,textarea")) return;
+  const box = root.querySelector<HTMLInputElement>(".search input");
+  if (box) { e.preventDefault(); box.focus(); }
+});
 
 function follow(p: Place): void {
   if (p.kind === "search") {

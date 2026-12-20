@@ -1,6 +1,7 @@
 /** What the panel asks for, from the site's files and the day cache (cache.ts). */
 import * as api from "./api";
 import { DayCache } from "./cache";
+import { trendDays, type TrendDay } from "../../web/termchart";
 import { fromCheck, fromScan, lastDay, latestDay, newTerms, todayList, type NewTerm, type Reading } from "./model";
 
 export type Lookup = { kind: "reading"; reading: Reading } | { kind: "none"; term: string };
@@ -28,6 +29,12 @@ export class Data {
     const reading = fromCheck(await api.check(term));
     await this.cache.set(`t:${term}`, reading);
     return reading;
+  }
+
+  /** The term day by day, as the site's term page draws it: users of the new entrants, and the status of each scan day. */
+  async trend(term: string): Promise<TrendDay[]> {
+    const [idx, hist, days] = await Promise.all([api.termIndex(), api.history(), api.days()]);
+    return trendDays(term, idx, hist, Object.keys(days).sort(), "u");
   }
 
   /** The terms the newest scan checked for the first time. */

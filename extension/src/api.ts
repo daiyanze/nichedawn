@@ -6,7 +6,7 @@
 import type { Brief } from "../../src/brief";
 import type { CheckResult } from "../../src/live";
 import type { DayMeta, TermIndex } from "../../src/types";
-import { termsFromCsv, type Term } from "../../web/model";
+import { termsFromCsv, type Term, type TermHistory } from "../../web/model";
 import { CHECKS_PER_MINUTE, SITE } from "./config";
 
 export type Failure = "offline" | "busy" | "error";
@@ -59,6 +59,8 @@ export const forget = () => memo.clear();
 
 export const days = () => once("days", () => json<Record<string, DayMeta>>("/data/index/days.json"));
 export const termIndex = () => once("terms", () => json<TermIndex>("/data/index/terms.json"));
+/** each term's status and early score on each scan day (the band under the trend) */
+export const history = () => once("history", () => json<TermHistory>("/data/index/history.json"));
 export const judged = (day: string) => once(`judged:${day}`, async () =>
   new Map<string, Term>(termsFromCsv(await (await get(`/data/runs/${day}/judged.csv`)).text()).map((t) => [t.term, t])));
 export const briefs = (day: string) => once(`briefs:${day}`, () => json<Record<string, Brief>>(`/data/runs/${day}/briefs.json`));

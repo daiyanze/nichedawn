@@ -58,3 +58,8 @@ test("the footer's words", () => {
   expect(zh("Not affiliated with Google or the Chrome Web Store")).toBe("与 Google 和 Chrome 应用商店没有关联");
   expect(zh("MIT License")).toBe("MIT 许可证");
 });
+
+test("the agent page's words", () => {
+  expect(zh("Set up with one paste")).toBe("粘贴一次就装好");
+  expect(zh("Add to ~/.cursor/mcp.json, next to any servers already there")).toBe("加到 ~/.cursor/mcp.json，保留里面已有的服务器");
+});

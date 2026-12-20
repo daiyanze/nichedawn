@@ -130,7 +130,7 @@ const PHRASES: Record<string, string> = {
   "no checked term": "没有检查过的关键词", "left the store since the last snapshot": "上次快照之后下架了",
   "The biggest extension of a term left the store, has had no update for a year, or is rated under 3.5. Only extensions the scan has read can show up here.":
     "某个词最大的插件下架了、一年没更新，或评分低于 3.5。只有扫描读过的插件才会出现在这里。",
-  "Alerts": "提醒", "Latest alerts": "最新提醒", "Downloads": "下载", "For AI assistants (MCP)": "给 AI 助手用（MCP）",
+  "Alerts": "提醒", "Latest alerts": "最新提醒", "Downloads": "下载", "For AI agents (MCP)": "给 AI agent 用（MCP）",
   "An alert is a term the scan newly called Build now or Watch, or a new opening (a leader delisted or gone stale), compared with the day before.": "提醒是指：和前一天相比，某个词被新判定为“现在做”或“观察”，或出现了新的空位（领头者下架或停更）。",
   "Feed": "订阅源", "(Atom, last 30 days).": "（Atom，最近 30 天）。",
   "Slack and e-mail": "Slack 和邮件", ": sent once a day after the scan when the repository has the secrets": "：仓库里配置了以下密钥时，每天扫描后发送一次：",
@@ -138,7 +138,18 @@ const PHRASES: Record<string, string> = {
   "day": "日期", "kind": "类型", "why": "原因", "files": "文件", "Nothing yet.": "还没有。",
   ": every checked term on every day (entrants, their users, leader users, verdict, score).": "：每天每个检查过的关键词（插件数、它们的用户、领头者用户、判定、分数）。",
   "An MCP server at": "MCP 服务地址",
-  "(HTTP) lets an assistant list days, read a day's terms and openings, read a term's history and alerts, and run the instant check.": "（HTTP）可以让助手列出日期、读某天的关键词和空位、读某个词的历史和提醒、做即时查询。",
+  "lets an agent read the scan, check a term and look up extensions.": "可以让 agent 读扫描结果、查关键词、查插件。",
+  "has a prompt that sets it up in one paste.": "页有一段提示词，粘贴一次就能装好。",
+
+  // ---- agent
+  "Agent": "Agent", "Set up with one paste": "粘贴一次就装好",
+  "Paste this into Claude Code, Codex, Cursor or another agent. It adds the Nichedawn MCP server to itself and checks that it works.":
+    "把这段粘贴到 Claude Code、Codex、Cursor 或其他 agent 里。它会自己装上 Nichedawn 的 MCP 服务器，并确认能用。",
+  "Add it by hand": "手动添加", "App": "应用", "Copy": "复制", "Server": "服务地址", "No sign-in or key": "不用登录，不用密钥",
+  "Run in a terminal": "在终端里运行", "In claude.ai or Claude desktop": "在 claude.ai 或 Claude 桌面版里",
+  "What to ask": "可以这样问", "Tools": "工具", "tool": "工具", "what it gives": "返回内容",
+  "Copy blocked: select the text and copy it": "复制被拦：请选中文字后手动复制",
+  "Could not list the tools just now.": "暂时列不出工具。", "has them.": "里有完整列表。",
 
   // ---- publishers, week, record
   "Publishers that launched something in the last 30 days, counted over the whole store. Only publishers with two or more extensions are listed. Bulk launches: five or more launches in 30 days with almost no users, usually generated listings. Click a column to sort by it; the boxes under the heads filter the rows.":
@@ -302,6 +313,7 @@ const RULES: Rule[] = [
   [/^first results (\S+)$/, (m) => `首批结果 ${m[1]}`],
   [/^All (?:([\d,]+) )?terms$/, (m) => (m[1] ? `全部 ${m[1]} 个词` : "全部关键词")],
   [/^(\d+) of (\d+) match$/, (m) => `${m[1]} / ${m[2]} 个符合`],
+  [/^Add to (\S+), next to any servers already there$/, (m) => `加到 ${m[1]}，保留里面已有的服务器`],
   [/^From the scan of (<a [^>]*>[^<]*<\/a>)$/, (m) => `来自 ${m[1]} 的扫描`],
   [/^The daily scan has not written a brief for this term; this one was read from the store now(?: and counts ([\d,.k]+) of ([\d,.k]+) matching extensions)?\.$/,
     (m) => `每日扫描还没给这个词写简报；这份是刚从商店读的${m[1] ? `，统计了 ${m[2]} 个匹配插件中的 ${m[1]} 个` : ""}。`],

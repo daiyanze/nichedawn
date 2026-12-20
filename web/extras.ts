@@ -80,7 +80,6 @@ export async function exportPage() {
 <div class="card"><p><a href="/data/export/terms.csv">terms.csv</a>: every checked term on every day (entrants, their users, leader users, verdict, score).</p>
 <p>${facts([`<a href="/data/index/days.json">days.json</a>`, `<a href="/data/index/terms.json">terms.json</a>`, `<a href="/data/feed.json">feed.json</a>`])}</p>
 <table><thead><tr><th>day</th><th>files</th></tr></thead><tbody>${ds.slice(0, 30).map((d) => `<tr><td class="mono"><a href="/day/${d}">${d}</a></td><td>${facts(files(d))}</td></tr>`).join("")}</tbody></table></div>
-<h2>For AI assistants (MCP)</h2>
-<div class="card"><p>An MCP server at <code>${esc(o)}/mcp</code> (HTTP) lets an assistant list days, read a day's terms and openings, read a term's history and alerts, and run the instant check.</p>
-<pre class="mono" style="white-space:pre-wrap">claude mcp add --transport http nichedawn ${esc(o)}/mcp</pre></div>`;
+<h2>For AI agents (MCP)</h2>
+<div class="card"><p>An MCP server at <code>${esc(o)}/mcp</code> lets an agent read the scan, check a term and look up extensions. <a href="/agent">Agent</a> has a prompt that sets it up in one paste.</p></div>`;
 }

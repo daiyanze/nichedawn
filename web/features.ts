@@ -56,6 +56,7 @@ export const evidence = defineFeature({
 export const data = defineFeature({
   name: "Data",
   routes: [
+    ["/agent", lazy(() => import("./agent"), "agentPage")],
     ["/export", lazy(() => import("./extras"), "exportPage")],
     ["/stats", lazy(() => import("./scanlog"), "overview")],
     ["/day/:day(\\d{4}-\\d{2}-\\d{2})", { page: lazy(() => import("./scanlog"), "dayPage"), error: pageError }],

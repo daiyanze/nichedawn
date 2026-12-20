@@ -267,6 +267,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 │   ├── items.ts          extensions by name or id, and their icons, from D1
 │   ├── boards.ts         new, gone and rising extensions of the whole store, from D1
 │   ├── mcp.ts            the MCP endpoint
+│   ├── agent.ts          how an agent adds it: the /agent page's texts and /agent.md
 │   ├── limit.ts          per-visitor limits on the API paths
 │   ├── health.ts         sentinels and the day's health (is the scan to be trusted?)
 │   ├── watch.ts          the Worker's daily check that the scan arrived
@@ -402,6 +403,8 @@ The deploy job sends both once a day after the pages are up. Set the variable `S
 ```sh
 claude mcp add --transport http nichedawn https://<your-worker>/mcp
 ```
+
+The `/agent` page hands it to people: one prompt to paste into any coding agent (it works out which app it runs in, adds the server and calls `list_days` to prove it), the same per app by hand (Claude Code, Codex, Cursor, VS Code, Gemini CLI, Windsurf, the Claude app), things to ask, and the tools as the server lists them. `GET /agent.md` is the same guide as Markdown, for an agent given only a link. The texts live in [`src/agent.ts`](src/agent.ts).
 
 ## Configuration
 

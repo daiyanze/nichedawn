@@ -5,7 +5,7 @@
  * user name, or "Authorization: Bearer <password>" for clients that cannot do Basic (MCP clients, scripts).
  *
  * Besides the files: /api/check?term= (the instant check, live.ts), /api/items?q=, /api/item?id= and /api/dev?id=
- * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /feed.xml (alerts, alerts.ts) and /mcp (mcp.ts).
+ * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /feed.xml (alerts, alerts.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
 import { atom, type Alert } from "./alerts";
@@ -16,6 +16,7 @@ import { allBoard, board, boardQuery } from "./boards";
 import { devItems, ensureTables, iconUrl, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
 import { checkTerm, CheckError, cleanTerm, StoreBusy, type CheckDeps, type CheckResult } from "./live";
 import { limited, type LimitEnv } from "./limit";
+import { agentMarkdown } from "./agent";
 import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
@@ -252,6 +253,8 @@ export default {
     if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev") return items(req, url, env, ctx);
     if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
     if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx));
+    if (url.pathname === "/agent.md")
+      return new Response(agentMarkdown(url.origin, tools(env, url.origin, ctx)), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
     if (url.pathname === "/feed.xml")
       return new Response(atom(await json<Alert[]>(env, url.origin, "/data/feed.json", []), url.origin), { headers: { "Content-Type": "application/atom+xml; charset=utf-8" } });
     // a missing data file is a 404, not the app shell

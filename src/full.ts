@@ -8,6 +8,7 @@
  */
 import { REMOVED } from "./config";
 import { COLS } from "./backfill";
+import { toks } from "./check";
 import type { Store } from "./store";
 import type { CatalogItem } from "./types";
 
@@ -98,6 +99,40 @@ export function loadFull(st: Store): Promise<Map<string, CatalogItem>> {
       return out;
     })();
     cache.set(st, p);
+  }
+  return p;
+}
+
+const sumCache = new WeakMap<Store, Promise<Map<string, string>>>();
+
+/**
+ * The words of every extension's one-line summary (as toks() gives them, joined by spaces), from the same
+ * files as loadFull, the newest reading winning. Kept apart from loadFull so only the term matching pays
+ * for them: a term is matched on the summary as well as the name, which finds the extensions that do the
+ * thing without saying it in their name (what a store search would show).
+ */
+export function loadSummaries(st: Store): Promise<Map<string, string>> {
+  let p = sumCache.get(st);
+  if (!p) {
+    p = (async () => {
+      const best = new Map<string, { read: string; s: string }>();
+      const files = (await st.list("backfill/")).filter((k) => /^backfill\/items-[a-p]\.csv$/.test(k));
+      files.push(...(await st.list("runs/")).filter((k) => /^runs\/\d{4}-\d\d-\d\d\/refresh\.csv$/.test(k)).sort());
+      for (const k of files) {
+        let head = true;
+        for (const r of csvRows((await st.getText(k)) ?? "")) {
+          if (head) { head = false; continue; }
+          if (r.length <= C.read || !/^[a-p]{32}$/.test(r[0])) continue;
+          const was = best.get(r[0]);
+          if (was && was.read > r[C.read]) continue;
+          best.set(r[0], { read: r[C.read], s: toks(r[C.summary]).join(" ") });
+        }
+      }
+      const out = new Map<string, string>();
+      for (const [id, v] of best) if (v.s && !REMOVED.includes(id)) out.set(id, v.s);
+      return out;
+    })();
+    sumCache.set(st, p);
   }
   return p;
 }

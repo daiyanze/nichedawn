@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { addCatalog, addCsv, csvRows } from "../src/full";
+import { addCatalog, addCsv, csvRows, loadSummaries } from "../src/full";
+import type { Store } from "../src/store";
 import { capMatches, current } from "../src/pipeline";
 import { parseCsv } from "../src/csv";
 import { devIndex } from "../src/devs";
@@ -33,6 +34,21 @@ const it = (id: string, users: number | null, created: string, read = "2026-12-2
 test("a capped term keeps its biggest extensions, whatever their age, then the newest", () => {
   const known = new Map([it("old-big", 50000, "2020-01-01"), it("old-small", 3, "2020-01-01"), it("n1", 1, "2026-12-01"), it("n2", 1, "2026-12-10"), it("n3", 1, "2026-12-15")].map((x) => [x.id, x]));
   expect(capMatches([...known.keys()], known, 3, 1)).toEqual(["old-big", "n2", "n3"]);
+});
+
+test("past the biggest, name matches come before summary-only ones, newest first in each", () => {
+  const known = new Map([it("old-big", 50000, "2020-01-01"), it("n1", 1, "2026-12-01"), it("s1", 1, "2026-12-18"), it("n2", 1, "2026-12-10")].map((x) => [x.id, x]));
+  expect(capMatches(["old-big", "n1", "n2", "s1"], known, 3, 1, 3)).toEqual(["old-big", "n1", "n2"]);
+});
+
+test("summaries: the newest reading's words, by id", async () => {
+  const files: Record<string, string> = {
+    "backfill/items-a.csv": `${HEAD}\n${A},A,1,,,,,,,,"Export your Muse chats, fast",2026-12-19\n${B},B,1,,,,,,,,,2026-12-19\n`,
+    "runs/2026-12-20/refresh.csv": `${HEAD}\n${A},A,1,,,,,,,,Save Muse to PDF,2026-12-20\n`,
+  };
+  const st = { list: async (p: string) => Object.keys(files).filter((k) => k.startsWith(p)), getText: async (k: string) => files[k] ?? null } as unknown as Store;
+  const s = await loadSummaries(st);
+  expect([...s]).toEqual([[A, "save muse to pdf"]]);
 });
 
 test("a reading stands for today's while recent enough", () => {

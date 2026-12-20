@@ -31,8 +31,14 @@ describe("sitemap", () => {
 describe("terms", () => {
   test("a term matches names that have all its words", () => {
     const names: [string, string][] = [[id("a"), "sound stickers for whatsapp"], [id("b"), "whatsapp dark mode"], [id("c"), "stickers sound maker"]];
-    expect(matchTerm("sound stickers", names)).toEqual([id("a"), id("c")]);
-    expect(matchTerm("", names)).toEqual([]);
+    expect(matchTerm("sound stickers", names)).toEqual({ ids: [id("a"), id("c")], byName: 2 });
+    expect(matchTerm("", names)).toEqual({ ids: [], byName: 0 });
+  });
+  test("then the ones with the term only in their summary, after the name matches", () => {
+    const names: [string, string][] = [[id("a"), "muse helper"], [id("b"), "muse export"], [id("c"), "chat saver"]];
+    const sums = new Map([[id("a"), "one click muse export to pdf"], [id("b"), "export muse"], [id("c"), "export chats from muse ai"]]);
+    expect(matchTerm("muse export", names, sums)).toEqual({ ids: [id("b"), id("a")], byName: 1 }); // c: the words, not in a row
+    expect(matchTerm("muse export", names)).toEqual({ ids: [id("b")], byName: 1 });
   });
 });
 
@@ -46,6 +52,14 @@ describe("evidence", () => {
     expect(s.n).toBe(2);
     expect(s.big_rel).toBe(0);
     expect(judge(s).verdict).toBe("GO");
+  });
+  test("a match on the summary is relevant, and a big one there shows the term is taken", () => {
+    const big = { ...item("c", "Agent Toolkit", 50_000, 400), desc: "auto approve every dots step" };
+    const e2: Evidence = { ...ev, match: { "dots auto approve": [a.id, b.id, big.id] }, items: { ...ev.items, [big.id]: big } };
+    const [s] = stats(e2);
+    expect(s.n_rel).toBe(3);
+    expect(s.big_rel).toBe(1);
+    expect(judge(s).verdict).toBe("SKIP");
   });
   test("the extra source can show the term is taken, and an id counts once", () => {
     const big = { ...item("c", "Agent Toolkit", 50_000, 400), desc: "Auto approve every Dots step" };

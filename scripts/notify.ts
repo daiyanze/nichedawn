@@ -1,0 +1,53 @@
+/**
+ * Send the day's alerts (see src/alerts.ts) to Slack and/or by e-mail. Each channel is used only when its
+ * settings are present; with none, or with nothing new on the day, the script does nothing.
+ *
+ *   bun run notify [DATA_DIR] [--day YYYY-MM-DD] [--dry]
+ *
+ *   SLACK_WEBHOOK_URL                               a Slack incoming webhook (or anything that takes {"text": …})
+ *   RESEND_API_KEY, ALERT_EMAIL_FROM, ALERT_EMAIL_TO   e-mail through Resend; ALERT_EMAIL_TO is a comma-separated list
+ *   SITE_URL                                        the site's address, to link each alert (optional)
+ */
+import { existsSync } from "node:fs";
+import { readdir } from "node:fs/promises";
+import { join } from "node:path";
+import { dayAlerts, emailBody, slackBody } from "../src/alerts";
+import { today } from "../src/pipeline";
+import type { DayData } from "../src/types";
+
+const args: string[] = process.argv.slice(2);
+const di = args.indexOf("--day");
+const day = di >= 0 ? args[di + 1] : today();
+const dry = args.includes("--dry");
+const data = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--day") ?? "data";
+const origin = (process.env.SITE_URL ?? "").replace(/\/+$/, "");
+
+const read = async (d: string) => JSON.parse(await Bun.file(join(data, "runs", d, "day.json")).text()) as DayData;
+if (!existsSync(join(data, "runs", day, "day.json"))) {
+  console.log(`no scan for ${day}: nothing to send`);
+  process.exit(0);
+}
+const prev = (await readdir(join(data, "runs"))).filter((d) => d < day && existsSync(join(data, "runs", d, "day.json"))).sort().pop();
+const alerts = dayAlerts(await read(day), prev ? await read(prev) : null);
+console.log(`${day}: ${alerts.length} alert(s) compared with ${prev ?? "nothing"}`);
+if (!alerts.length) process.exit(0);
+
+async function post(name: string, url: string, body: unknown, headers: Record<string, string> = {}) {
+  if (dry) return void console.log(`[dry] ${name}:`, JSON.stringify(body).slice(0, 400));
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(`${name}: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`);
+  console.log(`${name}: sent`);
+}
+
+let failed = false;
+const tryPost = (...a: Parameters<typeof post>) => post(...a).catch((e) => { failed = true; console.error(String(e)); });
+const { SLACK_WEBHOOK_URL, RESEND_API_KEY, ALERT_EMAIL_FROM, ALERT_EMAIL_TO } = process.env;
+if (SLACK_WEBHOOK_URL) await tryPost("slack", SLACK_WEBHOOK_URL, slackBody(day, alerts, origin));
+if (RESEND_API_KEY && ALERT_EMAIL_FROM && ALERT_EMAIL_TO) {
+  const m = emailBody(day, alerts, origin);
+  await tryPost("email", "https://api.resend.com/emails",
+    { from: ALERT_EMAIL_FROM, to: ALERT_EMAIL_TO.split(",").map((s: string) => s.trim()).filter(Boolean), subject: m.subject, html: m.html, text: m.text },
+    { Authorization: `Bearer ${RESEND_API_KEY}` });
+}
+if (!SLACK_WEBHOOK_URL && !RESEND_API_KEY) console.log("no channel configured (SLACK_WEBHOOK_URL or RESEND_API_KEY)");
+if (failed) process.exit(1);

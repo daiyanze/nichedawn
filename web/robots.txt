@@ -1,0 +1,7 @@
+# Nichedawn: the pages are public; the answers behind them are rate-limited and not for crawlers.
+User-agent: *
+Disallow: /api/
+Disallow: /mcp
+Disallow: /icon/
+Disallow: /data/
+Allow: /

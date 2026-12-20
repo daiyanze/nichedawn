@@ -1,0 +1,214 @@
+/**
+ * The store's movements as three boards, for /store: extensions that joined the store's list, ones
+ * that left it, and ones gaining users. The Worker answers /api/board from the D1 tables the daily
+ * scan fills (new_items, items_gone, items, users); nothing here is a pre-built file.
+ *
+ * Rising compares each extension's two latest readings. The scan reads an extension launched in the
+ * last 90 days about weekly and any other about monthly, so the two readings are days or weeks apart
+ * and the board gives the gain a day next to the gain, to compare extensions read at different gaps.
+ */
+import { ItemError, type Db } from "./items";
+
+export const BOARD = {
+  rows: 100,
+  /** New and Gone: the windows a board can cover, in scan days */
+  windows: [1, 7, 30],
+  /** Rising: the latest reading is at most this many days old, and the one before it at most `risingGap` days older */
+  risingDays: 8,
+  risingGap: 35,
+  /** Rising by rate: only extensions that had this many users at the earlier reading (a jump from 3 to 30 says little) */
+  rateFloor: 100,
+};
+
+export type BoardKind = "new" | "gone" | "rising" | "all";
+export type RisingSort = "gain" | "rate";
+
+/** `read`: the day the user count was read off the store page */
+export interface NewRow { day: string; id: string; name: string; users: number | null; category: string | null; created: string | null; read: string }
+export interface GoneRow { day: string; id: string; name: string; users: number | null; category: string | null; created: string | null; updated: string | null; read: string }
+/** One extension of the whole list. `gone`: the day it was found missing from the store, unless the scan has read its page since. */
+export interface AllRow {
+  id: string; name: string; users: number | null; rating: number | null; ratings: number | null; category: string | null;
+  created: string | null; updated: string | null; read: string; gone: string | null;
+}
+export interface RisingRow {
+  id: string; name: string; created: string | null;
+  users: number; day: string;
+  before: number; before_day: string;
+  gain: number;
+  /** the gain as a percentage of `before` */
+  growth: number | null;
+  /** users gained a day between the two readings */
+  pace: number;
+}
+
+export interface Board<R> {
+  kind: BoardKind;
+  /** the latest scan day in the database; the windows count back from it */
+  latest: string | null;
+  from: string | null;
+  /** how many there were in the window, before any filter */
+  total: number;
+  /** how many rows the window has before any filter (Gone: only extensions the scan had read have a row) */
+  all: number;
+  /** how many rows pass the filters */
+  matched: number;
+  /** the page `rows` is, from 0, and how many rows a page holds */
+  page: number;
+  size: number;
+  order: string;
+  dir: "asc" | "desc";
+  /** for each column that is a list of choices, its values in the window and how many rows have each */
+  facets: Record<string, [string, number][]>;
+  rows: R[];
+}
+
+/** What a column of a board can be filtered by: words in it, a range of numbers or days, or one of its values. */
+export type ColType = "text" | "num" | "date" | "cat";
+
+/** The columns of each board that can be sorted and filtered, by the name the rows carry. */
+export const BOARD_COLS: Record<BoardKind, Record<string, ColType>> = {
+  new: { name: "text", users: "num", category: "cat", created: "date", day: "date", read: "date" },
+  gone: { name: "text", users: "num", category: "cat", created: "date", updated: "date", read: "date", day: "date" },
+  rising: { name: "text", users: "num", gain: "num", growth: "num", pace: "num", before_day: "date", day: "date", created: "date" },
+  all: { name: "text", users: "num", rating: "num", ratings: "num", category: "cat", created: "date", updated: "date", read: "date", gone: "date" },
+};
+
+/**
+ * The part of a board a request asks for: the order, the page and the filters. A filter on a text column
+ * is words the value holds; on a number or a day, "min..max" with either end left out (a day can be
+ * given as 2026, 2026-12 or 2026-12-05); on a list of choices, the value.
+ */
+export interface BoardQuery {
+  order?: string;
+  dir?: "asc" | "desc";
+  page?: number;
+  size?: number;
+  filter?: Record<string, string>;
+}
+
+/** The query in an address: ?order=users&dir=asc&page=2&size=50&f.name=pdf&f.users=100..5000 */
+export function boardQuery(p: URLSearchParams): BoardQuery {
+  const filter: Record<string, string> = {};
+  for (const [k, v] of p) if (k.startsWith("f.") && v) filter[k.slice(2)] = v;
+  return { order: p.get("order") ?? undefined, dir: p.get("dir") === "asc" ? "asc" : p.get("dir") === "desc" ? "desc" : undefined, page: Number(p.get("page")) || 0, size: Number(p.get("size")) || undefined, filter };
+}
+
+const DAY = /^\d{4}(-\d{2}(-\d{2})?)?$/;
+
+/** The SQL condition for one filter, and its values; null when the filter says nothing usable. */
+function condition(col: string, type: ColType, raw: string, at: number): { sql: string; v: unknown[] } | null {
+  const value = raw.trim();
+  if (!value) return null;
+  if (type === "text") return { sql: `instr(lower(${col}), ?${at}) > 0`, v: [value.toLowerCase()] };
+  if (type === "cat") return { sql: `${col} = ?${at}`, v: [value] };
+  const [lo = "", hi = ""] = value.split("..").map((x) => x.trim());
+  const parts: string[] = [], v: unknown[] = [];
+  const ok = (x: string) => (type === "num" ? x !== "" && Number.isFinite(Number(x)) : DAY.test(x));
+  if (ok(lo)) { parts.push(`${col} >= ?${at + v.length}`); v.push(type === "num" ? Number(lo) : lo); }
+  if (ok(hi)) {
+    // a day given in part (2026-12) takes in the whole month or year
+    parts.push(type === "num" ? `${col} <= ?${at + v.length}` : `substr(${col}, 1, ${hi.length}) <= ?${at + v.length}`);
+    v.push(type === "num" ? Number(hi) : hi);
+  }
+  return parts.length ? { sql: parts.join(" AND "), v } : null;
+}
+
+/**
+ * One page of a board's rows. `base` selects every row of the window, with the columns named as in
+ * BOARD_COLS, and takes its own values as ?1..; the filters and the order are put around it.
+ */
+async function page<R>(db: Db, kind: BoardKind, base: string, baseValues: unknown[], q: BoardQuery, order: string, tie: string) {
+  const cols = BOARD_COLS[kind];
+  const size = Math.max(1, Math.min(BOARD.rows, Math.floor(q.size ?? BOARD.rows)));
+  const key = q.order && q.order in cols ? q.order : order;
+  const dir = q.dir ?? (cols[key] === "text" ? "asc" : "desc");
+  const where: string[] = [], values = [...baseValues];
+  for (const [k, raw] of Object.entries(q.filter ?? {})) {
+    const c = cols[k] && condition(k, cols[k], raw, values.length + 1);
+    if (c) { where.push(c.sql); values.push(...c.v); }
+  }
+  const cond = where.length ? where.join(" AND ") : "1";
+  const [n] = await all<{ total: number; matched: number | null }>(db, `SELECT COUNT(*) AS total, SUM(CASE WHEN ${cond} THEN 1 ELSE 0 END) AS matched FROM (${base})`, ...values);
+  const matched = n?.matched ?? 0;
+  const pages = Math.max(1, Math.ceil(matched / size));
+  const at = Math.max(0, Math.min(Math.floor(q.page ?? 0), pages - 1));
+  // a row with no value goes last, whichever way the column is sorted (written so that SQLite can still walk an index)
+  const rows = await all<R>(db, `SELECT * FROM (${base}) WHERE ${cond} ORDER BY ${key} ${dir === "asc" ? "ASC" : "DESC"} NULLS LAST, ${tie} LIMIT ${size} OFFSET ${at * size}`, ...values);
+  const facets: Record<string, [string, number][]> = {};
+  for (const [k, t] of Object.entries(cols))
+    if (t === "cat") facets[k] = (await all<{ v: string; n: number }>(db, `SELECT ${k} AS v, COUNT(*) AS n FROM (${base}) WHERE ${k} IS NOT NULL AND ${k} != '' GROUP BY ${k} ORDER BY n DESC, v LIMIT 200`, ...baseValues)).map((x) => [x.v, x.n]);
+  return { all: n?.total ?? 0, matched, page: at, size, order: key, dir, facets, rows };
+}
+
+const all = async <T>(db: Db, sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
+/** `day` moved by `n` days. */
+export const shift = (day: string, n: number) => new Date(Date.parse(day + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const latestDay = async (db: Db) => (await all<{ day: string | null }>(db, "SELECT MAX(day) AS day FROM days"))[0]?.day ?? null;
+const none = <R>(kind: BoardKind, latest: string | null): Board<R> => ({ kind, latest, from: null, total: 0, all: 0, matched: 0, page: 0, size: BOARD.rows, order: "", dir: "desc", facets: {}, rows: [] });
+
+/** Extensions that joined the store's list in the last `days` scan days, the ones with most users first. */
+export async function newBoard(db: Db, days: number, q: BoardQuery = {}): Promise<Board<NewRow>> {
+  const latest = await latestDay(db);
+  if (!latest) return none("new", latest);
+  const from = shift(latest, 1 - days);
+  // the count on the listing page when it joined, or a later one if the scan has read it again
+  const base = `SELECT n.day, n.id, COALESCE(i.name, n.name) AS name, COALESCE(i.users, n.users) AS users, n.category, n.created,
+      CASE WHEN i.users IS NOT NULL THEN i.read ELSE n.day END AS read
+    FROM new_items n LEFT JOIN items i ON i.id = n.id WHERE n.day >= ?1`;
+  const rest = await page<NewRow>(db, "new", base, [from], q, "users", "day DESC, id");
+  return { kind: "new", latest, from, total: rest.all, ...rest };
+}
+
+/** Extensions missing from the store's list since a day in the window, biggest first. Only ones the scan had read have a name to show. */
+export async function goneBoard(db: Db, days: number, q: BoardQuery = {}): Promise<Board<GoneRow>> {
+  const latest = await latestDay(db);
+  if (!latest) return none("gone", latest);
+  const from = shift(latest, 1 - days);
+  const [n] = await all<{ n: number }>(db, "SELECT COUNT(*) AS n FROM items_gone WHERE day >= ?1", from);
+  // read <= day: an extension the scan has read since is listed again
+  const base = `SELECT g.day, g.id, i.name, i.users, i.category, i.created, i.updated, i.read
+    FROM items_gone g JOIN items i ON i.id = g.id WHERE g.day >= ?1 AND i.read <= g.day`;
+  const rest = await page<GoneRow>(db, "gone", base, [from], q, "users", "day DESC, id");
+  return { kind: "gone", latest, from, total: n?.n ?? 0, ...rest };
+}
+
+/** Extensions whose latest reading is above the one before it: by users gained, or by how many times over (from BOARD.rateFloor users up). */
+export async function risingBoard(db: Db, sort: RisingSort, q: BoardQuery = {}): Promise<Board<RisingRow>> {
+  const latest = await latestDay(db);
+  if (!latest) return none("rising", latest);
+  const from = shift(latest, 1 - BOARD.risingDays);
+  const base = `SELECT a.id, COALESCE(i.name, a.id) AS name, i.created, a.users, a.day, b.users AS before, b.day AS before_day, a.users - b.users AS gain,
+      ROUND(100.0 * (a.users - b.users) / b.users, 1) AS growth,
+      ROUND((a.users - b.users) / (julianday(a.day) - julianday(b.day)), 1) AS pace
+    FROM users a JOIN users b ON b.id = a.id AND b.day = (SELECT MAX(day) FROM users WHERE id = a.id AND day < a.day)
+    LEFT JOIN items i ON i.id = a.id
+    WHERE a.day >= ?1 AND a.day = (SELECT MAX(day) FROM users WHERE id = a.id) AND a.users > b.users
+      AND julianday(a.day) - julianday(b.day) <= ${BOARD.risingGap}${sort === "rate" ? ` AND b.users >= ${BOARD.rateFloor}` : ""}`;
+  const rest = await page<RisingRow>(db, "rising", base, [from], q, sort === "rate" ? "growth" : "gain", "id");
+  return { kind: "rising", latest, from, total: rest.all, ...rest };
+}
+
+/**
+ * Every extension the scan has read, biggest first: the whole list, to sort and filter. It is the `items` table,
+ * with the day an extension went missing from the store next to it.
+ */
+export async function allBoard(db: Db, q: BoardQuery = {}): Promise<Board<AllRow>> {
+  const latest = await latestDay(db);
+  // g.day >= i.read: an extension the scan has read since it went missing is listed again
+  const base = `SELECT i.id, i.name, i.users, i.rating, i.ratings, i.category, i.created, i.updated, i.read, g.day AS gone
+    FROM items i LEFT JOIN items_gone g ON g.id = i.id AND g.day >= i.read`;
+  const rest = await page<AllRow>(db, "all", base, [], q, "users", "id");
+  return { kind: "all", latest, from: null, total: rest.all, ...rest };
+}
+
+/** The board a request asks for. */
+export function board(db: Db, kind: string, days: string, sort: string, q: BoardQuery = {}): Promise<Board<NewRow | GoneRow | RisingRow | AllRow>> {
+  const d = Number(days || BOARD.windows[1]);
+  if (kind === "all") return allBoard(db, q);
+  if (kind === "rising") return risingBoard(db, sort === "rate" ? "rate" : "gain", q);
+  if (!BOARD.windows.includes(d)) throw new ItemError(`The window is ${BOARD.windows.join(", ")} days.`);
+  if (kind === "new") return newBoard(db, d, q);
+  if (kind === "gone") return goneBoard(db, d, q);
+  throw new ItemError("The board is new, gone, rising or all.");
+}

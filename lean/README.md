@@ -1,0 +1,142 @@
+# lean
+
+A few hundred lines of TypeScript that make a folder of static JSON and one `index.html` feel like a native app:
+pages change without reloading, data is fetched once and early, Back lands where you were, and the keyboard
+works. No dependencies, no build step of its own (any bundler that reads TypeScript; Bun here), no virtual DOM.
+
+Nichedawn runs on it. It is meant to be copied into the next project as it is.
+
+## When to use it
+
+Good fit: dashboards, data browsers, docs, internal tools. Few forms, state that lives in the address bar,
+data that can be computed ahead of time and served as files.
+
+Poor fit: real-time collaboration, large editors, apps where most of the screen is shared state. Use React,
+Svelte or similar there. lean has small signals (`reactive.ts`) and form helpers (`forms.ts`) for the parts of
+a page that change in place, but a page is still a function that writes HTML.
+
+Size (minified and gzipped): router and loader 1.7 KB; everything, reactivity and forms included, about 9 KB.
+A bundler only keeps the parts a project imports.
+
+## Parts
+
+| File | What it does |
+| --- | --- |
+| `router.ts` | `startRouter()`: takes in-site link clicks, `pushState`, Back/Forward, keeps the old page until the new one is drawn, a busy line after 150 ms, scroll memory per address, focus to the outlet, prefetch on hover |
+| `routes.ts` | `matchRoute()`: patterns like `/day/:day` or `/day/:day(\\d{4}-\\d\\d-\\d\\d)`; pure, tested |
+| `links.ts` | `isAppLink()` (which clicks the router takes; pure, tested), `markExternal()` / `watchExternal()` (outside links get a new tab and `rel`) |
+| `data.ts` | `createLoader()`: `load(url)` fetches JSON once and shares it; failures are not cached; `prefetch(urls)` |
+| `reactive.ts` | `signal()`, `computed()`, `effect()`, `batch()`; `mount(el, render)` redraws a block when what it read changes; `bindValue()` ties a control to a signal; `onCleanup()` runs when the page is left. Effects made by a page stop on their own when it is left |
+| `forms.ts` | `readForm()` / `fillForm()`, `checkForm()` (the browser's own checks plus your rules, messages under each field), `handleSubmit()` (checks, runs, disables the button meanwhile), `syncQuery()` (fields live in the address bar) |
+| `feature.ts` | `lazy(() => import("./page"), "pageFn")` (a page's code is downloaded when first opened or pointed at), `defineFeature({ name, routes, prefetch, palette, go })` and `combine()` (each block of the app registers itself; a route or key claimed twice fails at start-up), per-route `{ page, loading, error }`, `ChunkError` |
+| `html.ts` | `esc()`, and `html\`...\`` which escapes every value unless it is `raw()` or another `html` result |
+| `ui/palette.ts` | `createPalette()`: Cmd/Ctrl+K box; you give `items(query)`; `rank()` / `filterRanked()` order matches |
+| `ui/keys.ts` | `startKeys()`: Cmd/Ctrl+key, single keys (ignored while typing), `g` then a letter; `rowWalker()` for j/k over table rows |
+| `ui/select.ts` | `startSelectMenus()`: every `<select>` under a root becomes the app's own menu; the select stays the source of truth |
+| `ui/tips.ts` | `bindTips()`: tooltips for any element with `data-v` and `data-l`, on hover and on focus |
+| `ui/toast.ts` | `toast("Copied")` |
+| `ui/theme.ts` | `themeButton()`: light/dark, saved, else follows the system; `THEME_BOOT` for `<head>` so the first paint is right |
+| `lean.css` | looks for all of the above, driven by five `--lean-*` colours (Nichedawn uses its own `web/app.css` instead) |
+
+## A page
+
+```ts
+import { createLoader, html, startRouter } from "./lean";
+
+const app = document.getElementById("app")!;
+const data = createLoader();
+
+const router = startRouter({
+  outlet: app,                                   // where pages are drawn; also the element that scrolls
+  routes: [
+    ["/", async () => { app.innerHTML = String(html`<h1>Home</h1>`); }],
+    ["/item/:id", async ({ params, query }) => {
+      const it = await data.load<Item>(`/data/items/${params.id}.json`);
+      app.innerHTML = String(html`<h1>${it.name}</h1><p>${query.get("tab") ?? "overview"}</p>`);
+    }],
+  ],
+  notFound: () => { app.textContent = "Not found"; },
+  serverPaths: /^\/(api|data)(\/|$)/,           // the server answers these; files (.ext) always go to the server
+  prefetch: (url) => url.pathname.startsWith("/item/") ? [`/data/items/${url.pathname.slice(6)}.json`] : [],
+  load: data.load,
+});
+// router.go("/item/42") from code; plain <a href="/item/42"> links just work.
+```
+
+## Parts of a page that change in place
+
+```ts
+["/items", async () => {
+  const items = await data.load<Item[]>("/data/items.json");
+  const q = signal("");
+  const shown = computed(() => items.filter((it) => it.name.includes(q.value)));
+  app.innerHTML = `<form><input type="search" name="q"></form><p id="n"></p><table><tbody id="rows"></tbody></table>`;
+  syncQuery(app.querySelector("form")!, (v) => (q.value = String(v.q ?? "")));   // the filter lives in ?q=
+  mount(app.querySelector("#n")!, () => html`${shown.value.length} of ${items.length}`);
+  mount(app.querySelector("#rows")!, () => shown.value.map((it) => html`<tr><td>${it.name}</td></tr>`));
+}],
+```
+
+A form with checks:
+
+```ts
+handleSubmit(form, async (values) => { await save(values); router.go("/items"); },
+  { name: (v) => (taken.has(String(v)) ? "That name is taken" : null) });   // plus required, min, pattern... in the HTML
+```
+
+Third-party components (Web Components, drag and drop, rich text): see [COMPONENTS.md](COMPONENTS.md).
+
+## A larger app
+
+Split it into features, one file each, and load each page's code only when it is used:
+
+```ts
+// features/settings.ts
+export const settings = defineFeature({
+  name: "Settings",
+  routes: [
+    ["/settings", lazy(() => import("./settings-page"), "settingsPage")],
+    // a page that waits on the server shows its shape meanwhile, and fails on its own
+    ["/settings/billing", { page: lazy(() => import("./billing"), "billingPage"), loading: () => skeleton, error: (e) => showError(e) }],
+  ],
+  prefetch: (u) => (u.pathname === "/settings" ? ["/data/settings.json"] : undefined),
+  palette: (q) => (q ? [] : [{ group: "Settings", label: "Open settings", run: () => router.go("/settings") }]),
+  go: { s: () => router.go("/settings") },
+});
+
+// app.ts
+const app = combine([home, settings, reports]);
+const router = startRouter({ outlet, routes: app.routes, prefetch: app.prefetch, load: data.load });
+```
+
+Build with code splitting on (Bun: `splitting: true`), so each lazy page becomes its own file. A page whose
+file can no longer be downloaded (a deploy happened while the tab was open) fails with `ChunkError`, inside
+that page only; its message says to reload.
+
+## Rules that keep it fast
+
+1. **Write the data before the page needs it.** A build step turns the database into small JSON files per page;
+   the host caches them. The browser never waits on a query.
+2. **One function per page.** It awaits its files, then writes the outlet once. Nothing is cleared first, so the
+   old page stays on screen and there is no flash.
+3. **State goes in the address.** Filters and tabs live in `?query`; update them with `history.replaceState`
+   so a reload or a shared link shows the same thing.
+4. **The host answers every unknown path with `index.html`.** On Cloudflare:
+   `"assets": { "not_found_handling": "single-page-application" }` (see `starter/wrangler.example.jsonc`).
+
+## Starting a new project
+
+```sh
+cp -r lean/ ../new-app/lean/
+cp lean/starter/{index.html,app.ts} ../new-app/   # then fix the import paths to ./lean
+bun lean/starter/serve.ts                          # the starter, from this repository: http://localhost:3000
+```
+
+`starter/` is a whole small app: a filter kept in the address bar and drawn from signals, a form with checks,
+JSON data, nav highlighting, palette, `g` keys, j/k rows, select menus, toast, tooltips and the theme switch,
+in about 100 lines.
+
+## Tests
+
+`bun test lean` runs the pure parts (routes, link rules, loader, html escaping, palette ranking, signals, query values).
+`tsc --noEmit -p lean` type-checks the kit and the starter.

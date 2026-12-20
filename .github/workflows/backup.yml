@@ -1,0 +1,53 @@
+name: backup
+# Weekly, Sunday 04:00 JST (no scan or deploy running): the whole D1 database as SQL, and the data repository's
+# runs/, catalog/ and index/, gzipped into the R2 bucket nichedawn-backup. Objects older than 180 days are deleted
+# by the bucket's lifecycle rule (set on the first run). D1's own Time Travel covers the last 30 days.
+# Needs CLOUDFLARE_API_TOKEN with "Workers R2 Storage: Edit" besides D1 Edit, and R2 enabled on the account.
+on:
+  schedule:
+    - cron: "0 19 * * 6"
+  workflow_dispatch:
+concurrency: backup
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BUCKET: ${{ vars.BACKUP_BUCKET || 'nichedawn-backup' }}
+      DATA_REPO: ${{ vars.DATA_REPO || 'daiyanze/nichedawn-data' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DATA_REPO }}
+          token: ${{ secrets.DATA_REPO_TOKEN }}
+          path: data
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Make the bucket if it is not there
+        run: |
+          if ! bunx wrangler r2 bucket info "$BUCKET" >/dev/null 2>&1; then
+            bunx wrangler r2 bucket create "$BUCKET" || {
+              echo "::error::Could not reach or create the R2 bucket $BUCKET. Enable R2 in the Cloudflare dashboard and give CLOUDFLARE_API_TOKEN the permission Workers R2 Storage: Edit."
+              exit 1
+            }
+            bunx wrangler r2 bucket lifecycle add "$BUCKET" expire-180 --expire-days 180 --force || echo "::warning::no lifecycle rule set; old backups stay until deleted by hand"
+          fi
+      - name: Export D1
+        run: |
+          # quiet: wrangler prints a one-hour download link to the export, and the run's log is public
+          bunx wrangler d1 export nichedawn --remote --output d1.sql > /dev/null 2>&1 || { echo "::error::D1 export failed"; exit 1; }
+          gzip -9 d1.sql
+          ls -lh d1.sql.gz
+      - name: Pack the data repository
+        run: |
+          tar -C data -czf data.tar.gz $(cd data && ls -d runs catalog index 2>/dev/null)
+          ls -lh data.tar.gz
+      - name: Upload to R2
+        run: |
+          day=$(TZ=Asia/Tokyo date +%F)
+          bunx wrangler r2 object put "$BUCKET/d1/$day.sql.gz" --file d1.sql.gz --remote
+          bunx wrangler r2 object put "$BUCKET/data/$day.tar.gz" --file data.tar.gz --remote
+          echo "Backed up to r2://$BUCKET/d1/$day.sql.gz and r2://$BUCKET/data/$day.tar.gz" >> "$GITHUB_STEP_SUMMARY"

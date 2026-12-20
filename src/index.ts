@@ -1,0 +1,265 @@
+/**
+ * Cloudflare Worker: serves the result site. The scan runs elsewhere (`bun run scan`, daily in
+ * GitHub Actions); the deploy copies its data into public/data/ and uploads it with the pages.
+ * The site is public. A copy that sets the secret VIEW_PASSWORD makes every request need it: HTTP Basic with any
+ * user name, or "Authorization: Bearer <password>" for clients that cannot do Basic (MCP clients, scripts).
+ *
+ * Besides the files: /api/check?term= (the instant check, live.ts), /api/items?q=, /api/item?id= and /api/dev?id=
+ * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /feed.xml (alerts, alerts.ts) and /mcp (mcp.ts).
+ * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
+ */
+import { atom, type Alert } from "./alerts";
+import { prototypePrompt, type Brief } from "./brief";
+import { CHECK, SCAN, USER_AGENT } from "./config";
+import { blobs, parseItems } from "./cws";
+import { allBoard, board, boardQuery } from "./boards";
+import { devItems, ensureTables, iconUrl, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
+import { checkTerm, CheckError, cleanTerm, StoreBusy, type CheckDeps, type CheckResult } from "./live";
+import { limited, type LimitEnv } from "./limit";
+import { handleMcp, type Tool } from "./mcp";
+import { parseNames } from "./names";
+import type { DayData, DayMeta, Item, TermIndex } from "./types";
+import { watch, type WatchEnv } from "./watch";
+
+export interface Env extends WatchEnv, LimitEnv {
+  ASSETS: Fetcher;
+  /** optional: when set, every page and answer needs it (a private copy); the public site has none */
+  VIEW_PASSWORD?: string;
+  /** "off": the instant check reads no store pages and answers from the catalog only */
+  LIVE_CHECK?: string;
+  /** the scan's D1 database; without it the extension lookups answer 503 */
+  DB?: Db;
+}
+
+/** One answer per address for an hour: the tables change once a day. `make` gives null for an extension the scan has not read. */
+async function cached(req: Request, ctx: ExecutionContext | undefined, make: () => Promise<unknown>): Promise<Response> {
+  const key = new Request(new URL(req.url).toString());
+  const hit = await caches.default.match(key);
+  if (hit) return hit;
+  const body = await make();
+  if (body === null) return Response.json({ error: "The scan has not read this extension." }, { status: 404 });
+  const res = Response.json(body, { headers: { "Cache-Control": "max-age=3600" } });
+  const save = caches.default.put(key, res.clone());
+  if (ctx) ctx.waitUntil(save);
+  else await save;
+  return res;
+}
+
+async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): Promise<Response> {
+  const db = env.DB;
+  if (!db) return Response.json({ error: "The extension database is not connected." }, { status: 503 });
+  const answer = async () => {
+    if (url.pathname === "/api/board") return await cached(req, ctx, () => board(db, url.searchParams.get("kind") ?? "", url.searchParams.get("days") ?? "", url.searchParams.get("sort") ?? "", boardQuery(url.searchParams)));
+    if (url.pathname === "/api/items") return await cached(req, ctx, async () => ({ items: await searchItems(db, url.searchParams.get("q") ?? "") }));
+    if (url.pathname === "/api/dev") return await cached(req, ctx, async () => ({ items: await devItems(db, url.searchParams.get("id") ?? "") }));
+    return await cached(req, ctx, () => itemPage(db, url.searchParams.get("id") ?? ""));
+  };
+  try {
+    try {
+      return await answer();
+    } catch (e) {
+      // deployed before the scan made the store-wide tables: make them (empty) and answer again
+      if (!missingTable(e)) throw e;
+      await ensureTables(db);
+      return await answer();
+    }
+  } catch (e) {
+    if (e instanceof ItemError) return Response.json({ error: e.message }, { status: 400 });
+    // say what the database said: the page shows it, where a bare 500 would say nothing
+    console.error(e);
+    return Response.json({ error: `The database could not answer: ${String((e as Error)?.message ?? e).slice(0, 300)}` }, { status: 500 });
+  }
+}
+
+/**
+ * /icon/<id>?s=32|64|128: a redirect to the extension's icon on Google's image server (only its address is in D1),
+ * so any list with an id can show it. 404 when the scan has not seen one; the page then shows an empty tile.
+ */
+async function icon(req: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const key = new Request(url.toString());
+  const hit = await caches.default.match(key);
+  if (hit) return hit;
+  let to: string | null = null;
+  try {
+    if (env.DB) to = await iconUrl(env.DB, url.pathname.slice("/icon/".length), Number(url.searchParams.get("s")));
+  } catch (e) {
+    if (!missingTable(e)) console.error(e);
+  }
+  const res = to
+    ? new Response(null, { status: 302, headers: { Location: to, "Cache-Control": "max-age=86400" } })
+    : new Response(null, { status: 404, headers: { "Cache-Control": "max-age=3600" } });
+  ctx.waitUntil(caches.default.put(key, res.clone()));
+  return res;
+}
+
+/** The files anyone may read even when the site has a password: the install manifest, the app icons and robots.txt. */
+export const OPEN_FILE = /^\/(manifest\.webmanifest|robots\.txt|icons\/[a-z0-9-]+\.(png|svg))$/;
+
+/** True when the site has no password, or the request carries it. */
+export function authorized(req: Request, env: Pick<Env, "VIEW_PASSWORD">) {
+  if (!env.VIEW_PASSWORD) return true;
+  const h = req.headers.get("Authorization") ?? "";
+  let given = "";
+  if (h.startsWith("Bearer ")) given = h.slice(7).trim();
+  else if (h.startsWith("Basic ")) {
+    try {
+      given = atob(h.slice(6)).split(":").slice(1).join(":");
+    } catch {
+      return false;
+    }
+  } else return false;
+  const a = new TextEncoder().encode(given), b = new TextEncoder().encode(env.VIEW_PASSWORD);
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+  return d === 0;
+}
+
+/** A data file the build wrote, or null when it is not there (the assets answer a missing file with the app shell). */
+async function file(env: Env, origin: string, path: string): Promise<Response | null> {
+  const r = await env.ASSETS.fetch(new Request(origin + path));
+  return r.ok && !(r.headers.get("Content-Type") ?? "").startsWith("text/html") ? r : null;
+}
+const json = async <T>(env: Env, origin: string, path: string, fallback: T): Promise<T> => ((await (await file(env, origin, path))?.json()) as T) ?? fallback;
+
+/** One store page. 429, 503 or a page with no data (a block or captcha page) means the store is throttling us: StoreBusy. */
+async function detail(id: string): Promise<Item | null> {
+  const r = await fetch(`${SCAN.storeBase}/detail/x/${id}?hl=en`, { headers: { "User-Agent": USER_AGENT, "Accept-Language": "en-US" }, signal: AbortSignal.timeout(10_000) });
+  if (r.status === 429 || r.status === 503) throw new StoreBusy(`HTTP ${r.status}`);
+  if (!r.ok) return null;
+  const html = await r.text();
+  if (!blobs(html).length) throw new StoreBusy("no store data");
+  const x = parseItems(html).get(id);
+  return x ? { ...x, desc: null } : null; // names only, as in the daily scan
+}
+
+/** Set for CHECK.busyMinutes after the store throttled a check; per Cloudflare location, like the cache. */
+const busyKey = (origin: string) => new Request(`${origin}/_internal/store-busy`);
+
+async function check(raw: string, env: Env, origin: string, ctx?: ExecutionContext): Promise<CheckResult> {
+  const term = cleanTerm(raw);
+  const index = await json<{ day: string; shards: number }>(env, origin, "/data/names/index.json", { day: "", shards: 0 });
+  // one answer per term and name list: the store is asked once a day at most
+  const key = new Request(`${origin}/api/check?term=${encodeURIComponent(term)}&day=${index.day}&live=${env.LIVE_CHECK ?? "on"}`);
+  const hit = await caches.default.match(key);
+  if (hit) return hit.json();
+  const cooling = !!(await caches.default.match(busyKey(origin)));
+  const deps: CheckDeps = {
+    now: Date.now() / 1000,
+    detail: env.LIVE_CHECK === "off" || cooling ? undefined : detail,
+    async names() {
+      const parts = await Promise.all(Array.from({ length: index.shards }, async (_, k) => (await file(env, origin, `/data/names/${k}.txt`))?.text() ?? ""));
+      return { day: index.day, rows: parts.flatMap(parseNames) };
+    },
+  };
+  const out = await checkTerm(term, deps);
+  if (cooling) out.busy = true;
+  const saves = [caches.default.put(key, Response.json(out, { headers: { "Cache-Control": `max-age=${out.partial || out.busy ? CHECK.partialCacheSeconds : CHECK.cacheSeconds}` } }))];
+  if (out.busy && !cooling) {
+    console.warn(`store throttled the instant check for "${term}"; no store reads for ${CHECK.busyMinutes} minutes`);
+    saves.push(caches.default.put(busyKey(origin), new Response("1", { headers: { "Cache-Control": `max-age=${CHECK.busyMinutes * 60}` } })));
+  }
+  const save = Promise.all(saves);
+  if (ctx) ctx.waitUntil(save);
+  else await save;
+  return out;
+}
+
+function tools(env: Env, origin: string, ctx?: ExecutionContext): Tool[] {
+  const days = () => json<Record<string, DayMeta>>(env, origin, "/data/index/days.json", {});
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  const term = { type: "string", description: "A search term, e.g. \"claude export\"" };
+  return [
+    { name: "list_days", description: "The scanned days with their counts (new extensions, terms checked, GO, WATCH, top term).",
+      inputSchema: { type: "object", properties: {} }, run: days },
+    { name: "get_day", description: "One day's GO and WATCH terms with reasons and entrants, plus the day's openings (delisted or stale leaders). Defaults to the latest day.",
+      inputSchema: { type: "object", properties: { day: { type: "string", description: "YYYY-MM-DD" } } },
+      async run(a) {
+        const day = str(a.day) || Object.keys(await days()).sort().pop() || "";
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error("No such day.");
+        const d = await json<DayData | null>(env, origin, `/data/runs/${day}/day.json`, null);
+        if (!d) throw new Error(`No scan for ${day}.`);
+        return { ...d, verdicts: d.verdicts.filter((v) => v.verdict !== "SKIP") };
+      } },
+    { name: "get_term", description: "The history of a term the scan has checked: per day, the number of new entrants, their users, the leader's users, extensions with 10k+ users, verdict and score.",
+      inputSchema: { type: "object", properties: { term }, required: ["term"] },
+      async run(a) {
+        const byDay = (await json<TermIndex>(env, origin, "/data/index/terms.json", {}))[str(a.term).toLowerCase().trim()];
+        if (!byDay) throw new Error("The scan has not checked this term. Use check_term.");
+        return Object.entries(byDay).sort().map(([day, [entrants, users, leader_users, n_10k_plus, v, score]]) =>
+          ({ day, entrants, users, leader_users, n_10k_plus, verdict: { G: "GO", W: "WATCH", S: "SKIP" }[v] ?? v, score }));
+      } },
+    { name: "get_brief", description: "The one-page brief of a term (timing, the biggest extensions with it, what they leave open, words rivals use) and a ready prompt for a coding agent to build a first version. Uses the latest scan, or the instant check for a term no scan has checked.",
+      inputSchema: { type: "object", properties: { term }, required: ["term"] },
+      async run(a) {
+        const t = cleanTerm(str(a.term));
+        const day = Object.keys((await json<TermIndex>(env, origin, "/data/index/terms.json", {}))[t] ?? {}).sort().pop();
+        const brief = (day && (await json<Record<string, Brief>>(env, origin, `/data/runs/${day}/briefs.json`, {}))[t]) || (await check(t, env, origin, ctx)).brief;
+        return { day: day ?? null, brief, prompt: prototypePrompt(brief) };
+      } },
+    { name: "get_week", description: "The last 7 days in one answer: terms that became GO or WATCH, the terms whose leader gained most users, and the openings.",
+      inputSchema: { type: "object", properties: {} }, run: () => json<unknown>(env, origin, "/data/weekly.json", null) },
+    { name: "get_record", description: "The track record: every term the scan flagged GO or WATCH with its leader's users 7, 30 and 90 days later, and what entrants got by how late they launched.",
+      inputSchema: { type: "object", properties: {} }, run: async () => ({ record: await json<unknown>(env, origin, "/data/record.json", null), payoff: await json<unknown>(env, origin, "/data/index/payoff.json", null) }) },
+    { name: "get_alerts", description: "What changed in the last 30 days: terms that became GO or WATCH, and new openings.",
+      inputSchema: { type: "object", properties: {} }, run: () => json<Alert[]>(env, origin, "/data/feed.json", []) },
+    ...(env.DB ? ([
+      { name: "find_extension", description: "Extensions by name: the biggest ones with every given word in their name (id, name, users, rating, category, launch and update dates). Also takes an extension id or a store address.",
+        inputSchema: { type: "object", properties: { query: { type: "string", description: "Words of a name, an id, or a store address" } }, required: ["query"] },
+        run: (a: Record<string, unknown>) => searchItems(env.DB!, str(a.query)) },
+      { name: "get_store_activity", description: "The whole store's movements: extensions that joined the store's list (kind new), ones missing from it (kind gone), each over 1, 7 or 30 scan days, biggest first; or extensions whose latest user count is above the one before (kind rising), by users gained or by growth rate.",
+        inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["new", "gone", "rising"] }, days: { type: "number", description: "1, 7 or 30 (new and gone)" }, sort: { type: "string", enum: ["gain", "rate"], description: "rising only" } }, required: ["kind"] },
+        run: (a: Record<string, unknown>) => board(env.DB!, str(a.kind), a.days === undefined ? "" : String(a.days), str(a.sort)) },
+      { name: "list_extensions", description: "Every extension the scan has read, as a list to sort and filter: 100 a page, the biggest first unless another order is given. Filters: name (words it holds), category (exact), and ranges written min..max with either end left out for users, rating, ratings, and for the days created, updated, read and gone (a day can be 2026, 2026-12 or 2026-12-05; gone is the day an extension went missing from the store). Example: {\"filter\": {\"users\": \"1000..\", \"created\": \"2026-11..\", \"updated\": \"..2025\"}}. The answer gives how many match and the counts by category.",
+        inputSchema: { type: "object", properties: {
+          filter: { type: "object", description: "Column name to filter value", additionalProperties: { type: "string" } },
+          order: { type: "string", enum: ["name", "users", "rating", "ratings", "category", "created", "updated", "read", "gone"] },
+          dir: { type: "string", enum: ["asc", "desc"] }, page: { type: "number", description: "From 0" } } },
+        run: (a: Record<string, unknown>) => allBoard(env.DB!, {
+          order: str(a.order) || undefined, dir: a.dir === "asc" ? "asc" : a.dir === "desc" ? "desc" : undefined, page: Number(a.page) || 0,
+          filter: Object.fromEntries(Object.entries((a.filter && typeof a.filter === "object" ? a.filter : {}) as Record<string, unknown>).map(([k, v]) => [k, String(v)])) }) },
+      { name: "get_extension", description: "One extension by id: its listing facts, every user count the scan kept for it (a reading about weekly for extensions launched in the last 90 days, about monthly otherwise), the change over a week and a month, whether it left the store, and the publisher's other extensions.",
+        inputSchema: { type: "object", properties: { id: { type: "string", description: "The 32-letter extension id" } }, required: ["id"] },
+        async run(a: Record<string, unknown>) {
+          const page = await itemPage(env.DB!, str(a.id));
+          if (!page) throw new Error("The scan has not read this extension.");
+          return page;
+        } },
+    ] satisfies Tool[]) : []),
+    { name: "check_term", description: "Judge any term now with the scan's rules: verdict, score, reasons and the biggest extensions that have the term in their name.",
+      inputSchema: { type: "object", properties: { term }, required: ["term"] }, run: (a) => check(str(a.term), env, origin, ctx) },
+  ];
+}
+
+export default {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    // On a copy with a password: the install manifest and the app icons say nothing about the data, and a browser
+    // fetches them without the password when it installs the site as an app, so they are served before it is asked for.
+    if (req.method === "GET" && OPEN_FILE.test(new URL(req.url).pathname)) return env.ASSETS.fetch(req);
+    if (!authorized(req, env))
+      return new Response("Password required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="nichedawn"' } });
+    const url = new URL(req.url);
+    const over = await limited(req, url.pathname, env);
+    if (over) return over;
+    if (url.pathname === "/api/check") {
+      try {
+        return Response.json(await check(url.searchParams.get("term") ?? "", env, url.origin, ctx));
+      } catch (e) {
+        if (e instanceof CheckError) return Response.json({ error: e.message }, { status: 400 });
+        throw e;
+      }
+    }
+    if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev") return items(req, url, env, ctx);
+    if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
+    if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx));
+    if (url.pathname === "/feed.xml")
+      return new Response(atom(await json<Alert[]>(env, url.origin, "/data/feed.json", []), url.origin), { headers: { "Content-Type": "application/atom+xml; charset=utf-8" } });
+    // a missing data file is a 404, not the app shell
+    if (url.pathname.startsWith("/data/")) return (await file(env, url.origin, url.pathname)) ?? new Response("Not found", { status: 404 });
+    return env.ASSETS.fetch(req);
+  },
+  /** The cron trigger (wrangler.jsonc): is today's scan in the database? (watch.ts) */
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(watch(env));
+  },
+} satisfies ExportedHandler<Env>;

@@ -1,0 +1,29 @@
+name: refresh-trial
+# A dry run of the rolling re-read alone (scripts/refresh-trial.ts): how the store takes the day's volume.
+# Commits nothing. Runs by hand, or on a push to the branch refresh-trial.
+on:
+  workflow_dispatch:
+    inputs:
+      max:
+        description: "most pages to read (default REFRESH.max)"
+        required: false
+  push:
+    branches: [refresh-trial]
+concurrency: scan
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DATA_REPO: ${{ vars.DATA_REPO || 'daiyanze/nichedawn-data' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DATA_REPO }}
+          token: ${{ secrets.DATA_REPO_TOKEN }}
+          path: data
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Re-read trial
+        run: bun run scripts/refresh-trial.ts data ${{ inputs.max && format('--max {0}', inputs.max) || '' }}

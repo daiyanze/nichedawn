@@ -1,0 +1,8 @@
+node_modules/
+dist/
+public/
+data/
+backfill/
+.wrangler/
+.dev.vars
+extra.log

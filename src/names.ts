@@ -1,0 +1,45 @@
+/**
+ * The store's name list, as the instant check reads it: every extension id with the words of its name
+ * (the full name when the scan has read its page, the sitemap slug otherwise) and, when known, its numbers.
+ * The build writes it as a few text files under /data/names/ (scripts/build.ts); the Worker reads them.
+ *
+ * One line per extension: id, words, then for extensions the catalog knows: users, created, updated, last read day, name.
+ */
+import { toks } from "./check";
+import { slugName } from "./cws";
+import type { CatalogItem, Item } from "./types";
+
+export const NAME_SHARDS = 8;
+
+export interface NameRow {
+  id: string;
+  words: string;
+  /** set when the scan has read the extension's page; `read` is the day it last did */
+  item?: Item & { read: string };
+}
+
+const clean = (s: string) => s.replace(/[\t\n\r]+/g, " ");
+
+export function nameShards(snap: Map<string, string>, catalog: Map<string, CatalogItem>, shards = NAME_SHARDS): string[] {
+  const lines = [...snap].map(([id, slug]) => {
+    const x = catalog.get(id);
+    if (!x) return `${id}\t${toks(slugName(slug)).join(" ")}`;
+    return [id, toks(x.name).join(" "), x.users ?? "", x.created ?? "", x.updated ?? "", x.read, clean(x.name)].join("\t");
+  });
+  const per = Math.ceil(lines.length / shards) || 1;
+  return Array.from({ length: shards }, (_, k) => lines.slice(k * per, (k + 1) * per).join("\n"));
+}
+
+const n = (v: string | undefined) => (v ? Number(v) : null);
+
+export function parseNames(text: string): NameRow[] {
+  const out: NameRow[] = [];
+  for (const line of text.split("\n")) {
+    if (!line) continue;
+    const f = line.split("\t");
+    const row: NameRow = { id: f[0], words: f[1] ?? "" };
+    if (f.length >= 7) row.item = { id: f[0], name: f[6], users: n(f[2]), created: n(f[3]), updated: n(f[4]), read: f[5], rating: null, nr: null, site: null, cat: null };
+    out.push(row);
+  }
+  return out;
+}

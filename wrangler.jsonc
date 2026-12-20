@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Serves the result pages and answers the extension lookups from D1. The scan runs in GitHub Actions (bun run scan); deploy.yml
+  // rebuilds and uploads the pages with the latest data every day at 08:00 JST.
+  "name": "nichedawn",
+  // Bun bundles (scripts/build.ts); wrangler uploads dist/ as it is
+  "main": "dist/index.js",
+  "no_bundle": true,
+  "rules": [{ "type": "ESModule", "globs": ["**/*.js"] }],
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // every request goes through the Worker first, so the password covers the pages and data too
+    "run_worker_first": true
+  },
+  // The extension pages read the scan's database (src/items.ts). No id here: wrangler finds the database by its name
+  // when it deploys, and `bun run d1` creates it on the first scan.
+  "d1_databases": [{ "binding": "DB", "database_name": "nichedawn" }],
+  // Per-visitor limits on the answers that cost something (src/limit.ts). Counted per Cloudflare location, so they
+  // are approximate: enough to stop one client from hammering the database or the store through us.
+  "ratelimits": [
+    // the instant check: a term nobody asked today reads up to 60 store pages
+    { "name": "LIMIT_CHECK", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    // extension lookups, the boards and MCP calls (D1 queries)
+    { "name": "LIMIT_API", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+  ],
+  // 09:30 JST, three hours after the scan starts: the Worker checks that today's results are in D1 and
+  // says so when they are not (src/watch.ts)
+  "triggers": { "crons": ["30 0 * * *"] },
+  "observability": { "enabled": true }
+}

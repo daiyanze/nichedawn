@@ -1,0 +1,25 @@
+name: backfill-d1
+# By hand: copy the one-time backfill (backfill/items-<a..p>.csv in the data repository) into D1's items and users.
+# A row is replaced only by a newer reading, so running it again is safe.
+on:
+  workflow_dispatch:
+concurrency: scan
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATA_REPO: ${{ vars.DATA_REPO || 'daiyanze/nichedawn-data' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DATA_REPO }}
+          token: ${{ secrets.DATA_REPO_TOKEN }}
+          path: data
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Copy the backfill into D1
+        run: bun run backfill:import --from-data data

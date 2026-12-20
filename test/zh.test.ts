@@ -1,0 +1,50 @@
+import { expect, test } from "bun:test";
+import { zh } from "../web/zh";
+
+test("a known phrase, whatever the spacing around it", () => {
+  expect(zh("  Track record\n")).toBe("战绩");
+});
+
+test("lines with numbers in them", () => {
+  expect(zh("+400 users a day")).toBe("每天 +400 用户");
+  expect(zh("24 of 47 terms")).toBe("24 / 47 个词");
+  expect(zh("Scan of 2026-12-19 | Nichedawn")).toBe("2026-12-19 的扫描 | Nichedawn");
+});
+
+test("a status inside a longer line is translated too", () => {
+  expect(zh("Was Heating yesterday")).toBe("昨天是升温");
+  expect(zh("Heating, score 60, 20 d, +400/day, 1 entrant")).toBe("升温，分数 60，20 天，每天 +400，1 个插件");
+});
+
+test("the scan's reasons are translated part by part", () => {
+  expect(zh("first entrant 8 days ago; leader 53 users, 7/day; no follower yet")).toBe("首个插件 8 天前出现；领头者 53 用户，每天 7；还没有跟进者");
+});
+
+test("two known sentences in one line", () => {
+  expect(zh("First appeared 20 days ago. 1 extension so far; the biggest has 8,000 users and gains about 400 a day. Past the early window: later copies of a term usually stay small."))
+    .toBe("20 天前首次出现。目前 1 个插件；最大的有 8,000 用户，每天约涨 400。已过早期窗口：后来的跟风者通常做不大。");
+});
+
+test("what is not known stays as it is: names, numbers, new English lines", () => {
+  expect(zh("chatgpt dots")).toBeNull();
+  expect(zh("1,244")).toBeNull();
+  expect(zh("A line nobody has translated yet.")).toBeNull();
+});
+
+test("a translation is never itself translatable, so the page settles", () => {
+  for (const s of ["Build now", "terms to build now", "Track record", "Starter kit (.zip)"]) expect(zh(zh(s)!) ?? zh(s)).toBe(zh(s)!);
+});
+
+test("the palette's words", () => {
+  expect(zh("Go to a page, a term or an extension")).toBe("跳到页面、关键词或插件");
+  expect(zh("Check the idea")).toBe("查这个想法");
+  expect(zh("Actions")).toBe("操作");
+});
+
+test("the replay and the store-wide publishers", () => {
+  expect(zh("launches 2–4 days after the first in the past year have 1,000 users today")).toBe("过去一年里在首个插件之后 2–4 天上线的插件，今天有 1,000 用户");
+  expect(zh("12 extensions in the store, 3 launched in the last 30 days.")).toBe("店内 12 个插件，3 个在最近 30 天内上线。");
+  expect(zh('From 2,045 waves of the past year in the <a href="/replay">Replay</a>, with today’s user counts. Extensions younger than 30 days are left out.'))
+    .toBe('来自<a href="/replay">回放</a>里过去一年的 2,045 个波次，用的是今天的用户数。上线不到 30 天的插件不计入。');
+  expect(zh("Replay")).toBe("回放");
+});

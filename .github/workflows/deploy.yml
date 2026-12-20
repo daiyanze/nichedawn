@@ -1,0 +1,95 @@
+name: deploy
+# Rebuilds the pages with the latest data and uploads them to Cloudflare: daily at 08:00 JST
+# (half an hour after the scan), on every push to main, or by hand.
+on:
+  schedule:
+    - cron: "0 23 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: deploy
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      DATA_REPO: ${{ vars.DATA_REPO || 'daiyanze/nichedawn-data' }}
+      DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      VIEW_PASSWORD: ${{ secrets.VIEW_PASSWORD }}
+      # the site is public; a private copy sets the repository variable KEEP_PASSWORD to true (and the secret VIEW_PASSWORD)
+      KEEP_PASSWORD: ${{ vars.KEEP_PASSWORD }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      ALERT_EMAIL_FROM: ${{ secrets.ALERT_EMAIL_FROM }}
+      ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - name: Skip when Cloudflare secrets are missing
+        id: gate
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Cloudflare secrets not set; skipping deploy." >> "$GITHUB_STEP_SUMMARY"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.gate.outputs.go == 'true'
+        uses: actions/checkout@v4
+      - if: steps.gate.outputs.go == 'true' && env.DATA_REPO_TOKEN != ''
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DATA_REPO }}
+          token: ${{ secrets.DATA_REPO_TOKEN }}
+          path: data
+      - if: steps.gate.outputs.go == 'true'
+        uses: oven-sh/setup-bun@v2
+      - if: steps.gate.outputs.go == 'true'
+        run: bun install --frozen-lockfile
+      - name: Take in the optional extra data source
+        # nothing happens unless something filled the D1 table extra_items for today (see src/extra.ts)
+        if: steps.gate.outputs.go == 'true' && env.DATA_REPO_TOKEN != ''
+        run: |
+          day=$(TZ=Asia/Tokyo date +%F)
+          [ -f "data/runs/$day/evidence.json" ] || { echo "no scan for $day yet"; exit 0; }
+          bun run extra data --day "$day" | tee extra.log
+          grep -q " changed" extra.log || exit 0
+          bun run judge data --day "$day"
+          cd data
+          git config user.name "nichedawn deploy"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || { git commit -qm "judge $day with extra data"; git push; }
+          cd ..
+          bun run d1 data --day "$day"
+      - if: steps.gate.outputs.go == 'true'
+        run: bun run deploy
+      - name: Set the page password (private copies only)
+        if: steps.gate.outputs.go == 'true' && env.KEEP_PASSWORD == 'true' && env.VIEW_PASSWORD != ''
+        run: printf '%s' "$VIEW_PASSWORD" | bunx wrangler secret put VIEW_PASSWORD
+      - name: Open the site to everyone
+        # takes away a password an earlier deploy set; does nothing once it is gone
+        if: steps.gate.outputs.go == 'true' && env.KEEP_PASSWORD != 'true'
+        run: |
+          if bunx wrangler secret list | grep -q '"VIEW_PASSWORD"'; then
+            yes | bunx wrangler secret delete VIEW_PASSWORD
+          else
+            echo "no page password set"
+          fi
+      - name: Give the Worker's watchdog its alert channels
+        # src/watch.ts: without these it can only write to the Worker's log
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          for name in SLACK_WEBHOOK_URL RESEND_API_KEY ALERT_EMAIL_FROM ALERT_EMAIL_TO; do
+            value="${!name}"
+            [ -n "$value" ] && printf '%s' "$value" | bunx wrangler secret put "$name"
+          done
+          exit 0
+      - name: Send the day's alerts
+        # once a day, after the pages are up (not on a push); does nothing without a Slack or e-mail secret
+        if: steps.gate.outputs.go == 'true' && env.DATA_REPO_TOKEN != '' && github.event_name != 'push' && (env.SLACK_WEBHOOK_URL != '' || env.RESEND_API_KEY != '')
+        run: bun run notify data --day "$(TZ=Asia/Tokyo date +%F)"
+      - name: Check that today's scan arrived
+        # the daily run only: no results for today by now means the scan did not run or failed, and a failed run here is the alarm
+        if: steps.gate.outputs.go == 'true' && env.DATA_REPO_TOKEN != '' && github.event_name == 'schedule'
+        run: bun run health data --day "$(TZ=Asia/Tokyo date +%F)"

@@ -20,7 +20,7 @@ import { followUps, payoff } from "./record";
 import { replay } from "./replay";
 import { COLS, judgeAll } from "./judge";
 import { find, grams } from "./terms";
-import { addCatalog, loadFull } from "./full";
+import { addCatalog, loadFull, loadSummaries } from "./full";
 import { getJson, putJson, type Store } from "./store";
 import type { Candidate, CatalogItem, DayData, DayMeta, Evidence, Item, Stat, TermIndex, Win } from "./types";
 
@@ -54,6 +54,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const SLIM = (x: Item): Item => ({ id: x.id, name: x.name, users: x.users, cat: x.cat, site: x.site, created: x.created, rating: x.rating, nr: x.nr,
   ...(x.updated ? { updated: x.updated } : {}), ...(x.pub ? { pub: x.pub } : {}) });
 const CATALOG = "catalog/items.json";
+/** What the catalog keeps of a reading: everything but the summary, which stays in the day's evidence only. */
+const noDesc = ({ desc: _, ...x }: Item): Item => x;
 const iso = (t: number | null) => (t ? new Date(t * 1000).toISOString().slice(0, 10) : "");
 
 /** First error seen in this process, kept so the log can say why fetches failed. */
@@ -159,12 +161,12 @@ export async function runJob(c: Ctx, job: Job): Promise<{ ok: boolean; errors: n
   } else if (job.kind === "refresh") {
     part = await refreshBatch(c, job.k);
   } else {
-    // details: the ids that are new today; lookup: the ids whose name has one of today's terms
+    // details: the ids that are new today; lookup: the ids whose name or summary has one of today's terms
     const ids = ((await c.store.getText(tmp(c, job.kind === "details" ? "new.txt" : "need.txt"))) ?? "").split("\n").filter(Boolean);
     const mine = (job.kind === "details" ? ids.slice(0, SCAN.maxNew) : ids).slice(job.k * SCAN.detailsPerBatch, (job.k + 1) * SCAN.detailsPerBatch);
     const res = await pool(mine.map((i) => () => getPage(c, `${c.base}/detail/x/${i}?hl=en`).then((h) => parseItems(h).get(i) ?? null)));
     const data: Record<string, Item> = {};
-    for (const v of res) if (v) data[v.id] = SLIM(v);
+    for (const v of res) if (v) data[v.id] = { ...SLIM(v), desc: v.desc ?? null };
     part = { ok: true, errors: res.filter((r) => r === null).length, data };
   }
   await putJson(c.store, tmp(c, job.kind, `${job.k}.json`), part);
@@ -324,26 +326,39 @@ export function current(x: CatalogItem, day: string, now: number): boolean {
 
 /**
  * The matches of a term with too many to read: its SCAN.matchBig biggest (so the leader and any 10,000+ one
- * are counted, whatever their age), then the newest.
+ * are counted, whatever their age), then the newest of those with the term in their name, then the newest
+ * of those with it only in their summary.
  */
-export function capMatches(ids: string[], known: Map<string, Item>, cap = SCAN.matchCap, big = SCAN.matchBig): string[] {
+export function capMatches(ids: string[], known: Map<string, Item>, cap = SCAN.matchCap, big = SCAN.matchBig, byName = ids.length): string[] {
   const users = (i: string) => known.get(i)?.users ?? -1, born = (i: string) => known.get(i)?.created ?? 0;
   const top = [...ids].sort((a, b) => users(b) - users(a)).slice(0, big).filter((i) => users(i) > 0);
   const keep = new Set(top);
-  for (const i of [...ids].sort((a, b) => born(b) - born(a))) {
-    if (keep.size >= cap) break;
-    keep.add(i);
+  for (const part of [ids.slice(0, byName), ids.slice(byName)]) {
+    for (const i of [...part].sort((a, b) => born(b) - born(a))) {
+      if (keep.size >= cap) break;
+      keep.add(i);
+    }
   }
   return ids.filter((i) => keep.has(i));
 }
 
-/** Ids whose name has every word of the term: name -> the words of the full name when known, of the slug otherwise. */
-export function matchTerm(term: string, names: [string, string][]): string[] {
+/**
+ * Ids with every word of the term in their name (the words of the full name when known, of the slug
+ * otherwise), then, given summaries, those with the term's words in a row in their summary only (scattered
+ * words in a sentence are mostly another thing: "status dots for chatgpt"). `byName` counts the first.
+ */
+export function matchTerm(term: string, names: [string, string][], sums?: Map<string, string>): { ids: string[]; byName: number } {
   const qt = toks(term);
-  if (!qt.length) return [];
-  const out: string[] = [];
-  for (const [id, name] of names) if (qt.every((t) => name.includes(t))) out.push(id);
-  return out;
+  if (!qt.length) return { ids: [], byName: 0 };
+  const name: string[] = [], sum: string[] = [], phrase = qt.join(" ");
+  for (const [id, n] of names) {
+    if (qt.every((t) => n.includes(t))) name.push(id);
+    else if (sums) {
+      const s = sums.get(id);
+      if (s && s.includes(phrase)) sum.push(id);
+    }
+  }
+  return { ids: [...name, ...sum], byName: name.length };
 }
 
 export async function findTerms(c: Ctx, nDetails: number) {
@@ -355,7 +370,7 @@ export async function findTerms(c: Ctx, nDetails: number) {
     for (const v of Object.values(p.data ?? {})) fresh.set(v.id, v);
   }
   const catalog = await loadCatalog(c.store);
-  for (const v of fresh.values()) catalog.set(v.id, { ...v, seen: catalog.get(v.id)?.seen ?? c.day, read: c.day });
+  for (const v of fresh.values()) catalog.set(v.id, { ...noDesc(v), seen: catalog.get(v.id)?.seen ?? c.day, read: c.day });
   const snap = parseSnapshot((await c.store.getText(`snap/${c.day}.txt`)) ?? "");
   // the whole store with full names and launch dates (the backfill and the re-reads), today's readings over it
   const known = await knownItems(c.store, catalog);
@@ -388,27 +403,30 @@ export async function findTerms(c: Ctx, nDetails: number) {
     ...[...fresh.values()].sort((a, b) => (b.users ?? 0) - (a.users ?? 0))
       .map((x) => [x.id, x.name, x.users ?? "", x.rating ?? "", x.nr ?? "", x.cat ?? "", iso(x.created), x.site ?? "", x.icon ?? ""])]), "text/csv; charset=utf-8");
 
-  // the extensions of each term: every id in the store whose name has the term, newest known first
+  // the extensions of each term: every id in the store whose name has the term, then those whose summary has it
   // plus the terms flagged earlier that are due for a 7, 30 or 90 day reading (the track record)
   const due = followUps(await getJson<TermIndex>(c.store, "index/terms.json", {}), c.day);
   const terms = [...new Set([...cand.slice(0, SCAN.maxTerms).map((t) => t.term), ...WATCH_TERMS, ...due])];
   const names: [string, string][] = [...snap].map(([id, slug]) => [id, toks(known.get(id)?.name ?? slugName(slug)).join(" ")]);
+  const sums = new Map(await loadSummaries(c.store));
+  for (const v of fresh.values()) if (v.desc) sums.set(v.id, toks(v.desc).join(" "));
   const match: Record<string, string[]> = {};
   const capped: Record<string, number> = {};
   const need = new Set<string>();
   // a match whose last reading is recent enough is taken as read (see current()); the rest are read today
   const kept: Record<string, Item> = {};
   for (const q of terms) {
-    let ids = matchTerm(q, names);
+    let { ids, byName } = matchTerm(q, names, sums);
     if (ids.length > SCAN.matchCap) {
       capped[q] = ids.length;
-      ids = capMatches(ids, known);
+      ids = capMatches(ids, known, SCAN.matchCap, SCAN.matchBig, byName);
     }
     match[q] = ids;
     for (const i of ids) {
       if (fresh.has(i)) continue;
       const k = known.get(i);
-      if (k && current(k, c.day, now)) kept[i] = SLIM(k);
+      // the summary goes with it, so a match on the summary counts as relevant (check.stat)
+      if (k && current(k, c.day, now)) kept[i] = sums.has(i) ? { ...SLIM(k), desc: sums.get(i)! } : SLIM(k);
       else need.add(i);
     }
   }
@@ -442,7 +460,7 @@ export async function evidence(c: Ctx, nDetails: number, nLookup: number, base: 
   if (lookupErrors > Math.max(5, 0.2 * (lookups + lookupErrors)))
     throw new Error(`lookup: ${lookupErrors} of ${lookups + lookupErrors} detail pages failed (${firstError.msg ?? "no message"})`);
   const catalog = await loadCatalog(c.store);
-  for (const v of read.values()) catalog.set(v.id, { ...v, seen: catalog.get(v.id)?.seen ?? c.day, read: c.day });
+  for (const v of read.values()) catalog.set(v.id, { ...noDesc(v), seen: catalog.get(v.id)?.seen ?? c.day, read: c.day });
   await putJson(c.store, "index/wins.json", wins(await getJson<Record<string, Win>>(c.store, "index/wins.json", {}), read, c.day));
   // what left the store today, as far as the catalog knew it (it leaves the catalog too)
   // the whole store is known since the backfill, so a big extension that leaves is seen whenever the scan read it

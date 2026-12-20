@@ -149,7 +149,7 @@ ${reachBars(y)}
 <h2>Every term found</h2>
 <div id="rt" class="rtable"></div>`;
   const cols: Col<ReplayRow>[] = [
-    { key: "day", label: "found", type: "date", value: (o) => o.day, cell: (o) => `<span class="mono nw">${o.day}</span>` },
+    { key: "day", label: "found", type: "date", range: [y.from, y.to], value: (o) => o.day, cell: (o) => `<span class="mono nw">${o.day}</span>` },
     { key: "term", label: "term", type: "text", value: (o) => o.term, cell: (o) => `<a class="t nw" href="/items?q=${q(o.term)}" translate="no">${esc(o.term)}</a>` },
     { key: "then", label: "extensions then", type: "num", num: true, value: (o) => o.then, cell: (o) => fmt(o.then) },
     { key: "after", label: "launched after", type: "num", num: true, value: (o) => o.after, cell: (o) => fmt(o.after) },
@@ -180,7 +180,7 @@ function reachBars(y: Replay) {
   const lead = bands.reduce((a, b) => (share(b.k, b.n) > share(a.k, a.n) ? b : a), bands[0]);
   const row = (r: (typeof base)[number]) => `<tr${r === lead ? ' class="rtop"' : ""}><td>${r.label}</td><td class="rbar"><i style="width:${(100 * share(r.k, r.n)) / top}%"></i></td><td class="n mono">${pct(r.k, r.n)}</td><td class="n meta">${fmt(r.k)} of ${fmt(r.n)}</td><td class="n meta">${r.extra}</td></tr>`;
   const group = (t: string) => `<tr class="rgrp"><th colspan="5">${t}</th></tr>`;
-  return `<div class="card scroll"><table class="rbars"><tbody>${group("by days after the first extension of the term")}${bands.map(row).join("")}${group("base rate")}${base.map(row).join("")}</tbody></table></div>`;
+  return `<div class="rbars-wrap"><table class="rbars"><tbody>${group("by days after the first extension of the term")}${bands.map(row).join("")}${group("base rate")}${base.map(row).join("")}</tbody></table></div>`;
 }
 
 const REPLAY_HELP = `<p>Each week of the past year, the term finder is run again on the extensions in the store today, by their launch dates. Nothing here was called at the time.</p>

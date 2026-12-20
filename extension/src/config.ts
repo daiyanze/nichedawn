@@ -1,0 +1,16 @@
+/**
+ * The one address the extension talks to: the public Nichedawn site. Every request goes here and
+ * nowhere else (manifest.json grants this origin and no other). No password or key is ever sent.
+ * `bun run ext:build` writes this origin into the manifest; NICHEDAWN_SITE=<origin> builds a copy
+ * against another site (a local `wrangler dev`), for testing only.
+ */
+export const SITE = "https://nichedawn.ginoalex8964.workers.dev";
+
+/** The instant check is limited by the site to 10 a minute per visitor (src/limit.ts); the panel keeps under it. */
+export const CHECKS_PER_MINUTE = 10;
+
+/** Rivals shown under a reading. */
+export const MAX_RIVALS = 5;
+
+/** When the badge is refreshed: 23:30 UTC (08:30 JST), half an hour after the daily deploy carries the new scan. */
+export const REFRESH_UTC = { hour: 23, minute: 30 };

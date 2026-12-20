@@ -1,0 +1,2 @@
+{"manifest_version":3,"name":"cs-probe","version":"0.0.1",
+ "content_scripts":[{"matches":["https://chromewebstore.google.com/*","https://github.com/*"],"js":["cs.js"],"run_at":"document_idle"}]}

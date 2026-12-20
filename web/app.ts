@@ -25,6 +25,8 @@ const site = combine([decide, evidence, data]);
 function startPages() {
   useRouter(startRouter({
     outlet: app,
+    // the page and the footer under it scroll together
+    scroller: document.getElementById("scroll")!,
     panel: document.querySelector<HTMLElement>(".panel")!,
     routes: site.routes,
     notFound: home,

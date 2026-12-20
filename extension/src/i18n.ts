@@ -1,0 +1,112 @@
+/**
+ * The panel's wording in English and Chinese, picked from the browser's language. The terms are the
+ * site's (web/zh.ts): 关键词, 插件, 领头者, 早期分, 新出现/升温/拥挤/已被占/疑似刷量/沉寂, 现在做/观察/跳过.
+ * Text the site writes (the openings of a brief) goes through the site's own zh().
+ */
+import type { Status } from "../../src/score";
+import type { VerdictKind } from "../../src/types";
+import { zh } from "../../web/zh";
+
+export type Lang = "en" | "zh";
+
+export const langOf = (ui: string | undefined | null): Lang => (/^zh\b/i.test(ui ?? "") ? "zh" : "en");
+
+const STATUS_ZH: Record<Status, string> = { New: "新出现", Heating: "升温", Crowded: "拥挤", Taken: "已被占", "Suspected spam": "疑似刷量", Dormant: "沉寂" };
+const VERDICT: Record<Lang, Record<VerdictKind, string>> = {
+  en: { GO: "Build now", WATCH: "Watch", SKIP: "Skip" },
+  zh: { GO: "现在做", WATCH: "观察", SKIP: "跳过" },
+};
+
+export const statusLabel = (s: Status, L: Lang) => (L === "zh" ? STATUS_ZH[s] ?? s : s);
+export const verdictLabel = (v: VerdictKind, L: Lang) => VERDICT[L][v] ?? v;
+/** A sentence the site wrote, in the panel's language when the site has it. */
+export const siteText = (s: string, L: Lang) => (L === "zh" ? zh(s) ?? s : s);
+
+export const num = (n: number, L: Lang) => Math.round(n).toLocaleString(L === "zh" ? "zh-CN" : "en-US");
+export const days = (n: number, L: Lang) => (L === "zh" ? `${num(n, L)} 天` : `${num(n, L)} ${n === 1 ? "day" : "days"}`);
+export const users = (n: number, L: Lang) => (L === "zh" ? `${num(n, L)} 用户` : `${num(n, L)} ${n === 1 ? "user" : "users"}`);
+export const leftText = (n: number, L: Lang) => (L === "zh" ? `剩 ${days(n, L)}` : `${days(n, L)} left`);
+export const windowLeft = (n: number, L: Lang) => (L === "zh" ? `约剩 ${days(n, L)}` : `${days(n, L)} left`);
+export const termCount = (n: number, L: Lang) => (L === "zh" ? `${num(n, L)} 个` : `${num(n, L)} ${n === 1 ? "term" : "terms"}`);
+export const pct = (p: number) => `${p > 0 ? "+" : ""}${Math.abs(p) >= 10 ? Math.round(p) : p.toFixed(1).replace(/\.0$/, "")}%`;
+
+const EN = {
+  brand: "Nichedawn",
+  daysLeft: "Window",
+  early: "Early score",
+  age: "Term age",
+  firstSeen: "since",
+  entrants: "Entrants",
+  entrantsSub: "in 120 days",
+  leader: "Leader",
+  perDay: "/day",
+  noEntrant: "No entrant",
+  rivals: "Extensions already in",
+  launched: "launched",
+  copyBrief: "Copy build brief",
+  copied: "Copied",
+  copyFailed: "Could not copy",
+  fullTrend: "See the full trend on Nichedawn",
+  fromScan: "From the scan of",
+  fromLive: "Instant check on the store list of",
+  partial: "Not every matching extension could be counted: a first look",
+  busy: "The store was busy: numbers are the scan's older readings",
+  noRecord: "No record yet",
+  noRecordSub: "No daily scan has checked this term",
+  liveCheck: "Check it now",
+  unreadable: "Nichedawn reads English words only",
+  loading: "Loading",
+  offline: "No network connection",
+  error: "Nichedawn answered with an error",
+  busyApi: "Too many checks. Try again later",
+  retry: "Try again",
+  today: "New terms today",
+  todayNone: "The latest scan found no new term",
+  search: "Check any term",
+  searchHint: "Type a term and press Enter",
+  back: "New terms today",
+  closed: "closed",
+  windowClosed: "Window closed",
+  instruction: "Design and build a Chrome extension based on the information above.",
+};
+type Words = typeof EN;
+const ZH: Words = {
+  brand: "Nichedawn",
+  daysLeft: "窗口期",
+  early: "早期分",
+  age: "词龄",
+  firstSeen: "首见",
+  entrants: "进场者",
+  entrantsSub: "120 天内上架",
+  leader: "领头者",
+  perDay: "/天",
+  noEntrant: "还没有进场者",
+  rivals: "已进场的插件",
+  launched: "上架",
+  copyBrief: "复制构建简报",
+  copied: "已复制",
+  copyFailed: "复制失败",
+  fullTrend: "在 Nichedawn 看完整走势",
+  fromScan: "数据来自扫描",
+  fromLive: "现场判定，商店名单日期",
+  partial: "没能统计全部同名插件，先当初步判断",
+  busy: "商店限流中，数字是扫描时的旧读数",
+  noRecord: "还没有记录",
+  noRecordSub: "每日扫描还没检查过这个词",
+  liveCheck: "现场判定",
+  unreadable: "Nichedawn 只看英文词",
+  loading: "读取中",
+  offline: "没有网络连接",
+  error: "Nichedawn 接口出错",
+  busyApi: "判定太频繁，稍后再试",
+  retry: "重试",
+  today: "今日新词",
+  todayNone: "最新一次扫描没有新词",
+  search: "判定任意词",
+  searchHint: "输入一个词后回车",
+  back: "今日新词",
+  closed: "已过",
+  windowClosed: "窗口期已过",
+  instruction: "请基于以上信息设计并实现一个 Chrome 插件。",
+};
+export const WORDS: Record<Lang, Words> = { en: EN, zh: ZH };

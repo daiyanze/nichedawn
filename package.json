@@ -5,7 +5,7 @@
   "scripts": {
     "build": "bun run scripts/build.ts",
     "test": "bun test",
-    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p web && tsc --noEmit -p lean",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p web && tsc --noEmit -p lean && tsc --noEmit -p extension",
     "scan": "bun run scripts/scan.ts",
     "judge": "bun run scripts/judge.ts",
     "rescore": "bun run scripts/rescore.ts",
@@ -17,12 +17,14 @@
     "backfill:import": "bun run scripts/backfill-import.ts",
     "replay": "bun run scripts/replay.ts",
     "dev": "bun run build && wrangler dev",
-    "deploy": "bun run build && wrangler deploy"
+    "deploy": "bun run build && wrangler deploy",
+    "ext:build": "bun run extension/build.ts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261214.1",
     "@fontsource-variable/inter": "^5.3.2",
     "@types/bun": "latest",
+    "@types/chrome": "^0.3.10",
     "typescript": "^7.1.2",
     "wrangler": "^4.60.0"
   }

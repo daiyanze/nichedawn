@@ -462,13 +462,17 @@ form.grow{flex:1 1 320px}
 .rname{display:flex;align-items:center;gap:8px;max-width:20rem}.rname a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rname .ico{flex:none}
 .rbars td.meta{white-space:nowrap}
 @media (max-width:640px){.rbars td:nth-child(5){display:none}.rbar{width:30%}.rstats{gap:12px 24px}}
-/* ---- the footer: under every page, quiet, one line of links and one of small print */
-.foot{flex:none;display:grid;gap:8px;padding:16px 0 20px;border-top:1px solid var(--line);color:var(--text-secondary);font-size:12px}
-.footlinks{display:flex;flex-wrap:wrap;gap:4px 16px}
+/* ---- the footer: under every page, in classic columns: the brand and what the site does, then four lists of links, then one line of small print */
+.foot{flex:none;padding:40px 0 20px;border-top:1px solid var(--line);color:var(--text-secondary);font-size:13px}
+.footgrid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:32px 24px;padding-bottom:32px}
+.footbrand .brand,:root[data-rail="icons"] .footbrand .brand{display:inline-flex;margin:0 0 12px}
+.footbrand p{margin:0 0 8px;max-width:34ch;line-height:1.5}
+.footcol h2{margin:0 0 12px;font-size:13px;font-weight:500;color:var(--text-primary)}
+.footcol ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .foot a{color:var(--text-secondary);text-decoration:none}.foot a:hover{color:var(--text-primary)}
-.footlinks a{color:var(--text-primary)}.footlinks a:hover{text-decoration:underline;text-underline-offset:2px}
-.footnote{margin:0;display:flex;flex-wrap:wrap;gap:2px 16px}
-.footend{display:inline-flex;gap:12px;margin-left:auto}
-
-@media (max-width:860px){.footend{margin-left:0}.foot{padding-bottom:calc(20px + env(safe-area-inset-bottom))}}
+.footbrand .brand,.footbrand .brand:hover{color:var(--text-primary)}
+.footnote{margin:0;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px}
+@media (max-width:1100px){.footgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.footbrand{grid-column:1/-1}}
+@media (max-width:600px){.footgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){.foot{padding-bottom:calc(20px + env(safe-area-inset-bottom))}}
 @media print{.foot{display:none}}

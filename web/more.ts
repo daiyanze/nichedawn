@@ -142,17 +142,10 @@ export async function replayPage() {
 <p class="sub rsub">The term finder rerun weekly ${from ? `from <span class="mono">${from}</span> to <span class="mono">${to}</span>` : "on the past year"} with today’s users, not the <a href="/record">Track record</a></p>`;
   if (!y || !y.rows.length) return void (app.innerHTML = `${sub("", "")}<p class="meta">The replay has not run yet: it needs the store-wide backfill</p>`);
   const stat = (v: string, l: string) => `<div><dt>${l}</dt><dd class="mono">${v}</dd></div>`;
-  const rate = (s: Replay["late"]) => `<td class="n">${fmt(s.n)}</td><td class="n">${pct(s.k1, s.n)}</td><td class="n">${pct(s.k10, s.n)}</td>`;
   app.innerHTML = `${sub(y.from, y.to)}
 <dl class="rstats">${stat(fmt(y.terms), "terms found")}${stat(`${fmt(y.leaders.k1)} <span>${pct(y.leaders.k1, y.leaders.n)}</span>`, "with an extension at 1,000+ today")}${stat(`${fmt(y.leaders.k10)} <span>${pct(y.leaders.k10, y.leaders.n)}</span>`, "at 10,000+")}</dl>
-<div class="grid2 rgrid">
-<section><h2>Base rates</h2>
-<div class="card scroll"><table><thead><tr><th>extensions</th><th class="n">count</th><th class="n">reached 1,000</th><th class="n">reached 10,000</th></tr></thead><tbody>
-<tr><td>launched after the term was found</td>${rate(y.late)}</tr>
-<tr><td>all of the same categories and months</td>${rate(y.base)}</tr></tbody></table></div></section>
-<section><h2>What launching late costs</h2>
-<div class="card scroll">${bandsTable(y.payoff)}</div></section>
-</div>
+<h2>Who reached 1,000 users</h2>
+${reachBars(y)}
 <h2>Every term found</h2>
 <div id="rt" class="rtable"></div>`;
   const cols: Col<ReplayRow>[] = [
@@ -170,6 +163,24 @@ export async function replayPage() {
     // the order the replay wrote: newest week first, then the biggest
     load: localRows(y.rows, cols, (a, b) => at.get(a)! - at.get(b)!),
   });
+}
+
+/**
+ * The share of launches that reached 1,000 users, as one list of thin bars on one scale: by how late they
+ * launched after a term's first extension, then the base rate. The widest bar is the only one in colour.
+ */
+function reachBars(y: Replay) {
+  const share = (k: number, n: number) => (n ? k / n : 0);
+  const bands = y.payoff.bands.map((b) => ({ label: band(b), k: b.k1, n: b.n, extra: b.n ? `median ${fmt(b.median_users)} ${plural(b.median_users, "user")}` : "" }));
+  const base = [
+    { label: "launched after the term was found", k: y.late.k1, n: y.late.n, extra: `${pct(y.late.k10, y.late.n)} at 10,000+` },
+    { label: "all of the same categories and months", k: y.base.k1, n: y.base.n, extra: `${pct(y.base.k10, y.base.n)} at 10,000+` },
+  ];
+  const top = Math.max(...[...bands, ...base].map((r) => share(r.k, r.n)), 0.0001);
+  const lead = bands.reduce((a, b) => (share(b.k, b.n) > share(a.k, a.n) ? b : a), bands[0]);
+  const row = (r: (typeof base)[number]) => `<tr${r === lead ? ' class="rtop"' : ""}><td>${r.label}</td><td class="rbar"><i style="width:${(100 * share(r.k, r.n)) / top}%"></i></td><td class="n mono">${pct(r.k, r.n)}</td><td class="n meta">${fmt(r.k)} of ${fmt(r.n)}</td><td class="n meta">${r.extra}</td></tr>`;
+  const group = (t: string) => `<tr class="rgrp"><th colspan="5">${t}</th></tr>`;
+  return `<div class="card scroll"><table class="rbars"><tbody>${group("by days after the first extension of the term")}${bands.map(row).join("")}${group("base rate")}${base.map(row).join("")}</tbody></table></div>`;
 }
 
 const REPLAY_HELP = `<p>Each week of the past year, the term finder is run again on the extensions in the store today, by their launch dates. Nothing here was called at the time.</p>

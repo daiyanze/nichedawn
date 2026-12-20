@@ -150,20 +150,21 @@ const PHRASES: Record<string, string> = {
   "No leader gained users this week.": "本周没有领头者涨用户。", "No opening this week.": "本周没有空位。",
   "A term is listed from the first day the scan called it Build now or Watch and is read again 7, 30 and 90 days later, whether it grew or not. The count is the users of its biggest new extension.":
     "一个词从扫描第一次判定为“现在做”或“观察”那天起列入，并在 7、30、90 天后回看，不管它涨没涨。数字是它最大的新插件的用户数。",
-  "Replay": "回放", "Base rates": "基准率", "Every term found": "找到的全部新词", "have one at 10,000+": "有 10,000+ 用户的插件",
-  "count": "数量", "reached 10,000": "达到 10,000", "launched after their term was found": "在词被找到之后才上线的插件", "every extension of the same categories and months": "同类别、同月份的全部插件",
-  "When the two lines are close, a new term on its own says little about how a launch will do: timing, demand and the leader matter more.":
-    "两行越接近，说明光是“新词”本身很难预示一个插件能做多大：时机、需求和领头者更重要。",
-  "The replay has not run yet: it needs the store-wide backfill.": "回放还没跑：需要先有全店补读数据。",
-  "<b>A replay, not a track record.</b> The term finder is run again on every week of the past year, using the launch dates of the extensions in the store today, and each term is shown with the users its extensions have now. Nothing here was called at the time. The calls the scan really made are on the <a href=\"/record\">Track record</a>.":
-    "<b>这是回放，不是战绩。</b>用商店里现有插件的上线日期，把“找新词”这一步放回过去一年的每一周重跑，每个词显示的是它的插件今天的用户数。这里没有一条是当时做出的判断。扫描真正做过的判定在<a href=\"/record\">战绩</a>页。",
-  "<b>No daily user counts from the past.</b> Only today’s counts are known, so the verdict (Build now, Watch, Skip), which needs a leader’s pace at the time, is not replayed. Only the finder is.":
-    "<b>没有过去每天的用户数。</b>只知道今天的用户数，所以需要当时领头者涨速的判定（现在做、观察、跳过）没有重放，只重放了找词。",
-  "<b>Extensions that left the store are missing.</b> Most of what failed was taken down, so the shares that reached 1,000 users here are higher than they were.":
-    "<b>已下架的插件不在其中。</b>失败的插件大多已经下架，所以这里达到 1,000 用户的比例比实际偏高。",
+  "Replay": "回放", "Every term found": "找到的全部新词", "reached 10,000": "达到 10,000",
+  "The replay has not run yet: it needs the store-wide backfill": "回放还没跑：需要先有全店补读数据",
+  "terms found": "找到的新词", "with an extension at 1,000+ today": "今天有插件达到 1,000+ 用户", "at 10,000+": "达到 10,000+",
+  "Who reached 1,000 users": "哪些插件达到了 1,000 用户", "by days after the first extension of the term": "按晚于该词首个插件的天数",
+  "base rate": "基准率", "launched after the term was found": "在词被找到之后上线", "all of the same categories and months": "同类别、同月份的全部插件",
+  "Each week of the past year, the term finder is run again on the extensions in the store today, by their launch dates. Nothing here was called at the time.":
+    "用商店里现有插件的上线日期，把找词这一步放回过去一年的每一周重跑。这里没有一条是当时做出的判断。",
+  "<b>No past user counts.</b> Only today’s are known, so the verdict, which needs a leader’s pace at the time, is not replayed.":
+    "<b>没有过去的用户数。</b>只知道今天的用户数，所以需要当时领头者涨速的判定没有重放。",
+  "<b>Extensions that left the store are missing.</b> Most failures were taken down, so the shares that reached 1,000 here are higher than they were.":
+    "<b>已下架的插件不在其中。</b>失败的插件大多已经下架，所以这里达到 1,000 的比例比实际偏高。",
+  "<b>Base rates:</b> when the two lines are close, a new term on its own says little about how a launch will do.":
+    "<b>基准率：</b>两行越接近，说明光是新词本身越难预示一个插件能做多大。",
   "Calls made by the daily scan and read again later. For the past year before the scan began, see the <a href=\"/replay\">Replay</a>.":
     "每天扫描做出的判定，事后再回看。扫描开始之前的过去一年，见<a href=\"/replay\">回放</a>。",
-  "Replay of the past year": "过去一年的回放", "new terms found": "找到的新词", "have an extension at 1,000+ today": "今天有 1,000+ 用户的插件",
   "of extensions launched after the term was found reached 1,000": "找到该词之后才上线的插件里，达到 1,000 用户的比例", "of all extensions of those months did": "同期全部插件达到 1,000 用户的比例",
   "found": "找到日", "extensions then": "当时插件数", "launched after": "之后上线", "biggest today": "今天最大的", "biggest launched after": "之后上线的最大用户数",
   "Not the track record. The term finder alone is run on past days, from the launch dates of the extensions in the store today, and the user counts are today’s. The verdict is not replayed: it needs the daily user counts of the time. Extensions that left the store since are missing and names are today’s, so the past looks tidier here than it was.":
@@ -227,7 +228,6 @@ type Rule = [RegExp, (m: RegExpMatchArray) => string];
 /** Tried in order after PHRASES. Each one covers a line with a number, a date or a name in it. */
 const RULES: Rule[] = [
   [/^From ([\d,]+) waves? found from (\S+) to (\S+), as the store was on (\S+)\.$/, (m) => `来自 ${m[2]} 到 ${m[3]} 找到的 ${m[1]} 个波次，按 ${m[4]} 的商店数据。`],
-  [/^The latest ([\d,]+) of ([\d,]+)\.$/, (m) => `共 ${m[2]} 个，显示最近的 ${m[1]} 个。`],
   [/^(New|Heating|Crowded|Taken|Suspected spam|Dormant), early score (\d+)$/, (m) => `${PHRASES[m[1]] ?? m[1]}，早期分 ${m[2]}`],
   [/^top ([\d,.k]+) of ([\d,.k]+)$/, (m) => `前 ${m[1]} 个，共 ${m[2]} 个`],
   [/^([\d,.k]+) in all$/, (m) => `共 ${m[1]} 个`],
@@ -260,6 +260,10 @@ const RULES: Rule[] = [
   [/^Could not load the data: (.*)$/s, (m) => `数据加载失败：${m[1]}`],
   [/^([\d,.k]+) new extensions, (\d+) to build, (\d+) to watch$/, (m) => `${m[1]} 个新插件，${m[2]} 个现在做，${m[3]} 个观察`],
   [/^(\d+)–(\d+) of (\d+)$/, (m) => `${m[1]}–${m[2]} / 共 ${m[3]}`],
+  [/^median ([\d,.k]+) users?$/, (m) => `中位数 ${m[1]} 用户`],
+  [/^([\d.]+%) at 10,000\+$/, (m) => `${m[1]} 达到 10,000+`],
+  [/^The term finder rerun weekly from <span class="mono">(\S+)<\/span> to <span class="mono">(\S+)<\/span> with today’s users, not the <a href="\/record">Track record<\/a>$/,
+    (m) => `把找词放回 <span class="mono">${m[1]}</span> 到 <span class="mono">${m[2]}</span> 每周重跑，用的是今天的用户数，不是<a href="/record">战绩</a>`],
   [/^([\d,.k]+) of ([\d,.k]+)$/, (m) => `${m[1]} / ${m[2]}`],
   [/^launches (.+) after the first reached 1,000 users$/, (m) => `在首个插件之后 ${D(m[1])}上线的插件达到了 1,000 用户`],
   [/^launches (.+) after the first in the past year have 1,000 users today$/, (m) => `过去一年里在首个插件之后 ${D(m[1])}上线的插件，今天有 1,000 用户`],

@@ -12,6 +12,12 @@
 const PHRASES: Record<string, string> = {
   // ---- rail and shared parts
   "Decide": "决策", "Evidence": "证据", "Data": "数据",
+  // footer
+  "Corrections and removal": "更正和移除", "Atom feed": "Atom 订阅源", "Source on GitHub": "GitHub 源码", "Report a problem": "报告问题", "Site": "网站",
+  "Data from public Chrome Web Store pages, read once a day": "数据来自 Chrome 应用商店的公开页面，每天读取一次",
+  "Not affiliated with Google or the Chrome Web Store": "与 Google 和 Chrome 应用商店没有关联",
+  "The calls are for reference, not advice": "判定只供参考，不构成建议",
+  "MIT License": "MIT 许可证",
   "Install app": "安装应用", "Install Nichedawn": "安装 Nichedawn", "Runs in its own window, like any other app": "在独立窗口里运行，和其他应用一样",
   "Open the browser menu at the top right": "打开右上角的浏览器菜单", "Choose Cast, save and share": "选“投放、保存和分享”", "Choose Install page as app": "选“将网页安装为应用”",
   "Choose Apps": "选“应用”", "Choose Install this site as an app": "选“将此站点作为应用安装”", "Open the File menu": "打开“文件”菜单", "Choose Add to Dock": "选“添加到程序坞”",

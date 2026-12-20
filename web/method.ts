@@ -8,4 +8,7 @@ export function methodPage() {
   document.title = `${zh ? "方法" : "Method"} | Nichedawn`;
   app.innerHTML = `<div translate="no"><div class="phead"><h1>${zh ? "方法" : "Method"}</h1></div>
 ${methodSections(lang).map(([id, title, html]) => `<section class="method" id="${id}"><h2>${title}</h2>${html}</section>`).join("")}</div>`;
+  // a link to one section (the footer's "Corrections and removal"): once the router has put the page at the top
+  const to = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (to) requestAnimationFrame(() => to.scrollIntoView({ block: "start" }));
 }

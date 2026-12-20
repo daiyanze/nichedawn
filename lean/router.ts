@@ -28,8 +28,10 @@ export interface PageCtx {
 export type Page = (ctx: PageCtx) => unknown | Promise<unknown>;
 
 export interface RouterOptions {
-  /** Where pages are drawn. It is also the element that scrolls, if it scrolls (else the window does). */
+  /** Where pages are drawn. It is also the element that scrolls, if it scrolls (else the window does), unless scroller is given. */
   outlet: HTMLElement;
+  /** The element that scrolls, when it is not the outlet itself (the outlet sits in it with a footer below). Default: the outlet. */
+  scroller?: HTMLElement;
   /** Takes the busy class while a slow page is on its way. Default: the outlet's parent. */
   panel?: HTMLElement;
   /** [pattern, page] in order; the first match wins. A page can be lazy() and can carry its own loading and error (feature.ts). */
@@ -64,7 +66,7 @@ export interface Router {
 }
 
 export function startRouter(o: RouterOptions): Router {
-  const { outlet } = o;
+  const { outlet } = o, scroller = o.scroller ?? outlet;
   const panel = o.panel ?? outlet.parentElement ?? outlet;
   const busyClass = o.busyClass ?? "busy", busyDelay = o.busyDelay ?? 150;
   const routes: Route<RouteDef>[] = o.routes.map(([pattern, page]) => ({ pattern, page: routeDef(page) }));
@@ -75,8 +77,8 @@ export function startRouter(o: RouterOptions): Router {
   const here = () => location.pathname + location.search;
   const scrolls = new Map<string, number>();
   let current = here(), moves = 0;
-  const scrollPos = () => outlet.scrollTop || scrollY;
-  const scrollBoth = (y: number) => { scrollTo(0, y); outlet.scrollTop = y; };
+  const scrollPos = () => scroller.scrollTop || scrollY;
+  const scrollBoth = (y: number) => { scrollTo(0, y); scroller.scrollTop = y; };
 
   /** Stops the effects (reactive.ts) the page on screen made: called once the next page has drawn. */
   let stopPage = () => {};

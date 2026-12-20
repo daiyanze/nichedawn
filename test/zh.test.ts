@@ -52,3 +52,9 @@ test("the replay and the store-wide publishers", () => {
   expect(zh('The term finder rerun weekly from <span class="mono">2025-12-20</span> to <span class="mono">2026-11-14</span> with today’s users, not the <a href="/record">Track record</a>'))
     .toBe('把找词放回 <span class="mono">2025-12-20</span> 到 <span class="mono">2026-11-14</span> 每周重跑，用的是今天的用户数，不是<a href="/record">战绩</a>');
 });
+
+test("the footer's words", () => {
+  expect(zh("Corrections and removal")).toBe("更正和移除");
+  expect(zh("Not affiliated with Google or the Chrome Web Store")).toBe("与 Google 和 Chrome 应用商店没有关联");
+  expect(zh("MIT License")).toBe("MIT 许可证");
+});

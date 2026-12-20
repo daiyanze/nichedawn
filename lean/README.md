@@ -48,6 +48,7 @@ const data = createLoader();
 
 const router = startRouter({
   outlet: app,                                   // where pages are drawn; also the element that scrolls
+  // scroller: box,                              // the element that scrolls, when the outlet sits in it with a footer
   routes: [
     ["/", async () => { app.innerHTML = String(html`<h1>Home</h1>`); }],
     ["/item/:id", async ({ params, query }) => {

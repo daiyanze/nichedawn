@@ -5,8 +5,9 @@
  * filtered table can be shared and comes back on Back. The rules are in tableview.ts.
  */
 import { esc } from "../lean/html";
+import { daysBetween, rangePicker, typedDay } from "./datepick";
 import { drawBar, pageSize } from "./pager";
-import { DAY, firstDir, viewFromUrl, viewToUrl, type Col, type Page, type TableOpts, type View } from "./tableview";
+import { firstDir, viewFromUrl, viewToUrl, type Col, type Page, type TableOpts, type View } from "./tableview";
 
 export { localRows, type Col } from "./tableview";
 
@@ -24,10 +25,9 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
     const label = c.label || c.key;
     if (c.type === "text") return `<input type="search" data-f="${c.key}" value="${esc(v)}" placeholder="Filter" aria-label="Filter ${esc(label)}" autocomplete="off">`;
     if (c.type === "cat") return `<select data-f="${c.key}" aria-label="Filter ${esc(label)}"><option value="">All</option>${v ? `<option selected value="${esc(v)}">${esc(c.choice?.(v) ?? v)}</option>` : ""}</select>`;
-    if (c.type === "num" || c.type === "date") {
-      const [a, b, mode] = c.type === "num" ? ["min", "max", 'inputmode="numeric"'] : ["from", "to", 'inputmode="numeric" maxlength="10"'];
-      return `<span class="rng"><input type="search" data-f="${c.key}" data-end="0" value="${esc(lo)}" placeholder="${a}" aria-label="${esc(label)}, ${a}" ${mode} autocomplete="off"><input type="search" data-f="${c.key}" data-end="1" value="${esc(hi)}" placeholder="${b}" aria-label="${esc(label)}, ${b}" ${mode} autocomplete="off"></span>`;
-    }
+    // a day column: the site's range picker, filled in below
+    if (c.type === "date") return `<span data-fd="${c.key}"></span>`;
+    if (c.type === "num") return `<span class="rng"><input type="search" data-f="${c.key}" data-end="0" value="${esc(lo)}" placeholder="min" aria-label="${esc(label)}, min" inputmode="numeric" autocomplete="off"><input type="search" data-f="${c.key}" data-end="1" value="${esc(hi)}" placeholder="max" aria-label="${esc(label)}, max" inputmode="numeric" autocomplete="off"></span>`;
     return "";
   };
   host.innerHTML = `<div class="card scroll dt"><table><thead><tr>${o.cols.map((c) => `<th class="${[sortable(c) ? "sort" : "", c.num ? "n" : ""].join(" ").trim()}" data-k="${c.key}"${sortable(c) ? ' tabindex="0"' : ""}>${c.label}</th>`).join("")}</tr>
@@ -36,6 +36,24 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
   const tbody = host.querySelector("tbody")!, bar = host.lastElementChild as HTMLElement, none = host.querySelector<HTMLElement>(".dt-none")!;
   const heads = [...host.querySelectorAll<HTMLElement>("thead tr:first-child th")];
   let seq = 0, facetsDrawn = false;
+
+  // Day filters: one pill per column that opens the calendar, with shortcuts and two boxes to type the days.
+  const today = new Date().toISOString().slice(0, 10);
+  const pickers = o.cols.filter((c) => c.type === "date").map((c) => {
+    const [lo = "", hi = ""] = (view.filter[c.key] ?? "").split("..");
+    const [first, last] = c.range ?? ["2009-01-01", today];
+    const ui = rangePicker(host.querySelector<HTMLElement>(`[data-fd="${c.key}"]`)!, {
+      days: daysBetween(first, last), free: true, fixed: true, typed: true, any: "Any date", label: c.label || c.key,
+      from: typedDay(lo, false) ?? "", to: typedDay(hi, true) ?? "", presets: [["Last 7 days", 7], ["Last 30 days", 30], ["Last 90 days", 90]],
+      onPick: (f, t) => {
+        if (f || t) view.filter[c.key] = `${f}..${t}`; else delete view.filter[c.key];
+        view.page = 0;
+        save();
+        void draw();
+      },
+    });
+    return ui;
+  });
 
   const marks = () => heads.forEach((th) => th.classList.contains("sort") && th.setAttribute("aria-sort", th.dataset.k === view.order ? (view.dir === "asc" ? "ascending" : "descending") : "none"));
   const save = () => {
@@ -102,7 +120,7 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
     let v: string;
     if (els.length === 2) {
       const [a, b] = els.map((e) => e.value.trim());
-      const ok = (x: string) => x === "" || (c.type === "num" ? Number.isFinite(Number(x.replace(/,/g, ""))) : DAY.test(x));
+      const ok = (x: string) => x === "" || Number.isFinite(Number(x.replace(/,/g, "")));
       els.forEach((e) => e.toggleAttribute("aria-invalid", !ok(e.value.trim())));
       const clean = (x: string) => (ok(x) ? x.replace(/,/g, "") : "");
       v = clean(a) || clean(b) ? `${clean(a)}..${clean(b)}` : "";
@@ -122,6 +140,7 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
     view.filter = {};
     view.page = 0;
     host.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-f]").forEach((el) => { el.value = ""; el.removeAttribute("aria-invalid"); });
+    pickers.forEach((p) => p.set("", ""));
     save();
     void draw();
   };

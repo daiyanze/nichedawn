@@ -18,6 +18,8 @@ export interface Col<R> {
   num?: boolean;
   /** false: the column cannot be sorted */
   sort?: boolean;
+  /** a day column: the first and last day its calendar offers (default: the store's first year to today) */
+  range?: [string, string];
   cell: (r: R) => string;
   /** the value sorted and filtered on, for `localRows` */
   value?: (r: R) => string | number | null;

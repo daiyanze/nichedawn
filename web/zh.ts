@@ -215,6 +215,7 @@ const PHRASES: Record<string, string> = {
   // ---- scan log, one day, trends
   "days scanned": "天已扫描", "terms to build now, all days": "个现在做的词（全部日期）", "terms to watch, all days": "个观察的词（全部日期）",
   "Open a day": "打开某天", "Days to list": "列出的日期", "Previous scan": "上一次扫描", "Next scan": "下一次扫描",
+  "Any date": "不限日期", "Last 7 days": "最近 7 天", "Last 30 days": "最近 30 天", "Last 90 days": "最近 90 天",
   "Last 7 scans": "最近 7 次扫描", "Last 30 scans": "最近 30 次扫描", "Last 90 scans": "最近 90 次扫描", "All scans": "全部扫描", "No scan": "没有扫描",
   "Show months": "按月份看", "Show days": "按日期看", "Previous month": "上个月", "Next month": "下个月", "Previous year": "上一年", "Next year": "下一年", "to": "到", "New extensions per day": "每天新插件", "Every day": "每一天",
   "new": "新增", "delisted": "下架", "terms checked": "检查的词", "top term": "最高分的词", "No runs yet.": "还没有扫描。",

@@ -1,6 +1,9 @@
 import { ic } from "./icons";
 import type { DayMeta } from "../src/types";
 import { lang } from "./i18n";
+import { typedDay } from "./days";
+
+export { daysBetween, typedDay } from "./days";
 
 /**
  * The one date picker of the site. A pill shows the chosen scan; it opens a small month calendar in which
@@ -14,9 +17,23 @@ import { lang } from "./i18n";
  */
 
 type Info = Record<string, DayMeta>;
-interface Base { days: string[]; info?: Info; label: string; align?: "start" | "end" }
+interface Base {
+  days: string[]; info?: Info; label: string; align?: "start" | "end";
+  /** every day can be picked, not only scan days: no scan dots or tips */
+  free?: boolean;
+  /** placed on the page with position: fixed, for a picker inside a box that scrolls or clips (a table head) */
+  fixed?: boolean;
+}
 export interface DayOpts extends Base { value: string; steps?: boolean; onPick: (day: string) => void }
-export interface RangeOpts extends Base { from: string; to: string; onPick: (from: string, to: string) => void }
+export interface RangeOpts extends Base {
+  from: string; to: string; onPick: (from: string, to: string) => void;
+  /** the shortcuts on the left; the default counts scans */
+  presets?: [string, number][];
+  /** allows no range at all ("" .. ""): the pill then shows this, and a last shortcut with it clears the range */
+  any?: string;
+  /** two boxes above the shortcuts to type the first and last day (2026, 2026-12 or 2026-12-05) */
+  typed?: boolean;
+}
 
 const DOWN = ic("down"), LEFT = ic("left"), RIGHT = ic("right"), CHECK = ic("check");
 const LOCALE = lang === "zh" ? "zh-CN" : "en-US";
@@ -59,7 +76,8 @@ function popover(host: HTMLElement, o: Base, side: () => string, sel: (d: string
       let cells = "<span></span>".repeat(lead);
       for (let d = 1; d <= n; d++) {
         const k = iso(y, m, d), x = o.info?.[k], ok = set.has(k), s = ok ? sel(k) : "", sh = shade(x);
-        cells += `<button type="button" data-d="${k}" class="${s}" aria-label="${k}"${ok ? ` title="${tip(x)}"` : ` aria-disabled="true" title="No scan"`} tabindex="${k === focusDay ? 0 : -1}"${s === "on" ? ` aria-pressed="true"` : ""}>${d}${sh ? `<i style="--c:var(--sh${sh})"></i>` : ""}</button>`;
+        const t = o.free ? (ok ? "" : ` aria-disabled="true"`) : ok ? ` title="${tip(x)}"` : ` aria-disabled="true" title="No scan"`;
+        cells += `<button type="button" data-d="${k}" class="${s}" aria-label="${k}"${t} tabindex="${k === focusDay ? 0 : -1}"${s === "on" ? ` aria-pressed="true"` : ""}>${d}${sh ? `<i style="--c:var(--sh${sh})"></i>` : ""}</button>`;
       }
       body = `<div class="dp-grid" role="group">${DOW.map((w) => `<span class="dow">${w}</span>`).join("")}${cells}</div>`;
     }
@@ -76,15 +94,24 @@ function popover(host: HTMLElement, o: Base, side: () => string, sel: (d: string
   const open = (on: boolean) => {
     pop.hidden = !on;
     btn.setAttribute("aria-expanded", String(on));
-    if (on) { [y, m] = ym(start()); focusDay = start(); months = false; draw(); focusCell(); }
+    if (on) { [y, m] = ym(start()); focusDay = start(); months = false; draw(); place(); focusCell(); }
   };
+  // In a table head the popover would be cut off by the scrolling box around the table: it sits on the page instead.
+  function place() {
+    if (!o.fixed) return;
+    const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    pop.style.position = "fixed";
+    pop.style.left = `${Math.max(16, Math.min(r.left, innerWidth - w - 16))}px`;
+    pop.style.top = `${r.bottom + 6 + h > innerHeight - 8 && r.top - 6 - h > 8 ? r.top - 6 - h : r.bottom + 6}px`;
+  }
+  if (o.fixed) document.addEventListener("scroll", (e) => { if (!pop.hidden && !pop.contains(e.target as Node)) open(false); }, true);
   btn.addEventListener("click", () => open(pop.hidden !== false));
   pop.addEventListener("click", (e) => {
     const t = (e.target as HTMLElement).closest<HTMLElement>("button");
     if (!t || t.getAttribute("aria-disabled") === "true") return;
-    if (t.classList.contains("dp-title")) { months = !months; draw(); return void pop.querySelector<HTMLElement>(".dp-title")?.focus(); }
-    if (t.dataset.nav) { move(Number(t.dataset.nav)); draw(); return void pop.querySelector<HTMLElement>(`[data-nav="${t.dataset.nav}"]`)?.focus(); }
-    if (t.dataset.m) { m = Number(t.dataset.m); months = false; draw(); return focusCell(); }
+    if (t.classList.contains("dp-title")) { months = !months; draw(); place(); return void pop.querySelector<HTMLElement>(".dp-title")?.focus(); }
+    if (t.dataset.nav) { move(Number(t.dataset.nav)); draw(); place(); return void pop.querySelector<HTMLElement>(`[data-nav="${t.dataset.nav}"]`)?.focus(); }
+    if (t.dataset.m) { m = Number(t.dataset.m); months = false; draw(); place(); return focusCell(); }
     if (t.dataset.d) return pick(t.dataset.d);
   });
   if (hover) {
@@ -115,6 +142,7 @@ function popover(host: HTMLElement, o: Base, side: () => string, sel: (d: string
     focusDay = next;
     [y, m] = ym(next);
     draw();
+    place();
     focusCell();
   });
   document.addEventListener("pointerdown", (e) => { if (!pop.hidden && !host.contains(e.target as Node)) open(false); });
@@ -158,21 +186,23 @@ export function dayPicker(host: HTMLElement, o: DayOpts) {
 
 const PRESETS: [string, number][] = [["Last 7 scans", 7], ["Last 30 scans", 30], ["Last 90 scans", 90], ["All scans", 0]];
 
-/** Pick a span of scans: a preset, or a first and a last day on the calendar. */
+/** Pick a span of scans (or of days, with `free`): a shortcut, a first and a last day on the calendar, or typed. */
 export function rangePicker(host: HTMLElement, o: RangeOpts) {
   let from = o.from, to = o.to, anchor: string | null = null, over: string | null = null;
+  const presets = o.presets ?? PRESETS;
   host.classList.add("dp");
   host.innerHTML = pill(o.label, "");
   // Opening always starts a fresh pick; this runs before the popover's own click handler draws.
   host.querySelector(".dp-btn")!.addEventListener("click", () => { anchor = over = null; });
   const presetFrom = (n: number) => (n ? o.days[Math.max(0, o.days.length - n)] : o.days[0]);
   const span = (): [string, string] => (anchor ? (over ? (over < anchor ? [over, anchor] : [anchor, over]) : [anchor, anchor]) : [from, to]);
-  const mark = (d: string): "" | "on" | "in" => { const [a, b] = span(); return d === a || d === b ? "on" : d > a && d < b ? "in" : ""; };
+  const mark = (d: string): "" | "on" | "in" => { const [a, b] = span(); if (!a && !b) return ""; const lo = a || "0", hi = b || "9"; return d === a || d === b ? "on" : d > lo && d < hi ? "in" : ""; };
+  const typed = () => (o.typed ? `<div class="dp-type"><input type="text" data-t="0" value="${from}" placeholder="from" aria-label="${o.label}, from" inputmode="numeric" maxlength="10" autocomplete="off"><input type="text" data-t="1" value="${to}" placeholder="to" aria-label="${o.label}, to" inputmode="numeric" maxlength="10" autocomplete="off"></div>` : "");
   const p = popover(host, o,
-    () => `<div class="dp-side">${PRESETS.map(([t, n]) => {
+    () => `<div class="dp-side">${typed()}${presets.map(([t, n]) => {
       const on = !anchor && to === p.last && from === presetFrom(n);
       return `<button type="button" class="dp-item" data-n="${n}">${t}${on ? CHECK : ""}</button>`;
-    }).join("")}</div>`,
+    }).join("")}${o.any ? `<button type="button" class="dp-item" data-any>${o.any}${!from && !to && !anchor ? CHECK : ""}</button>` : ""}</div>`,
     mark,
     (d) => {
       if (!anchor) { anchor = d; over = null; p.draw(); return void host.querySelector<HTMLElement>(`[data-d="${d}"]`)?.focus(); }
@@ -180,17 +210,38 @@ export function rangePicker(host: HTMLElement, o: RangeOpts) {
       anchor = over = null;
       done();
     },
-    () => to,
+    () => to || from || p.last,
     (d) => {
       if (!anchor) return;
       over = d;
       host.querySelectorAll<HTMLElement>(".dp-grid [data-d]").forEach((c) => { c.className = mark(c.dataset.d!); });
     });
-  host.querySelector(".dp-pop")!.addEventListener("click", (e) => {
+  const pop = host.querySelector<HTMLElement>(".dp-pop")!;
+  pop.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-n]");
     if (b) { from = presetFrom(Number(b.dataset.n)); to = p.last; anchor = null; done(); }
+    if ((e.target as HTMLElement).closest("[data-any]")) { from = to = ""; anchor = null; done(); }
+  });
+  // Typed days: Enter in either box takes both. A box left empty leaves that end open.
+  pop.addEventListener("keydown", (e) => {
+    const box = (e.target as HTMLElement).closest<HTMLInputElement>("[data-t]");
+    if (!box || e.key !== "Enter") return;
+    e.preventDefault();
+    const [a, b] = [...pop.querySelectorAll<HTMLInputElement>("[data-t]")];
+    const f = a.value.trim() ? typedDay(a.value, false) : "", t = b.value.trim() ? typedDay(b.value, true) : "";
+    a.toggleAttribute("aria-invalid", f === null);
+    b.toggleAttribute("aria-invalid", t === null);
+    if (f === null || t === null || (!o.any && (!f || !t))) return;
+    [from, to] = f && t && f > t ? [t, f] : [f, t];
+    anchor = null;
+    done();
   });
   function done() { p.open(false); sync(); host.querySelector<HTMLElement>(".dp-btn")!.focus(); o.onPick(from, to); }
-  function sync() { host.querySelector(".dp-btn .mono")!.textContent = from === to ? from : `${from} – ${to}`; }
+  function sync() {
+    const el = host.querySelector(".dp-btn .mono")!;
+    el.textContent = !from && !to ? o.any ?? "" : from === to ? from : `${from || "…"} – ${to || "…"}`;
+    host.querySelector(".dp-btn")!.classList.toggle("dp-none", !from && !to);
+  }
   sync();
+  return { set(f: string, t: string) { from = f; to = t; sync(); } };
 }

@@ -25,7 +25,6 @@ export const siteText = (s: string, L: Lang) => (L === "zh" ? zh(s) ?? s : s);
 export const num = (n: number, L: Lang) => Math.round(n).toLocaleString(L === "zh" ? "zh-CN" : "en-US");
 export const days = (n: number, L: Lang) => (L === "zh" ? `${num(n, L)} 天` : `${num(n, L)} ${n === 1 ? "day" : "days"}`);
 export const users = (n: number, L: Lang) => (L === "zh" ? `${num(n, L)} 用户` : `${num(n, L)} ${n === 1 ? "user" : "users"}`);
-export const leftText = (n: number, L: Lang) => (L === "zh" ? `剩 ${days(n, L)}` : `${days(n, L)} left`);
 export const windowLeft = (n: number, L: Lang) => (L === "zh" ? `约剩 ${days(n, L)}` : `${days(n, L)} left`);
 export const termCount = (n: number, L: Lang) => (L === "zh" ? `${num(n, L)} 个` : `${num(n, L)} ${n === 1 ? "term" : "terms"}`);
 export const pct = (p: number) => `${p > 0 ? "+" : ""}${Math.abs(p) >= 10 ? Math.round(p) : p.toFixed(1).replace(/\.0$/, "")}%`;
@@ -33,6 +32,10 @@ export const pct = (p: number) => `${p > 0 ? "+" : ""}${Math.abs(p) >= 10 ? Math
 const EN = {
   brand: "Nichedawn",
   daysLeft: "Window",
+  verdict: "Verdict",
+  colTerm: "Term",
+  colLeft: "Left",
+  colAge: "Age",
   early: "Early score",
   age: "Term age",
   firstSeen: "since",
@@ -46,7 +49,7 @@ const EN = {
   copyBrief: "Copy build brief",
   copied: "Copied",
   copyFailed: "Could not copy",
-  fullTrend: "See the full trend on Nichedawn",
+  fullTrend: "Full trend on Nichedawn",
   fromScan: "From the scan of",
   fromLive: "Instant check on the store list of",
   partial: "Not every matching extension could be counted: a first look",
@@ -63,16 +66,19 @@ const EN = {
   today: "New terms today",
   todayNone: "The latest scan found no new term",
   search: "Check any term",
-  searchHint: "Type a term and press Enter",
+  searchHint: "Check a term",
   back: "New terms today",
-  closed: "closed",
-  windowClosed: "Window closed",
+  closed: "Closed",
   instruction: "Design and build a Chrome extension based on the information above.",
 };
 type Words = typeof EN;
 const ZH: Words = {
   brand: "Nichedawn",
   daysLeft: "窗口期",
+  verdict: "判定",
+  colTerm: "关键词",
+  colLeft: "剩余",
+  colAge: "词龄",
   early: "早期分",
   age: "词龄",
   firstSeen: "首见",
@@ -103,10 +109,9 @@ const ZH: Words = {
   today: "今日新词",
   todayNone: "最新一次扫描没有新词",
   search: "判定任意词",
-  searchHint: "输入一个词后回车",
+  searchHint: "判定一个词",
   back: "今日新词",
   closed: "已过",
-  windowClosed: "窗口期已过",
   instruction: "请基于以上信息设计并实现一个 Chrome 插件。",
 };
 export const WORDS: Record<Lang, Words> = { en: EN, zh: ZH };

@@ -19,7 +19,7 @@ To try it against a local copy of the site (`bun run dev` serves on http://local
 
 ## What it shows
 
-- **On a store search** (`chromewebstore.google.com/search/<words>`): the term and its status (New, Heating,
+- **On a store search** (`chromewebstore.google.com/search/<words>`): the term, its verdict (Build now, Watch, Skip) and status (New, Heating,
   Crowded, Taken, Suspected spam, Dormant), the window left and the early score, term age with the day
   the first entrant launched, entrants, the leader's users and their change over about a week, a
   one-sentence conclusion from a fixed template, up to five extensions already in (each opens its

@@ -9,11 +9,13 @@
 import { ApiError } from "./api";
 import { DayCache } from "./cache";
 import { Data } from "./data";
-import { days, langOf, leftText, termCount, windowLeft, num, pct, siteText, statusLabel, users, WORDS, type Lang } from "./i18n";
+import { days, langOf, termCount, windowLeft, num, pct, siteText, statusLabel, users, verdictLabel, WORDS, type Lang } from "./i18n";
 import type { NewTerm, Reading } from "./model";
 import { cleanWords, placeOf, type Place } from "./url";
 import { buildBrief, conclusion, itemUrl, termUrl } from "./words";
 import type { Status } from "../../src/score";
+import type { VerdictKind } from "../../src/types";
+import { ic, type IconName } from "../../web/icons";
 
 const L: Lang = langOf(globalThis.chrome?.i18n?.getUILanguage?.() ?? navigator.language);
 const W = WORDS[L];
@@ -37,8 +39,16 @@ function h(tag: string, attrs: Record<string, string | boolean | ((e: Event) => 
 }
 const out = (href: string, ...kids: Kid[]) => h("a", { href, target: "_blank", rel: "noopener" }, ...kids);
 
+/** Markup this file wrote itself (the site's icon set, the mark), never text from the data. */
+const svg = (markup: string): Node => document.createRange().createContextualFragment(markup);
+const icon = (name: IconName) => svg(ic(name));
+const MARK = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="sun" d="M6.5 16a5.5 5.5 0 0 1 11 0zM12 4.25v2.5M4.75 8.5l1.75 1.75M19.25 8.5 17.5 10.25"/><path d="M2.75 19.75h18.5"/></svg>';
+
+/** A status or a verdict is a coloured dot and plain words, as on the site: no capsule, no fill. */
 const STATUS_CLASS: Record<Status, string> = { New: "new", Heating: "heat", Crowded: "crowd", Taken: "taken", "Suspected spam": "spam", Dormant: "dorm" };
-const pill = (s: Status) => h("span", { class: `st ${STATUS_CLASS[s] ?? "dorm"}` }, h("i"), statusLabel(s, L));
+const chip = (s: Status) => h("span", { class: `chip s-${STATUS_CLASS[s] ?? "dorm"}` }, h("i", { "aria-hidden": "true" }), statusLabel(s, L));
+const VERDICT_CLASS: Record<VerdictKind, string> = { GO: "go", WATCH: "watch", SKIP: "skip" };
+const verdictChip = (v: VerdictKind) => h("span", { class: `chip v-${VERDICT_CLASS[v] ?? "skip"}` }, h("i", { "aria-hidden": "true" }), verdictLabel(v, L));
 
 /** What the panel shows, and why: the tab's address, or a term typed in the box. */
 type View = { screen: "term"; term: string; typed: boolean } | { screen: "unreadable"; typed: string } | { screen: "today" };
@@ -48,45 +58,49 @@ let seq = 0;
 
 function header(back: boolean): HTMLElement {
   return h("header", {},
-    h("span", { class: "brand" }, h("i", { class: "sun", "aria-hidden": "true" }), W.brand),
-    back && h("button", { class: "pillbtn", type: "button", click: () => show({ screen: "today" }) }, `‹ ${W.back}`));
+    h("span", { class: "brand" }, svg(MARK), W.brand),
+    back && h("button", { class: "back", type: "button", click: () => show({ screen: "today" }) }, icon("left"), W.back));
 }
 
 function state(kind: "loading" | ApiError["kind"], retry?: () => void, detail = ""): HTMLElement {
   if (kind === "loading") return h("div", { class: "state", role: "status" }, h("div", { class: "skel" }, h("i"), h("i"), h("i")), h("p", { class: "sub" }, `${W.loading}…`));
   const msg = kind === "offline" ? W.offline : kind === "busy" ? W.busyApi : `${W.error}${detail ? ` (${detail})` : ""}`;
-  return h("div", { class: `state ${kind}`, role: "alert" }, h("p", {}, msg), retry && kind !== "busy" && h("button", { class: "pillbtn", type: "button", click: retry }, W.retry));
+  return h("div", { class: `state ${kind}`, role: "alert" }, h("p", {}, msg), retry && kind !== "busy" && h("button", { class: "ghost", type: "button", click: retry }, W.retry));
 }
 const failure = (e: unknown) => (e instanceof ApiError ? e : new ApiError("error", 0, String((e as Error)?.message ?? e)));
 const detailOf = (e: ApiError) => [e.status ? `HTTP ${e.status}` : "", e.message !== e.kind ? e.message : ""].filter(Boolean).join(": ");
 
-function stat(label: string, value: string, sub?: string): HTMLElement {
-  return h("div", { class: "stat" }, h("div", { class: "lab" }, label), h("div", { class: "val" }, value), sub ? h("div", { class: "sub" }, sub) : null);
+/** One line of the reading: the label, the value, and a quieter note on the right. Said once, aligned, no boxes. */
+function row(label: string, value: Kid, note?: string | null, lead = false): Node[] {
+  return [h("dt", {}, label), h("dd", {}, h("span", { class: lead ? "v lead" : "v" }, value), note ? h("span", { class: "s" }, note) : null)];
 }
+const meter = (n: number) => h("span", { class: "meter", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(0, Math.min(100, n))}%` }));
 
 function readingView(r: Reading): HTMLElement {
   const left = r.daysLeft === null ? "–" : r.daysLeft > 0 ? windowLeft(r.daysLeft, L) : W.closed;
   const growth = r.growth ? `${pct(r.growth.pct)} ${L === "zh" ? `/ ${days(r.growth.days, L)}` : `in ${days(r.growth.days, L)}`}`
     : r.pace > 0 ? `+${num(r.pace, L)}${W.perDay}` : undefined;
-  const copy = h("button", { class: "btn", type: "button" }, W.copyBrief);
+  const label = h("span", {}, W.copyBrief);
+  const copy = h("button", { class: "btn", type: "button" }, icon("copy"), label);
   copy.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(buildBrief(r, L));
-      copy.textContent = W.copied;
+      label.textContent = W.copied;
     } catch {
-      copy.textContent = W.copyFailed;
+      label.textContent = W.copyFailed;
     }
-    setTimeout(() => (copy.textContent = W.copyBrief), 1600);
+    setTimeout(() => (label.textContent = W.copyBrief), 1600);
   });
   const note = [r.partial && W.partial, r.busy && W.busy].filter(Boolean) as string[];
   return h("article", { class: "reading" },
-    h("div", { class: "titlerow" }, h("h1", { translate: "no" }, r.term), pill(r.status)),
-    h("div", { class: "big" }, stat(W.daysLeft, left), stat(W.early, `${r.early}`, "/ 100")),
-    h("div", { class: "stats" },
-      stat(W.age, r.age === null ? "–" : days(r.age, L), r.firstSeen ? `${W.firstSeen} ${r.firstSeen}` : W.noEntrant),
-      stat(W.entrants, num(r.entrants, L), W.entrantsSub),
-      stat(W.leader, r.leader ? users(r.leader.users, L) : "–", growth)),
-    h("p", { class: "dated" }, `${r.source === "scan" ? W.fromScan : W.fromLive} ${r.day}`),
+    h("div", { class: "head" }, h("h1", { translate: "no" }, r.term), chip(r.status)),
+    h("dl", { class: "kv" },
+      ...row(W.verdict, verdictChip(r.verdict), null, true),
+      ...row(W.daysLeft, left, null, true),
+      ...row(W.early, h("span", {}, `${r.early}`, h("span", { class: "sub" }, " /100"), meter(r.early))),
+      ...row(W.age, r.age === null ? "–" : days(r.age, L), r.firstSeen ? `${W.firstSeen} ${r.firstSeen}` : W.noEntrant),
+      ...row(W.entrants, num(r.entrants, L), W.entrantsSub),
+      ...row(W.leader, r.leader ? users(r.leader.users, L) : "–", growth)),
     h("p", { class: "concl" }, conclusion(r, L)),
     note.length ? h("p", { class: "note" }, note.join(L === "zh" ? "；" : "; ")) : null,
     r.rivals.length ? h("section", {},
@@ -94,9 +108,11 @@ function readingView(r: Reading): HTMLElement {
       h("ul", { class: "rivals" }, ...r.rivals.map((x) => h("li", {},
         out(itemUrl(x.id), h("span", { class: "nm", translate: "no", title: x.name }, x.name)),
         h("span", { class: "n" }, num(x.users, L)),
-        h("span", { class: "sub" }, x.launched ? `${W.launched} ${x.launched}` : ""))))) : null,
-    h("div", { class: "acts" }, copy, out(termUrl(r.term), W.fullTrend)),
-    r.weak.length ? h("p", { class: "sub open" }, siteText(r.weak[0], L)) : null);
+        x.launched ? h("span", { class: "sub" }, `${W.launched} ${x.launched}`) : null)))) : null,
+    h("div", { class: "acts" }, copy, out(termUrl(r.term), W.fullTrend, icon("external"))),
+    h("div", { class: "foot" },
+      r.weak.length ? h("p", {}, siteText(r.weak[0], L)) : null,
+      h("p", {}, `${r.source === "scan" ? W.fromScan : W.fromLive} ${r.day}`)));
 }
 
 function noneView(term: string, n: number, err?: ApiError): HTMLElement {
@@ -112,21 +128,26 @@ function noneView(term: string, n: number, err?: ApiError): HTMLElement {
     }
   });
   return h("article", { class: "reading" },
-    h("div", { class: "titlerow" }, h("h1", { translate: "no" }, term)),
-    h("div", { class: "empty" }, h("p", { class: "strong" }, W.noRecord), h("p", { class: "sub" }, W.noRecordSub), btn),
+    h("div", { class: "head" }, h("h1", { translate: "no" }, term), h("p", { class: "sub" }, W.noRecord)),
+    h("div", { class: "none" }, h("p", {}, W.noRecordSub), btn),
     err ? state(err.kind, undefined, detailOf(err)) : null);
 }
 
 function todayView(list: { day: string | null; terms: NewTerm[] }): HTMLElement {
   return h("section", { class: "today" },
-    h("div", { class: "hrow" }, h("h2", {}, W.today), h("span", { class: "sub" }, list.day ? `${list.day}${L === "zh" ? "，" : ", "}${termCount(list.terms.length, L)}` : "")),
-    list.terms.length ? h("ul", { class: "terms" }, ...list.terms.map((t) => h("li", {},
-      h("button", { type: "button", click: () => show({ screen: "term", term: t.term, typed: true }) },
-        h("span", { class: "row1" }, h("span", { class: "t", translate: "no" }, t.term), pill(t.status)),
-        h("span", { class: "row2" },
-          h("span", {}, `${W.age} ${t.age === null ? "–" : days(t.age, L)}`),
-          h("span", {}, `${W.entrants} ${num(t.entrants, L)}`),
-          h("span", {}, t.daysLeft === null ? "" : t.daysLeft > 0 ? leftText(t.daysLeft, L) : W.windowClosed)))))) 
+    h("div", { class: "hrow" }, h("h2", {}, W.today), list.day ? h("span", { class: "facts sub" }, h("span", {}, list.day), h("span", {}, termCount(list.terms.length, L))) : null),
+    list.terms.length ? h("div", {},
+      h("div", { class: "cols", "aria-hidden": "true" }, h("span", {}, W.colTerm), h("span", {}, W.colAge), h("span", {}, W.entrants), h("span", {}, W.colLeft)),
+      h("ul", { class: "terms" }, ...list.terms.map((t) => {
+        const left = t.daysLeft === null ? "–" : t.daysLeft > 0 ? days(t.daysLeft, L) : W.closed;
+        return h("li", {},
+          h("button", { type: "button", click: () => show({ screen: "term", term: t.term, typed: true }) },
+            h("span", { class: "t", translate: "no" }, t.term),
+            h("span", { class: "c" }, h("span", { class: "sr" }, `${W.age} `), t.age === null ? "–" : days(t.age, L)),
+            h("span", { class: "c" }, h("span", { class: "sr" }, `${W.entrants} `), num(t.entrants, L)),
+            h("span", { class: t.daysLeft !== null && t.daysLeft > 0 ? "c" : "c off" }, h("span", { class: "sr" }, `${W.daysLeft} `), left),
+            chip(t.status)));
+      })))
       : h("p", { class: "sub emptyline" }, W.todayNone));
 }
 
@@ -138,7 +159,7 @@ function searchBox(): HTMLElement {
     if (term) show({ screen: "term", term, typed: true });
     else if (input.value.trim()) show({ screen: "unreadable", typed: input.value.trim() });
   });
-  return h("div", { class: "search" }, input);
+  return h("div", { class: "search" }, icon("search"), input);
 }
 
 function paint(back: boolean, ...body: Kid[]): void {
@@ -149,7 +170,7 @@ async function show(v: View): Promise<void> {
   view = v;
   const n = ++seq;
   const back = v.screen !== "today" && (v.screen === "unreadable" || v.typed);
-  if (v.screen === "unreadable") return paint(back, h("article", { class: "reading" }, h("div", { class: "titlerow" }, h("h1", {}, v.typed)), h("div", { class: "empty" }, h("p", { class: "strong" }, W.unreadable))));
+  if (v.screen === "unreadable") return paint(back, h("article", { class: "reading" }, h("div", { class: "head" }, h("h1", {}, v.typed), h("p", { class: "sub" }, W.unreadable))));
   if (v.screen === "today") {
     const box = searchBox();
     paint(false, box, state("loading"));
@@ -167,7 +188,7 @@ async function show(v: View): Promise<void> {
     if (n !== seq) return;
     paint(back, found.kind === "reading" ? readingView(found.reading) : noneView(v.term, n));
   } catch (e) {
-    if (n === seq) { const f = failure(e); paint(back, h("div", { class: "titlerow" }, h("h1", { translate: "no" }, v.term)), state(f.kind, () => show(v), detailOf(f))); }
+    if (n === seq) { const f = failure(e); paint(back, h("div", { class: "head" }, h("h1", { translate: "no" }, v.term)), state(f.kind, () => show(v), detailOf(f))); }
   }
 }
 

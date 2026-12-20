@@ -96,7 +96,7 @@ const worker = async () => {
           continue;
         }
         const line: Read = { id: x.id, name: x.name, users: x.users, rating: x.rating, nr: x.nr, cat: x.cat, site: x.site, created: x.created, desc: x.desc ?? null,
-          ...(x.updated ? { updated: x.updated } : {}), ...(x.pub ? { pub: x.pub } : {}), read: today() };
+          ...(x.updated ? { updated: x.updated } : {}), ...(x.pub ? { pub: x.pub } : {}), ...(x.icon ? { icon: x.icon } : {}), read: today() };
         await appendFile(itemsFile, JSON.stringify(line) + "\n");
         read++;
       }

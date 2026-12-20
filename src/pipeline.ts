@@ -111,7 +111,6 @@ function storePage(html: string, url: string) {
 }
 
 
-const getPage = (c: Ctx, url: string) => get(c, url, (h) => void storePage(h, url));
 
 // ---------------------------------------------------------------- start and batches
 
@@ -164,7 +163,16 @@ export async function runJob(c: Ctx, job: Job): Promise<{ ok: boolean; errors: n
     // details: the ids that are new today; lookup: the ids whose name or summary has one of today's terms
     const ids = ((await c.store.getText(tmp(c, job.kind === "details" ? "new.txt" : "need.txt"))) ?? "").split("\n").filter(Boolean);
     const mine = (job.kind === "details" ? ids.slice(0, SCAN.maxNew) : ids).slice(job.k * SCAN.detailsPerBatch, (job.k + 1) * SCAN.detailsPerBatch);
-    const res = await pool(mine.map((i) => () => getPage(c, `${c.base}/detail/x/${i}?hl=en`).then((h) => parseItems(h).get(i) ?? null)));
+    // the store's own page for an id with no listing in it (the sitemap lists it, the store does not show it)
+    // is an answer, not an error, as in the re-read: undefined; only a failed read is null
+    const res = await pool(mine.map((i) => async () => {
+      const url = `${c.base}/detail/x/${i}?hl=en`;
+      const html = await get(c, url, (h) => { if (!h.includes(`request:["${i}"]`)) storePage(h, url); }).catch((e) => {
+        if (String(e).includes("HTTP 404")) return "";
+        throw e;
+      });
+      return (html ? parseItems(html).get(i) : undefined) ?? undefined;
+    }));
     const data: Record<string, Item> = {};
     for (const v of res) if (v) data[v.id] = { ...SLIM(v), desc: v.desc ?? null };
     part = { ok: true, errors: res.filter((r) => r === null).length, data };

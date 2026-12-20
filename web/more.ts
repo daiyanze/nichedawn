@@ -3,7 +3,7 @@ import type { Alert } from "../src/alerts";
 import type { Dev } from "../src/devs";
 import type { ItemHit } from "../src/items";
 import type { Checkpoint, Payoff, TrackRecord } from "../src/record";
-import type { Replay } from "../src/replay";
+import type { Replay, ReplayRow } from "../src/replay";
 import type { Weekly } from "../src/weekly";
 import { dataTable, localRows, type Col } from "./datatable";
 import { ALERT_CHIP } from "./extras";
@@ -132,31 +132,47 @@ ${pay}
 }
 
 /**
- * /replay: the term finder run on the past year from the store as it is today. Labelled as a replay on the page
- * itself, with what it cannot know, so it is never read as the track record.
+ * /replay: the term finder run on the past year from the store as it is today. The page says so in its first
+ * line and keeps the rest of the caveats behind the "?", so it is never read as the track record.
  */
 export async function replayPage() {
   const y = await load<Replay | null>("/data/index/replay.json").catch(() => null);
   title("Replay");
-  const head = `<h1>Replay of the past year</h1>
-<div class="card note"><p><b>A replay, not a track record.</b> The term finder is run again on every week of the past year, using the launch dates of the extensions in the store today, and each term is shown with the users its extensions have now. Nothing here was called at the time. The calls the scan really made are on the <a href="/record">Track record</a>.</p>
-<ul><li><b>No daily user counts from the past.</b> Only today’s counts are known, so the verdict (Build now, Watch, Skip), which needs a leader’s pace at the time, is not replayed. Only the finder is.</li>
-<li><b>Extensions that left the store are missing.</b> Most of what failed was taken down, so the shares that reached 1,000 users here are higher than they were.</li></ul></div>`;
-  if (!y || !y.rows.length) return void (app.innerHTML = `${head}<div class="card"><p class="meta">The replay has not run yet: it needs the store-wide backfill.</p></div>`);
-  const item = (id: string, name: string) => `<a href="/item?id=${q(id)}">${esc(name)}</a>`;
-  const tile = ([v, l]: [string, string]) => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div></div>`;
-  app.innerHTML = `${head}
-<div class="tiles">${([[fmt(y.terms), "new terms found"], [pct(y.leaders.k1, y.leaders.n), "have an extension at 1,000+ today"], [pct(y.leaders.k10, y.leaders.n), "have one at 10,000+"]] as [string, string][]).map(tile).join("")}</div>
-<h2>Base rates</h2>
+  const sub = (from: string, to: string) => `<div class="phead"><h1>Replay${help(REPLAY_HELP)}</h1></div>
+<p class="sub rsub">The term finder rerun weekly ${from ? `from <span class="mono">${from}</span> to <span class="mono">${to}</span>` : "on the past year"} with today’s users, not the <a href="/record">Track record</a></p>`;
+  if (!y || !y.rows.length) return void (app.innerHTML = `${sub("", "")}<p class="meta">The replay has not run yet: it needs the store-wide backfill</p>`);
+  const stat = (v: string, l: string) => `<div><dt>${l}</dt><dd class="mono">${v}</dd></div>`;
+  const rate = (s: Replay["late"]) => `<td class="n">${fmt(s.n)}</td><td class="n">${pct(s.k1, s.n)}</td><td class="n">${pct(s.k10, s.n)}</td>`;
+  app.innerHTML = `${sub(y.from, y.to)}
+<dl class="rstats">${stat(fmt(y.terms), "terms found")}${stat(`${fmt(y.leaders.k1)} <span>${pct(y.leaders.k1, y.leaders.n)}</span>`, "with an extension at 1,000+ today")}${stat(`${fmt(y.leaders.k10)} <span>${pct(y.leaders.k10, y.leaders.n)}</span>`, "at 10,000+")}</dl>
+<div class="grid2 rgrid">
+<section><h2>Base rates</h2>
 <div class="card scroll"><table><thead><tr><th>extensions</th><th class="n">count</th><th class="n">reached 1,000</th><th class="n">reached 10,000</th></tr></thead><tbody>
-<tr><td>launched after their term was found</td><td class="n">${fmt(y.late.n)}</td><td class="n">${pct(y.late.k1, y.late.n)}</td><td class="n">${pct(y.late.k10, y.late.n)}</td></tr>
-<tr><td>every extension of the same categories and months</td><td class="n">${fmt(y.base.n)}</td><td class="n">${pct(y.base.k1, y.base.n)}</td><td class="n">${pct(y.base.k10, y.base.n)}</td></tr></tbody></table>
-<p class="meta">When the two lines are close, a new term on its own says little about how a launch will do: timing, demand and the leader matter more.</p></div>
-<h2>What launching late costs</h2>
-<div class="card scroll">${bandsTable(y.payoff)}
-<p class="meta">From ${fmt(y.payoff.waves)} ${plural(y.payoff.waves, "wave")} found from ${y.from} to ${y.to}, as the store was on ${y.day}.</p></div>
+<tr><td>launched after the term was found</td>${rate(y.late)}</tr>
+<tr><td>all of the same categories and months</td>${rate(y.base)}</tr></tbody></table></div></section>
+<section><h2>What launching late costs</h2>
+<div class="card scroll">${bandsTable(y.payoff)}</div></section>
+</div>
 <h2>Every term found</h2>
-<div class="card scroll"><table><thead><tr><th>found</th><th>term</th><th class="n">extensions then</th><th class="n">launched after</th><th>biggest today</th><th class="n">users</th><th class="n">biggest launched after</th></tr></thead>
-<tbody>${y.rows.map((o) => `<tr><td class="mono nw">${o.day}</td><td><a class="t" href="/items?q=${q(o.term)}" translate="no">${esc(o.term)}</a></td><td class="n">${fmt(o.then)}</td><td class="n">${fmt(o.after)}</td><td translate="no">${item(o.id, o.name)}</td><td class="n">${fmt(o.users)}</td><td class="n">${o.after ? fmt(o.after_users) : ""}</td></tr>`).join("")}</tbody></table>
-${y.terms > y.rows.length ? `<p class="meta">The latest ${fmt(y.rows.length)} of ${fmt(y.terms)}.</p>` : ""}</div>`;
+<div id="rt" class="rtable"></div>`;
+  const cols: Col<ReplayRow>[] = [
+    { key: "day", label: "found", type: "date", value: (o) => o.day, cell: (o) => `<span class="mono nw">${o.day}</span>` },
+    { key: "term", label: "term", type: "text", value: (o) => o.term, cell: (o) => `<a class="t nw" href="/items?q=${q(o.term)}" translate="no">${esc(o.term)}</a>` },
+    { key: "then", label: "extensions then", type: "num", num: true, value: (o) => o.then, cell: (o) => fmt(o.then) },
+    { key: "after", label: "launched after", type: "num", num: true, value: (o) => o.after, cell: (o) => fmt(o.after) },
+    { key: "name", label: "biggest today", type: "text", value: (o) => o.name, cell: (o) => `<span class="rname" translate="no" title="${esc(o.name)}">${icon(o.id)}<a href="/item?id=${q(o.id)}">${esc(o.name)}</a></span>` },
+    { key: "users", label: "users", type: "num", num: true, value: (o) => o.users, cell: (o) => fmt(o.users) },
+    { key: "after_users", label: "biggest launched after", type: "num", num: true, value: (o) => (o.after ? o.after_users : null), cell: (o) => (o.after ? fmt(o.after_users) : "") },
+  ];
+  const at = new Map(y.rows.map((o, i) => [o, i]));
+  dataTable<ReplayRow>(document.getElementById("rt")!, {
+    cols, order: "day", dir: "desc", empty: "No term passes these filters.",
+    // the order the replay wrote: newest week first, then the biggest
+    load: localRows(y.rows, cols, (a, b) => at.get(a)! - at.get(b)!),
+  });
 }
+
+const REPLAY_HELP = `<p>Each week of the past year, the term finder is run again on the extensions in the store today, by their launch dates. Nothing here was called at the time.</p>
+<p><b>No past user counts.</b> Only today’s are known, so the verdict, which needs a leader’s pace at the time, is not replayed.</p>
+<p><b>Extensions that left the store are missing.</b> Most failures were taken down, so the shares that reached 1,000 here are higher than they were.</p>
+<p><b>Base rates:</b> when the two lines are close, a new term on its own says little about how a launch will do.</p>`;

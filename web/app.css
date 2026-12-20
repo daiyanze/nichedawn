@@ -444,3 +444,12 @@ form.grow{flex:1 1 320px}
 /* Explore: a users sparkline with its number beside it; overlapping washes stay light when terms are compared */
 .sparkn{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end;white-space:nowrap}.sparkn svg{flex:none;width:90px;height:22px}.multi .area{fill-opacity:.06}:root[data-theme="dark"] .multi .area{fill-opacity:.1}
 .card.note ul{margin:.5rem 0 0;padding-left:1.1rem}.card.note li{margin:.25rem 0}
+/* /replay: the headline numbers as an aligned row of label and figure, no tiles */
+.rstats{display:flex;flex-wrap:wrap;gap:16px 40px;margin:16px 0 8px}
+.rstats dt{color:var(--text-secondary);font-size:12px}
+.rstats dd{margin:4px 0 0;font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
+.rstats dd span{font-size:13px;color:var(--text-secondary);font-weight:400;margin-left:4px}
+.rgrid{align-items:start}.rgrid h2{margin-top:24px}
+.rtable td:first-child{min-width:0}
+.rsub{max-width:none}
+.rname{display:flex;align-items:center;gap:8px;max-width:20rem}.rname a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rname .ico{flex:none}

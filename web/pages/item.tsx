@@ -47,7 +47,7 @@ export default async function itemPage() {
     );
   }
   // an answer cached before a field was added (an hour at most) lacks it: those parts are then left out
-  p = { ...p, terms: p.terms ?? [], changes: p.changes ?? [], ratings: p.ratings ?? [], related: p.related ?? [], details: p.details ?? null };
+  p = { ...p, terms: p.terms ?? [], changes: p.changes ?? [], ratings: p.ratings ?? [], related: p.related ?? [], details: p.details ?? null, similar: p.similar ?? [], keywords: p.keywords ?? [] };
   const x = p.item, now = Date.now(), h = p.history, d = p.details;
   const site = siteAccess(d?.hosts ?? []);
   const rated = change(p.ratings.map((r) => ({ day: r.day, users: r.ratings })), 30);
@@ -55,7 +55,11 @@ export default async function itemPage() {
   const every = everyDays(x.created ? daysSince(x.created, now) : undefined);
   const often = every === 1 ? "every day" : `about every ${every} days`;
   const [young, mid] = REFRESH.tiers;
-  const Tile = ({ v, l }: { v: string; l: string }) => <div class="tile"><div class="v">{v}</div><div class="l">{l}</div></div>;
+  const Tile = ({ v, l, href, title: tip, onClick }: { v: string; l: string; href?: string; title?: string; onClick?: (e: MouseEvent) => void }) => (href
+    ? <a class="tile link" href={href} title={tip} onClick={onClick}><div class="v">{v}</div><div class="l">{l}</div></a>
+    : <div class="tile"><div class="v">{v}</div><div class="l">{l}</div></div>);
+  const toUsers = (e: MouseEvent) => { e.preventDefault(); document.getElementById("users")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const listAt = (rank: number, cat?: string | null) => `/items?${cat ? `f.category=${q(cat)}&` : ""}at=${x.id}&rank=${rank}`;
   const Delta = ({ ch, label }: { ch: Change | null; label: string }) => (ch ? <Tile v={signed(ch.gain, fmt)} l={`${label} (${ch.from.day} to ${ch.to.day})`} /> : null);
   const users = h.length < 2 ? (
     <div class="card">
@@ -95,16 +99,16 @@ export default async function itemPage() {
     </div>,
     <p class="sub"><Facts>{[x.summary && <span translate="no">{x.summary}</span>, x.category && <span translate="no">{x.category}</span>]}</Facts></p>,
     <div class="tiles">
-      <Tile v={p.latest ? p.latest.users.toLocaleString("en-US") : "–"} l={p.latest ? `users on ${p.latest.day}` : "no user count shown"} />
+      <Tile v={p.latest ? p.latest.users.toLocaleString("en-US") : "–"} l={p.latest ? `users on ${p.latest.day}` : "no user count shown"} href={p.latest ? "#users" : undefined} title="See the users over time" onClick={toUsers} />
       <Delta ch={p.week} label="in a week" />
       <Delta ch={p.month} label="in a month" />
-      <Tile v={x.rating && x.ratings ? x.rating.toFixed(1) : "–"} l={x.ratings ? `rating from ${fmt(x.ratings)}` : "no ratings"} />
+      <Tile v={x.rating && x.ratings ? x.rating.toFixed(1) : "–"} l={x.ratings ? `rating from ${fmt(x.ratings)}` : "no ratings"} href={x.ratings && !p.gone ? `${storePage(x.id)}/reviews` : undefined} title="Read the reviews on the store" />
       {rated && rated.gain > 0 ? <Tile v={`+${fmt(rated.gain)}`} l={`ratings in a month (${rated.from.day} to ${rated.to.day})`} /> : null}
-      {p.rank?.cat && p.rank.catOf ? <Tile v={`#${fmt(p.rank.cat)}`} l={`in its category, of ${fmt(p.rank.catOf)}`} /> : null}
-      {p.rank ? <Tile v={`#${fmt(p.rank.store)}`} l={`in the store, ${top(p.rank.store, p.rank.storeOf)}`} /> : null}
+      {p.rank?.cat && p.rank.catOf ? <Tile v={`#${fmt(p.rank.cat)}`} l={`in its category, of ${fmt(p.rank.catOf)}`} href={listAt(p.rank.cat, x.category)} title="See the extensions around it in its category" /> : null}
+      {p.rank ? <Tile v={`#${fmt(p.rank.store)}`} l={`in the store, ${top(p.rank.store, p.rank.storeOf)}`} href={listAt(p.rank.store)} title="See the extensions around it in the store" /> : null}
     </div>,
     p.gone && <p class="meta">Missing from the store's list since {p.gone}.</p>,
-    <h2>Users</h2>,
+    <h2 id="users">Users</h2>,
     users,
     <h2>Details</h2>,
     <div class="card">
@@ -127,6 +131,8 @@ export default async function itemPage() {
           {d?.langs ? <tr><th>Languages</th><td>{fmt(d.langs)}</td></tr> : null}
           {d?.support || d?.privacy ? <tr><th>Links</th><td><Facts>{[d.support && <a href={d.support}>Support</a>, d.privacy && <a href={d.privacy}>Privacy policy</a>]}</Facts></td></tr> : null}
           <tr><th>Last read</th><td class="mono">{x.read}</td></tr>
+          <tr><th>ID</th><td class="mono" translate="no">{x.id}</td></tr>
+          {p.gone ? null : <tr><th>Store page</th><td><a href={storePage(x.id)} translate="no">{storePage(x.id)}</a></td></tr>}
         </tbody>
       </table>
     </div>,
@@ -152,7 +158,7 @@ export default async function itemPage() {
       </div>
     </>,
     p.terms.length > 0 && <>
-      <h2>Terms</h2>
+      <h2>Seen under terms</h2>
       <div class="card scroll">
         <table>
           <thead><tr><th>term</th><th>seen as</th><th>last seen</th></tr></thead>
@@ -162,9 +168,26 @@ export default async function itemPage() {
         </table>
       </div>
     </>,
+    p.keywords.length > 0 && <>
+      <h2>Related keywords</h2>
+      <div class="card scroll">
+        <table>
+          <thead><tr><th>term</th><th class="n">names with it</th><th class="n">launched in 90 days</th><th></th></tr></thead>
+          <tbody>
+            {p.keywords.map((k) => (
+              <tr>
+                <td><a class="t" href={k.checked ? `/term?t=${q(k.term)}` : `/check?t=${q(k.term)}`} translate="no">{k.term}</a></td>
+                <td class="n">{fmt(k.names)}</td><td class="n">{fmt(k.recent)}</td>
+                <td class="meta">{k.checked ? "Scanned" : "Check now"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>,
     p.related.length > 0 && <><h2>Related on the store</h2><HitTable hits={p.related} /></>,
+    p.similar.length > 0 && <><h2>Similar extensions</h2><HitTable hits={p.similar} /></>,
     p.siblings.length > 0 && <><h2>Same publisher</h2><HitTable hits={p.siblings} /></>,
-    <p class="meta mono" translate="no">{x.id}</p>,
   );
   bindTips(app);
 }

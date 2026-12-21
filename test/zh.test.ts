@@ -75,6 +75,7 @@ test("the extension page's new lines", () => {
   expect(zh("in its category, of 4,321")).toBe("在所属类别的 4,321 个中");
   expect(zh(" 12,300 users in all, the first launched on 2026-10-01")).toBe("共 12,300 用户，第一个在 2026-10-01 上线");
   expect(zh("New entrant, #2")).toBe("新插件，第 2");
+  expect(zh(" 32M users in all, the first launched on 2014-06-23")).toBe("共 32M 用户，第一个在 2014-06-23 上线");
   expect(zh("Spotted as new")).toBe("被发现为新插件");
 });
 

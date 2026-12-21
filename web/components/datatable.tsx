@@ -29,6 +29,7 @@ const clean = (x: string) => (isNum(x) ? x.replace(/,/g, "") : "");
  */
 export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
   const view = viewFromUrl(new URLSearchParams(location.search), o.cols as Col<unknown>[], o.order, o.dir);
+  if (o.startAt !== undefined && !new URLSearchParams(location.search).has("page")) view.page = Math.max(0, Math.floor(o.startAt / pageSize()));
   const sortable = (c: Col<R>) => c.sort !== false;
 
   // what the page shows, as signals: each one redraws only the part that reads it
@@ -179,7 +180,7 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
         </thead>
         <tbody class={() => ({ busy: busy.value })}>
           {() => page.value?.rows.map((r) => (
-            <tr>{o.cols.map((c) => <td class={{ n: c.num }}><Cell v={c.cell(r)} /></td>)}</tr>
+            <tr class={{ hit: !!o.mark?.(r) }}>{o.cols.map((c) => <td class={{ n: c.num }}><Cell v={c.cell(r)} /></td>)}</tr>
           ))}
         </tbody>
       </table>
@@ -193,7 +194,7 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
 
   // ---------------------------------------------------------------- loading a page of rows
 
-  let seq = 0;
+  let seq = 0, scrolled = false;
   async function draw() {
     const mine = ++seq;
     sort.value = { order: view.order, dir: view.dir };
@@ -212,6 +213,11 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
     drawBar(bar, p.matched, p.page, (n) => { view.page = n; redraw(); }, (first) => { view.page = Math.floor(first / pageSize()); redraw(); });
     if (p.facets && !facets.peek()) facets.value = p.facets;
     o.loaded?.(p, filtered());
+    // the first load of a table opened at a row: bring that row into view
+    if (o.mark && !scrolled) {
+      scrolled = true;
+      queueMicrotask(() => host.querySelector("tr.hit")?.scrollIntoView({ block: "center" }));
+    }
   }
 
   return { ready: draw(), reload: () => { view.page = 0; return draw(); } };

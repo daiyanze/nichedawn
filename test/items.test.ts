@@ -2,7 +2,7 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { ITEMS_SCHEMA, upsertSql } from "../src/backfill";
-import { change, iconUrl, idIn, ItemError, itemPage, searchItems, words, type Db } from "../src/items";
+import { change, iconUrl, idIn, ItemError, itemPage, nameTerms, searchItems, words, type Db } from "../src/items";
 import { usersChart } from "../web/components/itemchart";
 import { zh } from "../web/shell/zh";
 
@@ -114,6 +114,21 @@ describe("one extension", () => {
       { term: "claude export", role: "leader", day: "2026-12-18" },
       { term: "pdf", role: "entrant", day: "2026-12-11", rank: 1 },
     ]);
+  });
+  test("keywords: the terms of its name, how many names carry each and how many launched lately", async () => {
+    expect(nameTerms("Claude Export to PDF")).toEqual(["claude export", "export to pdf", "claude", "export"]);
+    const d = seeded();
+    for (const sql of upsertSql([[id("e"), "Claude Export Pro", 50, null, null, "productivity/tools", new Date().toISOString().slice(0, 10), "", "", "pub9", "", "2026-12-19"]])) d.run(sql);
+    const k = (await itemPage(d, id("a")))!.keywords;
+    const aRecent = Date.now() - Date.parse("2026-10-01") < 90 * 864e5 ? 1 : 0; // a launched on 2026-10-01, e today
+    expect(k.find((x) => x.term === "claude export")).toEqual({ term: "claude export", names: 2, recent: 1 + aRecent, checked: false });
+    expect(k.find((x) => x.term === "export")!.names).toBe(4); // "100% claude_export" has the word too
+  });
+  test("similar: same category, other publishers, a word of the name in common", async () => {
+    const d = seeded();
+    for (const sql of upsertSql([[id("e"), "PDF Export Pro", 50, null, null, "productivity/tools", "", "", "", "pub9", "", "2026-12-19"],
+      [id("f"), "PDF Export Elsewhere", 70, null, null, "lifestyle/fun", "", "", "", "pub9", "", "2026-12-19"]])) d.run(sql);
+    expect((await itemPage(d, id("a")))!.similar.map((x) => x.id)).toEqual([id("e")]); // b is the same publisher, f another category
   });
   test("not read: null; not an id: refused", async () => {
     expect(await itemPage(seeded(), id("p"))).toBeNull();

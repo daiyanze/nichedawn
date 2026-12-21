@@ -19,6 +19,28 @@ const PHRASES: Record<string, string> = {
   "Not affiliated with Google or the Chrome Web Store": "与 Google 和 Chrome 应用商店没有关联",
   "The calls are for reference, not advice": "判定只供参考，不构成建议",
   "MIT License": "MIT 许可证",
+  // ---- the landing page (/, web/landing/index.html)
+  "Nichedawn: see what is taking off in the Chrome Web Store": "Nichedawn：看清 Chrome 应用商店里什么正在起量",
+  "Open Nichedawn": "打开 Nichedawn", "See today's store": "看今天的商店", "Site": "站点",
+  "See what is taking off in the Chrome Web Store before you build": "动手做插件之前，先看商店里什么正在起量",
+  "Nichedawn reads the whole store every day. It shows which new extensions are gaining users, which keywords just appeared, and which old needs were left open": "Nichedawn 每天把整个商店读一遍，告诉你哪些新插件在涨用户、哪些关键词刚出现、哪些老需求没人管了",
+  "Free": "免费", "No account": "不用注册", "Open source": "开源",
+  "Publisher has": "发布者有",
+  "What you get every morning": "每天早上能看到什么",
+  "New extensions that passed 1,000 users within 90 days of launch, with who made each one": "上架 90 天内就过了 1,000 用户的新插件，以及各是谁做的",
+  "New keywords": "新关键词",
+  "Words that showed up in extension names for the first time, each one called Build now, Watch or Skip": "第一次出现在插件名里的词，每个都给出判定：现在做、观察或跳过",
+  "Extensions with 10,000 or more users that got no update for a year, are rated under 3.5, or just left the store": "用户过 1 万、却一年没更新、评分低于 3.5 或刚下架的插件",
+  "By platform": "按平台看",
+  "YouTube, ChatGPT, Shopify and 27 more: how many of the new launches on each one made it": "YouTube、ChatGPT、Shopify 等 30 个平台：各自的新插件有多少做起来了",
+  "Type a keyword and get the call, with the biggest extensions that already use it": "输入一个关键词就得到判定，并列出已经在用这个词的最大插件",
+  "For your agent": "给你的 agent",
+  "An MCP endpoint, an Atom feed and CSV files, so Claude or a script can read the same data": "提供 MCP 端点、Atom 订阅源和 CSV 文件，Claude 或脚本能读到同一份数据",
+  "Calls you can check": "判定可以查证",
+  "Each keyword gets one call, Build now, Watch or Skip, with the reasons beside it: demand, room and timing": "每个关键词只有一个判定：现在做、观察或跳过，理由写在旁边：需求、空间和时机",
+  'Every call is kept. The <a href="/record">Track record</a> page shows how past ones turned out': '每个判定都留着。<a href="/record">战绩</a>页能看到过去的判定后来怎么样',
+  "Look before you build": "先看，再动手做",
+  "Reads the Chrome Web Store every day and shows what is taking off, what is new and what was left open": "每天读一遍 Chrome 应用商店，告诉你什么在起量、什么是新的、什么没人管了",
   "Install app": "安装应用", "Install Nichedawn": "安装 Nichedawn", "Runs in its own window, like any other app": "在独立窗口里运行，和其他应用一样",
   "Open the browser menu at the top right": "打开右上角的浏览器菜单", "Choose Cast, save and share": "选“投放、保存和分享”", "Choose Install page as app": "选“将网页安装为应用”",
   "Choose Apps": "选“应用”", "Choose Install this site as an app": "选“将此站点作为应用安装”", "Open the File menu": "打开“文件”菜单", "Choose Add to Dock": "选“添加到程序坞”",
@@ -322,6 +344,11 @@ type Rule = [RegExp, (m: RegExpMatchArray) => string];
 const CALL_ZH: Record<string, string> = { "Build now": "现在做", Watch: "观察", Skip: "跳过" };
 
 const RULES: Rule[] = [
+  // the landing page: the sentence over the list, and the link under it
+  [/^<b>([\d,]+)<\/b> extensions launched in the last (\d+) days\. <b>([\d,]+)<\/b> reached ([\d,]+) users$/, (m) => `最近 ${m[2]} 天上架了 <b>${m[1]}</b> 个插件，其中 <b>${m[3]}</b> 个达到 ${m[4]} 用户`],
+  [/^([\d,]+) days? ago$/, (m) => `${m[1]} 天前`],
+  [/^See all ([\d,]+) on today's page$/, (m) => `在“今天”页看全部 ${m[1]} 个`],
+  [/^The rules are written down in the <a href="\/method">User Manual<\/a>, and the code is on <a href="([^"]+)"([^>]*)>GitHub<\/a> under the MIT license$/, (m) => `规则都写在<a href="/method">说明书</a>里，代码在 <a href="${m[1]}"${m[2]}>GitHub</a> 上，MIT 许可证`],
   // following (src/follow.ts): the lines of what changed
   [/^(.+): first checked, (Build now|Watch|Skip)$/, (m) => `${m[1]}：首次检查，${CALL_ZH[m[2]]}`],
   [/^([\d,]+) new extensions?, the biggest at ([\d,]+) users\.$/, (m) => `${m[1]} 个新插件，最大的 ${m[2]} 用户。`],

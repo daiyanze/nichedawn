@@ -530,7 +530,7 @@ form.grow{flex:1 1 320px}
 .rname{display:flex;align-items:center;gap:8px;max-width:20rem}.rname a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rname .ico{flex:none}
 .rbars td.meta{white-space:nowrap}
 @media (max-width:640px){.rbars td:nth-child(5){display:none}.rbar{width:30%}.rstats{gap:12px 24px}}
-/* ---- the footer: under every page, one line: the small print on the left, three links on the right (the column version is kept in web/landing/columns-footer.html) */
+/* ---- the footer: under every page, one line: the small print on the left, three links on the right (the landing page has its own, in columns: web/landing/landing.css) */
 .foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding:16px 0 20px;border-top:1px solid var(--line);color:var(--text-secondary);font-size:12px}
 .footnote{margin:0;display:flex;flex-wrap:wrap;gap:4px 16px}.footlinks{display:flex;flex-wrap:wrap;gap:4px 16px}
 .foot a{color:var(--text-secondary);text-decoration:none}.foot a:hover{color:var(--text-primary)}
@@ -563,7 +563,7 @@ form.grow{flex:1 1 320px}
 .dtf .rng .num input[inputmode=numeric]:not([maxlength]){width:5.2rem}
 .dtf .num input::-webkit-search-cancel-button{display:none}
 
-/* ---- the home page (/): one sentence, the platform, then one list at a time */
+/* ---- Today (/today): one sentence, the platform, then one list at a time */
 
 .home{margin-top:4px}
 .hometabs{gap:0 20px;padding-bottom:8px;border-bottom:1px solid var(--line);width:100%}

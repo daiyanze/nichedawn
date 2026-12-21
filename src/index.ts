@@ -294,6 +294,8 @@ export default {
       return new Response(atom(await json<Alert[]>(env, url.origin, "/data/feed.json", []), url.origin), { headers: { "Content-Type": "application/atom+xml; charset=utf-8" } });
     // a missing data file is a 404, not the app shell
     if (url.pathname.startsWith("/data/")) return (await file(env, url.origin, url.pathname)) ?? new Response("Not found", { status: 404 });
+    // the landing page: plain HTML the build wrote (src/landing.ts); every other address is the app shell
+    if (url.pathname === "/") return env.ASSETS.fetch(new Request(url.origin + "/landing", { headers: req.headers }));
     return env.ASSETS.fetch(req);
   },
   /** The cron trigger (wrangler.jsonc): is today's scan in the database? (watch.ts) */

@@ -19,8 +19,8 @@ type Days = Record<string, DayMeta>;
 const rail = document.querySelector<HTMLElement>(".rail")!, menu = document.getElementById("menu")!;
 // ---------------------------------------------------------------- pages by address
 
-/** Drawn for an address no page claims, as before: Today. */
-const home = routes.find(([p]) => p === "/")![1] as RouteDef;
+/** Drawn for an address no page claims: Today. */
+const home = routes.find(([p]) => p === "/today")![1] as RouteDef;
 
 function startPages() {
   useRouter(startRouter({
@@ -46,8 +46,8 @@ function startPages() {
       rail.classList.remove("open");
       menu.setAttribute("aria-expanded", "false");
     },
-    // Every page is drawn here; only files, the data API, the MCP endpoint and the icons go to the server.
-    serverPaths: /^\/(api|data|mcp|icon)(\/|$)/,
+    // Every page is drawn here; only the landing page (/), files, the data API, the MCP endpoint and the icons go to the server.
+    serverPaths: /^\/($|(api|data|mcp|icon)(\/|$))/,
     // the files a page reads come from its own reads(), fetched with its code when a link to it is pointed at
     load: (url) => data.load(url, { signal: null }),
   }));

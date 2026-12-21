@@ -1,5 +1,5 @@
 /**
- * The home page (/): the store today, for someone who builds extensions. The platform they build for
+ * Today (/today), the first page of the app: the store today, for someone who builds extensions. The platform they build for
  * (YouTube, WhatsApp, Shopify ...) narrows everything, and one list is shown at a time, so the eye has a
  * single place to go:
  *

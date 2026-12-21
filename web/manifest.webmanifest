@@ -2,7 +2,7 @@
   "name": "Nichedawn",
   "short_name": "Nichedawn",
   "description": "New Chrome extension terms worth building, scanned every day.",
-  "start_url": "/",
+  "start_url": "/today",
   "scope": "/",
   "display": "standalone",
   "display_override": [

@@ -560,38 +560,6 @@ form.grow{flex:1 1 320px}
 .kv th{position:static;box-shadow:none;background:none;font-weight:400;color:var(--text-secondary);width:11rem;white-space:nowrap;vertical-align:top}
 .kv td,.kv th{border-bottom:0;padding:6px 8px}
 
-/* ---- the home page (/): the store today, narrowed to one platform when one is chosen */
-.lede{font-size:15px;margin:4px 0 14px;max-width:75ch}
-.moved{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:0 0 12px;color:var(--text-secondary)}
-.moved .mv a{color:var(--text-primary);text-decoration:none}.moved .mv a:hover{text-decoration:underline}
-.moved .up{color:var(--go)}.moved .down{color:var(--spam)}.moved .more{margin-left:auto;color:var(--text-primary);text-decoration:none}
-.todaygrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--gap);align-items:start}
-.todaygrid .stack{display:grid;gap:var(--gap)}.todaygrid .wide{grid-column:1/-1}
-.card.today{margin-top:0;padding:.8rem 1rem .5rem}
-.today .th{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.today .th h2{margin:0;font-size:14px;font-weight:500}
-.today .th .more{margin-left:auto;color:var(--text-secondary);text-decoration:none}.today .th .more:hover{color:var(--text-primary)}
-.today table.rows{width:100%;border-collapse:collapse}
-.today .rows th{font-weight:400;font-size:12px;color:var(--text-secondary);text-align:left;padding:4px 8px 4px 0;border-bottom:1px solid var(--line);background:none}
-.today .rows td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:middle}
-.today .rows tr:last-child td{border-bottom:0}
-.today .rows .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.today .nm{display:flex;align-items:center;gap:8px;min-width:0;color:var(--text-primary);text-decoration:none}
-.today .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:24rem}.today.rise td:last-child{white-space:nowrap;font-size:12px}.today .nm:hover span{text-decoration:underline}
-.today .nm .ico{border-radius:4px;flex:none}
-.tlead{display:flex;flex-direction:column;gap:6px;padding:10px 12px;margin:0 0 6px;border-radius:8px;background:var(--surface-1);box-shadow:0 0 0 1px var(--line)}
-.tlead h3{margin:0;font-size:16px;font-weight:500}.tlead h3 a{text-decoration:none;color:inherit}
-.plat .pickrow{cursor:default}.plat .pickrow:hover td{background:var(--row-h)}
-.plat .pickrow.on td{background:var(--surface-1);font-weight:500}.plat .pickrow.on td:first-child{box-shadow:inset 2px 0 0 var(--series-2)}
-.plat .rate{display:flex;align-items:center;gap:8px}.plat .rbar{flex:1;min-width:3rem;height:6px}
-.plat .rbar i{display:block;height:100%;border-radius:3px;background:var(--series-1)}
-.plat .rate .n{min-width:3.2em}
-@media (max-width:900px){.todaygrid{grid-template-columns:1fr}.today .hide-s{display:none}}
-.todaygrid .card.today{overflow:hidden}
-.today .rows:not(.plat) td:first-child{max-width:0;width:100%}
-.today .nm span{max-width:none}
-.today .maker{display:inline-flex;gap:6px;max-width:16rem;overflow:hidden;white-space:nowrap}.today .maker span{overflow:hidden;text-overflow:ellipsis}
-.moved .mv{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:560px){.today .rows .chipst{white-space:normal}.moved .mv:nth-of-type(n+3){display:none}}
 /* a number box in a table head, with ▲ ▼ inside its right edge */
 .dtf .num{position:relative;display:inline-flex}.dtf .num input[type=search]{padding-right:18px}
 .dtf .spin{position:absolute;right:1px;top:1px;bottom:1px;display:flex;flex-direction:column;width:16px}
@@ -600,3 +568,28 @@ form.grow{flex:1 1 320px}
 .dtf .spin svg{width:10px;height:10px}
 .dtf .rng .num input[inputmode=numeric]:not([maxlength]){width:5.2rem}
 .dtf .num input::-webkit-search-cancel-button{display:none}
+
+/* ---- the home page (/): one sentence, the platform, then one list at a time */
+.lede{font-size:15px;margin:4px 0 14px;max-width:75ch}
+.home{margin-top:4px}
+.hometabs{gap:0 20px;padding-bottom:8px;border-bottom:1px solid var(--line);width:100%}
+.hometabs button{font-size:14px;padding:4px 0}.hometabs button .meta{font-size:12px;margin-left:2px}
+.hometabs button[aria-pressed=true]{font-weight:500;box-shadow:0 9px 0 -7px var(--text-primary)}
+.homeview .note{display:flex;gap:12px;align-items:baseline;margin:10px 0 4px}.homeview .note .more{margin-left:auto;color:var(--text-primary);text-decoration:none}
+.home table.rows{width:100%;border-collapse:collapse}
+.home .rows th{font-weight:400;font-size:12px;color:var(--text-secondary);text-align:left;padding:6px 12px 6px 0;border-bottom:1px solid var(--line);background:none;position:static;box-shadow:none}
+.home .rows td{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.home .rows .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.home .rows:not(.plat) td:first-child{max-width:0;width:100%}
+.home .nm{display:flex;align-items:center;gap:8px;min-width:0;color:var(--text-primary);text-decoration:none}
+.home .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home .nm:hover span{text-decoration:underline}
+.home .nm .ico{border-radius:4px;flex:none}
+.home .maker{display:inline-flex;gap:6px;max-width:18rem;overflow:hidden;white-space:nowrap}.home .maker span{overflow:hidden;text-overflow:ellipsis}
+.tlead{display:flex;flex-direction:column;gap:6px;padding:12px 14px;margin:8px 0;border-radius:8px;background:var(--surface-2)}
+.tlead h3{margin:0;font-size:16px;font-weight:500}.tlead h3 a{text-decoration:none;color:inherit}
+.plat .pickrow{cursor:default}.plat .pickrow:hover td{background:var(--row-h)}
+.plat .pickrow.on td{font-weight:500}.plat .pickrow.on td:first-child{box-shadow:inset 2px 0 0 var(--series-2);padding-left:8px}
+.plat .rate{display:flex;align-items:center;gap:8px;min-width:14rem}.plat .rbar{flex:1;height:6px}
+.plat .rbar i{display:block;height:100%;border-radius:3px;background:var(--series-1)}.plat .rate .n{min-width:3.2em}
+.homecheck{margin-top:20px}
+@media (max-width:700px){.home .hide-s{display:none}.home .rows .chipst{white-space:normal}.plat .rate{min-width:8rem}.hometabs{overflow-x:auto;flex-wrap:nowrap}}

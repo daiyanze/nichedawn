@@ -42,6 +42,13 @@ const PHRASES: Record<string, string> = {
   "Every call is kept": "每个判定都留着", "The rules are open": "规则是公开的",
   'The <a href="/record">Track record</a> page shows how past calls turned out': '<a href="/record">战绩</a>页能看到过去的判定后来怎么样',
   "Look before you build": "先看，再动手做",
+  "gone from the store": "今天下架", "The latest scan": "最近一次扫描的数字",
+  "How many of the new launches on each platform made it": "各平台的新插件里有多少做起来了",
+  "A keyword to check": "要查的关键词", "Claude or a script can read the same data": "Claude 或脚本能读到同一份数据",
+  "How a call is made": "判定是怎么来的", "Read": "读取", "Call": "判定",
+  "Every morning the scan reads the store's full list of extensions and tens of thousands of their public pages": "每天早上扫描读一遍商店的完整插件清单，以及其中几万个插件的公开页面",
+  "New extensions, removed ones and new words in names are found by comparing with the day before": "和前一天比对，找出新上架的、下架的插件，以及插件名里新出现的词",
+  "Each new keyword is scored on demand, room and timing, then called Build now, Watch or Skip": "每个新关键词按需求、空间和时机打分，然后判定：现在做、观察或跳过",
   "Reads the Chrome Web Store every day and shows what is taking off, what is new and what was left open": "每天读一遍 Chrome 应用商店，告诉你什么在起量、什么是新的、什么没人管了",
   "Install app": "安装应用", "Install Nichedawn": "安装 Nichedawn", "Runs in its own window, like any other app": "在独立窗口里运行，和其他应用一样",
   "Open the browser menu at the top right": "打开右上角的浏览器菜单", "Choose Cast, save and share": "选“投放、保存和分享”", "Choose Install page as app": "选“将网页安装为应用”",
@@ -349,6 +356,9 @@ const RULES: Rule[] = [
   // the landing page: the sentence over the list, and the link under it
   [/^<b>([\d,]+)<\/b> extensions launched in the last (\d+) days\. <b>([\d,]+)<\/b> reached ([\d,]+) users$/, (m) => `最近 ${m[2]} 天上架了 <b>${m[1]}</b> 个插件，其中 <b>${m[3]}</b> 个达到 ${m[4]} 用户`],
   [/^([\d,]+) days? ago$/, (m) => `${m[1]} 天前`],
+  [/^of ([\d,]+) launches in (\d+) days reached ([\d,]+) users$/, (m) => `${m[2]} 天内上架的 ${m[1]} 个里，达到 ${m[3]} 用户的`],
+  [/^([\d,]+) of ([\d,]+)$/, (m) => `${m[1]} / ${m[2]}`],
+  [/^They are written down in the <a href="\/method">User Manual<\/a>, and the code is on <a href="([^"]+)"([^>]*)>GitHub<\/a> under the MIT license$/, (m) => `都写在<a href="/method">说明书</a>里，代码在 <a href="${m[1]}"${m[2]}>GitHub</a> 上，MIT 许可证`],
   [/^See all ([\d,]+) on today's page$/, (m) => `在“今天”页看全部 ${m[1]} 个`],
   [/^The rules are written down in the <a href="\/method">User Manual<\/a>, and the code is on <a href="([^"]+)"([^>]*)>GitHub<\/a> under the MIT license$/, (m) => `规则都写在<a href="/method">说明书</a>里，代码在 <a href="${m[1]}"${m[2]}>GitHub</a> 上，MIT 许可证`],
   // following (src/follow.ts): the lines of what changed

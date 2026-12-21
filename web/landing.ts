@@ -47,4 +47,4 @@ const seen = new IntersectionObserver((list) => {
     if (e.target instanceof HTMLElement && e.target.matches("b")) countUp(e.target);
   }
 }, { threshold: 0.2 });
-document.querySelectorAll(".rv, .lpstat b, b[data-count]").forEach((el) => seen.observe(el));
+document.querySelectorAll(".rv, b[data-count]").forEach((el) => seen.observe(el));

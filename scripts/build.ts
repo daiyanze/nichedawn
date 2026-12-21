@@ -12,7 +12,9 @@ import { devIndex } from "../src/devs";
 import { nameShards } from "../src/names";
 import { record } from "../src/record";
 import { weekly } from "../src/weekly";
+import { writeDocs } from "../lean/docs";
 import { writeRoutes } from "../lean/fsroutes";
+import { docVars } from "../web/lib/docvars";
 import { withIcons } from "../web/components/icons";
 import { historyIndex, latestRows } from "../web/lib/model";
 import { knownItems, parseSnapshot } from "../src/pipeline";
@@ -37,6 +39,9 @@ await cp("web/app.css", "public/app.css");
 await cp("web/manifest.webmanifest", "public/manifest.webmanifest");
 await cp("web/robots.txt", "public/robots.txt");
 await cp("web/icons", "public/icons", { recursive: true });
+// the Method pages: docs/guide/<lang>/*.md with the numbers of the code filled in, served as /docs/<lang>/<page>.md
+const docs = await writeDocs({ src: "docs/guide", out: "public/docs", vars: docVars() });
+console.log(`docs: ${Object.entries(docs).map(([l, d]) => `${d.length} ${l}`).join(", ")}`);
 // Inter, the one typeface of the site, served from here so no page waits on another host
 await cp("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", "public/inter.woff2");
 for (const o of [...worker.outputs, ...web.outputs]) console.log(o.path.replace(process.cwd() + "/", ""), `${(o.size / 1024).toFixed(1)} KB`);

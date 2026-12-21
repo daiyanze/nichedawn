@@ -1,0 +1,38 @@
+/**
+ * The numbers the Method pages (docs/guide/<lang>/*.md) write as {{name}}, taken from the code that uses them, so
+ * the pages cannot drift from the rules. The build fills them in (lean/docs.ts); a name not listed here fails it.
+ * Also where the sections of the old one-page Method now live. No DOM in this file: the build and the tests read it.
+ */
+import { DEVS, JUDGE, RECORD, REFRESH, SCAN, USER_AGENT } from "../../src/config";
+import { NEW_DAYS } from "../../src/score";
+
+const n = (v: number) => v.toLocaleString("en-US");
+
+export function docVars(): Record<string, string> {
+  const v: Record<string, string> = {
+    userAgent: USER_AGENT,
+    connections: n(SCAN.connections),
+    matchCap: n(SCAN.matchCap),
+    keepRunsDays: n(SCAN.keepRunsDays),
+    newDays: n(NEW_DAYS),
+    refreshDaily: n(REFRESH.tiers[0][0]),
+    refreshMid: n(REFRESH.tiers[1][0]),
+    refreshMidEvery: n(REFRESH.tiers[1][1]),
+    refreshCycle: n(REFRESH.cycleDays),
+    refreshMax: n(REFRESH.max),
+    checkpoints: RECORD.checkpoints.join(", "),
+    devsDays: n(DEVS.days),
+    devsBulk: n(DEVS.bulkLaunches),
+    devsBulkUsers: n(DEVS.bulkMedianUsers),
+    issues: "https://github.com/daiyanze/nichedawn/issues/new",
+    repo: "https://github.com/daiyanze/nichedawn",
+  };
+  for (const [k, x] of Object.entries(JUDGE)) if (typeof x === "number") v[`judge.${k}`] = n(x);
+  return v;
+}
+
+/** The sections of the old one-page Method, by their #anchor: where each lives now. */
+export const OLD_ANCHORS: Record<string, string> = {
+  source: "data", terms: "data#terms", verdict: "verdict", status: "status", score: "status#score",
+  tags: "status#tags", limits: "limits", removal: "removal",
+};

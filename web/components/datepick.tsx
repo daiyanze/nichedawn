@@ -332,11 +332,11 @@ export function rangePicker(host: HTMLElement, o: RangeOpts) {
       pending(...((f && t && f > t ? [t, f] : [f, t]) as [string, string]));
       return true;
     }
-    const text = () => { const [f, t] = span(); return !f && !t ? o.any ?? "" : f === t ? f : `${f || "…"} → ${t || "…"}`; };
+    const text = () => { const [f, t] = span(); return !f && !t ? o.any ?? "" : f === t ? f : `${f || "…"} – ${t || "…"}`; };
     return (
       <div class="dp-foot">
         <span class="dp-span">
-          {() => (custom.value ? <>{a}<span class="dp-arrow">→</span>{b}</> : <span class="mono">{text}</span>)}
+          {() => (custom.value ? <>{a}<span class="dp-arrow">–</span>{b}</> : <span class="mono">{text}</span>)}
           <span class="dp-size">{size}</span>
         </span>
         <span class="dp-acts">

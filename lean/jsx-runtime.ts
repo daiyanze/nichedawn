@@ -148,8 +148,10 @@ export function jsx(type: string | ((props: never) => Node_), props: Props): Nod
   // a component's body runs once: what it reads does not make the part around it redraw
   if (typeof type === "function") return untrack(() => (type as (p: Props) => Node_)(props));
   const el = document.createElement(type);
+  // a <select>'s value names one of its options: set once they are in
+  const late = type === "select" && "value" in props;
   for (const [k, v] of Object.entries(props)) {
-    if (k === "children" || k === "ref") continue;
+    if (k === "children" || k === "ref" || (late && k === "value")) continue;
     if (k.length > 2 && k.startsWith("on") && k[2] === k[2].toUpperCase() && typeof v === "function") {
       el.addEventListener(k.slice(2).toLowerCase(), v as EventListener);
     } else if (isLive(v)) {
@@ -157,6 +159,7 @@ export function jsx(type: string | ((props: never) => Node_), props: Props): Nod
     } else setAttr(el, k, v);
   }
   el.append(...nodes(props.children));
+  if (late) { const v = props.value; if (isLive(v)) effect(() => setAttr(el, "value", read(v))); else setAttr(el, "value", v); }
   props.ref?.(el);
   return el;
 }

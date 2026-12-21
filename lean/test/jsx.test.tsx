@@ -86,3 +86,12 @@ test("text beside text is one text node, so a phrase is read whole", () => {
   const p = <p>{n} users on {day}<b>!</b>{"a"}{"b"}</p> as HTMLElement;
   expect([...p.childNodes].map((c) => c.nodeType === 3 ? c.nodeValue : "<b>")).toEqual(["3 users on 2026-12-21", "<b>", "ab"]);
 });
+
+test("a select's value picks among the options given after it", () => {
+  const v = signal("b");
+  const sel = <select value={v}><option value="a">A</option><option value="b">B</option></select> as HTMLSelectElement;
+  expect(sel.value).toBe("b");
+  v.value = "a";
+  expect(sel.value).toBe("a");
+  expect((<select value="b"><option value="a">A</option><option value="b">B</option></select> as HTMLSelectElement).value).toBe("b");
+});

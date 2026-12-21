@@ -36,7 +36,8 @@ jobs:
         run: |
           git config user.name "nichedawn scan"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
+          # details.jsonl (every detail page read today) goes to D1 only: tens of thousands of lines a day would grow this repository fast
+          git add -A -- . ':!runs/*/details.jsonl'
           git diff --cached --quiet || { git commit -qm "scan $(TZ=Asia/Tokyo date +%F)"; git push; }
       - name: Save to D1
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''

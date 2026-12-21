@@ -1,12 +1,14 @@
 /** /item?id=: one extension, with the user counts kept for it. Read from the Worker (src/items.ts). */
 import { REFRESH } from "../../src/config";
 import { everyDays } from "../../src/refresh";
+import { change } from "../../src/change";
 import type { Change, ItemPage, TermSeen } from "../../src/items";
 import { usersChart } from "../components/itemchart";
 import { Html } from "../../lean";
-import { Chip, Facts, Help, Icon } from "../components/ui";
+import { Chip, Facts, Help, Icon, plural } from "../components/ui";
 import { app, bindTips, fmt, q, show, title } from "../lib/site";
 import { HitTable, ask, t } from "../components/extension";
+import { changeText, permRows, siteAccess } from "../lib/perms";
 
 /** One extension is read from the database first: its shape stands in when that is slow. */
 export const loading = () => <div class="skel" role="status" aria-label="Loading…"><i></i><i></i><i></i><i></i><i></i></div>;
@@ -44,7 +46,11 @@ export default async function itemPage() {
       <p class="meta"><Facts>{[<a href="/items">Search extensions</a>, /^[a-p]{32}$/.test(id) && <a href={storePage(id)}>Store page</a>]}</Facts></p>,
     );
   }
-  const x = p.item, now = Date.now(), h = p.history;
+  // an answer cached before a field was added (an hour at most) lacks it: those parts are then left out
+  p = { ...p, terms: p.terms ?? [], changes: p.changes ?? [], ratings: p.ratings ?? [], related: p.related ?? [], details: p.details ?? null };
+  const x = p.item, now = Date.now(), h = p.history, d = p.details;
+  const site = siteAccess(d?.hosts ?? []);
+  const rated = change(p.ratings.map((r) => ({ day: r.day, users: r.ratings })), 30);
   title(x.name);
   const every = everyDays(x.created ? daysSince(x.created, now) : undefined);
   const often = every === 1 ? "every day" : `about every ${every} days`;
@@ -93,6 +99,7 @@ export default async function itemPage() {
       <Delta ch={p.week} label="in a week" />
       <Delta ch={p.month} label="in a month" />
       <Tile v={x.rating && x.ratings ? x.rating.toFixed(1) : "–"} l={x.ratings ? `rating from ${fmt(x.ratings)}` : "no ratings"} />
+      {rated && rated.gain > 0 ? <Tile v={`+${fmt(rated.gain)}`} l={`ratings in a month (${rated.from.day} to ${rated.to.day})`} /> : null}
       {p.rank?.cat && p.rank.catOf ? <Tile v={`#${fmt(p.rank.cat)}`} l={`in its category, of ${fmt(p.rank.catOf)}`} /> : null}
       {p.rank ? <Tile v={`#${fmt(p.rank.store)}`} l={`in the store, ${top(p.rank.store, p.rank.storeOf)}`} /> : null}
     </div>,
@@ -105,6 +112,7 @@ export default async function itemPage() {
         <tbody>
           {x.publisher ? (
             <tr><th>Publisher</th><td>
+              {d?.pubName ? <><span translate="no">{d.pubName}</span>{"  "}</> : ""}
               <a href={`/dev?id=${q(x.publisher)}`}>{p.publisher && p.publisher.items > 1 ? `${fmt(p.publisher.items)} extensions` : "Only this extension"}</a>
               {p.publisher && p.publisher.items > 1 ? <span class="meta">{` ${fmt(p.publisher.users)} users in all`}{p.publisher.first ? `, the first launched on ${p.publisher.first}` : ""}</span> : ""}
             </td></tr>
@@ -113,10 +121,36 @@ export default async function itemPage() {
           {x.created ? <tr><th>Launched</th><td><span class="mono">{x.created}</span> <span class="meta">{`${fmt(daysSince(x.created, now))} d ago`}</span></td></tr> : null}
           {x.updated ? <tr><th>Last updated</th><td><span class="mono">{x.updated}</span> <span class="meta">{`${fmt(daysSince(x.updated, now))} d ago`}</span></td></tr> : null}
           {p.found ? <tr><th>Spotted as new</th><td class="mono">{p.found}</td></tr> : null}
+          {d?.version ? <tr><th>Version</th><td><span class="mono" translate="no">{d.version}</span>{d.minChrome ? <span class="meta">{` needs Chrome ${d.minChrome} or later`}</span> : ""}</td></tr> : null}
+          {d?.mv ? <tr><th>Manifest</th><td>{`Manifest V${d.mv}`}</td></tr> : null}
+          {d?.size ? <tr><th>Size</th><td class="mono">{d.size}</td></tr> : null}
+          {d?.langs ? <tr><th>Languages</th><td>{fmt(d.langs)}</td></tr> : null}
+          {d?.support || d?.privacy ? <tr><th>Links</th><td><Facts>{[d.support && <a href={d.support}>Support</a>, d.privacy && <a href={d.privacy}>Privacy policy</a>]}</Facts></td></tr> : null}
           <tr><th>Last read</th><td class="mono">{x.read}</td></tr>
         </tbody>
       </table>
     </div>,
+    d && <>
+      <h2>Permissions</h2>
+      <div class="card">
+        <table class="kv">
+          <tbody>
+            <tr><th>Sites</th><td>{site.all ? <Chip cls="s-suspected-spam" label="Every site" /> : site.sites.length ? <><span>{`${fmt(site.sites.length)} ${plural(site.sites.length, "site")}`}</span> <span class="meta mono" translate="no">{site.sites.slice(0, 12).join("  ")}{site.sites.length > 12 ? "  …" : ""}</span></> : "None"}</td></tr>
+            {permRows(d.perms).map((r) => <tr><th class="mono" translate="no">{r.name}</th><td>{r.wide ? <Chip cls="s-suspected-spam" label={r.text} /> : r.text}</td></tr>)}
+            {d.optional.length ? <tr><th>May ask later</th><td class="mono" translate="no">{d.optional.join("  ")}</td></tr> : null}
+          </tbody>
+        </table>
+      </div>
+    </>,
+    p.changes.length > 0 && <>
+      <h2>Changes</h2>
+      <div class="card scroll">
+        <table>
+          <thead><tr><th>day</th><th>change</th></tr></thead>
+          <tbody>{p.changes.map((c) => <tr><td class="mono nw">{c.day}</td><td>{changeText(c.kind, c.before, c.after)}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </>,
     p.terms.length > 0 && <>
       <h2>Terms</h2>
       <div class="card scroll">
@@ -128,6 +162,7 @@ export default async function itemPage() {
         </table>
       </div>
     </>,
+    p.related.length > 0 && <><h2>Related on the store</h2><HitTable hits={p.related} /></>,
     p.siblings.length > 0 && <><h2>Same publisher</h2><HitTable hits={p.siblings} /></>,
     <p class="meta mono" translate="no">{x.id}</p>,
   );

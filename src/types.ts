@@ -17,6 +17,35 @@ export interface Item {
   pub?: { id: string; name: string | null } | null;
   /** the icon's address on Google's image server, as the store gives it (the picture itself is never copied) */
   icon?: string | null;
+  /** what else the detail page says (detail pages only); kept apart from the catalog, see Details */
+  more?: Details;
+}
+
+/**
+ * The rest of a detail page that the scan keeps: the listing's version, size and languages, what the manifest
+ * asks for, the store's own related extensions and the publisher's links. Read off the same page as the Item,
+ * so it costs no request; it goes to D1 (details, changes) and not to the catalog, which it would make several times bigger.
+ */
+export interface Details {
+  version: string | null;
+  /** as the store writes it, e.g. "8.98MiB" */
+  size: string | null;
+  /** how many languages the listing is in */
+  langs: number | null;
+  /** manifest version: 2 or 3 */
+  mv: number | null;
+  /** API permissions, sorted */
+  perms: string[];
+  /** the sites it can read or run on: host permissions and content script matches, sorted */
+  hosts: string[];
+  /** what it may ask for later (optional permissions and hosts), sorted */
+  optional: string[];
+  /** the store's "related" extensions, in its order */
+  related: string[];
+  /** the lowest Chrome version it runs on */
+  minChrome: string | null;
+  support: string | null;
+  privacy: string | null;
 }
 
 /** One extension counted for a term, as the checks keep it. */

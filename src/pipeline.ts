@@ -22,7 +22,7 @@ import { COLS, judgeAll } from "./judge";
 import { find, grams } from "./terms";
 import { addCatalog, loadFull, loadSummaries } from "./full";
 import { getJson, putJson, type Store } from "./store";
-import type { Candidate, CatalogItem, DayData, DayMeta, Evidence, Item, Stat, TermIndex, Win } from "./types";
+import type { Candidate, CatalogItem, Details, DayData, DayMeta, Evidence, Item, Stat, TermIndex, Win } from "./types";
 
 export type FetchText = (url: string) => Promise<string>;
 export type Kind = "shards" | "details" | "lookup" | "refresh";
@@ -176,6 +176,7 @@ export async function runJob(c: Ctx, job: Job): Promise<{ ok: boolean; errors: n
     const data: Record<string, Item> = {};
     for (const v of res) if (v) data[v.id] = { ...SLIM(v), desc: v.desc ?? null };
     part = { ok: true, errors: res.filter((r) => r === null).length, data };
+    await putMore(c, job.kind, job.k, res);
   }
   await putJson(c.store, tmp(c, job.kind, `${job.k}.json`), part);
   const n = Array.isArray(part.data) ? part.data.length : Object.keys(part.data as object).length;
@@ -204,10 +205,11 @@ async function refreshBatch(c: Ctx, k: number): Promise<Part<Record<string, Item
     });
     const x = html ? parseItems(html).get(i) : undefined;
     if (!x) { empty++; return undefined; }
-    return { ...SLIM(x), desc: x.desc ?? null } as Item;
+    return { ...SLIM(x), desc: x.desc ?? null, ...(x.more ? { more: x.more } : {}) } as Item;
   }));
   const data: Record<string, Item> = {};
-  for (const v of res) if (v) data[v.id] = v;
+  for (const v of res) if (v) { const { more: _, ...x } = v; data[v.id] = x; }
+  await putMore(c, "refresh", k, res);
   const errors = res.filter((r) => r === null).length;
   if (errors > ids.length / 2) await putJson(c.store, tmp(c, "refresh.json"), { ...plan, stop: `batch ${k}: ${errors} of ${ids.length} pages failed (${firstError.msg ?? "no message"})` });
   return { ok: true, errors, data };
@@ -225,6 +227,34 @@ export async function planRefresh(c: Ctx) {
   await c.store.putText(tmp(c, "refresh.txt"), ids.join("\n"));
   await putJson(c.store, tmp(c, "refresh.json"), { started: Date.now() });
   return { refresh: ids.length };
+}
+
+/** One line of runs/<day>/details.jsonl: an extension's Details with the rating and publisher name read with them. */
+export interface DetailLine extends Details {
+  id: string;
+  rating: number | null;
+  ratings: number | null;
+  pubName: string | null;
+}
+
+/** Keep the Details of a batch's pages apart from its Items (tmp/<run>/<kind>-more/<k>.json). */
+async function putMore(c: Ctx, kind: Kind, k: number, res: (Item | null | undefined)[]) {
+  const lines: DetailLine[] = [];
+  for (const v of res) if (v?.more) lines.push({ id: v.id, ...v.more, rating: v.rating ?? null, ratings: v.nr ?? null, pubName: v.pub?.name ?? null });
+  await putJson(c.store, tmp(c, `${kind}-more`, `${k}.json`), lines);
+}
+
+/**
+ * Every detail page read today (new extensions, term lookups, the re-read), as runs/<day>/details.jsonl for D1
+ * (scripts/d1.ts). The scan workflow leaves this file out of the data repository: at tens of thousands of lines a
+ * day it would grow the repository fast, and D1 keeps what changed.
+ */
+export async function saveDetails(c: Ctx, counts: Partial<Record<Kind, number>>) {
+  const by = new Map<string, DetailLine>();
+  for (const kind of ["details", "lookup", "refresh"] as const)
+    for (let k = 0; k < (counts[kind] ?? 0); k++) for (const l of await getJson<DetailLine[]>(c.store, tmp(c, `${kind}-more`, `${k}.json`), [])) by.set(l.id, l);
+  await c.store.putText(`runs/${c.day}/details.jsonl`, [...by.values()].map((l) => JSON.stringify(l)).join("\n"), "application/jsonl");
+  return { details: by.size };
 }
 
 /** Write what the re-read got to runs/<day>/refresh.csv (the columns of the backfill files). */

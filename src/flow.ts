@@ -1,6 +1,6 @@
 /** The order of the scan (scripts/scan.ts runs it). */
 import { SCAN } from "./config";
-import { batches, diff, evidence, finish, findTerms, health, planRefresh, report, replayYear, saveRefresh, sentinels, start, type Ctx, type Job } from "./pipeline";
+import { batches, diff, evidence, finish, findTerms, health, planRefresh, report, replayYear, saveDetails, saveRefresh, sentinels, start, type Ctx, type Job } from "./pipeline";
 
 export interface Runner {
   /** A named step (timed and logged). */
@@ -32,6 +32,8 @@ export async function runScan(r: Runner, c: Ctx) {
   const nRef = batches(planned, SCAN.detailsPerBatch);
   if (nRef) await r.dispatch("refresh", Array.from({ length: nRef }, (_, k) => job("refresh", k)));
   const ref = await r.step("refresh save", () => saveRefresh(c, nRef));
+  // the rest of every detail page read today, for D1 (not the data repository)
+  await r.step("details save", () => saveDetails(c, { details: nDet, lookup: nLook, refresh: nRef }));
   const h = await r.step("health", () => health(c, { details: { pages: Math.min(d.new, SCAN.maxNew), errors: t.detailErrors },
     lookups: { pages: ev.lookups + ev.lookupErrors, errors: ev.lookupErrors }, refresh: { pages: planned, ...ref } }));
   await r.step("finish", () => finish(c));

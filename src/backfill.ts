@@ -76,6 +76,10 @@ CREATE TABLE IF NOT EXISTS items_gone (id TEXT PRIMARY KEY, day TEXT);
 CREATE INDEX IF NOT EXISTS items_gone_day ON items_gone (day);
 CREATE INDEX IF NOT EXISTS users_day ON users (day);
 CREATE TABLE IF NOT EXISTS icons (id TEXT PRIMARY KEY, url TEXT, read TEXT);
+CREATE TABLE IF NOT EXISTS details (id TEXT PRIMARY KEY, version TEXT, size TEXT, langs INTEGER, mv INTEGER, perms TEXT, hosts TEXT, optional TEXT,
+  related TEXT, min_chrome TEXT, support TEXT, privacy TEXT, pub_name TEXT, read TEXT);
+CREATE TABLE IF NOT EXISTS changes (id TEXT, day TEXT, kind TEXT, before TEXT, after TEXT, PRIMARY KEY (id, day, kind));
+CREATE TABLE IF NOT EXISTS ratings (id TEXT, day TEXT, rating REAL, ratings INTEGER, PRIMARY KEY (id, day));
 `;
 
 const lit = (v: unknown) =>

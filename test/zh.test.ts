@@ -85,4 +85,5 @@ test("the home page's lines", () => {
     .toBe("WhatsApp：最近 90 天上架的 510 个插件里，3 个过了 1,000 用户（0.6%），接近全店的 0.5%。");
   expect(zh("Rated 2.8 from 1,242")).toBe("评分 2.8，1,242 条评价");
   expect(zh("No update for 821 days")).toBe("821 天没更新");
+  expect(zh("The scan’s best terms, from 424 checked")).toBe("从查过的 424 个词里挑出的最好的");
 });

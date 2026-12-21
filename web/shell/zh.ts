@@ -260,7 +260,9 @@ const PHRASES: Record<string, string> = {
   "Verdict today": "今天的判定", "compare": "对比", "users trend": "用户走势", "3-check change": "近 3 次变化", "first seen": "首次出现",
   "Tick up to 3 terms below.": "在下面最多勾选 3 个词。",
   // ---- the home page (/)
-  "Today in the store": "今天的商店", "I build for": "我做的平台", "Your platform": "你的平台", "Moved": "异动",
+  "Today in the store": "今天的商店", "Platforms": "平台",
+  "Launched in the last 90 days, already at 1,000+ users": "最近 90 天上架、已经过 1,000 用户的插件", "The scan’s best terms": "扫描挑出的最好的词",
+  "10,000+ users, but no update for a year, rated under 3.5, or gone today": "有 10,000+ 用户，但一年没更新、评分低于 3.5，或今天下架", "I build for": "我做的平台", "Your platform": "你的平台", "Moved": "异动",
   "Taking off": "正在起量", "Left open": "空出来的老需求", "Where new extensions take off": "新插件在哪里做得起来",
   "Platform": "平台", "Launches": "90 天上架", "1,000+": "过 1,000", "Rate": "成功率", "Live for": "上架", "A day": "每天", "Who made it": "谁做的", "Why": "问题",
   "Left the store today": "今天下架", "Proven needs that nobody looks after": "需求早被证明，却没人维护", "first extension": "发布者的第一个插件",
@@ -277,6 +279,8 @@ type Rule = [RegExp, (m: RegExpMatchArray) => string];
 /** Tried in order after PHRASES. Each one covers a line with a number, a date or a name in it. */
 const RULES: Rule[] = [
   // the home page (/)
+  [/^The scan’s best terms, from ([\d,]+) checked$/, (m) => `从查过的 ${m[1]} 个词里挑出的最好的`],
+  [/^Launches in 90 days that reached 1,000 users, ([\d.]+)% in the whole store\. Click a row to pick it$/, (m) => `90 天内上架并过了 1,000 用户的比例，全店是 ${m[1]}%。点一行就选这个平台`],
   [/^([\d,.k]+) left$/, (m) => `下架 ${m[1]}`],
   [/^([\d,.k]+) read again$/, (m) => `重读 ${m[1]}`],
   [/^([\d,.k]+) checked$/, (m) => `查了 ${m[1]} 个`],

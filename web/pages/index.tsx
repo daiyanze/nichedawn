@@ -1,36 +1,34 @@
 /**
- * The home page (/): the store today, for someone who builds extensions. It starts from the platform they
- * build for (YouTube, WhatsApp, Shopify ...), because a term about a product they never use is no use to
- * them, and then answers four things about it from the whole store:
+ * The home page (/): the store today, for someone who builds extensions. One sentence says what matters,
+ * the platform they build for (YouTube, WhatsApp, Shopify ...) narrows everything, and one list is shown
+ * at a time, so the eye has a single place to go:
  *
- * - what moved on the latest scan, in one line;
- * - what is taking off: extensions launched in the last 90 days that already have 1,000+ users;
- * - which terms the scan calls worth building or watching (the call, the facts and the prompt);
- * - where new extensions take off at all: per platform, how many of the last 90 days' launches got there;
- * - old needs left open: big extensions not updated for a year, rated low, or just gone from the store.
+ * - Taking off: extensions launched in the last 90 days that already have 1,000+ users;
+ * - New terms: the scan's lead pick (call, why, prompt), then the next ones;
+ * - Left open: big extensions not updated for a year, rated low, or just gone from the store;
+ * - Platforms: per platform, how many of the last 90 days' launches reached 1,000 users (a click picks it).
  *
- * The platform is kept between visits. With none chosen, every part shows the whole store.
+ * The platform and the list last opened are kept between visits.
  */
 import { computed, effect, signal, toast, type Child } from "../../lean";
 import { prototypePrompt, type Brief } from "../../src/brief";
-import type { TrackRecord } from "../../src/record";
-import { PLATFORMS, type Move, type OpenItem, type Platform, type Today, type TodayItem } from "../../src/today";
+import { PLATFORMS, type OpenItem, type Platform, type Today, type TodayItem } from "../../src/today";
 import type { DayMeta } from "../../src/types";
 import { copyWhenReady, loadBrief } from "../components/brief";
 import { statusCls } from "../components/termchart";
 import { Call, Chip, Facts, Help, Icon, plural } from "../components/ui";
-import { DAYS, RECORD } from "../lib/files";
+import { DAYS } from "../lib/files";
 import { termsFromCsv, pickToday, type DayTerms, type Pick3 } from "../lib/model";
 import { evidenceOfTerm, reading } from "../lib/reading";
 import { go, kept, load, q, request, show, title } from "../lib/site";
 
 /** Read with the page's code when a link to it is pointed at. */
-export const reads = () => [DAYS, RECORD, "/data/today.json"];
+export const reads = () => [DAYS, "/data/today.json"];
 
 /** How many past scans may fill the term picks when the newest has fewer good terms. */
 const LOOK_BACK = 7;
 /** Rows a list shows before "All". */
-const ROWS = 8;
+const ROWS = 12;
 
 /** A user count as the store shows it, in full: 40,000, not 40k. */
 const num = (n: number) => n.toLocaleString("en-US");
@@ -60,20 +58,11 @@ const Why = ({ x }: { x: OpenItem }) =>
     : x.why === "low" ? <Chip cls="s-crowded" label={`Rated ${x.rating} from ${num(x.ratings ?? 0)}`} />
       : <Chip cls="s-dormant" label={`No update for ${ago(x.upd)}`} />;
 
-/** One section of the page: a heading, a count beside it, an optional link to the whole list. */
-const Section = ({ name, sub, all, cls, children }: { name: string; sub?: Child; all?: string; cls?: string; children?: Child }) => (
-  <section class={`card today ${cls ?? ""}`}>
-    <div class="th"><h2>{name}</h2>{sub ? <span class="meta">{sub}</span> : null}{all ? <a class="more" href={all}>All</a> : null}</div>
-    {children}
-  </section>
-);
-
 export default async function homePage() {
   title("Nichedawn: the Chrome Web Store today", true);
-  const [days, t, rec] = await Promise.all([
+  const [days, t] = await Promise.all([
     load<Record<string, DayMeta>>(DAYS),
     load<Today | null>("/data/today.json").catch(() => null),
-    load<TrackRecord | null>(RECORD).catch(() => null),
   ]);
   const ds = Object.keys(days).sort().reverse().slice(0, LOOK_BACK);
   if (!ds.length || !t) return show(<h1>Today in the store</h1>, <p class="meta">No finished scan yet.</p>);
@@ -145,8 +134,7 @@ export default async function homePage() {
     );
   };
 
-  // ---- the line on top: what the scan saw, then the one sentence that matters most today
-  const best = t.platforms.filter((p) => p.hit > 0)[0];
+  // ---- one sentence on top: the call on the chosen platform, else the scan's best term
   const Lede = () => {
     const p = plat.value;
     if (p) {
@@ -154,40 +142,20 @@ export default async function homePage() {
       return <p class="lede">{p.hit ? `${p.label}: ${num(p.hit)} of ${num(p.n90)} extensions launched in the last 90 days have 1,000+ users (${r}%), ${cmp} the store’s ${base}%.` : `${p.label}: none of ${num(p.n90)} extensions launched in the last 90 days has 1,000 users yet.`}</p>;
     }
     const lead = picks.value[0], worth = lead && lead.open && lead.verdict !== "SKIP";
-    const up = t.up[0];
-    return (
-      <p class="lede">
-        <span>{worth ? `${lead.verdict === "GO" ? "Build now" : "Worth watching"}: ${lead.term}.` : "No new term worth building today."}</span>{" "}
-        {up ? <span>{`${up.name} went from ${num(up.from)} to ${num(up.to)} users since its last reading.`}</span> : null}{" "}
-        {best ? <span>{`New extensions take off most on ${best.label}: ${pct(best.hit, best.n90)}% reach 1,000 users, against ${base}% in the whole store.`}</span> : null}
-      </p>
-    );
+    return <p class="lede">{worth ? `${lead.verdict === "GO" ? "Build now" : "Worth watching"}: ${lead.term}.` : "No new term worth building today."}</p>;
   };
 
-  // ---- what moved since the reading before, in one line
-  const MoveList = ({ ms, sign }: { ms: Move[]; sign: string }) => <>{ms.slice(0, 3).map((m) => <span class="mv"><a href={`/item?id=${q(m.id)}`} translate="no">{m.name}</a> <span class={`mono ${sign}`}>{num(m.from)} to {num(m.to)}</span></span>)}</>;
-  const Moves = () => {
-    const up = on(t.up), down = on(t.down);
-    if (!up.length && !down.length) return null;
-    return (
-      <div class="moved">
-        <span class="lab">Moved</span>
-        {up.length ? <MoveList ms={up} sign="up" /> : null}
-        {down.length ? <MoveList ms={down} sign="down" /> : null}
-        <a class="more" href="/store">Store activity</a>
-      </div>
-    );
-  };
-
-  // ---- where new extensions take off: a row per platform, the chosen one lit
+  // ---- where new extensions take off: a row per platform, the chosen one lit; a click picks it
   const top = Math.max(...t.platforms.map((p) => p.hit / p.n90), 1e-9);
+  const choose = (k: string) => (host.value = host.value === k ? "" : k);
   const PlatformRow = ({ p }: { p: Platform }) => (
-    <tr class={() => ({ pickrow: true, on: host.value === p.key })} onClick={() => (host.value = host.value === p.key ? "" : p.key)} tabindex="0"
-      onKeyDown={(e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); host.value = host.value === p.key ? "" : p.key; } }}>
+    <tr class={() => ({ pickrow: true, on: host.value === p.key })} onClick={() => choose(p.key)} tabindex="0"
+      onKeyDown={(e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(p.key); } }}>
       <td>{p.label}</td>
       <td class="n">{num(p.n90)}</td>
       <td class="n">{num(p.hit)}</td>
       <td class="rate"><span class="rbar"><i style={`width:${p.hit ? Math.max(4, (p.hit / p.n90 / top) * 100) : 0}%`}></i></span><span class={{ n: true, meta: !p.hit }}>{pct(p.hit, p.n90)}%</span></td>
+      <td class="n hide-s meta">{num(p.open)}</td>
     </tr>
   );
 
@@ -196,14 +164,62 @@ export default async function homePage() {
     <button type="button" class="pill" aria-pressed={() => String(host.value === k)} onClick={() => (host.value = k)}>{label}</button>
   );
 
-  const due7 = rec ? [...rec.checkpoints.GO, ...rec.checkpoints.WATCH].filter((c) => c.days === 7) : [];
-  const read7 = due7.reduce((a, c) => a + c.measured, 0), k1 = due7.reduce((a, c) => a + c.k1, 0);
-  const first7 = rec ? new Date(Date.parse(rec.from) + 7 * 864e5).toISOString().slice(0, 10) : "";
+  // ---- one view at a time: the four lists are tabs, the last one opened is kept
+  type View = "rising" | "terms" | "open" | "platforms";
+  const VIEWS: View[] = ["rising", "terms", "open", "platforms"];
+  const want = new URLSearchParams(location.search).get("view") ?? kept.get("homeview") ?? "";
+  const view = signal<View>((VIEWS as string[]).includes(want) ? (want as View) : "rising");
+  effect(() => kept.set("homeview", view.value));
+  const count: Record<View, () => number> = {
+    rising: () => on(t.rising).length, terms: () => picks.value.length, open: () => on(t.open).length, platforms: () => t.platforms.length,
+  };
+  const NAMES: Record<View, string> = { rising: "Taking off", terms: "New terms", open: "Left open", platforms: "Platforms" };
+  const Tab = ({ v }: { v: View }) => (
+    <button type="button" role="tab" aria-pressed={() => String(view.value === v)} aria-selected={() => String(view.value === v)} onClick={() => (view.value = v)}>
+      {NAMES[v]} <span class="meta">{() => num(count[v]())}</span>
+    </button>
+  );
+
+  const Rising = () => {
+    const rows = on(t.rising);
+    if (!rows.length) return <p class="meta">None in the last 90 days.</p>;
+    return (
+      <table class="rows">
+        <thead><tr><th>Extension</th><th class="n">Users</th><th class="n">Live for</th><th class="n hide-s">A day</th><th class="hide-s">Who made it</th></tr></thead>
+        <tbody>{rows.slice(0, ROWS).map((x) => (
+          <tr><td><ItemName x={x} /></td><td class="n">{num(x.users)}</td><td class="n">{ago(x.age)}</td><td class="n hide-s meta">{x.age ? `+${num(Math.round(x.users / Math.max(1, x.age)))}` : ""}</td><td class="hide-s"><Maker x={x} /></td></tr>
+        ))}</tbody>
+      </table>
+    );
+  };
+  const Open = () => {
+    const rows = on(t.open);
+    if (!rows.length) return <p class="meta">None.</p>;
+    return (
+      <table class="rows">
+        <thead><tr><th>Extension</th><th class="n">Users</th><th>Why</th></tr></thead>
+        <tbody>{rows.slice(0, ROWS).map((x) => <tr><td><ItemName x={x} /></td><td class="n">{num(x.users)}</td><td><Why x={x} /></td></tr>)}</tbody>
+      </table>
+    );
+  };
+  const Platforms = () => (
+    <table class="rows plat">
+      <thead><tr><th>Platform</th><th class="n">Launches</th><th class="n">1,000+</th><th>Rate</th><th class="n hide-s">Left open</th></tr></thead>
+      <tbody>{t.platforms.map((p) => <PlatformRow p={p} />)}</tbody>
+    </table>
+  );
+  const NOTE: Record<View, () => string> = {
+    rising: () => "Launched in the last 90 days, already at 1,000+ users",
+    terms: () => (meta ? `The scan’s best terms, from ${num(meta.checked)} checked` : "The scan’s best terms"),
+    open: () => "10,000+ users, but no update for a year, rated under 3.5, or gone today",
+    platforms: () => `Launches in 90 days that reached 1,000 users, ${base}% in the whole store. Click a row to pick it`,
+  };
+  const MORE: Partial<Record<View, [string, string]>> = { rising: ["/store", "Store activity"], terms: ["/terms", "All terms"] };
 
   show(
     <div class="hero">
       <h1>Today in the store<Help><p>Everything here is read off public Chrome Web Store pages. A platform is the site or app an extension is built for, found by its name: an extension called “Notifier for WhatsApp” counts for WhatsApp.</p><p><b>Taking off</b>: launched in the last 90 days and already at 1,000+ users. <b>Left open</b>: 10,000 to 1,000,000 users, and no update for a year or a rating under 3.5, or gone from the store today. User counts are rounded by the store.</p></Help></h1>
-      <Facts>{[`Scan of ${t.day}`, meta ? `${num(meta.new)} new` : "", meta ? `${num(meta.gone)} left` : "", `${num(t.compared)} read again`]}</Facts>
+      <Facts>{[`Scan of ${t.day}`, meta ? `${num(meta.new)} new` : "", meta ? `${num(meta.gone)} left` : ""]}</Facts>
     </div>,
     () => <Lede />,
     <div class="fbar prefs" role="group" aria-label="Your platform">
@@ -212,57 +228,22 @@ export default async function homePage() {
       {PILLS.map((p) => <Pill k={p.key} label={p.label} />)}
       {() => (host.value && !PILLS.some((p) => p.key === host.value) ? <Pill k={host.value} label={plat.value?.label ?? host.value} /> : null)}
     </div>,
-    () => <Moves />,
-    <div class="todaygrid">
-      <div class="stack">
+    <section class="home">
+      <div class="seg hometabs" role="tablist" aria-label="View">{VIEWS.map((v) => <Tab v={v} />)}</div>
       {() => {
-        const rows = on(t.rising);
+        const v = view.value, more = MORE[v];
         return (
-          <Section name="Taking off" cls="rise" sub={host.value ? `${num(plat.value?.hit ?? 0)} on ${plat.value?.label} in 90 days` : `${num(t.hit)} of ${num(t.n90)} launched in 90 days`} all="/store">
-            {rows.length ? (
-              <table class="rows">
-                <thead><tr><th>Extension</th><th class="n">Users</th><th class="n">Live for</th><th class="n hide-s">A day</th><th class="hide-s">Who made it</th></tr></thead>
-                <tbody>{rows.slice(0, ROWS + 2).map((x) => (
-                  <tr><td><ItemName x={x} /></td><td class="n">{num(x.users)}</td><td class="n">{ago(x.age)}</td><td class="n hide-s meta">{x.age ? `+${num(Math.round(x.users / Math.max(1, x.age)))}` : ""}</td><td class="hide-s"><Maker x={x} /></td></tr>
-                ))}</tbody>
-              </table>
-            ) : <p class="meta">None in the last 90 days.</p>}
-          </Section>
+          <div class="homeview">
+            <p class="meta note">{NOTE[v]()}{more ? <a class="more" href={more[0]}>{more[1]}</a> : null}</p>
+            {v === "rising" ? <Rising /> : v === "terms" ? <Picks /> : v === "open" ? <Open /> : <Platforms />}
+          </div>
         );
       }}
-      {() => {
-        const rows = on(t.open);
-        return (
-          <Section name="Left open" sub={host.value ? `${num(plat.value?.open ?? 0)} on ${plat.value?.label}` : "Proven needs that nobody looks after"}>
-            {rows.length ? (
-              <table class="rows">
-                <thead><tr><th>Extension</th><th class="n">Users</th><th>Why</th></tr></thead>
-                <tbody>{rows.slice(0, ROWS).map((x) => <tr><td><ItemName x={x} /></td><td class="n">{num(x.users)}</td><td><Why x={x} /></td></tr>)}</tbody>
-              </table>
-            ) : <p class="meta">None.</p>}
-          </Section>
-        );
-      }}
-      </div>
-      <div class="stack">
-        <Section name="New terms" sub={meta ? `${num(meta.checked)} checked` : undefined} all="/terms">{() => <Picks />}</Section>
-        <Section name="Where new extensions take off" sub={`1,000+ users within 90 days, ${base}% in the whole store`}>
-          <table class="rows plat">
-            <thead><tr><th>Platform</th><th class="n">Launches</th><th class="n">1,000+</th><th>Rate</th></tr></thead>
-            <tbody>{t.platforms.map((p) => <PlatformRow p={p} />)}</tbody>
-          </table>
-        </Section>
-      </div>
-    </div>,
-    rec ? (
-      <a class="scored" href="/record"><span class="lab">Scored in public</span><b class="mono">{num(rec.flagged)}</b><span>{rec.flagged === 1 ? "call" : "calls"} since {rec.from}</span>
-        {read7 ? <><b class="mono">{num(k1)} of {num(read7)}</b><span>at 1,000+ users a week later</span></> : <span class="meta">first results {first7}</span>}<span class="go">Track record</span></a>
-    ) : null,
-    <div class="fbar">
+    </section>,
+    <div class="fbar homecheck">
       <form class="acts grow" onSubmit={(e: SubmitEvent) => { e.preventDefault(); const v = ((e.currentTarget as HTMLFormElement).elements.namedItem("q") as HTMLInputElement).value.trim(); if (v) go(`/check?t=${q(v)}`); }}>
         <input type="search" name="q" placeholder="Check an idea" aria-label="A term to check" required /><button type="submit">Check</button>
       </form>
-      <span class="right"><a class="btn" href="/terms">All terms</a><a class="btn" href="/week">This week</a></span>
     </div>,
   );
 }

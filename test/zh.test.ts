@@ -80,10 +80,11 @@ test("the extension page's new lines", () => {
 
 test("the home page's lines", () => {
   expect(zh("Today in the store")).toBe("今天的商店");
-  expect(zh("SourceMonkey went from 30,000 to 40,000 users since its last reading.")).toBe("SourceMonkey 的用户数从上次的 30,000 变成 40,000。");
-  expect(zh("WhatsApp: 3 of 510 extensions launched in the last 90 days have 1,000+ users (0.6%), about the store’s 0.5%."))
-    .toBe("WhatsApp：最近 90 天上架的 510 个插件里，3 个过了 1,000 用户（0.6%），接近全店的 0.5%。");
   expect(zh("Rated 2.8 from 1,242")).toBe("评分 2.8，1,242 条评价");
   expect(zh("No update for 821 days")).toBe("821 天没更新");
-  expect(zh("The scan’s best terms, from 424 checked")).toBe("从查过的 424 个词里挑出的最好的");
+  expect(zh("YouTube: 1,887 launched in 90 days, 12 past 1,000 users")).toBe("YouTube：90 天上架 1,887 个，12 个过了 1,000 用户");
+  expect(zh("LinkedIn: 363 launched in 90 days, none past 1,000 users")).toBe("LinkedIn：90 天上架 363 个，还没有一个过 1,000 用户");
+  expect(zh("Worth a look today: chatgpt dots")).toBe("今天值得看：chatgpt dots");
+  expect(zh("Ranked by early score, 424 checked")).toBe("按早期分排序，共查了 424 个");
+  expect(zh("Share of 90-day launches at 1,000+ users, 0.5% store-wide")).toBe("90 天新插件过 1,000 用户的比例，全店 0.5%");
 });

@@ -10,7 +10,7 @@ import { fmt, request, show, title } from "../lib/site";
 import { ItemName, Mono } from "../components/extension";
 
 const TABS: [BoardKind, string][] = [["new", "New listings"], ["gone", "Left the store"], ["rising", "Rising"]];
-const WINDOW: Record<number, string> = { 1: "Latest scan", 7: "7 days", 30: "30 days" };
+const WINDOW: Record<number, string> = { 1: "Latest scan", 7: "7 days", 30: "30 days", 90: "90 days" };
 const SORTS: [string, string][] = [["gain", "Most users gained"], ["rate", "Fastest growth"]];
 
 type Row = NewRow & GoneRow & RisingRow;
@@ -50,7 +50,7 @@ export default async function storePage() {
     <h1>
       Store activity
       <Help>
-        The whole store, not only the checked terms. <b>New listings</b>: extensions that joined the store's public list; some were made earlier and only now listed, so the launch date is shown.
+        The whole store, not only the checked terms. <b>New listings</b>: extensions that joined the store's public list; some were made earlier and only now listed, so the launch date is shown. The 90-day window goes by launch date and leaves out ones that have left.
         {" "}<b>Left the store</b>: extensions missing from the list; only ones the scan had read have a name to show.
         {" "}<b>Rising</b>: the latest user count against the one before it, for extensions read in the last {BOARD.risingDays} days. The scan reads a recent extension about weekly and any other about monthly, so compare the gain a day, not the gain. Fastest growth counts extensions that had {BOARD.rateFloor}+ users. Click a column to sort by it; the boxes under the heads filter the rows.
       </Help>

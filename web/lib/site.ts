@@ -25,6 +25,7 @@ export const request = (url: string, init: RequestInit = {}) => fetch(url, { sig
 /** 1,234 below ten thousand, 12.3k above. */
 export const fmt = (n: number | null | undefined) => {
   const v = Math.round(n ?? 0);
+  if (v >= 1e6) return `${(v / 1e6).toFixed(1).replace(".0", "")}M`;
   return v >= 10000 ? `${(v / 1000).toFixed(1).replace(".0", "")}k` : v.toLocaleString("en-US");
 };
 

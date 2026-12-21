@@ -34,7 +34,7 @@ const PHRASES: Record<string, string> = {
     "最近一次 Chrome 扫描里的词：Chrome 上最大的插件已有 1,000 以上用户，而另一个浏览器的商店里没有带这个词的插件，或没有一个到 100 用户。",
   "Today": "今日", "Explore": "探索", "This week": "本周", "Check an idea": "查一个想法",
   "Keyword trends": "关键词走势", "Publishers": "发布者", "Track record": "战绩", "Wins": "成果",
-  "Alerts and data": "提醒与数据", "Scan log": "扫描记录", "Method": "方法", "Menu": "菜单", "Pages": "页面",
+  "Alerts and data": "提醒与数据", "Scan log": "扫描记录", "User Manual": "说明书", "Menu": "菜单", "Pages": "页面",
   "Loading…": "加载中…", "About this page": "关于本页", "Switch theme": "切换主题",
   "Switch to dark theme": "切换到深色主题", "Switch to light theme": "切换到浅色主题",
   "No finished scan yet.": "还没有完成的扫描。",

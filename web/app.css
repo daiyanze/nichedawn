@@ -46,7 +46,7 @@ body,.panel{background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256
 .railtop{display:flex;align-items:center;gap:4px;min-height:28px;padding-left:8px}
 .brand{display:inline-flex;align-items:center;gap:7px;min-width:0;font-weight:600;font-size:15px;color:var(--text-primary);text-decoration:none;margin-right:auto}
 .brand:hover{text-decoration:none}
-.brand .mark{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.mark .sun{fill:var(--series-2);stroke:var(--series-2)}
+.brand .mark{width:22px;height:22px;flex:none}
 /* every icon of web/icons.ts: a 1.5px outline in the colour of the text beside it, drawn for 16px */
 .ic{display:block;width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.ic .f{fill:currentColor;stroke:none}
 .railtop button{background:none}.railtop button:hover{background:var(--row-h)}

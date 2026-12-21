@@ -126,7 +126,7 @@ const list = (a: unknown) => (Array.isArray(a) ? JSON.stringify(a) : null);
 
 /**
  * SQL that keeps the day's detail pages: details (the latest of each extension), changes (a row when the version, the
- * permissions or the sites differ from the details kept from an earlier day) and ratings (a row when the number of
+ * permissions, the sites or the publisher's name differ from the details kept from an earlier day) and ratings (a row when the number of
  * ratings differs from the last one kept). Running a day again changes nothing more: the comparisons are with earlier days.
  */
 export function detailsSql(day: string, lines: DetailLine[]): string[] {
@@ -140,7 +140,7 @@ export function detailsSql(day: string, lines: DetailLine[]): string[] {
     "DELETE FROM details_in;",
     ...inserts("details_in", [...COLS, "rating", "ratings"], lines.map((x) => [x.id, x.version, x.size, x.langs, x.mv, list(x.perms), list(x.hosts), list(x.optional),
       list(x.related), x.minChrome, x.support, x.privacy, x.pubName, x.rating, x.ratings])),
-    changed("version", "version"), changed("perms", "perms"), changed("hosts", "hosts"),
+    changed("version", "version"), changed("perms", "perms"), changed("hosts", "hosts"), changed("publisher", "pub_name"),
     `INSERT OR REPLACE INTO ratings (id, day, rating, ratings) SELECT i.id, ${d}, i.rating, i.ratings FROM details_in i
   WHERE i.ratings IS NOT NULL AND i.ratings IS NOT (SELECT r.ratings FROM ratings r WHERE r.id = i.id AND r.day < ${d} ORDER BY r.day DESC LIMIT 1);`,
     `INSERT INTO details (${COLS.join(",")}, read) SELECT ${COLS.join(",")}, ${d} FROM details_in WHERE true

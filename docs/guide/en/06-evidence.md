@@ -24,6 +24,19 @@ New listings and Left the store take a window of days, Rising an order; they app
 
 Click an extension for its own page: its store details and the user counts kept for it over time.
 
+## Warning signs
+
+[Warning signs](/signals) lists extensions with 10,000+ users that show a sign of trouble, one kind per tab:
+
+- **Losing users**: 10% or more fewer users over 14 days or more.
+- **New permissions**: permissions or sites it did not ask for before.
+- **New publisher name**: the name on the store page changed, often a sale.
+- **Falling rating**: down 0.2 or more over 14 days or more, with 50+ ratings.
+- **No update in a year**.
+- **Still Manifest V2**: Chrome no longer runs these, so their users need a replacement.
+
+These often come before an extension is sold, pulled or left behind, which is when its users look for another one. Most extensions are read every 14 days, so a sign can show up to two weeks late. The first four compare two readings of the same page, kept since 2026-12-22, so they fill in over the following weeks.
+
 ## Publishers
 
 [Publishers](/devs) lists publishers that launched something in the last {{devsDays}} days, counted over the whole store. Publishers marked **Bulk launches** put out {{devsBulk}} or more extensions in that time with a median under {{devsBulkUsers}} users: usually spam, and the reason a term with many entrants can be called Suspected spam.

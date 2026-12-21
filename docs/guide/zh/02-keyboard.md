@@ -23,9 +23,9 @@ description: 命令面板、页面快捷键和左栏里的设置
 | <kbd>G</kbd> <kbd>E</kbd> | 探索 | <kbd>G</kbd> <kbd>Y</kbd> | 回放 |
 | <kbd>G</kbd> <kbd>W</kbd> | 本周 | <kbd>G</kbd> <kbd>N</kbd> | 成果 |
 | <kbd>G</kbd> <kbd>C</kbd> | 查一个想法 | <kbd>G</kbd> <kbd>I</kbd> | Agent |
-| <kbd>G</kbd> <kbd>S</kbd> | 全店动态 | <kbd>G</kbd> <kbd>A</kbd> | 提醒与数据 |
-| <kbd>G</kbd> <kbd>X</kbd> | 插件 | <kbd>G</kbd> <kbd>L</kbd> | 扫描记录 |
-| <kbd>G</kbd> <kbd>P</kbd> | 发布者 | <kbd>G</kbd> <kbd>M</kbd> | 说明书 |
+| <kbd>G</kbd> <kbd>X</kbd> | 插件 | <kbd>G</kbd> <kbd>A</kbd> | 提醒与数据 |
+| <kbd>G</kbd> <kbd>P</kbd> | 发布者 | <kbd>G</kbd> <kbd>L</kbd> | 扫描记录 |
+|  |  | <kbd>G</kbd> <kbd>M</kbd> | 说明书 |
 
 ## 在表格里移动
 

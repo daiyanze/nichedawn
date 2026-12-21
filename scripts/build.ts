@@ -13,7 +13,7 @@ import { nameShards } from "../src/names";
 import { record } from "../src/record";
 import { weekly } from "../src/weekly";
 import { today, type Today } from "../src/today";
-import { landingHtml } from "../src/landing";
+import { landingHtml, type ScanMeta } from "../src/landing";
 import { readings } from "../src/readings";
 import { writeDocs } from "../lean/docs";
 import { writeRoutes } from "../lean/fsroutes";
@@ -109,5 +109,5 @@ if (existsSync(join(data, "index"))) {
 
 // the landing page (/): its template with the latest scan's numbers written in (src/landing.ts)
 const latest = JSON.parse(await Bun.file("public/data/today.json").text()) as Today | null;
-const scans = JSON.parse(await Bun.file("public/data/index/days.json").text()) as Record<string, { ids?: number; new?: number; gone?: number; go?: number; watch?: number; skip?: number }>;
-await Bun.write("public/landing.html", landingHtml(withIcons(await Bun.file("web/landing/index.html").text()), latest, scans[Object.keys(scans).sort().pop() ?? ""]));
+const scans = JSON.parse(await Bun.file("public/data/index/days.json").text()) as Record<string, ScanMeta>;
+await Bun.write("public/landing.html", landingHtml(withIcons(await Bun.file("web/landing/index.html").text()), latest, scans));

@@ -42,6 +42,7 @@ const PHRASES: Record<string, string> = {
   "Every call is kept": "每个判定都留着", "The rules are open": "规则是公开的",
   'The <a href="/record">Track record</a> page shows how past calls turned out': '<a href="/record">战绩</a>页能看到过去的判定后来怎么样',
   "Look before you build": "先看，再动手做",
+  "New extensions per scan": "每次扫描的新插件", "Top keyword of the scan": "这次扫描排第一的关键词", "keywords checked": "个关键词已查",
   "gone from the store": "今天下架", "The latest scan": "最近一次扫描的数字",
   "How many of the new launches on each platform made it": "各平台的新插件里有多少做起来了",
   "A keyword to check": "要查的关键词", "Claude or a script can read the same data": "Claude 或脚本能读到同一份数据",
@@ -356,6 +357,7 @@ const RULES: Rule[] = [
   // the landing page: the sentence over the list, and the link under it
   [/^<b>([\d,]+)<\/b> extensions launched in the last (\d+) days\. <b>([\d,]+)<\/b> reached ([\d,]+) users$/, (m) => `最近 ${m[2]} 天上架了 <b>${m[1]}</b> 个插件，其中 <b>${m[3]}</b> 个达到 ${m[4]} 用户`],
   [/^([\d,]+) days? ago$/, (m) => `${m[1]} 天前`],
+  [/^([\d,]+) days? after launch$/, (m) => `上架 ${m[1]} 天`],
   [/^of ([\d,]+) launches in (\d+) days reached ([\d,]+) users$/, (m) => `${m[2]} 天内上架的 ${m[1]} 个里，达到 ${m[3]} 用户的`],
   [/^([\d,]+) of ([\d,]+)$/, (m) => `${m[1]} / ${m[2]}`],
   [/^They are written down in the <a href="\/method">User Manual<\/a>, and the code is on <a href="([^"]+)"([^>]*)>GitHub<\/a> under the MIT license$/, (m) => `都写在<a href="/method">说明书</a>里，代码在 <a href="${m[1]}"${m[2]}>GitHub</a> 上，MIT 许可证`],

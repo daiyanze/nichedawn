@@ -8,7 +8,10 @@ const item = (i: number) => ({ id: "a".repeat(31) + i, name: `Ext <${i}>`, users
 const t: Today = { day: "2026-12-21", n90: 74890, hit: 382, platforms: [{ key: "ebay", label: "eBay", n: 400, n90: 100, hit: 4, open: 1 }, { key: "x", label: "X", n: 9, n90: 200, hit: 2, open: 0 }], rising: Array.from({ length: 9 }, (_, i) => item(i)), open: [], compared: 0, up: [], down: [] };
 
 test("the latest scan's numbers and extensions are written into the page", () => {
-  const html = landingHtml(tpl, t, { ids: 416750, new: 1018, gone: 143 });
+  const html = landingHtml(tpl, t, { "2026-12-20": { new: 509 }, "2026-12-21": { ids: 416750, new: 1018, gone: 143, top: "a <b>", checked: 424 } });
+  expect(html).toContain('<li style="--h:50%;--i:0"><b>509</b><i></i><span>12-20</span></li>');
+  expect(html).toContain('<li class="on" style="--h:100%;--i:1"><b>1,018</b>');
+  expect(html).toContain("a &lt;b&gt;");
   expect(html).toContain("<b data-count>416,750</b>");
   expect(html).toContain("<b data-count>382</b><span>of 74,890 launches in 90 days reached 1,000 users</span>");
   expect(html).toContain("See all 9 on today's page");
@@ -25,6 +28,7 @@ test("with no scan, the part that shows extensions is left out and nothing is le
     const html = landingHtml(tpl, none);
     expect(html).not.toContain("<table");
     expect(html).not.toContain("lpstats");
+    expect(html).not.toContain("lpart");
     expect(html).toContain("bn-rise");
     expect(html).not.toMatch(/\{\{|proof-->/);
     expect(html).toContain('class="footgrid"');

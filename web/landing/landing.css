@@ -24,7 +24,8 @@ body.lp::before{content:"";position:absolute;inset:0 0 auto;height:760px;z-index
 .lp .btn.big{min-height:44px;padding:0 20px;font-size:15px;font-weight:500;border-radius:11px;line-height:42px}
 
 /* ---- hero */
-.lphero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);align-items:center;gap:24px 48px;padding:56px 0 64px}
+.lphero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,500px);align-items:center;gap:24px 48px;padding:56px 0 72px}
+.lphero:not(:has(.lpart)){grid-template-columns:1fr}
 .lphero h1{margin:0;font-size:clamp(34px,4.6vw,54px);line-height:1.06;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
 .lplede{margin:24px 0 0;max-width:600px;font-size:18px;line-height:1.5;color:var(--text-secondary);text-wrap:pretty}
 .lpact{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0 0}
@@ -32,32 +33,43 @@ body.lp::before{content:"";position:absolute;inset:0 0 auto;height:760px;z-index
 .lplive{display:inline-flex;align-items:center;gap:8px;margin:0 0 20px;padding:0 10px 0 9px;height:26px;border-radius:13px;background:var(--surface-1);box-shadow:0 0 0 1px var(--line);font:12px/1 var(--mono);color:var(--text-secondary)}
 .lplive i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--go);animation:lp-pulse 2.2s ease-out infinite}
 
-/* ---- the lookout: the store as a field of dots, a beam that sweeps it, and the meerkat of the logo on the horizon */
-.lpart{position:relative;aspect-ratio:480/400;color:var(--text-primary);font-family:var(--mono)}
-.lpart svg{display:block;width:100%;height:100%;overflow:visible}
-.lpart .dots{opacity:.22}
-.lpart .rings{fill:none;stroke:currentColor;stroke-opacity:.16}
-.lpart .horizon{stroke:currentColor;stroke-opacity:.55;stroke-width:1.5}
-.lpart .ticks{stroke:currentColor;stroke-opacity:.3}
-.lpart .paw{stroke:var(--surface-1);stroke-width:1.5}
-.lpart :is(.beam,.sun,.eyes,.ring){transform-box:view-box;transform-origin:240px 290px}
-.lpart .beam{animation:lp-sweep 7s ease-in-out infinite alternate}
-.lpart .sun{animation:lp-breathe 7s ease-in-out infinite alternate}
-.lpart .blip{fill:#ff7a1a}
-.lpart .ring{fill:none;stroke:#ff7a1a;transform-box:fill-box;transform-origin:center;animation:lp-ping 3.8s ease-out infinite;animation-delay:var(--d)}
-.lpart .eyes{transform-box:fill-box;transform-origin:center;animation:lp-blink 5.5s infinite}
-@keyframes lp-sweep{from{rotate:-78deg}to{rotate:78deg}}
-@keyframes lp-breathe{from{opacity:.55;scale:.92}to{opacity:1;scale:1.05}}
-@keyframes lp-ping{0%{scale:1;opacity:.9}70%,100%{scale:5;opacity:0}}
+/* ---- the hero's picture: a piece of the product, in layers. A panel with the new extensions of each scan as columns
+   (the latest one lit), two small cards floating over its corners, the meerkat of the logo looking over its top edge,
+   and a glow like first light behind it. Two things move: the columns grow once, the cards drift. */
+.lpart{position:relative;padding:44px 12px 36px 28px;perspective:1400px}
+.lpglow{position:absolute;inset:8% -6% 0 6%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgb(255 122 26/.30),rgb(255 122 26/.08) 60%,transparent);filter:blur(28px)}
+.lpstage{position:relative;transform:rotateY(-9deg) rotateX(4deg);transform-style:preserve-3d}
+.lpwin{position:relative;margin:0;padding:18px 20px 16px;border-radius:16px;background:var(--surface-1);
+ box-shadow:0 0 0 1px var(--line),0 2px 4px rgb(0 0 0/.04),0 24px 60px -12px rgb(0 0 0/.18)}
+:root[data-theme="dark"] .lpwin{background:#141414;box-shadow:0 0 0 1px rgb(255 255 255/.1),0 24px 60px -12px rgb(0 0 0/.8)}
+.lppeek{position:absolute;left:36px;bottom:calc(100% - 8px);width:68px;height:71px;pointer-events:none}
+.lppeek .paw{stroke:var(--surface-1);stroke-width:1.5}:root[data-theme="dark"] .lppeek .paw{stroke:#141414}
+.lppeek .eyes{transform-box:fill-box;transform-origin:center;animation:lp-blink 5.5s infinite}
+.lpwin figcaption{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:14px}
+.lpwin figcaption strong{font-weight:600}.lpwin figcaption .meta{font:12px/1 var(--mono)}
+.lpbars{list-style:none;margin:18px 0 26px;padding:0;height:190px;display:flex;align-items:stretch;gap:10px;border-bottom:1px solid var(--line)}
+.lpbars li{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;position:relative}
+.lpbars b{font:11px/1 var(--mono);font-weight:400;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.lpbars i{width:100%;max-width:44px;height:calc(var(--h)*.82);border-radius:6px 6px 0 0;background:var(--sh1);transform-origin:bottom;animation:lp-grow .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*70ms + .2s)}
+.lpbars span{position:absolute;top:calc(100% + 8px);font:11px/1 var(--mono);color:var(--text-secondary)}
+.lpbars .on i{background:linear-gradient(to top,#ff7a1a,#ffa45c)}.lpbars .on b{color:var(--text-primary);font-weight:600}.lpbars .on span{color:var(--text-primary)}
+.lpwinfoot{display:flex;gap:28px;margin:34px 0 0;font-size:12px;color:var(--text-secondary)}
+.lpwinfoot>span,.lpof{display:inline-flex;align-items:baseline;gap:6px}.lpwinfoot b{font:500 15px/1 var(--mono);color:var(--text-primary);letter-spacing:-.02em}
+.lpfloat{position:absolute;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:13px;text-decoration:none;color:var(--text-primary);
+ background:color-mix(in srgb,var(--surface-1) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+ box-shadow:0 0 0 1px var(--line),0 12px 32px -8px rgb(0 0 0/.2);animation:lp-float 5s ease-in-out infinite alternate}
+.lpfloat:hover{text-decoration:none;color:var(--text-primary);box-shadow:0 0 0 1px var(--axis),0 12px 32px -8px rgb(0 0 0/.2)}
+:root[data-theme="dark"] .lpfloat{background:rgb(32 32 32/.86);box-shadow:0 0 0 1px rgb(255 255 255/.12),0 12px 32px -8px rgb(0 0 0/.8)}
+.lpfloat strong{display:block;font-size:14px;font-weight:600;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpfloat .meta{font-size:12px}.lpfloat .lpof b{font-family:var(--mono);font-weight:500;color:var(--text-primary)}
+.lpf-term{right:-16px;top:-38px;flex-direction:column;align-items:flex-start;gap:3px;transform:translateZ(40px)}
+.lpf-term strong{font-size:16px}
+.lpf-rise{left:-28px;bottom:-44px;transform:translateZ(60px);animation-delay:-2.4s}
+.lpf-rise .ico{margin:0;border-radius:7px}.lpf-rise>span{display:grid;gap:2px}
+@keyframes lp-grow{from{scale:1 0}to{scale:1 1}}
 @keyframes lp-blink{0%,94%,100%{scale:1 1}97%{scale:1 .1}}
-@keyframes lp-float{from{translate:0 -3px}to{translate:0 3px}}
+@keyframes lp-float{from{translate:0 -4px}to{translate:0 4px}}
 @keyframes lp-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--go) 60%,transparent)}70%,100%{box-shadow:0 0 0 7px transparent}}
-/* what the lookout found: a call beside a dot */
-.lptag{position:absolute;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:7px;white-space:nowrap;
- font:500 12px/1 var(--sans);color:var(--text-primary);background:var(--surface-1);box-shadow:0 0 0 1px var(--line),0 4px 14px rgb(0 0 0/.08);
- animation:lp-float 4.6s ease-in-out infinite alternate;animation-delay:var(--f)}
-.lptag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dot)}
-:root[data-theme="dark"] .lptag{background:var(--surface-2);box-shadow:0 0 0 1px rgb(255 255 255/.1)}
 
 /* ---- the latest scan in four numbers, one band: the last is the one the page is about */
 .lpstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:16px;background:var(--surface-1);overflow:hidden}
@@ -119,7 +131,7 @@ body.lp::before{content:"";position:absolute;inset:0 0 auto;height:760px;z-index
 
 /* sections come in as they are scrolled to (the class is set by the page's own script, so without it nothing hides) */
 .lpjs .rv{opacity:0;translate:0 16px;transition:opacity .6s ease,translate .6s cubic-bezier(.2,.7,.2,1)}.lpjs .rv.in{opacity:1;translate:0 0}
-@media (prefers-reduced-motion:reduce){.lpart *,.lptag,.lplive i{animation:none}.lpjs .rv{opacity:1;translate:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.lpart *,.lplive i{animation:none}.lpjs .rv{opacity:1;translate:none;transition:none}}
 :is(.lp a,.lp button,.lp input):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* ---- the footer in columns: the brand, then the pages by group, then the small print */
@@ -132,66 +144,8 @@ body.lp::before{content:"";position:absolute;inset:0 0 auto;height:760px;z-index
 .lp .foot a{text-decoration:none}
 .footbrand .brand,.footbrand .brand:hover{color:var(--text-primary)}
 .lp .footnote{padding-top:16px;border-top:1px solid var(--line);font-size:12px}
-
-/* ---- the lookout: the store as a field of dots, a beam that sweeps it, and the meerkat of the logo on the horizon */
-.lpart{position:relative;aspect-ratio:480/400;color:var(--text-primary);font-family:var(--mono)}
-.lpart svg{display:block;width:100%;height:100%;overflow:visible}
-.lpart .dots{opacity:.22}
-.lpart .rings{fill:none;stroke:currentColor;stroke-opacity:.16}
-.lpart .horizon{stroke:currentColor;stroke-opacity:.55;stroke-width:1.5}
-.lpart .ticks{stroke:currentColor;stroke-opacity:.3}
-.lpart .paw{stroke:var(--surface-1);stroke-width:1.5}
-.lpart :is(.beam,.sun,.eyes,.ring){transform-box:view-box;transform-origin:240px 290px}
-.lpart .beam{animation:lp-sweep 7s ease-in-out infinite alternate}
-.lpart .sun{animation:lp-breathe 7s ease-in-out infinite alternate}
-.lpart .blip{fill:#ff7a1a}
-.lpart .ring{fill:none;stroke:#ff7a1a;transform-box:fill-box;transform-origin:center;animation:lp-ping 3.8s ease-out infinite;animation-delay:var(--d)}
-.lpart .eyes{transform-box:fill-box;transform-origin:center;animation:lp-blink 5.5s infinite}
-@keyframes lp-sweep{from{rotate:-78deg}to{rotate:78deg}}
-@keyframes lp-breathe{from{opacity:.55;scale:.92}to{opacity:1;scale:1.05}}
-@keyframes lp-ping{0%{scale:1;opacity:.9}70%,100%{scale:5;opacity:0}}
-@keyframes lp-blink{0%,94%,100%{scale:1 1}97%{scale:1 .1}}
-@keyframes lp-float{from{translate:0 -3px}to{translate:0 3px}}
-@keyframes lp-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--go) 60%,transparent)}70%,100%{box-shadow:0 0 0 7px transparent}}
-/* what the lookout found: a call beside a dot */
-.lptag{position:absolute;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:7px;white-space:nowrap;
- font:500 12px/1 var(--sans);color:var(--text-primary);background:var(--surface-1);box-shadow:0 0 0 1px var(--line),0 4px 14px rgb(0 0 0/.08);
- animation:lp-float 4.6s ease-in-out infinite alternate;animation-delay:var(--f)}
-.lptag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dot)}
-:root[data-theme="dark"] .lptag{background:var(--surface-2);box-shadow:0 0 0 1px rgb(255 255 255/.1)}
-/* under the horizon: the latest scan in three numbers */
-.lpread{position:absolute;left:0;right:0;bottom:2%;margin:0;display:flex;justify-content:space-between;gap:12px;font-size:11px;color:var(--text-secondary)}
-.lpread>span{display:grid;gap:2px}.lpread>span:nth-child(2){text-align:center}.lpread>span:last-child{text-align:right}
-.lpread b{font-size:17px;font-weight:500;color:var(--text-primary);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.lplive{display:inline-flex;align-items:center;gap:8px;margin:0 0 20px;padding:0 10px 0 9px;height:26px;border-radius:13px;box-shadow:0 0 0 1px var(--line);font:12px/1 var(--mono);color:var(--text-secondary)}
-.lplive i,.lpscan i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--go);animation:lp-pulse 2.2s ease-out infinite}
-.lpscan i{margin-right:7px;vertical-align:1px}.lpscan{font-family:var(--mono);font-size:12px}
-/* a faint grid behind the top of the page, fading out downwards */
-body.lp::before{content:"";position:absolute;inset:0 0 auto;height:720px;z-index:-1;pointer-events:none;color:var(--text-primary);
- background-image:linear-gradient(to right,color-mix(in srgb,currentColor 5%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,currentColor 5%,transparent) 1px,transparent 1px);
- background-size:48px 48px;background-position:center top;-webkit-mask-image:linear-gradient(to bottom,#000,transparent);mask-image:linear-gradient(to bottom,#000,transparent)}
-body.lp{position:relative;isolation:isolate}
-/* the list of real extensions: a line of light runs along its top edge */
-.lpshot{overflow:hidden}
-.lpshot::before{content:"";position:absolute;top:0;left:0;width:36%;height:1px;background:linear-gradient(to right,transparent,#ff7a1a,transparent);animation:lp-run 5s linear infinite}
-@keyframes lp-run{from{translate:-100% 0}to{translate:380% 0}}
-.lpno{display:inline-block;width:34px;font:12px/1 var(--mono);color:var(--text-secondary)}
-.lplist>div{transition:background-color .15s}.lplist>div:hover{background:var(--row-h)}
-.lplist>div{padding-left:8px;padding-right:8px;margin:0 -8px}
-.lpcols h3{margin:0 0 10px;font-size:16px;font-weight:500;line-height:24px}
-.lpcalls{display:flex;flex-wrap:wrap;gap:6px 14px}.lpcalls .chipst{font-size:15px}
-.lpcols>div{padding-top:18px;border-top:1px solid var(--line)}
-/* the last word: a dark panel with the dawn's rings in its corner */
-.lpend{position:relative;overflow:hidden;margin:112px 0 96px;padding:64px 48px;border-radius:20px;background-color:var(--accent);color:var(--on-accent);
- background-image:repeating-radial-gradient(circle at 88% 135%,transparent 0 47px,color-mix(in srgb,var(--on-accent) 13%,transparent) 47px 48px),radial-gradient(circle at 88% 135%,rgb(255 122 26/.55),transparent 46%)}
-.lp .lpend .btn.cta,.lp .lpend .btn.cta:hover{background:#ff7a1a;color:#0b0b0b}
-/* sections come in as they are scrolled to (the class is set by the page's own script, so without it nothing hides) */
-.lpjs .rv{opacity:0;translate:0 16px;transition:opacity .6s ease,translate .6s cubic-bezier(.2,.7,.2,1)}.lpjs .rv.in{opacity:1;translate:0 0}
-@media (prefers-reduced-motion:reduce){.lpart *,.lptag,.lplive i,.lpscan i,.lpshot::before{animation:none}.lpjs .rv{opacity:1;translate:none;transition:none}}
-
-@media (max-width:1000px){.lphero{grid-template-columns:1fr}.lpart{max-width:480px;width:100%}}
 @media (max-width:1000px){
- .lphero{grid-template-columns:1fr}.lpart{max-width:480px;width:100%}
+ .lphero{grid-template-columns:1fr}.lpart{max-width:520px;width:100%;box-sizing:border-box;padding:56px 12px 44px 20px}.lpstage{transform:none}.lpf-rise{left:-12px}.lpf-term{right:-8px}
  .lpstats{grid-template-columns:repeat(2,minmax(0,1fr))}.lpstats>div:nth-child(odd){border-left:0}.lpstats>div:nth-child(n+3){border-top:1px solid var(--line)}
  .bento{grid-template-columns:repeat(2,minmax(0,1fr))}.bn-rise{grid-row:auto}
  .footgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.footbrand{grid-column:1/-1}

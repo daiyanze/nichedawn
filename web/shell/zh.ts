@@ -27,7 +27,21 @@ const PHRASES: Record<string, string> = {
   "Fold the sidebar": "收起侧栏", "Show the sidebar": "展开侧栏", "Sidebar width": "侧栏宽度",
   "Go to a page, a term or an extension": "跳到页面、关键词或插件", "Command palette": "命令面板", "Actions": "操作",
   "Search pages, terms and extensions": "搜索页面、关键词和插件", "Check the idea": "查这个想法", "Search extensions for": "搜索插件",
-  "Port gaps": "移植空位", "Other stores": "其他商店", "Nobody yet": "还没有人做", "Open here": "这里有空位",
+  "Port gaps": "移植空位",
+  // following (web/pages/following.tsx, components/follow.tsx)
+  "Following": "关注", "Follow": "关注", "Stop following": "取消关注", "Unfollow": "取消关注", "No longer following": "已取消关注",
+  "Follow it on the Following page and in your feed": "在“关注”页和你的订阅源里跟踪它",
+  "Following. See it under Following.": "已关注，可在“关注”页查看。", "You follow 50 already. Stop following one first.": "已关注 50 个，请先取消一个。",
+  "Follow a term, e.g. chatgpt dots": "关注一个词，例如 chatgpt dots", "A term to follow": "要关注的词",
+  "The terms and extensions you follow, kept in this browser only: no account, nothing stored on the site. Follow one with the Follow button on its page. The feed below gives the same changes to a feed reader; its address holds your list, so it keeps working in any reader.":
+    "你关注的词和插件，只存在这个浏览器里：不用账号，网站上不存任何东西。在词或插件的页面点“关注”即可。下面的订阅源把同样的变化给到阅读器；你的列表就在订阅地址里，所以在任何阅读器里都能用。",
+  "You follow nothing yet.": "还没有关注任何东西。",
+  "Open a term or an extension and press <b>Follow</b>, or type a term above. Its changes then show here: a new call, more entrants, a leader that grows, an extension that gains users or leaves the store.":
+    "打开一个词或插件，点<b>关注</b>，或在上面输入一个词。之后它的变化会显示在这里：判定变了、进场的多了、领头在涨、插件用户数变化或下架。",
+  "Copy feed address": "复制订阅地址", "Open the feed": "打开订阅源", "Feed address copied": "订阅地址已复制", "Could not copy": "复制失败",
+  "Changes in 30 days": "30 天内的变化", "Nothing changed in 30 days.": "30 天内没有变化。",
+  "biggest": "最大", "since the scan before": "比上次扫描", "not in the daily scan": "每日扫描没有查过", "last change": "最近变化",
+ "Other stores": "其他商店", "Nobody yet": "还没有人做", "Open here": "这里有空位",
   "on Chrome": "在 Chrome 上", "Chrome leader's users": "Chrome 领头者用户数", "open in": "空位在", "extensions there": "那里的插件数", "biggest there": "那里最大的", "its users": "它的用户数",
   "None yet: the other stores are compared after the next daily read.": "还没有：下一次每日读取之后才会对照其他商店。",
   "Terms of the latest Chrome scan whose biggest Chrome extension has 1,000 users or more, while another browser's store has no extension with the term, or none with 100 users.":
@@ -285,10 +299,32 @@ const PHRASES: Record<string, string> = {
 const D = (s: string) => s.replace(/ ?days?/, " 天");
 type Rule = [RegExp, (m: RegExpMatchArray) => string];
 /** Tried in order after PHRASES. Each one covers a line with a number, a date or a name in it. */
+const CALL_ZH: Record<string, string> = { "Build now": "现在做", Watch: "观察", Skip: "跳过" };
+
 const RULES: Rule[] = [
+  // following (src/follow.ts): the lines of what changed
+  [/^(.+): first checked, (Build now|Watch|Skip)$/, (m) => `${m[1]}：首次检查，${CALL_ZH[m[2]]}`],
+  [/^([\d,]+) new extensions?, the biggest at ([\d,]+) users\.$/, (m) => `${m[1]} 个新插件，最大的 ${m[2]} 用户。`],
+  [/^Now (Build now|Watch|Skip), ([\d,]+) new extensions?, the biggest at ([\d,]+) users\.$/, (m) => `现在是${CALL_ZH[m[1]]}，${m[2]} 个新插件，最大的 ${m[3]} 用户。`],
+  [/^(.+): ([+−][\d,]+) users$/, (m) => `${m[1]}：${m[2]} 用户`],
+  [/^([\d,]+) on (\d{4}-\d\d-\d\d) to ([\d,]+) on (\d{4}-\d\d-\d\d)\.$/, (m) => `从 ${m[2]} 的 ${m[1]} 到 ${m[4]} 的 ${m[3]}。`],
+  [/^(.+): left the store$/, (m) => `${m[1]}：已下架`],
+  [/^(.+): ((?:(?:Build now|Watch|Skip) to (?:Build now|Watch|Skip)|new extensions [\d,]+ to [\d,]+|biggest [\d,]+ to [\d,]+ users)(?:, )?)+$/, (m) => {
+    const parts = m[0].slice(m[1].length + 2).split(", ").map((p) => {
+      let x = p.match(/^(Build now|Watch|Skip) to (Build now|Watch|Skip)$/);
+      if (x) return `${CALL_ZH[x[1]]}变${CALL_ZH[x[2]]}`;
+      x = p.match(/^new extensions ([\d,]+) to ([\d,]+)$/);
+      if (x) return `新插件 ${x[1]} 到 ${x[2]}`;
+      x = p.match(/^biggest ([\d,]+) to ([\d,]+) users$/);
+      return x ? `最大 ${x[1]} 到 ${x[2]} 用户` : p;
+    });
+    return `${m[1]}：${parts.join("，")}`;
+  }],
   [/^([\d,]+) extensions?, the biggest is$/, (m) => `${m[1]} 个插件，最大的是`],
   [/^with ([\d,]+) users?$/, (m) => `有 ${m[1]} 用户`],
   [/^read (\d{4}-\d\d-\d\d)$/, (m) => `读取于 ${m[1]}`],
+  [/^([\d,]+) terms, ([\d,]+) extensions$/, (m) => `${m[1]} 个词，${m[2]} 个插件`],
+  [/^left the store (\d{4}-\d\d-\d\d)$/, (m) => `${m[1]} 已下架`],
   [/^([\d,]+) open, other stores read (\S+)$/, (m) => `${m[1]} 个空位，其他商店读取于 ${m[2]}`],
   // the home page (/)
   [/^The latest scan by early score, ([\d,]+) checked$/, (m) => `最近一次扫描，按早期分排序，共查了 ${m[1]} 个`],

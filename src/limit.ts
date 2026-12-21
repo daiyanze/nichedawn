@@ -15,7 +15,7 @@ export interface LimitEnv {
 /** Which limit a path falls under, if any. Pages and data files are static and not limited. */
 export function limitFor(path: string): keyof LimitEnv | null {
   if (path === "/api/check") return "LIMIT_CHECK";
-  if (path.startsWith("/api/") || path === "/mcp") return "LIMIT_API";
+  if (path.startsWith("/api/") || path === "/mcp" || path === "/follow.xml") return "LIMIT_API";
   return null;
 }
 

@@ -1,5 +1,6 @@
 /** /item?id=: one extension, with the user counts kept for it. Read from the Worker (src/items.ts). */
 import { REFRESH } from "../../src/config";
+import { FollowButton } from "../components/follow";
 import { everyDays } from "../../src/refresh";
 import { change } from "../../src/change";
 import type { Change, ItemPage, TermSeen } from "../../src/items";
@@ -92,6 +93,7 @@ export default async function itemPage() {
         </h1>
       </div>
       <div class="right">
+        <FollowButton kind="i" id={x.id} />
         {p.gone ? "" : <a class="btn" href={storePage(x.id)}>Store page</a>}
         {x.site ? <a class="btn" href={`https://${x.site}`} translate="no">{x.site}</a> : ""}
         <a class="btn" href={`/items?q=${q(x.name.split(/\s+/).slice(0, 2).join(" "))}`}>Similar names</a>

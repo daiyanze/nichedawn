@@ -599,3 +599,11 @@ a.tile.link:hover{background:var(--surface-3,var(--line))}a.tile.link:hover .l{c
 .stars-bar{position:relative;display:inline-block;flex:none;width:60px;height:12px}
 .stars-bar svg{display:block;width:60px;height:12px;fill:var(--axis);stroke:none}.stars-bar>svg{opacity:.45}
 .stars-on{position:absolute;top:0;left:0;bottom:0;overflow:hidden}.stars-on svg{fill:var(--star)}
+
+/* following (web/pages/following.tsx, components/follow.tsx) */
+.btn.follow[aria-pressed=true]{background:var(--pill-h);color:var(--text-primary)}
+.btn.follow[aria-pressed=true] svg{fill:currentColor}
+ul.changes{list-style:none;margin:0;padding:0}
+ul.changes li{padding:.3rem 0;border-bottom:1px solid var(--line)}
+ul.changes li:last-child{border-bottom:0}
+ul.changes .mono{margin-right:.5rem}

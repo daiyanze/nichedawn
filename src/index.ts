@@ -5,7 +5,7 @@
  * user name, or "Authorization: Bearer <password>" for clients that cannot do Basic (MCP clients, scripts).
  *
  * Besides the files: /api/check?term= (the instant check, live.ts), /api/items?q=, /api/item?id= and /api/dev?id=
- * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/stores?term= and /api/ports (what Firefox has under a term, and the terms open there, from D1: stores.ts), /feed.xml (alerts, alerts.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
+ * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/stores?term= and /api/ports (what Firefox has under a term, and the terms open there, from D1: stores.ts), /feed.xml (alerts, alerts.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
 import { atom, type Alert } from "./alerts";
@@ -17,6 +17,7 @@ import { devItems, ensureTables, iconUrl, ItemError, itemPage, missingTable, sea
 import { checkTerm, CheckError, cleanTerm, StoreBusy, type CheckDeps, type CheckResult } from "./live";
 import { limited, type LimitEnv } from "./limit";
 import { agentMarkdown } from "./agent";
+import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
 import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
@@ -59,6 +60,7 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
     if (url.pathname === "/api/stores") return await cached(req, ctx, async () => ({ stores: await termStores(db, url.searchParams.get("term") ?? "") }), (b) => ((b as { stores: unknown[] }).stores.length ? 3600 : EMPTY_SECONDS));
     if (url.pathname === "/api/ports") return await cached(req, ctx, () => ports(db), (b) => ((b as { rows: unknown[] }).rows.length ? 3600 : EMPTY_SECONDS));
     if (url.pathname === "/api/dev") return await cached(req, ctx, async () => ({ items: await devItems(db, url.searchParams.get("id") ?? "") }));
+    if (url.pathname === "/api/follow") return await cached(req, ctx, async () => ({ items: await followItems(db, parseFollow(url.searchParams).ids) }));
     return await cached(req, ctx, () => itemPage(db, url.searchParams.get("id") ?? ""));
   };
   try {
@@ -128,6 +130,25 @@ async function file(env: Env, origin: string, path: string): Promise<Response | 
   return r.ok && !(r.headers.get("Content-Type") ?? "").startsWith("text/html") ? r : null;
 }
 const json = async <T>(env: Env, origin: string, path: string, fallback: T): Promise<T> => ((await (await file(env, origin, path))?.json()) as T) ?? fallback;
+
+/** /follow.xml?t=&i=: the Atom feed of one visitor's list (follow.ts), kept an hour per address like the API answers. */
+async function followFeed(req: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const key = new Request(url.toString());
+  const hit = await caches.default.match(key);
+  if (hit) return hit;
+  const { terms, ids } = parseFollow(url.searchParams);
+  const days = Object.keys(await json<Record<string, unknown>>(env, url.origin, "/data/index/days.json", {})).sort();
+  const today = days[days.length - 1] ?? new Date().toISOString().slice(0, 10);
+  const idx = terms.length ? await json<TermIndex>(env, url.origin, "/data/index/terms.json", {}) : {};
+  let items: Awaited<ReturnType<typeof followItems>> = [];
+  if (ids.length && env.DB) {
+    try { items = await followItems(env.DB, ids, today); } catch (e) { if (!missingTable(e)) throw e; }
+  }
+  const body = followAtom(sortEntries([...termEntries(idx, terms, today), ...itemEntries(items, today)]), url.origin, url.toString());
+  const res = new Response(body, { headers: { "Content-Type": "application/atom+xml; charset=utf-8", "Cache-Control": "max-age=3600" } });
+  ctx.waitUntil(caches.default.put(key, res.clone()));
+  return res;
+}
 
 /** One store page. 429, 503 or a page with no data (a block or captcha page) means the store is throttling us: StoreBusy. */
 async function detail(id: string): Promise<Item | null> {
@@ -261,7 +282,8 @@ export default {
         throw e;
       }
     }
-    if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/ports") return items(req, url, env, ctx);
+    if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/ports" || url.pathname === "/api/follow") return items(req, url, env, ctx);
+    if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
     if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
     if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx));
     if (url.pathname === "/agent.md")

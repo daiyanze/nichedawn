@@ -124,7 +124,7 @@ export function startRouter(o: RouterOptions): Router {
       const [stop, close] = openScope();
       const r = route;
       // read when it fires: a page file's loading is known once its code is in
-      const slow = r && setTimeout(() => { const l = r.loading; if (l && !left()) outlet.innerHTML = String(l(ctx)); }, o.loadingDelay ?? 400);
+      const slow = r && setTimeout(() => { const l = r.loading; if (l && !left()) { const v = l(ctx); if (v instanceof Node) outlet.replaceChildren(v); else outlet.innerHTML = String(v); } }, o.loadingDelay ?? 400);
       drawing = ctl.signal;
       try {
         await r?.page(ctx);

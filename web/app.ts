@@ -8,7 +8,7 @@ import { hideTip, startRouter, type RouteDef, startSelectMenus, themeButton, wat
 import type { DayMeta } from "../src/types";
 import { routes } from "./routes.gen";
 import { app, bindTips, data, esc, fmt, go, kept, load, q, useRouter } from "./lib/site";
-import { EXTERNAL_REL } from "./components/ui";
+import { EXTERNAL_REL } from "./lib/links";
 import { bindLangButton, startI18n } from "./shell/i18n";
 import { ic } from "./components/icons";
 import { startKeyboard } from "./shell/palette";

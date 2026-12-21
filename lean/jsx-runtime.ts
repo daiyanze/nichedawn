@@ -85,9 +85,13 @@ function nodes(c: Child, out: Node_[] = []): Node_[] {
   }
   if (isLive(c)) { out.push(live(c)); return out; }
   if (typeof c === "object") { out.push(c as Node_); return out; }
-  out.push(document.createTextNode(String(c)));
+  // text next to text is one text node, as in HTML: `{n} users` reads as "3 users", whole, to code that reads
+  // the page by its text nodes (a translation table, a search)
+  if (lastText && out[out.length - 1] === lastText) lastText.data += String(c);
+  else out.push((lastText = document.createTextNode(String(c))));
   return out;
 }
+let lastText: Text | null = null;
 
 /**
  * A child that is a function or a signal: a place between two empty comments, filled again whenever a signal it
@@ -122,6 +126,17 @@ export function Fragment(props: { children?: Child }): DocumentFragment {
   const f = document.createDocumentFragment();
   f.append(...nodes(props.children));
   return f;
+}
+
+/**
+ * The HTML of nodes made with JSX, for code that still builds strings (a page not moved to JSX yet). Listeners
+ * and live parts do not come along: use it for parts that only show something.
+ */
+export function toHtml(n: Node_): string {
+  if (n instanceof Element) return n.outerHTML;
+  const box = document.createElement("div");
+  box.append(n.cloneNode(true));
+  return box.innerHTML;
 }
 
 /** HTML you trust, as nodes: <Html html={col.cell(row)} />. The same as passing raw(html) as a child. */
@@ -167,7 +182,7 @@ interface Attrs {
   contenteditable?: Live<AttrValue>; spellcheck?: Live<AttrValue>; inert?: Live<boolean | undefined>; popover?: Live<AttrValue>;
   // links, media, forms, tables
   href?: Live<AttrValue>; target?: Live<AttrValue>; rel?: Live<AttrValue>; download?: Live<AttrValue>;
-  src?: Live<AttrValue>; alt?: Live<AttrValue>; width?: Live<AttrValue>; height?: Live<AttrValue>; loading?: Live<"lazy" | "eager" | undefined>; decoding?: Live<AttrValue>;
+  src?: Live<AttrValue>; alt?: Live<AttrValue>; referrerpolicy?: Live<AttrValue>; srcset?: Live<AttrValue>; sizes?: Live<AttrValue>; width?: Live<AttrValue>; height?: Live<AttrValue>; loading?: Live<"lazy" | "eager" | undefined>; decoding?: Live<AttrValue>;
   type?: Live<AttrValue>; name?: Live<AttrValue>; value?: Live<AttrValue>; checked?: Live<boolean | undefined>; selected?: Live<boolean | undefined>;
   disabled?: Live<boolean | undefined>; readonly?: Live<boolean | undefined>; required?: Live<boolean | undefined>; multiple?: Live<boolean | undefined>;
   placeholder?: Live<AttrValue>; autocomplete?: Live<AttrValue>; inputmode?: Live<AttrValue>; maxlength?: Live<AttrValue>; minlength?: Live<AttrValue>;

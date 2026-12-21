@@ -45,19 +45,22 @@ export function drawBar(bar: HTMLElement, total: number, page: number, go: (page
 }
 
 /**
- * Ties a <tbody> to the bar under it. `set(rows)` shows new rows from page 1; `set(rows, true)` keeps the
+ * Ties a <tbody> to the bar under it. Rows are <tr> nodes made with JSX, or HTML strings. `set(rows)` shows new rows from page 1; `set(rows, true)` keeps the
  * current page (for a redraw that does not change which rows match). `after` runs each time rows are drawn.
  */
 export function pager(tbody: HTMLElement, bar: HTMLElement, after?: () => void) {
-  let rows: string[] = [], page = 0;
+  let rows: (string | Node)[] = [], page = 0;
   function render() {
     const p = drawBar(bar, rows.length, page, (n) => { page = n; render(); }, (first) => { page = Math.floor(first / size); render(); });
     page = p.page;
-    tbody.innerHTML = rows.slice(p.from, p.to).join("");
+    const shown = rows.slice(p.from, p.to);
+    // rows made with JSX are put back as they are; rows given as HTML strings are parsed
+    if (shown.every((r) => typeof r === "string")) tbody.innerHTML = shown.join("");
+    else tbody.replaceChildren(...shown);
     after?.();
   }
   return {
-    set(next: string[], keepPage = false) {
+    set(next: (string | Node)[], keepPage = false) {
       rows = next;
       if (!keepPage) page = 0;
       render();

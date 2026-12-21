@@ -279,12 +279,13 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 │   ├── index.html        the shell: rail, panel and the icon slots the build fills
 │   ├── app.ts            the shell: rail, theme, start-up, the router
 │   ├── pages/            one file per address, the path is the address (lean's convention routing):
-│   │                     index.ts is /, terms.ts /terms, day/[day].ts /day/<day>; each exports the page as
-│   │                     default, and reads() (files fetched when a link to it is pointed at), loading, error
+│   │                     index.ts is /, terms.ts /terms, day/[day].tsx /day/<day>; each exports the page as
+│   │                     default, and reads() (files fetched when a link to it is pointed at), loading, error.
+│   │                     Pages and parts are written in JSX (.tsx, lean's runtime); charts stay SVG strings
 │   ├── routes.gen.ts     the routes, written from pages/ by lean/fsroutes.ts (`bun run routes`; the build does it)
 │   ├── components/       parts drawn on pages: data table, date picker, pager, charts (termchart, itemchart,
-│   │                     smooth, compare), the brief, alert chips, ui.ts (chips, help), icons.ts
-│   ├── lib/              no drawing: site.ts (outlet, loader, fmt, title, go), files.ts, model.ts (status,
+│   │                     smooth, compare), the brief, alert chips, ui.tsx (chips, help), icons.ts
+│   ├── lib/              no drawing: site.ts (outlet, show, loader, fmt, title, go), links.ts, files.ts, model.ts (status,
 │   │                     score, filters), reading.ts, tableview.ts, kit.ts, docvars.ts, steps.ts, days.ts, devs.ts
 │   ├── shell/            around the pages: palette.ts (palette and shortcuts), i18n.ts and zh.ts (中文), install.ts
 │   ├── icons/            the tab and app icons

@@ -1,8 +1,9 @@
 /** /stats (the Scan log): the scan's own record, day by day, with its charts. */
-import { app, bindTips, esc, fmt, go, load, q, title } from "../lib/site";
+import { Html } from "../../lean";
+import { app, bindTips, fmt, go, load, q, show, title } from "../lib/site";
 import { pager } from "../components/pager";
 import { dayPicker, rangePicker } from "../components/datepick";
-import { tiles, type Days } from "../components/scanlog";
+import { Tiles, type Days } from "../components/scanlog";
 import { DAYS } from "../lib/files";
 
 /** Read with the page's code when a link to it is pointed at. */
@@ -48,21 +49,42 @@ function barsByDay(history: [string, number][], W = 1000, H = 220) {
 export default async function overview() {
   const days = await load<Days>("/data/index/days.json");
   const ds = Object.keys(days).sort();
-  if (!ds.length) return void (app.innerHTML = "<h1>Scan log</h1><p class='meta'>No finished scan yet.</p>");
+  if (!ds.length) return show(<h1>Scan log</h1>, <p class="meta">No finished scan yet.</p>);
   const latest = ds[ds.length - 1], m = days[latest];
   const sum = (k: "go" | "watch") => ds.reduce((a, d) => a + (days[d][k] || 0), 0);
   title("Scan log");
-  app.innerHTML = `<h1>Scan log</h1>
-${tiles([["", fmt(m.new), `new extensions on ${latest}`], ["", ds.length, "days scanned"], ["go", sum("go"), "terms to build now, all days"], ["watch", sum("watch"), "terms to watch, all days"]])}
-<div class="fbar"><span class="lab" id="dayl">Open a day</span><span id="day"></span></div>
-<h2>New extensions per day</h2><div class="card">${barsByDay(ds.slice(-30).map((d) => [d, days[d].new || 0]))}</div>
-<div class="hrow"><h2>Every day</h2><span id="span"></span></div>
-<div class="card scroll"><table id="days"><thead><tr><th>day</th><th class="n">new</th><th class="n">delisted</th><th class="n">terms checked</th><th class="n">build now</th><th class="n">watch</th><th>top term</th></tr></thead><tbody id="daysb"></tbody></table><div id="daysp"></div></div>`;
-  const dayRow = (d: string) => { const x = days[d]; return `<tr><td><a class="t mono" href="/day/${d}">${d}</a></td><td class="n">${fmt(x.new)}</td><td class="n">${fmt(x.gone)}</td><td class="n">${fmt(x.checked)}</td><td class="n">${x.go || 0}</td><td class="n">${x.watch || 0}</td><td>${x.top ? `<a href="/term?t=${q(x.top)}">${esc(x.top)}</a>` : ""}</td></tr>`; };
-  const dayPages = pager(document.getElementById("daysb")!, document.getElementById("daysp")!);
-  dayPicker(document.getElementById("day")!, { days: ds, info: days, value: latest, label: "Open a day", onPick: (d) => go(`/day/${d}`) });
-  const range = (f: string, t: string) => dayPages.set([...ds].reverse().filter((d) => d >= f && d <= t).map(dayRow));
-  rangePicker(document.getElementById("span")!, { days: ds, info: days, from: ds[0], to: latest, label: "Days to list", align: "end", onPick: range });
+  const dayHost = <span id="day"></span> as HTMLElement, spanHost = <span id="span"></span> as HTMLElement;
+  const body = <tbody id="daysb"></tbody> as HTMLElement, bar = <div id="daysp"></div> as HTMLElement;
+  show(
+    <h1>Scan log</h1>,
+    <Tiles items={[["", fmt(m.new), `new extensions on ${latest}`], ["", ds.length, "days scanned"], ["go", sum("go"), "terms to build now, all days"], ["watch", sum("watch"), "terms to watch, all days"]]} />,
+    <div class="fbar"><span class="lab" id="dayl">Open a day</span>{dayHost}</div>,
+    <h2>New extensions per day</h2>,
+    <div class="card"><Html html={barsByDay(ds.slice(-30).map((d) => [d, days[d].new || 0]))} /></div>,
+    <div class="hrow"><h2>Every day</h2>{spanHost}</div>,
+    <div class="card scroll">
+      <table id="days">
+        <thead><tr><th>day</th><th class="n">new</th><th class="n">delisted</th><th class="n">terms checked</th><th class="n">build now</th><th class="n">watch</th><th>top term</th></tr></thead>
+        {body}
+      </table>
+      {bar}
+    </div>,
+  );
+  const DayRow = ({ d }: { d: string }) => {
+    const x = days[d];
+    return (
+      <tr>
+        <td><a class="t mono" href={`/day/${d}`}>{d}</a></td>
+        <td class="n">{fmt(x.new)}</td><td class="n">{fmt(x.gone)}</td><td class="n">{fmt(x.checked)}</td>
+        <td class="n">{x.go || 0}</td><td class="n">{x.watch || 0}</td>
+        <td>{x.top ? <a href={`/term?t=${q(x.top)}`}>{x.top}</a> : ""}</td>
+      </tr>
+    );
+  };
+  const dayPages = pager(body, bar);
+  dayPicker(dayHost, { days: ds, info: days, value: latest, label: "Open a day", onPick: (d) => go(`/day/${d}`) });
+  const range = (f: string, t: string) => dayPages.set([...ds].reverse().filter((d) => d >= f && d <= t).map((d) => <DayRow d={d} />));
+  rangePicker(spanHost, { days: ds, info: days, from: ds[0], to: latest, label: "Days to list", align: "end", onPick: range });
   range(ds[0], latest);
   bindTips(app);
 }

@@ -1,8 +1,8 @@
 /** /dev?id=: every extension of one publisher. */
 import type { Dev } from "../../src/devs";
 import type { ItemHit } from "../../src/items";
-import { chip, icon, plural } from "../components/ui";
-import { app, esc, fmt, q, request, title } from "../lib/site";
+import { Chip, Icon, plural } from "../components/ui";
+import { fmt, q, request, show, title } from "../lib/site";
 import { devs } from "../lib/devs";
 
 /** Read with the page's code when a link to it is pointed at. */
@@ -27,11 +27,24 @@ export default async function devPage() {
   const d = (await devs()).find((x) => x.id === id);
   const { items, all } = await devItems(id, d);
   title(d?.name || "Publisher");
-  if (!items.length) return void (app.innerHTML = `<h1>Publisher</h1><p class="meta">No extension of this publisher is known. <a href="/devs">All publishers</a></p>`);
+  if (!items.length) return show(<h1>Publisher</h1>, <p class="meta">No extension of this publisher is known. <a href="/devs">All publishers</a></p>);
   const n = all ? items.length : d?.n ?? items.length;
   const recent = d?.recent ?? items.filter((i) => i.created && Date.now() / 1000 - i.created <= 30 * 86400).length;
-  const rows = items.map((i) => `<tr><td>${icon(i.id)}<a href="/item?id=${i.id}">${esc(i.name)}</a></td><td class="n">${fmt(i.users)}</td><td class="mono">${iso(i.created)}</td></tr>`);
-  app.innerHTML = `<h1>${esc(d?.name || id)} ${d?.bulk ? chip("s-suspected-spam", "Bulk launches") : ""}</h1>
-<p class="sub">${fmt(n)} ${plural(n, "extension")} in the store, ${recent} launched in the last 30 days.${all ? "" : ` The newest ${fmt(items.length)} are shown: the database did not answer.`} <a href="/devs">All publishers</a></p>
-<div class="card scroll"><table><thead><tr><th>extension</th><th class="n">users</th><th>launched</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  show(
+    <h1>{d?.name || id} {d?.bulk ? <Chip cls="s-suspected-spam" label="Bulk launches" /> : ""}</h1>,
+    <p class="sub">
+      {fmt(n)} {plural(n, "extension")} in the store, {recent} launched in the last 30 days.
+      {all ? "" : ` The newest ${fmt(items.length)} are shown: the database did not answer.`} <a href="/devs">All publishers</a>
+    </p>,
+    <div class="card scroll">
+      <table>
+        <thead><tr><th>extension</th><th class="n">users</th><th>launched</th></tr></thead>
+        <tbody>
+          {items.map((i) => (
+            <tr><td><Icon id={i.id} /><a href={`/item?id=${i.id}`}>{i.name}</a></td><td class="n">{fmt(i.users)}</td><td class="mono">{iso(i.created)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>,
+  );
 }

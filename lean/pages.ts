@@ -12,7 +12,7 @@
  * A page file exports the page as default, and may export:
  *
  *   reads(ctx)      the files the page will read, from its address: read when a link to it is pointed at
- *   loading(ctx)    HTML drawn when the page is slow to draw itself (a skeleton)
+ *   loading(ctx)    drawn when the page is slow to draw itself (a skeleton): a node (JSX) or an HTML string
  *   error(e, ctx)   its own error view, instead of the app's
  *
  * Each page's code is downloaded the first time it is opened, or when a link to it is pointed at. A page that

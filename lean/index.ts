@@ -18,5 +18,5 @@ export { batch, bindValue, computed, untrack, effect, mount, onCleanup, openScop
 export { checkForm, fillForm, fromQuery, handleSubmit, readForm, syncQuery, toQuery, type Rules, type Values } from "./forms";
 export { ChunkError, combine, defineFeature, lazy, type Feature, type LazyPage, type RouteDef, type RouteEntry } from "./feature";
 export { isNotFound, notFound, NotFound, pageRoute, type PageModule, type ReadsCtx } from "./pages";
-export { cls, Fragment, Html, type Child, type ClassValue } from "./jsx-runtime";
+export { cls, Fragment, Html, toHtml, type Child, type ClassValue } from "./jsx-runtime";
 export { docHref, frontMatter, inline, markdown, slugify, type DocEntry, type MdDoc, type MdOptions, type TocEntry } from "./markdown";

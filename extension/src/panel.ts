@@ -43,7 +43,7 @@ const out = (href: string, ...kids: Kid[]) => h("a", { href, target: "_blank", r
 /** Markup this file wrote itself (the site's icon set, the mark), never text from the data. */
 const svg = (markup: string): Node => document.createRange().createContextualFragment(markup);
 const icon = (name: IconName) => svg(ic(name));
-const MARK = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="sun" d="M6.5 16a5.5 5.5 0 0 1 11 0zM12 4.25v2.5M4.75 8.5l1.75 1.75M19.25 8.5 17.5 10.25"/><path d="M2.75 19.75h18.5"/></svg>';
+const MARK = '<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#0b0b0b" rx="14"/><g><circle cx="20" cy="27" r="3.2" fill="#c9540a"/><circle cx="44" cy="27" r="3.2" fill="#c9540a"/><path d="M19.5 47V29a12.5 12.5 0 0 1 25 0v18z" fill="#ff7a1a"/><ellipse cx="26.8" cy="29" rx="4" ry="4.8" fill="#0b0b0b"/><ellipse cx="37.2" cy="29" rx="4" ry="4.8" fill="#0b0b0b"/><circle cx="27.6" cy="28" r="1.5" fill="#fff"/><circle cx="38" cy="28" r="1.5" fill="#fff"/><ellipse cx="32" cy="37" rx="4.6" ry="3.6" fill="#fff"/><ellipse cx="32" cy="35.6" rx="1.8" ry="1.3" fill="#0b0b0b"/><path d="M9 50.5h46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="19" y="44" width="8" height="9" rx="4" fill="#ff7a1a" stroke="#0b0b0b" stroke-width="1.5"/><rect x="37" y="44" width="8" height="9" rx="4" fill="#ff7a1a" stroke="#0b0b0b" stroke-width="1.5"/></g></svg>';
 
 /** A status or a verdict is a coloured dot and plain words, as on the site: no capsule, no fill. */
 const chip = (s: Status) => h("span", { class: `chip ${statusCls(s)}` }, h("i", { "aria-hidden": "true" }), statusLabel(s, L));

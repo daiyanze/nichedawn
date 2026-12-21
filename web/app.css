@@ -7,7 +7,7 @@
  --chrome:#f4f4f5;--line:rgb(0 0 0/.08);--row-h:rgb(0 0 0/.045);--row-on:#ffffff;--thumb:#d9d9d9;--thumb-h:#bfbfbf;--focus:#2f6db5;
  --surface-1:#ffffff;--surface-2:#f5f5f5;--raised:#ffffff;--text-primary:#0b0b0b;--text-secondary:#737373;
  --grid:#ececec;--axis:#bbbbbb;--accent:#0b0b0b;--accent-bg:#f0f0f0;--on-accent:#ffffff;--pill:#f0f0f0;--pill-h:#e4e4e4;
- --series-1:#2f6db5;--series-2:#c2410c;--series-3:#0f766e;--go:#0a7c2f;--go-bg:#dcf5e3;--watch:#8a4b00;--watch-bg:#fdecc8;
+ --star:#e8a317;--series-1:#2f6db5;--series-2:#c2410c;--series-3:#0f766e;--go:#0a7c2f;--go-bg:#dcf5e3;--watch:#8a4b00;--watch-bg:#fdecc8;
  --new-bg:#e3edf8;--new-fg:#1d4572;--new:#2f6db5;--heat-bg:#ffe8d4;--heat-fg:#7c2d12;--heat:#ea580c;--taken-bg:#e7e5e4;--taken-fg:#292524;--taken:#57534e;
  --crowd-bg:#f8e6ef;--crowd-fg:#6b2148;--crowd:#a3487a;--spam-bg:#fee2e2;--spam-fg:#7f1d1d;--spam:#dc2626;--dorm-bg:#f0f0f0;--dorm-fg:#5c5c5c;--dorm:#a3a3a3;
  --sh0:#f5f5f5;--sh1:#dcdcdc;--sh2:#a6a6a6;--sh3:#555555;--sh4:#0b0b0b;--sht-lo:#0b0b0b;--sht-hi:#ffffff;
@@ -19,7 +19,7 @@
  --chrome:#000000;--line:rgb(255 255 255/.08);--row-h:rgb(255 255 255/.05);--row-on:rgb(255 255 255/.08);--thumb:rgb(255 255 255/.36);--thumb-h:rgb(255 255 255/.45);--focus:#6ea1dc;
  --surface-1:#0c0c0c;--surface-2:#181818;--raised:#0c0c0c;--text-primary:#f3f3f3;--text-secondary:#9a9a9a;
  --grid:#262626;--axis:#5a5a5a;--accent:#f3f3f3;--accent-bg:#242424;--on-accent:#0c0c0c;--pill:#202020;--pill-h:#2c2c2c;
- --series-1:#6ea1dc;--series-2:#fb923c;--series-3:#2dd4bf;--go:#4ade80;--go-bg:#12351f;--watch:#fbbf24;--watch-bg:#3b2a0b;
+ --star:#fbbf24;--series-1:#6ea1dc;--series-2:#fb923c;--series-3:#2dd4bf;--go:#4ade80;--go-bg:#12351f;--watch:#fbbf24;--watch-bg:#3b2a0b;
  --new-bg:#1c2c44;--new-fg:#c9dcf3;--new:#6ea1dc;--heat-bg:#43240f;--heat-fg:#fed7aa;--heat:#fb923c;--taken-bg:#33343f;--taken-fg:#e7e5e4;--taken:#a8a29e;
  --crowd-bg:#40202f;--crowd-fg:#f5cfe1;--crowd:#e08ab5;--spam-bg:#4a1d1d;--spam-fg:#fecaca;--spam:#f87171;--dorm-bg:#242424;--dorm-fg:#9a9a9a;--dorm:#6b6b6b;
  --sh0:#181818;--sh1:#333333;--sh2:#666666;--sh3:#b5b5b5;--sh4:#f3f3f3;--sht-lo:#ffffff;--sht-hi:#0c0c0c}
@@ -593,3 +593,9 @@ a.tile.link:hover{background:var(--surface-3,var(--line))}a.tile.link:hover .l{c
 .dt tr.hit td{background:var(--surface-3,var(--line))}.dt tr.hit td:first-child{box-shadow:inset 3px 0 0 var(--series-1)}
 
 .homeview .platsel{min-height:28px;font-size:13px;max-width:12rem}
+
+/* a rating as stars (ui.tsx Stars): grey stars, the same stars in colour on top, cut to the rating */
+.stars{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st{position:relative;display:inline-block;flex:none;width:60px;height:12px}
+.st svg{display:block;width:60px;height:12px;fill:var(--axis);stroke:none}.st>svg{opacity:.45}
+.st-on{position:absolute;top:0;left:0;bottom:0;overflow:hidden}.st-on svg{fill:var(--star)}

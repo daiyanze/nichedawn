@@ -219,7 +219,7 @@ function tools(env: Env, origin: string, ctx?: ExecutionContext): Tool[] {
         run: (a: Record<string, unknown>) => allBoard(env.DB!, {
           order: str(a.order) || undefined, dir: a.dir === "asc" ? "asc" : a.dir === "desc" ? "desc" : undefined, page: Number(a.page) || 0,
           filter: Object.fromEntries(Object.entries((a.filter && typeof a.filter === "object" ? a.filter : {}) as Record<string, unknown>).map(([k, v]) => [k, String(v)])) }) },
-      { name: "get_extension", description: "One extension by id: its listing facts, every user count the scan kept for it (a reading about weekly for extensions launched in the last 90 days, about monthly otherwise), the change over a week and a month, whether it left the store, and the publisher's other extensions.",
+      { name: "get_extension", description: "One extension by id: its listing facts, every user count the scan kept for it (a reading about weekly for extensions launched in the last 90 days, about monthly otherwise), the change over a week and a month, whether it left the store, the publisher's other extensions and totals, its rank by users in the store and its category, the first day the scan listed it as new, and the terms it came up under (as a new entrant, a leader or the leader of an opening).",
         inputSchema: { type: "object", properties: { id: { type: "string", description: "The 32-letter extension id" } }, required: ["id"] },
         async run(a: Record<string, unknown>) {
           const page = await itemPage(env.DB!, str(a.id));

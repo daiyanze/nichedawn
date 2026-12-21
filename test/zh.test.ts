@@ -69,3 +69,11 @@ test("a choice with its count keeps the count", () => {
   expect(zh("Bulk launches (61)")).toBe("批量上架 (61)");
   expect(zh("Nothing known here (3)")).toBeNull();
 });
+
+test("the extension page's new lines", () => {
+  expect(zh("in the store, top 3%")).toBe("在全店，前 3%");
+  expect(zh("in its category, of 4,321")).toBe("在所属类别的 4,321 个中");
+  expect(zh(" 12,300 users in all, the first launched on 2026-10-01")).toBe("共 12,300 用户，第一个在 2026-10-01 上线");
+  expect(zh("New entrant, #2")).toBe("新插件，第 2");
+  expect(zh("Spotted as new")).toBe("被发现为新插件");
+});

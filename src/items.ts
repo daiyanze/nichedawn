@@ -56,6 +56,40 @@ export interface ItemPage {
   month: Change | null;
   /** other extensions of the same publisher, biggest first */
   siblings: ItemHit[];
+  /** its place by users among the extensions the scan has read with a count: in the whole store and in its category */
+  rank: Rank | null;
+  /** the publisher's extensions together, this one included */
+  publisher: Publisher | null;
+  /** the first day the scan listed it among the day's new extensions */
+  found: string | null;
+  /** the terms it was seen under, newest first */
+  terms: TermSeen[];
+}
+
+export interface Rank {
+  store: number;
+  storeOf: number;
+  /** null without a category */
+  cat: number | null;
+  catOf: number | null;
+}
+
+export interface Publisher {
+  items: number;
+  users: number;
+  /** the launch day of its oldest extension */
+  first: string | null;
+}
+
+/** How the extension came up for a term: as one of its new entrants, as its leader, or as the leader of an opening (stale, low_rating or delisted). */
+export interface TermSeen {
+  term: string;
+  role: "entrant" | "leader" | "opening";
+  /** the last day it was seen so */
+  day: string;
+  /** for an opening, its kind; for an entrant, its rank among the term's new entrants that day */
+  kind?: string;
+  rank?: number;
 }
 
 export class ItemError extends Error {}
@@ -140,17 +174,64 @@ export async function devItems(db: Db, id: string): Promise<ItemHit[]> {
   return all<ItemHit>(db, `SELECT ${HIT} FROM items WHERE publisher = ?1 AND id NOT IN (SELECT id FROM items_gone WHERE day >= items.read) ORDER BY created DESC LIMIT ${DEV_MAX}`, id);
 }
 
+/** The day tables (entrants, judged, gaps, new_items) come from the daily scan and may be missing: then there is nothing to show from them. */
+async function maybe<T>(q: Promise<T[]>): Promise<T[]> {
+  try {
+    return await q;
+  } catch (e) {
+    if (missingTable(e)) return [];
+    throw e;
+  }
+}
+
+/** Most terms listed for one extension. */
+export const TERMS_MAX = 30;
+
+/** The terms an extension came up under. Entrants and leaders are kept by name in the day tables, so an extension with the very same name counts too. */
+async function termsOf(db: Db, x: ItemRow): Promise<TermSeen[]> {
+  const [ents, leads, gaps] = await Promise.all([
+    maybe(all<{ term: string; day: string; rank: number }>(db, "SELECT term, max(day) AS day, min(rank) AS rank FROM entrants WHERE name = ?1 GROUP BY term", x.name)),
+    maybe(all<{ term: string; day: string }>(db, "SELECT term, max(day) AS day FROM judged WHERE leader = ?1 GROUP BY term", x.name)),
+    maybe(all<{ term: string; day: string; kind: string }>(db, "SELECT term, max(day) AS day, kind FROM gaps WHERE id = ?1 AND term <> '-' GROUP BY term, kind", x.id)),
+  ]);
+  const out: TermSeen[] = [
+    ...gaps.map((g): TermSeen => ({ term: g.term, role: "opening", day: g.day, kind: g.kind })),
+    ...leads.map((l): TermSeen => ({ term: l.term, role: "leader", day: l.day })),
+    ...ents.map((e): TermSeen => ({ term: e.term, role: "entrant", day: e.day, rank: e.rank })),
+  ];
+  // one line a term: an opening says the most, then leading, then entering
+  const seen = new Set<string>();
+  return out.filter((t) => !seen.has(t.term) && seen.add(t.term)).sort((a, b) => b.day.localeCompare(a.day) || a.term.localeCompare(b.term)).slice(0, TERMS_MAX);
+}
+
+async function rankOf(db: Db, x: ItemRow, users: number | null): Promise<Rank | null> {
+  if (users === null) return null;
+  const [[s], [c]] = await Promise.all([
+    all<{ above: number; n: number }>(db, "SELECT (SELECT count(*) FROM items WHERE users > ?1) AS above, (SELECT count(*) FROM items WHERE users IS NOT NULL) AS n", users),
+    x.category
+      ? all<{ above: number; n: number }>(db, "SELECT sum(users > ?2) AS above, count(users) AS n FROM items WHERE category = ?1", x.category, users)
+      : Promise.resolve([undefined]),
+  ]);
+  return { store: s.above + 1, storeOf: s.n, cat: c ? (c.above ?? 0) + 1 : null, catOf: c ? c.n : null };
+}
+
 /** One extension with its readings, or null when the scan has not read it. */
 export async function itemPage(db: Db, id: string): Promise<ItemPage | null> {
   if (!ID.test(id)) throw new ItemError("Not an extension id.");
   const [item] = await all<ItemRow>(db, "SELECT * FROM items WHERE id = ?1", id);
   if (!item) return null;
-  const [history, gone, siblings] = await Promise.all([
+  const [history, gone, siblings, pub, found, terms] = await Promise.all([
     all<Reading>(db, "SELECT day, users FROM users WHERE id = ?1 AND users IS NOT NULL ORDER BY day", id),
     all<{ day: string }>(db, "SELECT day FROM items_gone WHERE id = ?1", id),
     item.publisher ? all<ItemHit>(db, `SELECT ${HIT} FROM items WHERE publisher = ?1 AND id <> ?2 ORDER BY users DESC LIMIT 20`, item.publisher, id) : Promise.resolve([]),
+    item.publisher ? all<Publisher>(db, "SELECT count(*) AS items, coalesce(sum(users), 0) AS users, min(created) AS first FROM items WHERE publisher = ?1", item.publisher) : Promise.resolve([]),
+    maybe(all<{ day: string | null }>(db, "SELECT min(day) AS day FROM new_items WHERE id = ?1", id)),
+    termsOf(db, item),
   ]);
   const last = history[history.length - 1];
   const latest = last && (last.day >= item.read || item.users === null) ? last : item.users === null ? null : { day: item.read, users: item.users };
-  return { item, history, latest, gone: gone[0] && gone[0].day >= item.read ? gone[0].day : null, week: change(history, 7), month: change(history, 30), siblings };
+  return {
+    item, history, latest, gone: gone[0] && gone[0].day >= item.read ? gone[0].day : null, week: change(history, 7), month: change(history, 30), siblings,
+    rank: await rankOf(db, item, latest?.users ?? null), publisher: pub[0] ?? null, found: found[0]?.day ?? null, terms,
+  };
 }

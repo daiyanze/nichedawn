@@ -543,3 +543,6 @@ form.grow{flex:1 1 320px}
 .asks li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
 .asks li:first-child{border-top:0}
 .asks button{flex:none;background:none;padding:0 8px}
+/* /item: facts as aligned label and value rows, the label said once */
+.kv th{position:static;box-shadow:none;background:none;font-weight:400;color:var(--text-secondary);width:11rem;white-space:nowrap;vertical-align:top}
+.kv td,.kv th{border-bottom:0;padding:6px 8px}

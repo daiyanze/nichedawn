@@ -5,7 +5,7 @@
  * user name, or "Authorization: Bearer <password>" for clients that cannot do Basic (MCP clients, scripts).
  *
  * Besides the files: /api/check?term= (the instant check, live.ts), /api/items?q=, /api/item?id= and /api/dev?id=
- * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /feed.xml (alerts, alerts.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
+ * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/stores?term= and /api/ports (what Firefox has under a term, and the terms open there, from D1: stores.ts), /feed.xml (alerts, alerts.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
 import { atom, type Alert } from "./alerts";
@@ -19,6 +19,7 @@ import { limited, type LimitEnv } from "./limit";
 import { agentMarkdown } from "./agent";
 import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
+import { ports, STORES_SCHEMA, termStores } from "./stores";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { watch, type WatchEnv } from "./watch";
 
@@ -52,6 +53,8 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
   const answer = async () => {
     if (url.pathname === "/api/board") return await cached(req, ctx, () => board(db, url.searchParams.get("kind") ?? "", url.searchParams.get("days") ?? "", url.searchParams.get("sort") ?? "", boardQuery(url.searchParams)));
     if (url.pathname === "/api/items") return await cached(req, ctx, async () => ({ items: await searchItems(db, url.searchParams.get("q") ?? "") }));
+    if (url.pathname === "/api/stores") return await cached(req, ctx, async () => ({ stores: await termStores(db, url.searchParams.get("term") ?? "") }));
+    if (url.pathname === "/api/ports") return await cached(req, ctx, () => ports(db));
     if (url.pathname === "/api/dev") return await cached(req, ctx, async () => ({ items: await devItems(db, url.searchParams.get("id") ?? "") }));
     return await cached(req, ctx, () => itemPage(db, url.searchParams.get("id") ?? ""));
   };
@@ -61,7 +64,7 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
     } catch (e) {
       // deployed before the scan made the store-wide tables: make them (empty) and answer again
       if (!missingTable(e)) throw e;
-      await ensureTables(db);
+      await ensureTables(db, url.pathname === "/api/stores" || url.pathname === "/api/ports" ? STORES_SCHEMA : undefined);
       return await answer();
     }
   } catch (e) {
@@ -227,6 +230,11 @@ function tools(env: Env, origin: string, ctx?: ExecutionContext): Tool[] {
           return page;
         } },
     ] satisfies Tool[]) : []),
+    ...(env.DB ? ([
+      { name: "get_other_stores", description: "What another browser's store (Firefox for now) has under a term of the Chrome scan: how many extensions carry the term, the biggest one and its users, and whether the term is open there (Chrome's leader has 1,000+ users, the other store has nothing with 100). Without a term: every term open in another store, the biggest Chrome leader first.",
+        inputSchema: { type: "object", properties: { term } },
+        run: async (a: Record<string, unknown>) => { try { return str(a.term) ? { stores: await termStores(env.DB!, str(a.term)) } : await ports(env.DB!); } catch (e) { if (missingTable(e)) return { stores: [], rows: [] }; throw e; } } },
+    ] satisfies Tool[]) : []),
     { name: "check_term", description: "Judge any term now with the scan's rules: verdict, score, reasons and the biggest extensions that have the term in their name.",
       inputSchema: { type: "object", properties: { term }, required: ["term"] }, run: (a) => check(str(a.term), env, origin, ctx) },
   ];
@@ -250,7 +258,7 @@ export default {
         throw e;
       }
     }
-    if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev") return items(req, url, env, ctx);
+    if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/ports") return items(req, url, env, ctx);
     if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
     if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx));
     if (url.pathname === "/agent.md")

@@ -8,6 +8,7 @@ import { Help } from "../components/ui";
 import { app, bindTips, fmt, load, show, title } from "../lib/site";
 import { BriefView, loadBrief } from "../components/brief";
 import { PAYOFF, TERMS } from "../lib/files";
+import { loadStores, OtherStores } from "../components/stores";
 
 /** Read with the page's code when a link to it is pointed at. */
 export const reads = () => [TERMS, PAYOFF];
@@ -61,8 +62,8 @@ export default async function termPage() {
   title(term || "Term");
   if (!term) return show(<h1>Term</h1>, <p class="meta">No term given. <a href="/check">Check a term</a>.</p>);
   show(<h1>{term}</h1>, <p class="loading">Reading the store…</p>);
-  const [got, payoff, idx, hist, days] = await Promise.all([
-    loadBrief(term), load<Payoff | null>("/data/index/payoff.json").catch(() => null),
+  const [got, stores, payoff, idx, hist, days] = await Promise.all([
+    loadBrief(term), loadStores(term), load<Payoff | null>("/data/index/payoff.json").catch(() => null),
     load<TermIndex>("/data/index/terms.json").catch(() => ({} as TermIndex)),
     load<TermHistory>("/data/index/history.json").catch(() => ({} as TermHistory)),
     load<Record<string, DayMeta>>("/data/index/days.json").catch(() => ({} as Record<string, DayMeta>)),
@@ -78,5 +79,5 @@ export default async function termPage() {
       <Trend term={term} idx={idx} hist={hist} scanDays={Object.keys(days).sort()} />
     </>
   );
-  show(<h1>{term}</h1>, <p class="sub">{from}</p>, <BriefView b={b} payoff={payoff} afterLead={trend} />);
+  show(<h1>{term}</h1>, <p class="sub">{from}</p>, <BriefView b={b} payoff={payoff} afterLead={<>{trend}<OtherStores stores={stores} /></>} />);
 }

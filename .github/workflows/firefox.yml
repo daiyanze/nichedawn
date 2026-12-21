@@ -1,0 +1,21 @@
+name: firefox
+# Daily at 07:30 JST, after the Chrome scan (06:00 JST): read every Firefox extension from Mozilla's add-ons API into D1
+# and compare the scan's terms with them (scripts/firefox.ts). About 2,700 requests, one at a time, under an hour.
+on:
+  schedule:
+    - cron: "30 22 * * *"
+  workflow_dispatch:
+concurrency: firefox
+jobs:
+  firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Read Firefox and compare the terms
+        run: bun run firefox

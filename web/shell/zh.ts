@@ -27,6 +27,11 @@ const PHRASES: Record<string, string> = {
   "Fold the sidebar": "收起侧栏", "Show the sidebar": "展开侧栏", "Sidebar width": "侧栏宽度",
   "Go to a page, a term or an extension": "跳到页面、关键词或插件", "Command palette": "命令面板", "Actions": "操作",
   "Search pages, terms and extensions": "搜索页面、关键词和插件", "Check the idea": "查这个想法", "Search extensions for": "搜索插件",
+  "Port gaps": "移植空位", "Other stores": "其他商店", "Nobody yet": "还没有人做", "Open here": "这里有空位",
+  "on Chrome": "在 Chrome 上", "Chrome leader's users": "Chrome 领头者用户数", "open in": "空位在", "extensions there": "那里的插件数", "biggest there": "那里最大的", "its users": "它的用户数",
+  "None yet: the other stores are compared after the next daily read.": "还没有：下一次每日读取之后才会对照其他商店。",
+  "Terms of the latest Chrome scan whose biggest Chrome extension has 1,000 users or more, while another browser's store has no extension with the term, or none with 100 users.":
+    "最近一次 Chrome 扫描里的词：Chrome 上最大的插件已有 1,000 以上用户，而另一个浏览器的商店里没有带这个词的插件，或没有一个到 100 用户。",
   "Today": "今日", "Explore": "探索", "This week": "本周", "Check an idea": "查一个想法",
   "Keyword trends": "关键词走势", "Publishers": "发布者", "Track record": "战绩", "Wins": "成果",
   "Alerts and data": "提醒与数据", "Scan log": "扫描记录", "Method": "方法", "Menu": "菜单", "Pages": "页面",
@@ -281,6 +286,10 @@ const D = (s: string) => s.replace(/ ?days?/, " 天");
 type Rule = [RegExp, (m: RegExpMatchArray) => string];
 /** Tried in order after PHRASES. Each one covers a line with a number, a date or a name in it. */
 const RULES: Rule[] = [
+  [/^([\d,]+) extensions?, the biggest is$/, (m) => `${m[1]} 个插件，最大的是`],
+  [/^with ([\d,]+) users?$/, (m) => `有 ${m[1]} 用户`],
+  [/^read (\d{4}-\d\d-\d\d)$/, (m) => `读取于 ${m[1]}`],
+  [/^([\d,]+) open, other stores read (\S+)$/, (m) => `${m[1]} 个空位，其他商店读取于 ${m[2]}`],
   // the home page (/)
   [/^(.+): ([\d,]+) launched in 90 days, ([\d,]+|none) past 1,000 users$/, (m) => `${m[1]}：90 天上架 ${m[2]} 个，${m[3] === "none" ? "还没有一个过" : m[3] + " 个过了"} 1,000 用户`],
   [/^Build now: (.+)$/, (m) => `现在就做：${m[1]}`],

@@ -1,0 +1,54 @@
+/**
+ * Read every Firefox extension from Mozilla's add-ons API into D1 (store_items), then note, for each term of the
+ * latest Chrome scan, what Firefox has under the same words (term_stores). See src/amo.ts and src/stores.ts.
+ *
+ *   bun run firefox [--day YYYY-MM-DD] [--local]
+ *
+ * Remote needs CLOUDFLARE_API_TOKEN (with D1 Edit) and CLOUDFLARE_ACCOUNT_ID. It fails, before it changes anything,
+ * when the API answered too few extensions or too many pages went missing.
+ */
+import { mkdir } from "node:fs/promises";
+import { resolve } from "node:path";
+import { amoPages, readAll } from "../src/amo";
+import { AMO, PORT } from "../src/config";
+import { today } from "../src/pipeline";
+import { matchSql, staleSql, storeItemsSql, termStoresSql, type Match, type TermIn } from "../src/stores";
+import { cli, d1 } from "./d1";
+
+const { day, local } = cli();
+const plus = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+const rows = <T>(out: string) => (JSON.parse(out) as { results?: T[] }[]).flatMap((r) => r.results ?? []);
+
+const t0 = Date.now();
+const read = await readAll(amoPages(), AMO.firstDay, plus(today(), 2), { log: console.log });
+const mins = ((Date.now() - t0) / 60000).toFixed(1);
+console.log(`firefox: ${read.items.size} extensions read of ${read.counted} counted, ${read.requests} requests, ${read.errors} failed, ${mins} minutes`);
+if (read.counted < AMO.minItems || read.items.size < read.counted * AMO.minReadShare) {
+  console.log(`::error::The Firefox read is incomplete (${read.items.size} of ${read.counted}; at least ${AMO.minItems} expected). Nothing was saved.`);
+  process.exit(1);
+}
+
+await mkdir(".wrangler", { recursive: true });
+const files = storeItemsSql("firefox", read.items.values(), day);
+for (const [i, sql] of files.entries()) {
+  const file = resolve(`.wrangler/firefox-${i}.sql`);
+  await Bun.write(file, sql);
+  await d1(local, { file });
+}
+await d1(local, { command: staleSql("firefox", plus(day, -AMO.staleDays)) });
+
+// the terms of the latest Chrome scan in D1; none yet (a fresh database) leaves term_stores alone
+let terms: TermIn[] = [];
+try {
+  terms = rows<TermIn>(await d1(local, { command: "SELECT term, verdict, max_users_relevant AS chrome_users FROM judged WHERE day = (SELECT max(day) FROM judged)" }));
+} catch (e) {
+  console.log(`no judged terms to compare: ${String((e as Error).message).slice(0, 200)}`);
+}
+const matches: Match[] = [];
+for (let i = 0; i < terms.length; i += PORT.termsPerQuery)
+  matches.push(...rows<Match>(await d1(local, { command: matchSql("firefox", terms.slice(i, i + PORT.termsPerQuery).map((t) => t.term)) })));
+const file = resolve(".wrangler/firefox-terms.sql");
+await Bun.write(file, termStoresSql("firefox", day, terms, matches));
+await d1(local, { file });
+const open = rows<{ n: number }>(await d1(local, { command: `SELECT count(*) AS n FROM term_stores WHERE day = '${day}' AND store = 'firefox' AND open = 1` }))[0]?.n;
+console.log(`D1 ${local ? "(local) " : ""}${day}: ${read.items.size} Firefox extensions, ${terms.length} terms compared, ${matches.length} with a match, ${open ?? "?"} open`);

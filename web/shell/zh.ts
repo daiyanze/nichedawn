@@ -271,7 +271,7 @@ const PHRASES: Record<string, string> = {
   "Taking off": "正在起量", "Left open": "空出来的老需求", "Where new extensions take off": "新插件在哪里做得起来",
   "No new term worth building today": "今天没有值得做的新词", "No term in the latest scan": "最近一次扫描没有词",
   "Launched in the last 90 days, 1,000+ users": "90 天内上架，1,000+ 用户", "10,000+ users, no update for a year, rated under 3.5, or gone today": "10,000+ 用户，一年没更新、评分低于 3.5，或今天下架",
-  "Marked": "标记的词", "call": "判定", "marked on": "标记于", "The latest scan by early score": "最近一次扫描，按早期分排序",
+  "Marked": "标记的词", "Any platform": "全部平台", "call": "判定", "marked on": "标记于", "The latest scan by early score": "最近一次扫描，按早期分排序",
   "Platform": "平台", "Launches": "90 天上架", "1,000+": "过 1,000", "Rate": "成功率", "Live for": "上架", "A day": "每天", "Who made it": "谁做的", "Why": "问题",
   "Left the store today": "今天下架", "Proven needs that nobody looks after": "需求早被证明，却没人维护", "first extension": "发布者的第一个插件",
   "None in the last 90 days.": "最近 90 天没有。", "None.": "没有。", "Nothing new and open today.": "今天没有新出现、还开着的词。",

@@ -141,9 +141,13 @@ export default async function homePage() {
     </tr>
   );
 
-  const PILLS = [...t.platforms].sort((a, b) => b.n90 - a.n90).slice(0, 10);
-  const Pill = ({ k, label }: { k: string; label: string }) => (
-    <button type="button" class="pill" aria-pressed={() => String(host.value === k)} onClick={() => (host.value = k)}>{label}</button>
+  // ---- the platform, as a small menu above the list: every platform, the most launches first
+  const BY_LAUNCHES = [...t.platforms].sort((a, b) => b.n90 - a.n90);
+  const PlatformMenu = () => (
+    <select class="platsel" aria-label="Your platform" value={() => host.value} onChange={(e) => (host.value = (e.target as HTMLSelectElement).value)}>
+      <option value="">Any platform</option>
+      {BY_LAUNCHES.map((p) => <option value={p.key} translate="no">{p.label}</option>)}
+    </select>
   );
 
   // ---- one view at a time: the four lists are tabs, the last one opened is kept
@@ -209,13 +213,7 @@ export default async function homePage() {
       <h1>Today in the store<Help><p>Everything here is read off public Chrome Web Store pages. A platform is the site or app an extension is built for, found by its name: an extension called “Notifier for WhatsApp” counts for WhatsApp.</p><p><b>Taking off</b>: launched in the last 90 days and already at 1,000+ users. <b>Left open</b>: 10,000 to 1,000,000 users, and no update for a year or a rating under 3.5, or gone from the store today. User counts are rounded by the store.</p></Help></h1>
       <Facts>{[`Scan of ${t.day}`, meta ? `${num(meta.new)} new` : "", meta ? `${num(meta.gone)} left` : ""]}</Facts>
     </div>,
-    () => <Lede />,
-    <div class="fbar prefs" role="group" aria-label="Your platform">
-      <span class="lab">I build for</span>
-      <Pill k="" label="Any" />
-      {PILLS.map((p) => <Pill k={p.key} label={p.label} />)}
-      {() => (host.value && !PILLS.some((p) => p.key === host.value) ? <Pill k={host.value} label={plat.value?.label ?? host.value} /> : null)}
-    </div>,
+    () => Lede(),
     <section class="home">
       <div class="seg hometabs" role="tablist" aria-label="View">{VIEWS.map((v) => <Tab v={v} />)}</div>
       {() => {
@@ -224,7 +222,7 @@ export default async function homePage() {
         const v = view.value, more = MORE[v]?.();
         return (
           <div class="homeview">
-            <p class="meta note">{NOTE[v]()}{more ? <a class="more" href={more[0]}>{more[1]}</a> : null}</p>
+            <p class="meta note"><PlatformMenu />{NOTE[v]()}{more ? <a class="more" href={more[0]}>{more[1]}</a> : null}</p>
             {v === "rising" ? Rising() : v === "marked" ? Marked() : v === "terms" ? Ranked() : v === "open" ? Open() : Platforms()}
           </div>
         );

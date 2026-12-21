@@ -99,7 +99,7 @@ const PHRASES: Record<string, string> = {
   "Type at least two characters of a name, or paste an id or a store address.": "请至少输入名称里的两个字符，或粘贴 id 或商店地址。",
 
   // ---- store activity
-  "Store activity": "全店动态", "New listings": "新上架", "Left the store": "已下架", "Rising": "上涨", "Latest scan": "最近一次扫描", "7 days": "7 天", "30 days": "30 天",
+  "Store activity": "全店动态", "New listings": "新上架", "Left the store": "已下架", "Rising": "上涨", "Latest scan": "最近一次扫描", "7 days": "7 天", "30 days": "30 天", "90 days": "90 天",
   "Most users gained": "涨用户最多", "Fastest growth": "涨得最快", "listed": "列入名单", "read on": "读取于", "missing since": "消失于", "gained": "新增", "growth": "涨幅", "a day": "每天", "between": "两次读数",
   "No extension has two readings close enough to compare yet.": "还没有插件有两次间隔够近、可以比较的读数。",
 
@@ -261,9 +261,12 @@ const PHRASES: Record<string, string> = {
   "Tick up to 3 terms below.": "在下面最多勾选 3 个词。",
   // ---- the home page (/)
   "Today in the store": "今天的商店", "Platforms": "平台",
-  "Launched in the last 90 days, already at 1,000+ users": "最近 90 天上架、已经过 1,000 用户的插件", "The scan’s best terms": "扫描挑出的最好的词",
+ 
   "10,000+ users, but no update for a year, rated under 3.5, or gone today": "有 10,000+ 用户，但一年没更新、评分低于 3.5，或今天下架", "I build for": "我做的平台", "Your platform": "你的平台", "Moved": "异动",
   "Taking off": "正在起量", "Left open": "空出来的老需求", "Where new extensions take off": "新插件在哪里做得起来",
+  "No new term worth building today": "今天没有值得做的新词", "Ranked by early score": "按早期分排序", "No term in the latest scan": "最近一次扫描没有词",
+  "Launched in the last 90 days, 1,000+ users": "90 天内上架，1,000+ 用户", "10,000+ users, no update for a year, rated under 3.5, or gone today": "10,000+ 用户，一年没更新、评分低于 3.5，或今天下架",
+  "First seen": "首次出现", "Entrants": "进场插件", "Leader a day": "领头每天",
   "Platform": "平台", "Launches": "90 天上架", "1,000+": "过 1,000", "Rate": "成功率", "Live for": "上架", "A day": "每天", "Who made it": "谁做的", "Why": "问题",
   "Left the store today": "今天下架", "Proven needs that nobody looks after": "需求早被证明，却没人维护", "first extension": "发布者的第一个插件",
   "None in the last 90 days.": "最近 90 天没有。", "None.": "没有。", "Nothing new and open today.": "今天没有新出现、还开着的词。",
@@ -279,8 +282,12 @@ type Rule = [RegExp, (m: RegExpMatchArray) => string];
 /** Tried in order after PHRASES. Each one covers a line with a number, a date or a name in it. */
 const RULES: Rule[] = [
   // the home page (/)
-  [/^The scan’s best terms, from ([\d,]+) checked$/, (m) => `从查过的 ${m[1]} 个词里挑出的最好的`],
-  [/^Launches in 90 days that reached 1,000 users, ([\d.]+)% in the whole store\. Click a row to pick it$/, (m) => `90 天内上架并过了 1,000 用户的比例，全店是 ${m[1]}%。点一行就选这个平台`],
+  [/^(.+): ([\d,]+) launched in 90 days, ([\d,]+|none) past 1,000 users$/, (m) => `${m[1]}：90 天上架 ${m[2]} 个，${m[3] === "none" ? "还没有一个过" : m[3] + " 个过了"} 1,000 用户`],
+  [/^Build now: (.+)$/, (m) => `现在就做：${m[1]}`],
+  [/^Worth a look today: (.+)$/, (m) => `今天值得看：${m[1]}`],
+  [/^Ranked by early score, ([\d,]+) checked$/, (m) => `按早期分排序，共查了 ${m[1]} 个`],
+  [/^Share of 90-day launches at 1,000\+ users, ([\d.]+)% store-wide$/, (m) => `90 天新插件过 1,000 用户的比例，全店 ${m[1]}%`],
+  [/^No term about (.+) in the latest scan$/, (m) => `最近一次扫描没有关于 ${m[1]} 的词`],
   [/^([\d,.k]+) left$/, (m) => `下架 ${m[1]}`],
   [/^([\d,.k]+) read again$/, (m) => `重读 ${m[1]}`],
   [/^([\d,.k]+) checked$/, (m) => `查了 ${m[1]} 个`],
@@ -295,13 +302,6 @@ const RULES: Rule[] = [
   [/^([\d,]+) extensions$/, (m) => `发布者有 ${m[1]} 个插件`],
   [/^leader ([\d,]+)$/, (m) => `领头 ${m[1]}`],
   [/^([\d,]+) to ([\d,]+)$/, (m) => `${m[1]} 到 ${m[2]}`],
-  [/^Worth watching: (.+)\.$/, (m) => `值得观察：${m[1]}。`],
-  [/^Build now: (.+)\.$/, (m) => `现在就做：${m[1]}。`],
-  [/^(.+) went from ([\d,]+) to ([\d,]+) users since its last reading\.$/, (m) => `${m[1]} 的用户数从上次的 ${m[2]} 变成 ${m[3]}。`],
-  [/^New extensions take off most on (.+): ([\d.]+)% reach 1,000 users, against ([\d.]+)% in the whole store\.$/, (m) => `新插件在 ${m[1]} 上最容易做起来：${m[2]}% 过了 1,000 用户，全店是 ${m[3]}%。`],
-  [/^(.+): ([\d,]+) of ([\d,]+) extensions launched in the last 90 days have 1,000\+ users \(([\d.]+)%\), (above|below|about) the store’s ([\d.]+)%\.$/,
-    (m) => `${m[1]}：最近 90 天上架的 ${m[3]} 个插件里，${m[2]} 个过了 1,000 用户（${m[4]}%），${m[5] === "above" ? "高于" : m[5] === "below" ? "低于" : "接近"}全店的 ${m[6]}%。`],
-  [/^(.+): none of ([\d,]+) extensions launched in the last 90 days has 1,000 users yet\.$/, (m) => `${m[1]}：最近 90 天上架的 ${m[2]} 个插件，还没有一个过 1,000 用户。`],
   [/^No term about (.+) in the last scans\.$/, (m) => `最近几次扫描里没有关于 ${m[1]} 的词。`],
   [/^From ([\d,]+) waves? found from (\S+) to (\S+), as the store was on (\S+)\.$/, (m) => `来自 ${m[2]} 到 ${m[3]} 找到的 ${m[1]} 个波次，按 ${m[4]} 的商店数据。`],
   [/^(New|Heating|Crowded|Taken|Suspected spam|Dormant), early score (\d+)$/, (m) => `${PHRASES[m[1]] ?? m[1]}，早期分 ${m[2]}`],
@@ -311,7 +311,7 @@ const RULES: Rule[] = [
   [/^([\d,.k]+) left the list from (\S+) to (\S+), none of which the scan had read\.$/, (m) => `${m[2]} 到 ${m[3]} 有 ${m[1]} 个从名单里消失，扫描都没读过它们。`],
   [/^The window is ([\d, ]+) days\.$/, (m) => `时间范围只能是 ${m[1]} 天。`],
   [/^The whole store, not only the checked terms\. <b>New listings<\/b>: .* for extensions read in the last (\d+) days\. .* Fastest growth counts extensions that had (\d+)\+ users\. Click a column to sort by it; the boxes under the heads filter the rows\.$/,
-    (m) => `覆盖整个商店，不只是检查过的词。<b>新上架</b>：新进入商店公开名单的插件；有些是早先做好、现在才列出，所以同时显示上线日期。<b>已下架</b>：从名单里消失的插件；只有扫描读过的才有名字可显示。<b>上涨</b>：最近 ${m[1]} 天内读过的插件，最新用户数与上一次读数的对比。新插件大约每周读一次，其余大约每月一次，所以要比每天涨多少，而不是总共涨多少。“涨得最快”只算原先有 ${m[2]}+ 用户的插件。点列名可以按该列排序；列名下面的输入框用来筛选。`],
+    (m) => `覆盖整个商店，不只是检查过的词。<b>新上架</b>：新进入商店公开名单的插件；有些是早先做好、现在才列出，所以同时显示上线日期。90 天窗口按上线日期算，不含已下架的。<b>已下架</b>：从名单里消失的插件；只有扫描读过的才有名字可显示。<b>上涨</b>：最近 ${m[1]} 天内读过的插件，最新用户数与上一次读数的对比。新插件大约每周读一次，其余大约每月一次，所以要比每天涨多少，而不是总共涨多少。“涨得最快”只算原先有 ${m[2]}+ 用户的插件。点列名可以按该列排序；列名下面的输入框用来筛选。`],
   [/^([\d,.k]+) of ([\d,.k]+) match$/, (m) => `${m[2]} 个中有 ${m[1]} 个符合`],
   [/^([\d,.k]+) of ([\d,.k]+) have a name$/, (m) => `共 ${m[2]} 个，其中 ${m[1]} 个有名字`],
   [/^Filter (.+)$/, (m) => `筛选${PHRASES[m[1]] ?? m[1]}`],

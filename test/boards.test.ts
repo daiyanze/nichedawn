@@ -53,6 +53,15 @@ test("new: the window counts back from the latest scan; the newest known count s
   expect((await newBoard(seeded(), 30)).rows[0].name).toBe("Weeks Ago");
 });
 
+test("new over 90 days goes by the launch date and leaves out ones that left the store", async () => {
+  const b = await newBoard(seeded(), 90);
+  expect(b.from).toBe("2026-09-21");
+  // Small Gone launched in the window but left the store; Big Old One launched years ago
+  expect(b.rows.map((r) => [r.name, r.day, r.users])).toEqual([["Fresh Riser", "2026-12-10", 900]]);
+  expect((await newBoard(seeded(), 90, { filter: { users: "1000.." } })).rows).toEqual([]);
+  expect((await board(seeded(), "new", "90", "")).kind).toBe("new");
+});
+
 test("gone: biggest first; one read again since is listed again; one never read is counted but has no row", async () => {
   const b = await goneBoard(seeded(), 7);
   expect(b.total).toBe(4);

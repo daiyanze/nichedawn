@@ -512,7 +512,7 @@ form.grow{flex:1 1 320px}
 .sb{fill:var(--dot)}.sb:hover,.sb:focus{opacity:.75}
 .tsteps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:12px 0 0}.tsteps .arrow{margin:0 2px}
 /* Explore: a users sparkline with its number beside it; overlapping washes stay light when terms are compared */
-.sparkn{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end;white-space:nowrap}.sparkn svg{flex:none;width:90px;height:22px}.multi .area{fill-opacity:.06}:root[data-theme="dark"] .multi .area{fill-opacity:.1}
+/* the trend and the count in fixed columns, so every row's chart starts and ends at the same place */.sparkn{display:inline-grid;grid-template-columns:90px 6ch;align-items:center;gap:8px;white-space:nowrap;vertical-align:middle}.sparkn svg{width:90px;height:22px}.sparkn .mono{text-align:right;font-variant-numeric:tabular-nums}.multi .area{fill-opacity:.06}:root[data-theme="dark"] .multi .area{fill-opacity:.1}
 .card.note ul{margin:.5rem 0 0;padding-left:1.1rem}.card.note li{margin:.25rem 0}
 /* /replay: the headline numbers as an aligned row of label and figure, no tiles */
 .rstats{display:flex;flex-wrap:wrap;gap:16px 40px;margin:16px 0 8px}

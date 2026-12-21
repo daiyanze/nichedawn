@@ -12,7 +12,9 @@ import { ItemError, type Db } from "./items";
 export const BOARD = {
   rows: 100,
   /** New and Gone: the windows a board can cover, in scan days */
-  windows: [1, 7, 30],
+  windows: [1, 7, 30, 90],
+  /** New over a window longer than this goes by the store's creation date: the scan's own list of new ones is younger than that */
+  joinedDays: 30,
   /** Rising: the latest reading is at most this many days old, and the one before it at most `risingGap` days older */
   risingDays: 8,
   risingGap: 35,
@@ -152,6 +154,13 @@ export async function newBoard(db: Db, days: number, q: BoardQuery = {}): Promis
   const latest = await latestDay(db);
   if (!latest) return none("new", latest);
   const from = shift(latest, 1 - days);
+  if (days > BOARD.joinedDays) {
+    // launched in the window by the store's own date, and still listed (an extension read since it went missing counts as listed)
+    const base = `SELECT i.created AS day, i.id, i.name, i.users, i.category, i.created, i.read
+      FROM items i WHERE i.created >= ?1 AND NOT EXISTS (SELECT 1 FROM items_gone g WHERE g.id = i.id AND g.day >= i.read)`;
+    const rest = await page<NewRow>(db, "new", base, [from], q, "users", "day DESC, id");
+    return { kind: "new", latest, from, total: rest.all, ...rest };
+  }
   // the count on the listing page when it joined, or a later one if the scan has read it again
   const base = `SELECT n.day, n.id, COALESCE(i.name, n.name) AS name, COALESCE(i.users, n.users) AS users, n.category, n.created,
       CASE WHEN i.users IS NOT NULL THEN i.read ELSE n.day END AS read

@@ -10,16 +10,13 @@
  *
  * The platform and the list last opened are kept between visits.
  */
-import { computed, effect, signal, toast, type Child } from "../../lean";
-import { prototypePrompt, type Brief } from "../../src/brief";
-import { PLATFORMS, type OpenItem, type Platform, type Today, type TodayItem } from "../../src/today";
+import { computed, effect, signal } from "../../lean";
+import { PLATFORMS, TODAY, type OpenItem, type Platform, type Today, type TodayItem } from "../../src/today";
 import type { DayMeta } from "../../src/types";
-import { copyWhenReady, loadBrief } from "../components/brief";
 import { statusCls } from "../components/termchart";
-import { Call, Chip, Facts, Help, Icon, plural } from "../components/ui";
+import { Chip, Facts, Help, Icon, plural } from "../components/ui";
 import { DAYS } from "../lib/files";
-import { termsFromCsv, pickToday, type DayTerms, type Pick3 } from "../lib/model";
-import { evidenceOfTerm, reading } from "../lib/reading";
+import { apply, noFilters, termsFromCsv, pickToday, type DayTerms } from "../lib/model";
 import { kept, load, q, request, show, title } from "../lib/site";
 
 /** Read with the page's code when a link to it is pointed at. */
@@ -32,6 +29,7 @@ const ROWS = 12;
 
 /** A user count as the store shows it, in full: 40,000, not 40k. */
 const num = (n: number) => n.toLocaleString("en-US");
+const TODAY_HIT = TODAY.hitUsers;
 const pct = (k: number, n: number) => (n ? (Math.round((k / n) * 1000) / 10).toFixed(1) : "0.0");
 const ago = (d: number | null) => (d === null ? "" : `${num(d)} ${plural(d, "day")}`);
 
@@ -73,8 +71,6 @@ export default async function homePage() {
     const r = await request(`/data/runs/${day}/judged.csv`).catch(() => null);
     return r?.ok ? { day, terms: termsFromCsv(await r.text()) } : null;
   }))).filter((d): d is DayTerms => !!d);
-  const briefs = new Map(await Promise.all(loaded.map(async (d) =>
-    [d.day, await load<Record<string, Brief>>(`/data/runs/${d.day}/briefs.json`).catch(() => ({} as Record<string, Brief>))] as const)));
 
   // the platform the visitor builds for, kept between visits; one that is no longer listed counts as none
   const saved = kept.get("platform") ?? "";
@@ -90,59 +86,36 @@ export default async function homePage() {
     const mine = loaded.map((d) => ({ day: d.day, terms: d.terms.filter((x) => termOn(x.term, host.value)) }));
     return pickToday(mine, 3);
   });
-  const readingOf = (p: Pick3) => {
-    const r = reading(evidenceOfTerm(p, briefs.get(p.day)?.[p.term]));
-    // a pick from an older scan is called by where it stands now: a window that has closed since is a skip
-    if (!p.open && r.tone !== "skip") Object.assign(r, { call: "Skip", tone: "skip", why: "The early window has closed: later copies usually stay small." });
-    return r;
-  };
-  const copy = async (term: string, btn: HTMLButtonElement) => {
-    btn.disabled = true;
-    const got = loadBrief(term);
-    try {
-      await copyWhenReady(got.then((g) => { if ("error" in g) throw new Error(g.error); return prototypePrompt(g.brief); }));
-      toast("Copied");
-    } catch {
-      const g = await got.catch((e) => ({ error: String(e) }));
-      toast("error" in g ? "No brief yet" : "Copy blocked: open the brief");
-    }
-    btn.disabled = false;
-  };
-  const Picks = () => {
-    const ps = picks.value;
-    if (!ps.length) return <p class="meta">{host.value ? `No term about ${plat.value?.label} in the last scans.` : "Nothing new and open today."}</p>;
-    const lead = ps[0], r = readingOf(lead), worth = lead.open && lead.verdict !== "SKIP";
+  // ---- New terms: the latest scan's terms in the order of the early score, as on the Terms page
+  const latest = loaded[0]?.day === ds[0] ? loaded[0].terms : [];
+  const ranked = () => apply(latest, noFilters()).filter((x) => !host.value || termOn(x.term, host.value)).sort((a, b) => b.score - a.score);
+  const Ranked = () => {
+    const rows = ranked();
+    if (!rows.length) return <p class="meta">{host.value ? `No term about ${plat.value?.label} in the latest scan` : "No term in the latest scan"}</p>;
     return (
-      <>
-        {worth ? (
-          <div class="tlead">
-            <div class="leadhead"><Call r={r} /><h3><a href={`/term?t=${q(lead.term)}`} translate="no">{lead.term}</a></h3></div>
-            <p class="why">{r.why}</p>
-            <div class="acts"><button type="button" class="primary" onClick={(e: MouseEvent) => copy(lead.term, e.currentTarget as HTMLButtonElement)}>Copy prompt</button><a class="btn" href={`/term?t=${q(lead.term)}`}>Brief</a></div>
-          </div>
-        ) : <p class="why">Nothing worth building today. The closest calls:</p>}
-        <table class="rows"><tbody>
-          {ps.slice(worth ? 1 : 0).map((p) => (
-            <tr>
-              <td><a href={`/term?t=${q(p.term)}`} translate="no">{p.term}</a></td>
-              <td><Chip cls={statusCls(p.status)} label={p.status} /></td>
-              <td class="n meta">{p.leaderUsers ? `leader ${num(p.leaderUsers)}` : ""}</td>
-            </tr>
-          ))}
-        </tbody></table>
-      </>
+      <table class="rows terms">
+        <thead><tr><th>Term</th><th>Status</th><th class="n">Score</th><th class="n hide-s">First seen</th><th class="n hide-s">Entrants</th><th class="n">Leader users</th><th class="n hide-s">Leader a day</th></tr></thead>
+        <tbody>{rows.slice(0, ROWS).map((x) => (
+          <tr>
+            <td><a class="nm" href={`/term?t=${q(x.term)}`}><span translate="no">{x.term}</span></a></td>
+            <td><Chip cls={statusCls(x.status)} label={x.status} /></td>
+            <td class="n"><b class="score">{x.score}</b></td>
+            <td class="n hide-s">{x.entrants ? ago(Math.round(x.age)) : ""}</td>
+            <td class="n hide-s">{num(x.entrants)}</td>
+            <td class="n">{x.leaderUsers ? num(x.leaderUsers) : ""}</td>
+            <td class="n hide-s meta">{x.pace ? `+${num(Math.round(x.pace))}` : ""}</td>
+          </tr>
+        ))}</tbody>
+      </table>
     );
   };
 
-  // ---- one sentence on top: the call on the chosen platform, else the scan's best term
+  // ---- one line on top, a fact and no more: the chosen platform's count, else the scan's best term
   const Lede = () => {
     const p = plat.value;
-    if (p) {
-      const r = pct(p.hit, p.n90), cmp = Number(r) > Number(base) * 1.2 ? "above" : Number(r) < Number(base) * 0.8 ? "below" : "about";
-      return <p class="lede">{p.hit ? `${p.label}: ${num(p.hit)} of ${num(p.n90)} extensions launched in the last 90 days have 1,000+ users (${r}%), ${cmp} the store’s ${base}%.` : `${p.label}: none of ${num(p.n90)} extensions launched in the last 90 days has 1,000 users yet.`}</p>;
-    }
+    if (p) return <p class="lede">{`${p.label}: ${num(p.n90)} launched in 90 days, ${p.hit ? num(p.hit) : "none"} past 1,000 users`}</p>;
     const lead = picks.value[0], worth = lead && lead.open && lead.verdict !== "SKIP";
-    return <p class="lede">{worth ? `${lead.verdict === "GO" ? "Build now" : "Worth watching"}: ${lead.term}.` : "No new term worth building today."}</p>;
+    return <p class="lede">{worth ? `${lead.verdict === "GO" ? "Build now" : "Worth a look today"}: ${lead.term}` : "No new term worth building today"}</p>;
   };
 
   // ---- where new extensions take off: a row per platform, the chosen one lit; a click picks it
@@ -171,7 +144,7 @@ export default async function homePage() {
   const view = signal<View>((VIEWS as string[]).includes(want) ? (want as View) : "rising");
   effect(() => kept.set("homeview", view.value));
   const count: Record<View, () => number> = {
-    rising: () => on(t.rising).length, terms: () => picks.value.length, open: () => on(t.open).length, platforms: () => t.platforms.length,
+    rising: () => on(t.rising).length, terms: () => ranked().length, open: () => on(t.open).length, platforms: () => t.platforms.length,
   };
   const NAMES: Record<View, string> = { rising: "Taking off", terms: "New terms", open: "Left open", platforms: "Platforms" };
   const Tab = ({ v }: { v: View }) => (
@@ -209,12 +182,17 @@ export default async function homePage() {
     </table>
   );
   const NOTE: Record<View, () => string> = {
-    rising: () => "Launched in the last 90 days, already at 1,000+ users",
-    terms: () => (meta ? `The scan’s best terms, from ${num(meta.checked)} checked` : "The scan’s best terms"),
-    open: () => "10,000+ users, but no update for a year, rated under 3.5, or gone today",
-    platforms: () => `Launches in 90 days that reached 1,000 users, ${base}% in the whole store. Click a row to pick it`,
+    rising: () => "Launched in the last 90 days, 1,000+ users",
+    terms: () => (meta ? `Ranked by early score, ${num(meta.checked)} checked` : "Ranked by early score"),
+    open: () => "10,000+ users, no update for a year, rated under 3.5, or gone today",
+    platforms: () => `Share of 90-day launches at 1,000+ users, ${base}% store-wide`,
   };
-  const MORE: Partial<Record<View, [string, string]>> = { rising: ["/store", "Store activity"], terms: ["/terms", "All terms"] };
+  // the full lists behind two tabs, opened with the same filter: 90 days and 1,000+ users, the platform's word for terms
+  const word = () => PLATFORMS.find((x) => x.key === host.value)?.words[0] ?? "";
+  const MORE: Partial<Record<View, () => [string, string]>> = {
+    rising: () => [`/store?b=new&d=90&f.users=${TODAY_HIT}..`, "Store activity"],
+    terms: () => [word() ? `/terms?q=${q(word())}` : "/terms", "All terms"],
+  };
 
   show(
     <div class="hero">
@@ -231,11 +209,13 @@ export default async function homePage() {
     <section class="home">
       <div class="seg hometabs" role="tablist" aria-label="View">{VIEWS.map((v) => <Tab v={v} />)}</div>
       {() => {
-        const v = view.value, more = MORE[v];
+        // the lists are called here, not drawn as components: a component runs once, so what it reads (the platform)
+        // would not redraw it; called inside this function, the platform is read here and a change redraws the list
+        const v = view.value, more = MORE[v]?.();
         return (
           <div class="homeview">
             <p class="meta note">{NOTE[v]()}{more ? <a class="more" href={more[0]}>{more[1]}</a> : null}</p>
-            {v === "rising" ? <Rising /> : v === "terms" ? <Picks /> : v === "open" ? <Open /> : <Platforms />}
+            {v === "rising" ? Rising() : v === "terms" ? Ranked() : v === "open" ? Open() : Platforms()}
           </div>
         );
       }}

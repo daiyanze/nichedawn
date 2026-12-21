@@ -1,5 +1,6 @@
 /** /term?t=: the one-page brief of a term, with its “copy prototype prompt” button and its trend. */
 import type { Payoff } from "../../src/record";
+import { FollowButton } from "../components/follow";
 import type { DayMeta, TermIndex } from "../../src/types";
 import type { TermHistory } from "../lib/model";
 import { MEASURES, statusChanges, statusCls, termChart, trendDays, type Measure } from "../components/termchart";
@@ -79,5 +80,5 @@ export default async function termPage() {
       <Trend term={term} idx={idx} hist={hist} scanDays={Object.keys(days).sort()} />
     </>
   );
-  show(<h1>{term}</h1>, <p class="sub">{from}</p>, <BriefView b={b} payoff={payoff} afterLead={<>{trend}<OtherStores stores={stores} /></>} />);
+  show(<div class="phead"><div><h1>{term}</h1></div><div class="right"><FollowButton kind="t" id={term} /></div></div>, <p class="sub">{from}</p>, <BriefView b={b} payoff={payoff} afterLead={<>{trend}<OtherStores stores={stores} /></>} />);
 }

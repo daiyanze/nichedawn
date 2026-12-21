@@ -5,6 +5,14 @@ description: Follow the scan without opening the site, download everything, or h
 ---
 # Alerts, data and agents
 
+## Following
+
+Press **Follow** on a term's page or an extension's page, or type a term on [Following](/following). That page shows what changed for each of them in the last 30 days: a new call, more or fewer new extensions, a leader that grows, an extension that gains users or leaves the store.
+
+- **No account.** The list is kept in this browser only. Another browser or device starts empty.
+- **Feed of your list.** **Copy feed address** on [Following](/following) gives a feed address that holds your list (`/follow.xml?t=…&i=…`). Add it to any feed reader; it keeps working without this browser.
+- Up to 50 terms and 50 extensions.
+
 ## Alerts
 
 An alert is a term the scan newly called Build now or Watch, or a new opening (a leader delisted or gone stale), compared with the day before.

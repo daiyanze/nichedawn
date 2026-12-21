@@ -79,6 +79,11 @@ test("the extension page's new lines", () => {
   expect(zh("Spotted as new")).toBe("被发现为新插件");
 });
 
+test("the week page's lines", () => {
+  expect(zh("1,018 new extensions")).toBe("新插件 1,018");
+  expect(zh("143 left the store")).toBe("下架 143");
+});
+
 test("the home page's lines", () => {
   expect(zh("Today in the store")).toBe("今天的商店");
   expect(zh("Rated 2.8 from 1,242")).toBe("评分 2.8，1,242 条评价");

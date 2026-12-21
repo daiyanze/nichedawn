@@ -188,7 +188,7 @@ const PHRASES: Record<string, string> = {
   "No extension of this publisher is known.": "不知道这个发布者有哪些插件。",
   "new extensions": "新插件", "left the store": "下架", "terms to build now or watch": "个词可以现在做或观察", "openings": "空位",
   "New terms": "新关键词", "verdict": "判定", "score": "分数", "No new term to build now or watch this week.": "本周没有新的可以现在做或观察的词。",
-  "Heating up": "正在升温", "leader users, start": "领头者用户（周初）", "now": "现在", "gain": "增长", "days checked": "检查天数",
+  "Heating up": "正在升温", "Topic": "话题", "No opening passes these filters.": "没有空位通过这些筛选。", "leader users, start": "领头者用户（周初）", "now": "现在", "gain": "增长", "days checked": "检查天数",
   "No leader gained users this week.": "本周没有领头者涨用户。", "No opening this week.": "本周没有空位。",
   "A term is listed from the first day the scan called it Build now or Watch and is read again 7, 30 and 90 days later, whether it grew or not. The count is the users of its biggest new extension.":
     "一个词从扫描第一次判定为“现在做”或“观察”那天起列入，并在 7、30、90 天后回看，不管它涨没涨。数字是它最大的新插件的用户数。",
@@ -418,6 +418,8 @@ const RULES: Rule[] = [
   [/^([\d,.k]+) publishers, ([\d,.k]+) launching in bulk$/, (m) => `${m[1]} 个发布者，其中 ${m[2]} 个批量上架`],
   [/^([\d,.k]+) extensions? in the catalog, (\d+) launched in the last 30 days\. Only extensions the scan has read are counted, so a publisher's older ones are usually missing\.$/,
     (m) => `目录中 ${m[1]} 个插件，${m[2]} 个在最近 30 天内上线。只统计扫描读过的插件，所以较早的通常不在内。`],
+  [/^([\d,.k]+) new extensions$/, (m) => `新插件 ${m[1]}`],
+  [/^([\d,.k]+) left the store$/, (m) => `下架 ${m[1]}`],
   [/^(\S+) to (\S+), from (\d+) scans?$/, (m) => `${m[1]} 至 ${m[2]}，共 ${m[3]} 次扫描`],
   [/^(\d+)\+ days$/, (m) => `${m[1]} 天以上`],
   [/^day (\d+)$/, (m) => `第 ${m[1]} 天`],

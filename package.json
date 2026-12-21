@@ -19,7 +19,8 @@
     "replay": "bun run scripts/replay.ts",
     "dev": "bun run build && wrangler dev",
     "deploy": "bun run build && wrangler deploy",
-    "ext:build": "bun run extension/build.ts"
+    "ext:build": "bun run extension/build.ts",
+    "icons": "bun run scripts/icons.ts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261214.1",

@@ -10,6 +10,7 @@ const { startRouter, pageSignal } = await import("../router");
 const { createLoader } = await import("../data");
 const { effect, signal } = await import("../reactive");
 const { listen } = await import("../ui/dom");
+const { notFound, pageRoute } = await import("../pages");
 
 /** A file whose answer the test hands over when it chooses. */
 const gates = new Map<string, (v: unknown) => void>();
@@ -43,7 +44,11 @@ beforeAll(async () => {
       }],
       ["/listens", () => { listen(document, "pointerdown", () => clicks++); draw("listens"); }],
       ["/doc", () => draw(`<h2 id="intro">Intro</h2><h2 id="part-two">Two</h2>`)],
+      ["/day/:day", ({ params }) => (/^\d+$/.test(params.day) ? draw(`day ${params.day}`) : notFound())],
+      ["/file", pageRoute(async () => ({ default: () => draw("file"), reads: ({ query }) => [`/f/${query.get("n")}.json`], loading: () => "wait" }))],
     ],
+    notFound: () => draw("not found"),
+    load: (u) => data.load(u, { signal: null }),
     onError: () => { errors++; outlet.textContent = "error"; },
   });
   await settle();
@@ -131,4 +136,27 @@ test("a #part link lands on the part; a hash-only change does not draw the page 
   } finally {
     HTMLElement.prototype.scrollIntoView = orig;
   }
+});
+
+test("a page that finds its address names nothing draws the notFound page", async () => {
+  router.go("/day/12");
+  await settle();
+  expect(outlet.textContent).toBe("day 12");
+  router.go("/day/soon");
+  await settle();
+  expect(outlet.textContent).toBe("not found");
+  expect(errors).toBe(0);
+});
+
+test("pointing at a link to a page file reads its code, then the files its reads() names", async () => {
+  const a = document.createElement("a");
+  a.href = "/file?n=7";
+  document.body.append(a);
+  a.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+  await settle();
+  expect([...gates.keys()]).toContain("/f/7.json");
+  a.click();
+  await settle();
+  expect(outlet.textContent).toBe("file");
+  a.remove();
 });

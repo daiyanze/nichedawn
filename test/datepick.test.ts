@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { daysBetween, typedDay } from "../web/days";
+import { daysBetween, typedDay } from "../web/lib/days";
 
 test("a typed day is made whole for the start or the end of a range", () => {
   expect(typedDay("2026-12-05", false)).toBe("2026-12-05");

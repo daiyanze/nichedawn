@@ -6,7 +6,7 @@
 import type { Brief } from "../../src/brief";
 import type { CheckResult } from "../../src/live";
 import type { DayMeta, TermIndex } from "../../src/types";
-import { termsFromCsv, type Term, type TermHistory } from "../../web/model";
+import { termsFromCsv, type Term, type TermHistory } from "../../web/lib/model";
 import { CHECKS_PER_MINUTE, SITE } from "./config";
 
 export type Failure = "offline" | "busy" | "error";

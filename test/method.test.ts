@@ -1,7 +1,7 @@
 // The Method page states the rules with the numbers the code uses, in both languages.
 import { describe, expect, test } from "bun:test";
 import { JUDGE, SCAN, USER_AGENT } from "../src/config";
-import { methodSections } from "../web/methodtext";
+import { methodSections } from "../web/lib/methodtext";
 
 describe("method page", () => {
   test("both languages have the same sections", () => {

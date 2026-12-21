@@ -15,6 +15,7 @@
  */
 import type { Page, PageCtx } from "./router";
 import type { PaletteItem } from "./ui/palette";
+import type { ReadsCtx } from "./pages";
 
 export interface RouteDef {
   page: Page;
@@ -22,6 +23,8 @@ export interface RouteDef {
   loading?: (ctx: PageCtx) => unknown;
   /** Drawn when the page fails, instead of the app-wide one. */
   error?: (err: unknown, ctx: PageCtx) => void;
+  /** The files the page will read, from an address pointed at: read with the page's code before the click. */
+  reads?: (ctx: ReadsCtx) => string[] | undefined;
 }
 export type RouteEntry = Page | RouteDef;
 export const routeDef = (r: RouteEntry): RouteDef => (typeof r === "function" ? { page: r } : r);

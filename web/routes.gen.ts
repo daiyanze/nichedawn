@@ -1,0 +1,23 @@
+// Made by lean/fsroutes.ts from the files in pages/: do not edit. The build writes it again.
+import { pageRoute, type RouteEntry } from "../lean";
+
+export const routes: [string, RouteEntry][] = [
+  ["/", pageRoute(() => import("./pages/index"))],
+  ["/agent", pageRoute(() => import("./pages/agent"))],
+  ["/check", pageRoute(() => import("./pages/check"))],
+  ["/day/:day", pageRoute(() => import("./pages/day/[day]"))],
+  ["/dev", pageRoute(() => import("./pages/dev"))],
+  ["/devs", pageRoute(() => import("./pages/devs"))],
+  ["/export", pageRoute(() => import("./pages/export"))],
+  ["/item", pageRoute(() => import("./pages/item"))],
+  ["/items", pageRoute(() => import("./pages/items"))],
+  ["/method", pageRoute(() => import("./pages/method"))],
+  ["/record", pageRoute(() => import("./pages/record"))],
+  ["/replay", pageRoute(() => import("./pages/replay"))],
+  ["/stats", pageRoute(() => import("./pages/stats"))],
+  ["/store", pageRoute(() => import("./pages/store"))],
+  ["/term", pageRoute(() => import("./pages/term"))],
+  ["/terms", pageRoute(() => import("./pages/terms"))],
+  ["/week", pageRoute(() => import("./pages/week"))],
+  ["/wins", pageRoute(() => import("./pages/wins"))],
+];

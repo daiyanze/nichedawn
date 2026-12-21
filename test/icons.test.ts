@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ICONS, ic, withIcons } from "../web/icons";
+import { ICONS, ic, withIcons } from "../web/components/icons";
 
 const shell = await Bun.file("web/index.html").text();
 

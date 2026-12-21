@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { smoothArea, smoothLine } from "../web/smooth";
+import { smoothArea, smoothLine } from "../web/components/smooth";
 
 const nums = (d: string) => d.match(/-?\d+(\.\d+)?/g)!.map(Number);
 

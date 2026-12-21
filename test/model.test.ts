@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
   apply, applyBase, brushText, earlyScore, fromQuery, markMoves, mostSimilar, noFilters, pageOf, parseCsv, daysLeft, pickToday, plain, fitsPrefs, hasPrefs, NO_PREFS, prefsFromText, prefsToText, similarity, statusOf, SWEET_SPOT,
   termsFromCsv, themeOf, toQuery, partsText, tagLabel, type Filters, type Term,
-} from "../web/model";
+} from "../web/lib/model";
 
 const CSV = `verdict,score,term,reasons,wave_days,newest_days,entrants,leader,leader_pace,best_follower_pace,max_users_relevant,n_10k_plus
 WATCH,47.6,chatgpt dots,"first entrant 5 days ago; leader 23 users, 5/day; no follower yet",5,5,1,"ChatGPT Dots for Chrome – AI Web Agent & Assistant (23, 5d)",4.6,0,23,0

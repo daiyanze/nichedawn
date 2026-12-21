@@ -17,3 +17,4 @@ export { el, kept, listen, single, stepKey } from "./ui/dom";
 export { batch, bindValue, computed, effect, mount, onCleanup, openScope, scope, signal, type ReadSignal, type Signal } from "./reactive";
 export { checkForm, fillForm, fromQuery, handleSubmit, readForm, syncQuery, toQuery, type Rules, type Values } from "./forms";
 export { ChunkError, combine, defineFeature, lazy, type Feature, type LazyPage, type RouteDef, type RouteEntry } from "./feature";
+export { isNotFound, notFound, NotFound, pageRoute, type PageModule, type ReadsCtx } from "./pages";

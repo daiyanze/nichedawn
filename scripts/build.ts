@@ -12,8 +12,9 @@ import { devIndex } from "../src/devs";
 import { nameShards } from "../src/names";
 import { record } from "../src/record";
 import { weekly } from "../src/weekly";
-import { withIcons } from "../web/icons";
-import { historyIndex, latestRows } from "../web/model";
+import { writeRoutes } from "../lean/fsroutes";
+import { withIcons } from "../web/components/icons";
+import { historyIndex, latestRows } from "../web/lib/model";
 import { knownItems, parseSnapshot } from "../src/pipeline";
 import { DirStore } from "../src/store";
 import type { CatalogItem, DayData, TermIndex } from "../src/types";
@@ -23,11 +24,13 @@ await rm("dist", { recursive: true, force: true });
 await rm("public", { recursive: true, force: true });
 await mkdir("public/data", { recursive: true });
 
+// the routes come from the files in web/pages (lean/fsroutes.ts): a page added or renamed is picked up here
+if (await writeRoutes("web/pages", "web/routes.gen.ts")) console.log("web/routes.gen.ts: written again from web/pages");
 const worker = await Bun.build({ entrypoints: ["src/index.ts"], outdir: "dist", target: "browser", format: "esm", minify: true, sourcemap: "linked" });
-// splitting: each page's code is its own file (web/features.ts loads it with lean's lazy), shared code goes into chunk-<hash>.js
+// splitting: each page's code is its own file (web/routes.gen.ts loads it when first opened), shared code goes into chunk-<hash>.js
 const web = await Bun.build({ entrypoints: ["web/app.ts"], outdir: "public", target: "browser", format: "esm", minify: true, splitting: true, naming: { entry: "[name].[ext]", chunk: "chunk-[hash].[ext]" } });
 for (const r of [worker, web]) if (!r.success) { for (const l of r.logs) console.error(l); process.exit(1); }
-// the page shell names its icons; the drawings come from web/icons.ts
+// the page shell names its icons; the drawings come from web/components/icons.ts
 await Bun.write("public/index.html", withIcons(await Bun.file("web/index.html").text()));
 await cp("web/app.css", "public/app.css");
 // what a browser needs to install the site as an app: the manifest and the icons, and robots.txt (always served, src/index.ts)

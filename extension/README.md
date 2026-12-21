@@ -55,5 +55,5 @@ key. The only thing sent is the term, to the Nichedawn site.
 
 `src/url.ts` (address to term), `src/model.ts` (a reading from the scan or the instant check),
 `src/words.ts` (conclusion and build brief), `src/i18n.ts` (English and Chinese, from the browser's
-language; the site's terms and its `web/zh.ts`), `src/cache.ts`, `src/api.ts`, `src/data.ts`,
+language; the site's terms and its `web/shell/zh.ts`), `src/cache.ts`, `src/api.ts`, `src/data.ts`,
 `src/panel.ts` (the panel), `src/background.ts` (badge). Tests: `bun test extension`.

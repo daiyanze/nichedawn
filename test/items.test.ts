@@ -3,8 +3,8 @@ import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { ITEMS_SCHEMA, upsertSql } from "../src/backfill";
 import { change, iconUrl, idIn, ItemError, itemPage, searchItems, words, type Db } from "../src/items";
-import { usersChart } from "../web/itemchart";
-import { zh } from "../web/zh";
+import { usersChart } from "../web/components/itemchart";
+import { zh } from "../web/shell/zh";
 
 const id = (c: string) => c.repeat(32);
 

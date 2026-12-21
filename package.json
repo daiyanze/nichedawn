@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "bun run scripts/build.ts",
+    "routes": "bun lean/fsroutes.ts web/pages web/routes.gen.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p web && tsc --noEmit -p lean && tsc --noEmit -p extension",
     "scan": "bun run scripts/scan.ts",

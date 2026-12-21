@@ -156,7 +156,7 @@ Next to the verdict, the scan gives every term a status, a 0–100 early score a
 
 Tags state facts: `restricted`, `needs-device`, `single-publisher`, `no-follower`, `followers-growing`, `followers-stuck`.
 
-The site explains all of this to visitors on its Method page (`/method`, [`web/methodtext.ts`](web/methodtext.ts)), with the thresholds read from the code. Only the theme of a term is still worked out in the browser ([`web/model.ts`](web/model.ts)).
+The site explains all of this to visitors on its Method page (`/method`, [`web/methodtext.ts`](web/methodtext.ts)), with the thresholds read from the code. Only the theme of a term is still worked out in the browser ([`web/lib/model.ts`](web/lib/model.ts)).
 
 ## Using the site
 
@@ -277,31 +277,18 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 ├── lean/                 the small front-end kit the site runs on: router, data, palette, keys (lean/README.md)
 ├── web/                  the site (bundled by Bun, built on lean/)
 │   ├── index.html        the shell: rail, panel and the icon slots the build fills
-│   ├── app.ts            the shell: rail, theme, start-up
-│   ├── features.ts       every page by block (Decide, Evidence, Data), each loaded when first opened
-│   ├── scanlog.ts        Scan log (/stats) and one day's page
-│   ├── site.ts           what every page shares: the outlet, the data loader, fmt, title, go
-│   ├── home.ts           home page: today's three picks
-│   ├── terms.ts          Terms explorer and its five views
-│   ├── reading.ts        the verdict-first reading of a term
-│   ├── extras.ts         instant check, alerts-and-data page, openings block
-│   ├── brief.ts          term page, Wins page
-│   ├── termchart.ts      the term page's trend and status band (no DOM, tested)
-│   ├── kit.ts            starter kit of a term and its .zip (no DOM, tested)
-│   ├── more.ts           Publishers and This week pages
-│   ├── item.ts           Extensions search and one extension's page
-│   ├── store.ts          Store activity page
-│   ├── itemchart.ts      the user-count chart (no DOM, tested)
-│   ├── smooth.ts         the smooth line and area every chart uses (no DOM, tested)
-│   ├── method.ts, methodtext.ts  the Method page and its text
-│   ├── model.ts          status, score, theme, filters and the status history (no DOM, tested)
-│   ├── palette.ts        the palette's items and the site's shortcuts
-│   ├── datepick.ts       the one date picker
-│   ├── install.ts, steps.ts  Install app and each browser's steps
-│   ├── icons.ts, icons/  the interface icon set; the tab and app icons
+│   ├── app.ts            the shell: rail, theme, start-up, the router
+│   ├── pages/            one file per address, the path is the address (lean's convention routing):
+│   │                     index.ts is /, terms.ts /terms, day/[day].ts /day/<day>; each exports the page as
+│   │                     default, and reads() (files fetched when a link to it is pointed at), loading, error
+│   ├── routes.gen.ts     the routes, written from pages/ by lean/fsroutes.ts (`bun run routes`; the build does it)
+│   ├── components/       parts drawn on pages: data table, date picker, pager, charts (termchart, itemchart,
+│   │                     smooth, compare), the brief, alert chips, ui.ts (chips, help), icons.ts
+│   ├── lib/              no drawing: site.ts (outlet, loader, fmt, title, go), files.ts, model.ts (status,
+│   │                     score, filters), reading.ts, tableview.ts, kit.ts, methodtext.ts, steps.ts, days.ts, devs.ts
+│   ├── shell/            around the pages: palette.ts (palette and shortcuts), i18n.ts and zh.ts (中文), install.ts
+│   ├── icons/            the tab and app icons
 │   ├── manifest.webmanifest  the installable app
-│   ├── i18n.ts, zh.ts    the language menu and the Chinese phrase table
-│   ├── ui.ts, pager.ts   small shared parts; table paging
 │   └── app.css
 ├── scripts/
 │   ├── scan.ts           bun run scan
@@ -372,7 +359,7 @@ To try it locally: `bun run d1 <DATA_DIR> --day <day> --local` fills the local d
 
 ### Store activity
 
-`/store` shows three boards of the whole store from `GET /api/board?kind=new|gone|rising` ([`src/boards.ts`](src/boards.ts), D1, cached for an hour). Each board is a table that pages, sorts by any column and filters under each column head; the database does the work, so every row of the window can be reached. The query takes `order`, `dir` (`asc` or `desc`), `page` (from 0), `size` (at most `BOARD.rows`, 100, also the default) and a filter per column as `f.<column>`: words for a name, `min..max` for a number or a day (either end can be left out, and a day can be `2026` or `2026-12`), or one value for the category. The answer gives `matched` (rows that pass the filters) and `facets` (each category with its count). The table itself is [`web/datatable.ts`](web/datatable.ts), with its rules in [`web/tableview.ts`](web/tableview.ts); it keeps the order, page and filters in the address.
+`/store` shows three boards of the whole store from `GET /api/board?kind=new|gone|rising` ([`src/boards.ts`](src/boards.ts), D1, cached for an hour). Each board is a table that pages, sorts by any column and filters under each column head; the database does the work, so every row of the window can be reached. The query takes `order`, `dir` (`asc` or `desc`), `page` (from 0), `size` (at most `BOARD.rows`, 100, also the default) and a filter per column as `f.<column>`: words for a name, `min..max` for a number or a day (either end can be left out, and a day can be `2026` or `2026-12`), or one value for the category. The answer gives `matched` (rows that pass the filters) and `facets` (each category with its count). The table itself is [`web/components/datatable.ts`](web/components/datatable.ts), with its rules in [`web/lib/tableview.ts`](web/lib/tableview.ts); it keeps the order, page and filters in the address.
 
 - **New listings**: extensions that joined the store's public list in the latest scan, the last 7 or the last 30 scan days, the ones with most users first. Some were made long before they were listed, so the launch date is next to the listing day.
 - **Left the store**: extensions missing from the list since a day in the window, biggest first. Only extensions the scan had read have a name to show; the count covers all of them. One the scan has read again since is not listed.
@@ -484,7 +471,7 @@ Issues and pull requests are welcome.
 
 - Open an issue first for anything bigger than a small fix, so we can agree on the approach.
 - Keep pull requests focused; run `bun run typecheck && bun test && bun run build` before pushing (CI runs the same).
-- Rule changes in `src/judge.ts` or `web/model.ts` need a test in `test/` and a sentence on the store evidence behind them.
+- Rule changes in `src/judge.ts` or `web/lib/model.ts` need a test in `test/` and a sentence on the store evidence behind them.
 - Do not commit scan data or secrets.
 
 ## License

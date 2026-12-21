@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { historyIndex } from "../web/model";
-import { statusChanges, termChart, trendDays } from "../web/termchart";
+import { historyIndex } from "../web/lib/model";
+import { statusChanges, termChart, trendDays } from "../web/components/termchart";
 import type { TermIndex } from "../src/types";
 
 const head = "verdict,score,term,reasons,wave_days,newest_days,entrants,leader,leader_pace,best_follower_pace,max_users_relevant,n_10k_plus,status,early,s_early,s_growth,s_followers,tags";
@@ -43,8 +43,8 @@ test("termChart draws the area, a band segment per judged day and a hover per va
   expect(termChart([], String)).toBe("");
 });
 
-import { latestRows } from "../web/model";
-import { change } from "../web/termchart";
+import { latestRows } from "../web/lib/model";
+import { change } from "../web/components/termchart";
 
 test("latestRows keeps each term once, from its latest day, with the day last and old days padded", () => {
   const rows = latestRows([

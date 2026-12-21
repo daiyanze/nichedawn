@@ -1,7 +1,7 @@
 /** What the panel asks for, from the site's files and the day cache (cache.ts). */
 import * as api from "./api";
 import { DayCache } from "./cache";
-import { trendDays, type TrendDay } from "../../web/termchart";
+import { trendDays, type TrendDay } from "../../web/components/termchart";
 import { fromCheck, fromScan, lastDay, latestDay, newTerms, todayList, type NewTerm, type Reading } from "./model";
 
 export type Lookup = { kind: "reading"; reading: Reading } | { kind: "none"; term: string };

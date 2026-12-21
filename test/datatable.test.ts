@@ -1,6 +1,6 @@
 // The data table's own rules: the view in the address, the filters, and sorting and paging rows in the page.
 import { expect, test } from "bun:test";
-import { localRows, passes, viewFromUrl, viewToUrl, type Col } from "../web/tableview";
+import { localRows, passes, viewFromUrl, viewToUrl, type Col } from "../web/lib/tableview";
 
 interface R { name: string; users: number | null; day: string | null; kind: string }
 const rows: R[] = [

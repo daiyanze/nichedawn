@@ -13,7 +13,7 @@ import type { Brief } from "../../src/brief";
 import type { CheckResult } from "../../src/live";
 import type { Status } from "../../src/score";
 import type { Gap, TermIndex, VerdictKind } from "../../src/types";
-import type { Term } from "../../web/model";
+import type { Term } from "../../web/lib/model";
 import { MAX_RIVALS } from "./config";
 
 export interface Rival {

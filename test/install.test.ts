@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { browserOf, STEPS } from "../web/steps";
-import { zh } from "../web/zh";
+import { browserOf, STEPS } from "../web/lib/steps";
+import { zh } from "../web/shell/zh";
 
 const UA = {
   chrome: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",

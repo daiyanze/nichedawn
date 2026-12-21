@@ -5,7 +5,7 @@ import { ITEMS_SCHEMA, upsertSql } from "../src/backfill";
 import { allBoard, board, boardQuery, goneBoard, newBoard, risingBoard, shift, type GoneRow, type RisingRow } from "../src/boards";
 import { ItemError, type Db } from "../src/items";
 import { SCHEMA } from "../scripts/d1";
-import { zh } from "../web/zh";
+import { zh } from "../web/shell/zh";
 
 const id = (c: string) => c.repeat(32);
 

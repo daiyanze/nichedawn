@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { CheckResult } from "../../src/live";
-import { termsFromCsv } from "../../web/model";
+import { termsFromCsv } from "../../web/lib/model";
 import { fromCheck, fromScan, newTerms, todayList, weekGrowth } from "../src/model";
 import { brief, idx } from "./fixtures";
 

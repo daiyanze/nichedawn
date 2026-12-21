@@ -2,8 +2,8 @@
 import { describe, expect, test } from "bun:test";
 import type { Brief } from "../src/brief";
 import type { Payoff } from "../src/record";
-import { pickToday, type Term } from "../web/model";
-import { bandText, checks, mustMet, weakPoint, evidenceOfBrief, lateBand, reading, type Evidence } from "../web/reading";
+import { pickToday, type Term } from "../web/lib/model";
+import { bandText, checks, mustMet, weakPoint, evidenceOfBrief, lateBand, reading, type Evidence } from "../web/lib/reading";
 
 const ev = (o: Partial<Evidence> = {}): Evidence => ({ verdict: "GO", entrants: 2, leaderUsers: 400, pace: 120, big: 0, left: 9, weak: null, crowded: false, spam: false, age: 3, total: null, followerPace: null, leaderWeak: null, ...o });
 const levels = (e: Evidence) => reading(e).signs.map((s) => s.level);

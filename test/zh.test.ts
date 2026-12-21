@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { zh } from "../web/zh";
+import { zh } from "../web/shell/zh";
 
 test("a known phrase, whatever the spacing around it", () => {
   expect(zh("  Track record\n")).toBe("战绩");

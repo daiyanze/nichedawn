@@ -28,6 +28,7 @@ A bundler only keeps the parts a project imports.
 | `data.ts` | `createLoader()`: `load(url)` fetches JSON once and shares it; failures are not cached; `prefetch(urls)`; `createLoader({ signal: pageSignal })` ties each read to the page that asked, `{ signal: null }` for code that is not a page |
 | `reactive.ts` | `signal()`, `computed()`, `effect()`, `batch()`; `mount(el, render)` redraws a block when what it read changes; `bindValue()` ties a control to a signal; `onCleanup()` runs when the page is left. Effects made by a page stop on their own when it is left |
 | `forms.ts` | `readForm()` / `fillForm()`, `checkForm()` (the browser's own checks plus your rules, messages under each field), `handleSubmit()` (checks, runs, disables the button meanwhile), `syncQuery()` (fields live in the address bar) |
+| `pages.ts`, `fsroutes.ts` | pages by file: `pages/day/[day].ts` is `/day/:day`; `fsroutes.ts` writes the routes module from the folder at build time, `pageRoute()` loads each file when first opened, a page file can export `reads`, `loading`, `error`; `notFound()` from a page draws the app's notFound page |
 | `feature.ts` | `lazy(() => import("./page"), "pageFn")` (a page's code is downloaded when first opened or pointed at), `defineFeature({ name, routes, prefetch, palette, go })` and `combine()` (each block of the app registers itself; a route or key claimed twice fails at start-up), per-route `{ page, loading, error }`, `ChunkError` |
 | `html.ts` | `esc()`, and `html\`...\`` which escapes every value unless it is `raw()` or another `html` result |
 | `ui/palette.ts` | `createPalette()`: Cmd/Ctrl+K box; you give `items(query)`; `rank()` / `filterRanked()` order matches |
@@ -86,6 +87,35 @@ handleSubmit(form, async (values) => { await save(values); router.go("/items"); 
 ```
 
 Third-party components (Web Components, drag and drop, rich text): see [COMPONENTS.md](COMPONENTS.md).
+
+## Pages by file
+
+The simplest way to lay out an app: one file per address under `pages/`, and no route written by hand.
+
+```
+pages/index.ts          /
+pages/terms.ts          /terms
+pages/day/[day].ts      /day/:day         (params.day)
+pages/docs/index.ts     /docs
+pages/[...rest].ts      everything else, slashes included
+pages/_parts.ts         not a page (a name starting with _): code the pages there share
+```
+
+```ts
+// pages/day/[day].ts
+import { notFound, type PageCtx, type ReadsCtx } from "../../lean";
+export const reads = ({ params }: ReadsCtx) => [`/data/runs/${params.day}.json`]; // fetched on hover
+export const loading = () => `<div class="skel"></div>`;                         // when it is slow
+export default async function dayPage({ params }: PageCtx) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(params.day)) notFound();
+  ...
+}
+```
+
+`bun lean/fsroutes.ts pages routes.gen.ts` writes the routes (call `writeRoutes()` in the build so it is never
+stale), and the app starts with `startRouter({ outlet, routes, notFound, load })`. Fixed names win over `[param]`,
+and `[param]` over `[...rest]`, whatever the files sort to. Nichedawn is laid out this way: `web/pages`
+(addresses), `web/components` (parts drawn on pages), `web/lib` (no drawing), `web/shell` (around the pages).
 
 ## A larger app
 

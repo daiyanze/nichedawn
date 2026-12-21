@@ -15,8 +15,8 @@ import { cleanWords, placeOf, type Place } from "./url";
 import { buildBrief, conclusion, itemUrl, termUrl } from "./words";
 import type { Status } from "../../src/score";
 import type { VerdictKind } from "../../src/types";
-import { ic, type IconName } from "../../web/icons";
-import { statusCls, termChart } from "../../web/termchart";
+import { ic, type IconName } from "../../web/components/icons";
+import { statusCls, termChart } from "../../web/components/termchart";
 
 const L: Lang = langOf(globalThis.chrome?.i18n?.getUILanguage?.() ?? navigator.language);
 const W = WORDS[L];

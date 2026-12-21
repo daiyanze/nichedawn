@@ -1,11 +1,11 @@
 /**
  * The panel's wording in English and Chinese, picked from the browser's language. The terms are the
- * site's (web/zh.ts): 关键词, 插件, 领头者, 早期分, 新出现/升温/拥挤/已被占/疑似刷量/沉寂, 现在做/观察/跳过.
+ * site's (web/shell/zh.ts): 关键词, 插件, 领头者, 早期分, 新出现/升温/拥挤/已被占/疑似刷量/沉寂, 现在做/观察/跳过.
  * Text the site writes (the openings of a brief) goes through the site's own zh().
  */
 import type { Status } from "../../src/score";
 import type { VerdictKind } from "../../src/types";
-import { zh } from "../../web/zh";
+import { zh } from "../../web/shell/zh";
 
 export type Lang = "en" | "zh";
 

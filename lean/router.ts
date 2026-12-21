@@ -20,6 +20,7 @@ import { isAppLink } from "./links";
 import { matchRoute, type Params, type Route } from "./routes";
 import { openScope } from "./reactive";
 import { routeDef, type RouteDef, type RouteEntry } from "./feature";
+import { isNotFound } from "./pages";
 
 export interface PageCtx {
   /** Named parts of the address (routes.ts). */
@@ -122,7 +123,8 @@ export function startRouter(o: RouterOptions): Router {
       ctx.params = m?.params ?? {};
       const [stop, close] = openScope();
       const r = route;
-      const slow = r?.loading && setTimeout(() => { if (!left()) outlet.innerHTML = String(r.loading!(ctx)); }, o.loadingDelay ?? 400);
+      // read when it fires: a page file's loading is known once its code is in
+      const slow = r && setTimeout(() => { const l = r.loading; if (l && !left()) outlet.innerHTML = String(l(ctx)); }, o.loadingDelay ?? 400);
       drawing = ctl.signal;
       try {
         await r?.page(ctx);
@@ -136,6 +138,11 @@ export function startRouter(o: RouterOptions): Router {
       }
     } catch (e) {
       if (left() || isAbort(e)) return;
+      // the page found that its address names nothing: the app's notFound page instead
+      if (isNotFound(e) && o.notFound) {
+        try { await o.notFound(ctx); } catch (e2) { if (!left() && !isAbort(e2)) fail(e2, ctx); }
+        return;
+      }
       // the failure stays inside this page: its own error view, else the app's; the rest of the app keeps working
       if (route?.error) { try { route.error(e, ctx); } catch { fail(e, ctx); } } else fail(e, ctx);
     } finally {
@@ -182,9 +189,14 @@ export function startRouter(o: RouterOptions): Router {
     const a = e.pointerType !== "touch" && linkAt(e.target);
     if (!a || a.origin !== location.origin || a.target) return;
     const url = new URL(a.pathname + a.search, location.origin);
-    // a lazy page's code, and the files it reads
-    (matchRoute(routes, url.pathname)?.page.page as { preload?: () => Promise<unknown> } | undefined)?.preload?.().catch(() => { /* reported when opened */ });
-    for (const f of o.prefetch?.(url) ?? []) o.load?.(f).catch(() => { /* the page reports it when opened */ });
+    const read = (files: Iterable<string> | undefined) => { for (const f of files ?? []) o.load?.(f).catch(() => { /* the page reports it when opened */ }); };
+    // a lazy page's code, then the files its reads() names; and the files the app's prefetch names
+    const m = matchRoute(routes, url.pathname), def = m?.page;
+    const preload = (def?.page as { preload?: () => Promise<unknown> } | undefined)?.preload;
+    (preload ? preload() : Promise.resolve())
+      .then(() => read(def?.reads?.({ url, params: m!.params, query: url.searchParams })))
+      .catch(() => { /* reported when opened */ });
+    read(o.prefetch?.(url));
   });
 
   // Back and Forward: the page left is remembered, the page returned to is put where it was

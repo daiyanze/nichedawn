@@ -1,6 +1,6 @@
 // The starter kit: what goes in it, and that the .zip is a real one.
 import { describe, expect, test } from "bun:test";
-import { crc32, kitName, kitSlug, kitSummary, starterKit, zipStore } from "../web/kit";
+import { crc32, kitName, kitSlug, kitSummary, starterKit, zipStore } from "../web/lib/kit";
 import type { Brief } from "../src/brief";
 
 const brief = (o: Partial<Brief> = {}): Brief => ({
@@ -58,7 +58,7 @@ describe("zip", () => {
   });
 });
 
-import { isExternal } from "../web/ui";
+import { isExternal } from "../web/components/ui";
 test("outside links are told apart from the site's own", () => {
   const o = "https://nichedawn.example";
   expect(isExternal("https://chromewebstore.google.com/detail/x/abc", o)).toBe(true);

@@ -1,26 +1,26 @@
 /**
  * The shell of the site: the rail (fold, width, the last scans, theme, language) and the start of everything.
- * The pages are listed in features.ts by block (Decide, Evidence, Data); each page's code is downloaded the
- * first time it is opened. Pages are drawn in the browser from small JSON files the scan wrote in advance, so the
+ * Each page is a file in pages/, at the address its path names (routes.gen.ts is made from the folder by
+ * lean/fsroutes.ts); its code is downloaded the first time it is opened. Pages are drawn in the browser from small JSON files the scan wrote in advance, so the
  * server only hands out files. Moving between pages, reading files and the shared widgets come from lean/.
  */
-import { combine, hideTip, startRouter, startSelectMenus, themeButton, watchExternal } from "../lean";
+import { hideTip, startRouter, type RouteDef, startSelectMenus, themeButton, watchExternal } from "../lean";
 import type { DayMeta } from "../src/types";
-import { data, decide, evidence, home } from "./features";
-import { app, bindTips, esc, fmt, go, kept, load, useRouter } from "./site";
-import { EXTERNAL_REL } from "./ui";
-import { bindLangButton, startI18n } from "./i18n";
-import { ic } from "./icons";
-import { startKeyboard } from "./palette";
-import { startInstall } from "./install";
+import { routes } from "./routes.gen";
+import { app, bindTips, data, esc, fmt, go, kept, load, q, useRouter } from "./lib/site";
+import { EXTERNAL_REL } from "./components/ui";
+import { bindLangButton, startI18n } from "./shell/i18n";
+import { ic } from "./components/icons";
+import { startKeyboard } from "./shell/palette";
+import { startInstall } from "./shell/install";
 
 type Days = Record<string, DayMeta>;
 
 const rail = document.querySelector<HTMLElement>(".rail")!, menu = document.getElementById("menu")!;
 // ---------------------------------------------------------------- pages by address
 
-/** Every page, from the three blocks of features.ts. */
-const site = combine([decide, evidence, data]);
+/** Drawn for an address no page claims, as before: Today. */
+const home = routes.find(([p]) => p === "/")![1] as RouteDef;
 
 function startPages() {
   useRouter(startRouter({
@@ -28,9 +28,12 @@ function startPages() {
     // the page and the footer under it scroll together
     scroller: document.getElementById("scroll")!,
     panel: document.querySelector<HTMLElement>(".panel")!,
-    routes: site.routes,
-    notFound: home,
-    onError: (e) => { app.innerHTML = `<p class="err">Could not load the data: ${esc(e instanceof Error ? e.message : e)}</p>`; },
+    routes,
+    notFound: home.page,
+    // the message where the page would be, with a way to try again; a page file can export its own error()
+    onError: (e) => {
+      app.innerHTML = `<p class="err">Could not load the data: ${esc(e instanceof Error ? e.message : e)}</p><p><a href="${esc(location.pathname + location.search)}">Try again</a></p>`;
+    },
     before: () => {
       hideTip();
       if (location.pathname === "/trends") {
@@ -45,8 +48,8 @@ function startPages() {
     },
     // Every page is drawn here; only files, the data API, the MCP endpoint and the icons go to the server.
     serverPaths: /^\/(api|data|mcp|icon)(\/|$)/,
-    prefetch: site.prefetch,
-    load,
+    // the files a page reads come from its own reads(), fetched with its code when a link to it is pointed at
+    load: (url) => data.load(url, { signal: null }),
   }));
 }
 
@@ -152,6 +155,14 @@ load<Days>("/data/index/days.json", { signal: null }).then((days) => {
 bindLangButton(document.getElementById("lang")!);
 startI18n();
 startSelectMenus(app, { chevron: ic("down"), check: ic("check") });
-startKeyboard({ go, load: (url) => load(url, { signal: null }), palette: site.palette });
+startKeyboard({
+  go,
+  load: (url) => load(url, { signal: null }),
+  // what was typed, as a search: the idea checked now, or extensions by name
+  palette: (raw) => (raw ? [
+    { group: "Search", label: "Check the idea", tail: raw, run: () => go(`/check?t=${q(raw)}`) },
+    { group: "Search", label: "Search extensions for", tail: raw, run: () => go(`/items?q=${q(raw)}`) },
+  ] : []),
+});
 startInstall();
 startPages();

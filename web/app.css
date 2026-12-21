@@ -569,7 +569,7 @@ form.grow{flex:1 1 320px}
 .hometabs{gap:0 20px;padding-bottom:8px;border-bottom:1px solid var(--line);width:100%}
 .hometabs button{font-size:14px;padding:4px 0}.hometabs button .meta{font-size:12px;margin-left:2px}
 .hometabs button[aria-pressed=true]{font-weight:500;box-shadow:0 9px 0 -7px var(--text-primary)}
-.homeview .note{display:flex;gap:12px;align-items:baseline;margin:10px 0 4px}.homeview .note .more{margin-left:auto;color:var(--text-primary);text-decoration:none}
+.homeview .note{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0 4px}.homeview .note .more{margin-left:auto;color:var(--text-primary);text-decoration:none}
 .home table.rows{width:100%;border-collapse:collapse}
 .home .rows th{font-weight:400;font-size:12px;color:var(--text-secondary);text-align:left;padding:6px 12px 6px 0;border-bottom:1px solid var(--line);background:none;position:static;box-shadow:none}
 .home .rows td{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -592,3 +592,4 @@ a.tile.link:hover{background:var(--surface-3,var(--line))}a.tile.link:hover .l{c
 /* /items?at=: the row a rank link came from */
 .dt tr.hit td{background:var(--surface-3,var(--line))}.dt tr.hit td:first-child{box-shadow:inset 3px 0 0 var(--series-1)}
 
+.homeview .platsel{min-height:28px;font-size:13px;max-width:12rem}

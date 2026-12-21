@@ -11,9 +11,20 @@
     "types": [],
     "strict": true,
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "lean",
+    "paths": {
+      "lean/jsx-runtime": [
+        "../lean/jsx-runtime.ts"
+      ],
+      "lean/jsx-dev-runtime": [
+        "../lean/jsx-dev-runtime.ts"
+      ]
+    }
   },
   "include": [
-    "./**/*.ts"
+    "./**/*.ts",
+    "./**/*.tsx"
   ]
 }

@@ -28,6 +28,7 @@ A bundler only keeps the parts a project imports.
 | `data.ts` | `createLoader()`: `load(url)` fetches JSON once and shares it; failures are not cached; `prefetch(urls)`; `createLoader({ signal: pageSignal })` ties each read to the page that asked, `{ signal: null }` for code that is not a page |
 | `reactive.ts` | `signal()`, `computed()`, `effect()`, `batch()`; `mount(el, render)` redraws a block when what it read changes; `bindValue()` ties a control to a signal; `onCleanup()` runs when the page is left. Effects made by a page stop on their own when it is left |
 | `forms.ts` | `readForm()` / `fillForm()`, `checkForm()` (the browser's own checks plus your rules, messages under each field), `handleSubmit()` (checks, runs, disables the button meanwhile), `syncQuery()` (fields live in the address bar) |
+| `jsx-runtime.ts` | JSX into real DOM nodes, no diffing: `class` as a string, object or list, `onClick`-style listeners, `ref`, typed attributes (a typo is a type error); a function or signal as an attribute or child redraws only that part; `<Html html>` / `raw()` for trusted HTML strings |
 | `pages.ts`, `fsroutes.ts` | pages by file: `pages/day/[day].ts` is `/day/:day`; `fsroutes.ts` writes the routes module from the folder at build time, `pageRoute()` loads each file when first opened, a page file can export `reads`, `loading`, `error`; `notFound()` from a page draws the app's notFound page |
 | `feature.ts` | `lazy(() => import("./page"), "pageFn")` (a page's code is downloaded when first opened or pointed at), `defineFeature({ name, routes, prefetch, palette, go })` and `combine()` (each block of the app registers itself; a route or key claimed twice fails at start-up), per-route `{ page, loading, error }`, `ChunkError` |
 | `html.ts` | `esc()`, and `html\`...\`` which escapes every value unless it is `raw()` or another `html` result |
@@ -87,6 +88,33 @@ handleSubmit(form, async (values) => { await save(values); router.go("/items"); 
 ```
 
 Third-party components (Web Components, drag and drop, rich text): see [COMPONENTS.md](COMPONENTS.md).
+
+## Components in JSX
+
+Write a part of a page as JSX instead of a string: the editor colours and formats it, the type check knows every
+attribute, and events go on the element itself.
+
+```tsx
+const Head = ({ col }: { col: Col }) => (
+  <th class={{ sort: true, n: col.num }} aria-sort={() => (order.value === col.key ? "descending" : "none")}
+      onClick={() => resort(col)}>
+    {col.label}
+  </th>
+);
+host.replaceChildren(
+  <table>
+    <thead><tr>{cols.map((c) => <Head col={c} />)}</tr></thead>
+    <tbody>{() => rows.value.map((r) => <Row row={r} />)}</tbody>
+  </table>,
+);
+```
+
+Each tag is made once. A component is a plain function called once. Where something changes, give a function
+or a signal (`{() => rows.value...}`, `hidden={() => n.value > 0}`): only that attribute or that child is drawn
+again when the signal changes, so a field being typed in keeps its focus. Set up once in tsconfig.json:
+`"jsx": "react-jsx"`, `"jsxImportSource": "lean"`, and `"paths"` for `lean/jsx-runtime` and `lean/jsx-dev-runtime`
+pointing at the two files here; Bun bundles with the same settings. `` html`` `` stays for small strings and SVG charts;
+both mix (`<Html html={cell} />`). `web/components/datatable.tsx` is the worked example.
 
 ## Pages by file
 

@@ -14,7 +14,17 @@
     "noEmit": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
-    "verbatimModuleSyntax": false
+    "verbatimModuleSyntax": false,
+    "jsx": "react-jsx",
+    "jsxImportSource": "lean",
+    "paths": {
+      "lean/jsx-runtime": [
+        "./lean/jsx-runtime.ts"
+      ],
+      "lean/jsx-dev-runtime": [
+        "./lean/jsx-dev-runtime.ts"
+      ]
+    }
   },
   "include": [
     "src",

@@ -77,6 +77,13 @@ export function effect(fn: () => void): () => void {
   return stop;
 }
 
+/** Run fn without its reads making the running effect depend on them (a component's own body, say). */
+export function untrack<T>(fn: () => T): T {
+  const prev = current;
+  current = null;
+  try { return fn(); } finally { current = prev; }
+}
+
 export function batch(fn: () => void) {
   batching++;
   try { fn(); } finally {

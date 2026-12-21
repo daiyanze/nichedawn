@@ -29,7 +29,7 @@ export default async function devsPage() {
   const newest = (d: Dev) => d.items.slice(0, 3).map((i) => i.name.slice(0, 40)).join(", ");
   const cols: Col<Dev>[] = [
     { key: "name", label: "publisher", type: "text", value: (d) => d.name || d.id, cell: (d) => <a class="t" href={`/dev?id=${q(d.id)}`}>{d.name || d.id}</a> },
-    { key: "bulk", label: "", type: "cat", value: (d) => (d.bulk ? "yes" : null), choice: () => "Bulk launches", cell: (d) => (d.bulk ? <Chip cls="s-suspected-spam" label="Bulk launches" /> : "") },
+    { key: "bulk", label: "", type: "cat", value: (d) => (d.bulk ? "yes" : "no"), choice: (v) => (v === "yes" ? "Bulk launches" : "Not in bulk"), cell: (d) => (d.bulk ? <Chip cls="s-suspected-spam" label="Bulk launches" /> : "") },
     { key: "recent", label: "launched in 30 days", type: "num", num: true, value: (d) => d.recent, cell: (d) => String(d.recent) },
     { key: "items", label: "in the store", type: "num", num: true, value: count, cell: (d) => fmt(count(d)) },
     { key: "users", label: "most users", type: "num", num: true, value: most, cell: (d) => fmt(most(d)) },

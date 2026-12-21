@@ -579,3 +579,11 @@ form.grow{flex:1 1 320px}
 .today .maker{display:inline-flex;gap:6px;max-width:16rem;overflow:hidden;white-space:nowrap}.today .maker span{overflow:hidden;text-overflow:ellipsis}
 .moved .mv{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:560px){.today .rows .chipst{white-space:normal}.moved .mv:nth-of-type(n+3){display:none}}
+/* a number box in a table head, with ▲ ▼ inside its right edge */
+.dtf .num{position:relative;display:inline-flex}.dtf .num input[type=search]{padding-right:18px}
+.dtf .spin{position:absolute;right:1px;top:1px;bottom:1px;display:flex;flex-direction:column;width:16px}
+.dtf .spin button{flex:1;min-height:0;padding:0;border:0;border-radius:0;background:none;color:var(--text-secondary);display:grid;place-items:center;cursor:pointer}
+.dtf .spin button:hover{color:var(--text-primary);background:var(--hover,rgba(127,127,127,.15))}
+.dtf .spin svg{width:10px;height:10px}
+.dtf .rng .num input[inputmode=numeric]:not([maxlength]){width:5.2rem}
+.dtf .num input::-webkit-search-cancel-button{display:none}

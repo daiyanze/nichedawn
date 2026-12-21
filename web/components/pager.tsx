@@ -20,27 +20,33 @@ export function drawBar(bar: HTMLElement, total: number, page: number, go: (page
   bar.className = "pager";
   // Nothing to page through: no bar.
   bar.hidden = total <= PAGE_SIZES[0];
-  bar.innerHTML = bar.hidden ? "" : `<span class="meta" aria-live="polite">${p.from + 1}–${p.to} of ${total}</span>
-<span class="right"><label class="meta">Rows <select data-size aria-label="Rows per page">${PAGE_SIZES.map((s) => `<option${s === size ? " selected" : ""}>${s}</option>`).join("")}</select></label>
-<button type="button" data-go="0"${p.page ? "" : " disabled"} aria-label="First page">«</button>
-<button type="button" data-go="${p.page - 1}"${p.page ? "" : " disabled"}>Previous</button>
-<span class="meta mono">${p.page + 1} / ${p.pages}</span>
-<button type="button" data-go="${p.page + 1}"${p.page < p.pages - 1 ? "" : " disabled"}>Next</button>
-<button type="button" data-go="${p.pages - 1}"${p.page < p.pages - 1 ? "" : " disabled"} aria-label="Last page">»</button></span>`;
-  bar.querySelectorAll<HTMLButtonElement>("[data-go]").forEach((b, i) => (b.onclick = () => {
-    go(Number(b.dataset.go));
-    // The bar was redrawn: put the keyboard back on the same button, or on one that still works.
-    const again = [...bar.querySelectorAll<HTMLButtonElement>("[data-go]")];
-    (again[i]?.disabled ? again.find((x) => !x.disabled) : again[i])?.focus();
-  }));
-  const sel = bar.querySelector<HTMLSelectElement>("[data-size]");
-  if (sel) sel.onchange = () => {
+  if (bar.hidden) { bar.replaceChildren(); return p; }
+  /** The button at place `at` (0 to 3) asks for page n. */
+  const to = (n: number, at: number) => () => {
+    go(n);
+    // The bar was drawn again: put the keyboard back on the same button, or on one that still works.
+    const again = [...bar.querySelectorAll("button")];
+    (again[at]?.disabled ? again.find((x) => !x.disabled) : again[at])?.focus();
+  };
+  const resized = (e: Event) => {
     const first = p.page * size;
-    size = Number(sel.value);
+    size = Number((e.target as HTMLSelectElement).value);
     kept.set("pageSize", String(size));
     resize(first);
-    bar.querySelector<HTMLSelectElement>("[data-size]")?.focus();
+    bar.querySelector("select")?.focus();
   };
+  const atStart = !p.page, atEnd = p.page >= p.pages - 1;
+  bar.replaceChildren(
+    <span class="meta" aria-live="polite">{p.from + 1}–{p.to} of {total}</span>,
+    <span class="right">
+      <label class="meta">Rows <select aria-label="Rows per page" onChange={resized}>{PAGE_SIZES.map((s) => <option selected={s === size}>{s}</option>)}</select></label>
+      <button type="button" disabled={atStart} aria-label="First page" onClick={to(0, 0)}>«</button>
+      <button type="button" disabled={atStart} onClick={to(p.page - 1, 1)}>Previous</button>
+      <span class="meta mono">{p.page + 1} / {p.pages}</span>
+      <button type="button" disabled={atEnd} onClick={to(p.page + 1, 2)}>Next</button>
+      <button type="button" disabled={atEnd} aria-label="Last page" onClick={to(p.pages - 1, 3)}>»</button>
+    </span>,
+  );
   return p;
 }
 

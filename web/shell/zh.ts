@@ -247,7 +247,7 @@ const PHRASES: Record<string, string> = {
   "days scanned": "天已扫描", "terms to build now, all days": "个现在做的词（全部日期）", "terms to watch, all days": "个观察的词（全部日期）",
   "Open a day": "打开某天", "Days to list": "列出的日期", "Previous scan": "上一次扫描", "Next scan": "下一次扫描",
   "Any date": "不限日期", "Last 7 days": "最近 7 天", "Last 30 days": "最近 30 天", "Last 90 days": "最近 90 天",
-  "Last 7 scans": "最近 7 次扫描", "Last 30 scans": "最近 30 次扫描", "Last 90 scans": "最近 90 次扫描", "All scans": "全部扫描", "No scan": "没有扫描",
+  "Last 7 scans": "最近 7 次扫描", "Last 7": "最近 7 次", "Last 30": "最近 30 次", "Last 90": "最近 90 次", "Custom": "自定义", "Last 30 scans": "最近 30 次扫描", "Last 90 scans": "最近 90 次扫描", "All scans": "全部扫描", "No scan": "没有扫描",
   "Show months": "按月份看", "Scan before": "上一次扫描", "Cancel": "取消", "Apply": "应用", "Show days": "按日期看", "Previous month": "上个月", "Next month": "下个月", "Previous year": "上一年", "Next year": "下一年", "to": "到", "New extensions per day": "每天新插件", "Every day": "每一天",
   "new": "新增", "delisted": "下架", "terms checked": "检查的词", "top term": "最高分的词", "No runs yet.": "还没有扫描。",
   "Explore terms": "探索关键词", "new extensions since the last snapshot": "上次快照以来的新插件", "terms to build now": "个词可以现在做", "terms to watch": "个词值得观察",

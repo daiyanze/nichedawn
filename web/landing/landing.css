@@ -1,7 +1,7 @@
 /* The landing page (/, web/landing/index.html): a document that scrolls, not the app window. It uses the tokens,
    buttons, table and menu of app.css; everything here is under body.lp or a class that starts with lp, bn or foot.
    Layout: a bar that stays, a split hero (words, the lookout), the latest scan in four numbers, what the site
-   gives as tiles of different sizes with real data in them, how a call is made in three steps, one dark panel, the footer. */
+   gives as tiles of different sizes with real data in them, how a call is made in three steps, the footer. */
 body.lp{position:relative;isolation:isolate;overflow:visible;height:auto;min-height:100%;background-color:var(--surface-1);background-image:none;font-size:15px;line-height:1.55}
 .lpwrap{box-sizing:border-box;max-width:1168px;margin:0 auto;padding:0 24px}
 /* 中文 chosen: wait for the words instead of showing English for a moment */
@@ -58,7 +58,7 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 
 /* ---- sections */
 .lpsec{padding:96px 0 0}
-.lpsec>h2,.lpend h2{margin:0 0 32px;font-size:clamp(26px,3.2vw,36px);line-height:1.12;font-weight:500;letter-spacing:-.025em}
+.lpsec>h2{margin:0 0 32px;font-size:clamp(26px,3.2vw,36px);line-height:1.12;font-weight:500;letter-spacing:-.025em}
 
 /* ---- what the site gives: tiles of different sizes, each with a piece of the real thing in it */
 .bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -96,17 +96,12 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 .lptrust p{margin:0;display:grid;gap:4px;padding:20px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);font-size:14px;color:var(--text-secondary)}
 .lptrust strong{font-size:15px;font-weight:500;color:var(--text-primary)}.lptrust a{text-decoration-line:underline}
 
-/* ---- the last word: one dark panel, the one place a button takes the accent */
-.lpend{margin:112px 0 96px;padding:64px 48px;border-radius:20px;background:var(--accent);color:var(--on-accent)}
-.lpendsub{margin:12px 0 0;font-size:15px;opacity:.7}
-.lpend h2{margin-bottom:0}.lpend .lpact{margin-top:24px}
-.lp .lpend .btn.cta,.lp .lpend .btn.cta:hover{background:#ff7a1a;color:#0b0b0b}
 
 @media (prefers-reduced-motion:reduce){.lpbars i{animation:none}}
 :is(.lp a,.lp button,.lp input):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* ---- the footer in columns: the brand, then the pages by group, then the small print */
-.lp .foot{display:block;padding:40px 0 24px;border-top:1px solid var(--line);color:var(--text-secondary);font-size:13px}
+.lp .foot{display:block;margin-top:112px;padding:40px 0 24px;border-top:1px solid var(--line);color:var(--text-secondary);font-size:13px}
 .footgrid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:32px 24px;padding-bottom:32px}
 .footbrand .brand{display:inline-flex;margin:0 0 12px}
 .footbrand p{margin:0 0 8px;max-width:34ch;line-height:1.5}
@@ -124,7 +119,7 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 @media (max-width:760px){
  .lpnav{display:none}.lptop .brand{margin-right:auto}
  .lphero{padding:36px 0 48px}.lplede{font-size:16px}
- .lpsec{padding-top:72px}.lpend{margin:80px 0 64px;padding:44px 24px}
+ .lpsec{padding-top:72px}
  .lpsteps,.lptrust{grid-template-columns:1fr}.lpsteps{gap:28px}
  .bento{grid-template-columns:1fr}.bn,.bn-rise,.bn-terms,.bn-check,.bn-agent{grid-column:auto}.bn{padding:20px}
  .lpstats>div{padding:16px}
@@ -134,7 +129,7 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 @media (max-width:480px){.bn .rows :is(td,th):nth-child(3){display:none}}
 /* 中文: the strokes are dense, so headings are heavier than in English and lines a little looser */
 html[lang="zh-CN"] body.lp{line-height:1.65;line-break:strict}
-html[lang="zh-CN"] :is(.lphero h1,.lpsec>h2,.lpend h2,.bn h3,.lpsteps h3,.lptrust strong,.lpwin figcaption strong){font-weight:600;letter-spacing:0}
+html[lang="zh-CN"] :is(.lphero h1,.lpsec>h2,.bn h3,.lpsteps h3,.lptrust strong,.lpwin figcaption strong){font-weight:600;letter-spacing:0}
 html[lang="zh-CN"] .lphero h1{line-height:1.2}
 .lphero>*{min-width:0}
 @media (max-width:760px){.lpfacts>div{flex-wrap:wrap;gap:4px 16px}.lpwin{padding:16px}.lpbars{gap:8px;height:168px}}

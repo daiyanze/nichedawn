@@ -6,7 +6,7 @@
 import type { StoreItem } from "./amo";
 import { words } from "./amo";
 import { toks } from "./check";
-import { PORT } from "./config";
+import { PORT, PORT_EDGE_WORDS, WATCH_TERMS } from "./config";
 import type { Db } from "./items";
 
 export const STORES = ["firefox"] as const;
@@ -68,9 +68,21 @@ SELECT term, n, first, slug, name, users FROM (
   FROM t JOIN store_items s ON s.store = ${lit(store)} AND (s.nt LIKE t.pat OR s.st LIKE t.pat)) WHERE rn = 1`;
 }
 
-/** True when the term is open in the store: Chrome's leader has users, the other store's biggest match has next to none. */
-export const isOpen = (store: StoreName, chromeUsers: number | null, leaderUsers: number | null) =>
-  (chromeUsers ?? 0) >= PORT.minChromeUsers && (leaderUsers ?? 0) < (PORT.low[store] ?? 0);
+/**
+ * True for a term that names something to build: two words or more (or a watched term), no one-letter word,
+ * no word twice, and no joining word at either end. The scan's terms are pieces of names, and pieces like
+ * "x do", "claude claude" or "it for youtube" have big Chrome extensions behind them without being a need.
+ */
+export function wholeTerm(term: string): boolean {
+  const t = toks(term);
+  if (WATCH_TERMS.includes(t.join(" "))) return true;
+  if (t.length < 2 || t.some((w) => w.length < 2) || new Set(t).size < t.length) return false;
+  return !PORT_EDGE_WORDS.includes(t[0] ?? "") && !PORT_EDGE_WORDS.includes(t[t.length - 1] ?? "");
+}
+
+/** True when the term is open in the store: a whole term, Chrome's leader has users, the other store's biggest match has next to none. */
+export const isOpen = (store: StoreName, term: string, chromeUsers: number | null, leaderUsers: number | null) =>
+  wholeTerm(term) && (chromeUsers ?? 0) >= PORT.minChromeUsers && (leaderUsers ?? 0) < (PORT.low[store] ?? 0);
 
 /** SQL that replaces a day's term_stores rows of one store. Terms without a match get a row too (n = 0). */
 export function termStoresSql(store: StoreName, day: string, terms: TermIn[], matches: Match[]): string {
@@ -78,7 +90,7 @@ export function termStoresSql(store: StoreName, day: string, terms: TermIn[], ma
   const sql = [STORES_SCHEMA, `DELETE FROM term_stores WHERE day = ${lit(day)} AND store = ${lit(store)};`];
   const rows = terms.filter((t) => pattern(t.term)).map((t) => {
     const m = by.get(t.term);
-    return `(${[day, t.term, store, m?.n ?? 0, m?.name.slice(0, 200), m?.slug, m ? m.users ?? 0 : null, m?.first, t.chrome_users, t.verdict, isOpen(store, t.chrome_users, m?.users ?? null) ? 1 : 0].map(lit).join(",")})`;
+    return `(${[day, t.term, store, m?.n ?? 0, m?.name.slice(0, 200), m?.slug, m ? m.users ?? 0 : null, m?.first, t.chrome_users, t.verdict, isOpen(store, t.term, t.chrome_users, m?.users ?? null) ? 1 : 0].map(lit).join(",")})`;
   });
   for (let i = 0; i < rows.length; i += 50)
     sql.push(`INSERT OR REPLACE INTO term_stores (day, term, store, n, leader, leader_slug, leader_users, first, chrome_users, verdict, open) VALUES\n${rows.slice(i, i + 50).join(",\n")};`);

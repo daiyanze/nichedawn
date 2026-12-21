@@ -3,7 +3,7 @@ import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { amoItem, amoPages, midDay, readAll, text, words, type Page } from "../src/amo";
 import type { Db } from "../src/items";
-import { isOpen, matchSql, pattern, ports, staleSql, storeItemsSql, STORES_SCHEMA, storeUrl, termStores, termStoresSql, type Match } from "../src/stores";
+import { isOpen, wholeTerm, matchSql, pattern, ports, staleSql, storeItemsSql, STORES_SCHEMA, storeUrl, termStores, termStoresSql, type Match } from "../src/stores";
 import { zh } from "../web/shell/zh";
 
 const raw = (id: number, name: string, users: number, created = "2026-12-01T10:00:00Z", summary = "") => ({
@@ -73,7 +73,7 @@ test("terms are matched on their words in a row, in the name or the summary, and
   for (const sql of storeItemsSql("firefox", items, "2026-12-29")) d.exec(sql);
 
   const terms = [{ term: "claude export", verdict: "WATCH", chrome_users: 30000 }, { term: "tab manager", verdict: "SKIP", chrome_users: 900000 },
-    { term: "muse ai", verdict: "GO", chrome_users: 1200 }, { term: "sound stickers", verdict: "GO", chrome_users: 30000 }, { term: "tiny", verdict: "SKIP", chrome_users: 10 }];
+    { term: "muse ai", verdict: "GO", chrome_users: 1200 }, { term: "sound stickers", verdict: "GO", chrome_users: 30000 }, { term: "tiny tool", verdict: "SKIP", chrome_users: 10 }, { term: "export for", verdict: "SKIP", chrome_users: 900000 }];
   const matches = d.query(matchSql("firefox", terms.map((t) => t.term))).all() as Match[];
   expect(matches.find((m) => m.term === "claude export")).toEqual({ term: "claude export", n: 2, first: "2026-10-01", slug: "s2", name: "Claude Export to PDF", users: 40 });
   expect(matches.find((m) => m.term === "tab manager")?.users).toBe(20000);
@@ -94,9 +94,12 @@ test("terms are matched on their words in a row, in the name or the summary, and
 });
 
 test("the rule and the small things", () => {
-  expect(isOpen("firefox", 1000, null)).toBe(true);
-  expect(isOpen("firefox", 1000, 100)).toBe(false);
-  expect(isOpen("firefox", 999, 0)).toBe(false);
+  expect(isOpen("firefox", "claude export", 1000, null)).toBe(true);
+  expect(isOpen("firefox", "claude export", 1000, 100)).toBe(false);
+  expect(isOpen("firefox", "claude export", 999, 0)).toBe(false);
+  expect(isOpen("firefox", "claude claude", 29_000_000, 25)).toBe(false);
+  for (const t of ["x do", "e gp", "claude claude", "refresh auto refresh", "it for youtube", "exporter for x", "from any shop", "phone as", "redes", "that never"]) expect(wholeTerm(t)).toBe(false);
+  for (const t of ["gmail email tracker", "google vids", "exporter for google", "hide ai mode", "antigravity", "wcag 2.2 aa"]) expect(wholeTerm(t)).toBe(true);
   expect(pattern("Claude  Export!")).toBe("% claude export %");
   expect(pattern("…")).toBeNull();
   expect(matchSql("firefox", ["…"])).toContain("WHERE 0");

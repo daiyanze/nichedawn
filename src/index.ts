@@ -33,19 +33,22 @@ export interface Env extends WatchEnv, LimitEnv {
   DB?: Db;
 }
 
-/** One answer per address for an hour: the tables change once a day. `make` gives null for an extension the scan has not read. */
-async function cached(req: Request, ctx: ExecutionContext | undefined, make: () => Promise<unknown>): Promise<Response> {
+/** One answer per address for an hour (or what `seconds` says for this answer): the tables change once a day. `make` gives null for an extension the scan has not read. */
+async function cached(req: Request, ctx: ExecutionContext | undefined, make: () => Promise<unknown>, seconds: (body: unknown) => number = () => 3600): Promise<Response> {
   const key = new Request(new URL(req.url).toString());
   const hit = await caches.default.match(key);
   if (hit) return hit;
   const body = await make();
   if (body === null) return Response.json({ error: "The scan has not read this extension." }, { status: 404 });
-  const res = Response.json(body, { headers: { "Cache-Control": "max-age=3600" } });
+  const res = Response.json(body, { headers: { "Cache-Control": `max-age=${seconds(body)}` } });
   const save = caches.default.put(key, res.clone());
   if (ctx) ctx.waitUntil(save);
   else await save;
   return res;
 }
+
+/** An empty answer about the other stores is kept this long only: the day's read may land a minute later, and an hour of "none yet" hides it. */
+const EMPTY_SECONDS = 300;
 
 async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const db = env.DB;
@@ -53,8 +56,8 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
   const answer = async () => {
     if (url.pathname === "/api/board") return await cached(req, ctx, () => board(db, url.searchParams.get("kind") ?? "", url.searchParams.get("days") ?? "", url.searchParams.get("sort") ?? "", boardQuery(url.searchParams)));
     if (url.pathname === "/api/items") return await cached(req, ctx, async () => ({ items: await searchItems(db, url.searchParams.get("q") ?? "") }));
-    if (url.pathname === "/api/stores") return await cached(req, ctx, async () => ({ stores: await termStores(db, url.searchParams.get("term") ?? "") }));
-    if (url.pathname === "/api/ports") return await cached(req, ctx, () => ports(db));
+    if (url.pathname === "/api/stores") return await cached(req, ctx, async () => ({ stores: await termStores(db, url.searchParams.get("term") ?? "") }), (b) => ((b as { stores: unknown[] }).stores.length ? 3600 : EMPTY_SECONDS));
+    if (url.pathname === "/api/ports") return await cached(req, ctx, () => ports(db), (b) => ((b as { rows: unknown[] }).rows.length ? 3600 : EMPTY_SECONDS));
     if (url.pathname === "/api/dev") return await cached(req, ctx, async () => ({ items: await devItems(db, url.searchParams.get("id") ?? "") }));
     return await cached(req, ctx, () => itemPage(db, url.searchParams.get("id") ?? ""));
   };

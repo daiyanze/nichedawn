@@ -8,7 +8,8 @@ const item = (i: number) => ({ id: "a".repeat(31) + i, name: `Ext <${i}>`, users
 const t: Today = { day: "2026-12-21", n90: 74890, hit: 382, platforms: [], rising: Array.from({ length: 9 }, (_, i) => item(i)), open: [], compared: 0, up: [], down: [] };
 
 test("the latest scan's numbers and extensions are written into the page", () => {
-  const html = landingHtml(tpl, t);
+  const html = landingHtml(tpl, t, { ids: 416750, new: 1018, gone: 143 });
+  expect(html).toContain("<b data-count>416,750</b>");
   expect(html).toContain("<b>74,890</b> extensions launched in the last 90 days. <b>382</b> reached 1,000 users");
   expect(html).toContain("See all 9 on today's page");
   expect(html.match(/<tr><td>/g)?.length).toBe(LANDING_ROWS);
@@ -21,6 +22,7 @@ test("with no scan, the part that shows extensions is left out and nothing is le
   for (const none of [null, { ...t, rising: [] }]) {
     const html = landingHtml(tpl, none);
     expect(html).not.toContain("lpshot");
+    expect(html).not.toContain("lpread");
     expect(html).not.toMatch(/\{\{|proof-->/);
     expect(html).toContain('class="footgrid"');
   }

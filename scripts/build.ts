@@ -109,4 +109,5 @@ if (existsSync(join(data, "index"))) {
 
 // the landing page (/): its template with the latest scan's numbers written in (src/landing.ts)
 const latest = JSON.parse(await Bun.file("public/data/today.json").text()) as Today | null;
-await Bun.write("public/landing.html", landingHtml(withIcons(await Bun.file("web/landing/index.html").text()), latest));
+const scans = JSON.parse(await Bun.file("public/data/index/days.json").text()) as Record<string, { ids?: number; new?: number; gone?: number }>;
+await Bun.write("public/landing.html", landingHtml(withIcons(await Bun.file("web/landing/index.html").text()), latest, scans[Object.keys(scans).sort().pop() ?? ""]));

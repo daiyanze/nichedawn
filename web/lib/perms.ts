@@ -78,6 +78,7 @@ export function permRows(perms: string[]): { name: string; text: string; wide: b
 /** What one change says: a new version, or the permissions or sites added and removed. */
 export function changeText(kind: string, before: string, after: string): string {
   if (kind === "version") return `Version ${before} to ${after}`;
+  if (kind === "publisher") return `Publisher name ${before} to ${after}`;
   const parse = (s: string) => {
     try {
       const a = JSON.parse(s);

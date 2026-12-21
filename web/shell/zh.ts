@@ -28,6 +28,7 @@ const PHRASES: Record<string, string> = {
   "Go to a page, a term or an extension": "跳到页面、关键词或插件", "Command palette": "命令面板", "Actions": "操作",
   "Search pages, terms and extensions": "搜索页面、关键词和插件", "Check the idea": "查这个想法", "Search extensions for": "搜索插件",
   "Port gaps": "移植空位",
+  "Publisher name": "发布者名称",
   // warning signs (web/pages/signals.tsx)
   "Warning signs": "风险信号", "Losing users": "用户在掉", "New permissions": "新增权限", "New publisher name": "发布者改名", "Falling rating": "评分在掉",
   "No update in a year": "一年没更新", "Still Manifest V2": "还在用 Manifest V2",
@@ -344,6 +345,7 @@ const RULES: Rule[] = [
   [/^read (\d{4}-\d\d-\d\d)$/, (m) => `读取于 ${m[1]}`],
   [/^([\d,]+) terms, ([\d,]+) extensions$/, (m) => `${m[1]} 个词，${m[2]} 个插件`],
   [/^left the store (\d{4}-\d\d-\d\d)$/, (m) => `${m[1]} 已下架`],
+  [/^Publisher name (.+) to (.+)$/, (m) => `发布者名称 ${m[1]} 改为 ${m[2]}`],
   [/^([\d,]+) open, other stores read (\S+)$/, (m) => `${m[1]} 个空位，其他商店读取于 ${m[2]}`],
   // the home page (/)
   [/^The latest scan by early score, ([\d,]+) checked$/, (m) => `最近一次扫描，按早期分排序，共查了 ${m[1]} 个`],

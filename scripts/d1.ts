@@ -17,6 +17,7 @@ import { parseCsv } from "../src/csv";
 import { REMOVED } from "../src/config";
 import { today } from "../src/pipeline";
 import type { DayData, Evidence, Extra } from "../src/types";
+import type { DetailLine } from "../src/pipeline";
 
 const DB = "nichedawn";
 
@@ -40,6 +41,8 @@ CREATE TABLE IF NOT EXISTS scores (day TEXT, term TEXT, status TEXT, early INTEG
   s_followers INTEGER, tags TEXT, PRIMARY KEY (day, term));
 CREATE TABLE IF NOT EXISTS users (id TEXT, day TEXT, users INTEGER, PRIMARY KEY (id, day));
 CREATE TABLE IF NOT EXISTS users_in (id TEXT PRIMARY KEY, users INTEGER);
+CREATE TABLE IF NOT EXISTS details_in (id TEXT PRIMARY KEY, version TEXT, size TEXT, langs INTEGER, mv INTEGER, perms TEXT, hosts TEXT, optional TEXT,
+  related TEXT, min_chrome TEXT, support TEXT, privacy TEXT, pub_name TEXT, rating REAL, ratings INTEGER);
 CREATE INDEX IF NOT EXISTS scores_term ON scores (term, day);
 CREATE INDEX IF NOT EXISTS judged_term ON judged (term, day);
 CREATE INDEX IF NOT EXISTS new_items_id ON new_items (id);
@@ -98,14 +101,58 @@ export async function daySql(dataDir: string, day: string) {
   const goneFile = Bun.file(join(R, "gone.txt"));
   const gone = (await goneFile.exists()) ? (await goneFile.text()).split("\n").filter((i) => /^[a-p]{32}$/.test(i)) : [];
   for (let i = 0; i < gone.length; i += 200) sql.push(`INSERT OR REPLACE INTO items_gone (id, day) VALUES ${gone.slice(i, i + 200).map((g) => `('${g}',${lit(day)})`).join(",")};`);
+  const detailsFile = Bun.file(join(R, "details.jsonl"));
+  if (await detailsFile.exists()) sql.push(...detailsSql(day, parseDetails(await detailsFile.text())));
   sql.push(...removedSql(REMOVED));
   return sql.join("\n");
+}
+
+/** runs/<day>/details.jsonl as lines; a line that does not parse or has no id is skipped. */
+export function parseDetails(text: string): DetailLine[] {
+  const out: DetailLine[] = [];
+  for (const l of text.split("\n")) {
+    if (!l) continue;
+    try {
+      const x = JSON.parse(l) as DetailLine;
+      if (x && typeof x.id === "string" && /^[a-p]{32}$/.test(x.id)) out.push(x);
+    } catch {
+      /* skip */
+    }
+  }
+  return out;
+}
+
+const list = (a: unknown) => (Array.isArray(a) ? JSON.stringify(a) : null);
+
+/**
+ * SQL that keeps the day's detail pages: details (the latest of each extension), changes (a row when the version, the
+ * permissions or the sites differ from the details kept from an earlier day) and ratings (a row when the number of
+ * ratings differs from the last one kept). Running a day again changes nothing more: the comparisons are with earlier days.
+ */
+export function detailsSql(day: string, lines: DetailLine[]): string[] {
+  const d = lit(day);
+  const COLS = ["id", "version", "size", "langs", "mv", "perms", "hosts", "optional", "related", "min_chrome", "support", "privacy", "pub_name"];
+  const kept = COLS.slice(1).map((c) => `${c}=excluded.${c}`).join(", ");
+  const changed = (kind: string, col: string) =>
+    `INSERT OR REPLACE INTO changes (id, day, kind, before, after) SELECT i.id, ${d}, '${kind}', k.${col}, i.${col} FROM details_in i JOIN details k ON k.id = i.id
+  WHERE k.read < ${d} AND i.${col} IS NOT NULL AND k.${col} IS NOT NULL AND i.${col} <> k.${col};`;
+  return [
+    "DELETE FROM details_in;",
+    ...inserts("details_in", [...COLS, "rating", "ratings"], lines.map((x) => [x.id, x.version, x.size, x.langs, x.mv, list(x.perms), list(x.hosts), list(x.optional),
+      list(x.related), x.minChrome, x.support, x.privacy, x.pubName, x.rating, x.ratings])),
+    changed("version", "version"), changed("perms", "perms"), changed("hosts", "hosts"),
+    `INSERT OR REPLACE INTO ratings (id, day, rating, ratings) SELECT i.id, ${d}, i.rating, i.ratings FROM details_in i
+  WHERE i.ratings IS NOT NULL AND i.ratings IS NOT (SELECT r.ratings FROM ratings r WHERE r.id = i.id AND r.day < ${d} ORDER BY r.day DESC LIMIT 1);`,
+    `INSERT INTO details (${COLS.join(",")}, read) SELECT ${COLS.join(",")}, ${d} FROM details_in WHERE true
+  ON CONFLICT (id) DO UPDATE SET ${kept}, read=excluded.read WHERE excluded.read >= details.read;`,
+    "DELETE FROM details_in;",
+  ];
 }
 
 /** SQL that deletes every row about the extensions taken out on request (config.REMOVED). */
 export function removedSql(ids: string[]): string[] {
   const list = ids.filter((i) => /^[a-p]{32}$/.test(i)).map((i) => `'${i}'`).join(",");
-  return list ? ["items", "items_gone", "icons", "users", "new_items", "gaps"].map((t) => `DELETE FROM ${t} WHERE id IN (${list});`) : [];
+  return list ? ["items", "items_gone", "icons", "users", "new_items", "gaps", "details", "changes", "ratings"].map((t) => `DELETE FROM ${t} WHERE id IN (${list});`) : [];
 }
 
 /** Every user count the scan read that day: new extensions, the extensions counted for a term, and the extra source's. */

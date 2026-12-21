@@ -8,6 +8,8 @@
  * is a few dated readings, not a daily line.
  */
 import { ITEMS_SCHEMA } from "./backfill";
+import { change } from "./change";
+export { change };
 
 /** The part of D1 used here, so the tests can run the same SQL on bun:sqlite. */
 export interface Db {
@@ -33,16 +35,9 @@ export interface ItemRow {
 
 export type ItemHit = Pick<ItemRow, "id" | "name" | "users" | "rating" | "ratings" | "category" | "created" | "updated" | "read">;
 
-export interface Reading { day: string; users: number }
+import type { Change, Reading } from "./change";
+export type { Change, Reading };
 
-export interface Change {
-  /** the two readings compared: the latest, and the last one at least `days` before it (else the first) */
-  from: Reading;
-  to: Reading;
-  gain: number;
-  /** users gained a day between the two */
-  pace: number;
-}
 
 export interface ItemPage {
   item: ItemRow;
@@ -64,6 +59,38 @@ export interface ItemPage {
   found: string | null;
   /** the terms it was seen under, newest first */
   terms: TermSeen[];
+  /** the rest of its detail page, when the scan has read the page since it started keeping it */
+  details: ItemDetails | null;
+  /** version, permission and site changes, newest first */
+  changes: ItemChange[];
+  /** the number of ratings each time it changed, oldest first */
+  ratings: { day: string; rating: number | null; ratings: number }[];
+  /** the store's related extensions that the scan has read, in the store's order */
+  related: ItemHit[];
+}
+
+export interface ItemDetails {
+  version: string | null;
+  size: string | null;
+  langs: number | null;
+  mv: number | null;
+  perms: string[];
+  hosts: string[];
+  optional: string[];
+  minChrome: string | null;
+  support: string | null;
+  privacy: string | null;
+  pubName: string | null;
+  /** the day the page was read */
+  read: string;
+}
+
+export interface ItemChange {
+  day: string;
+  kind: "version" | "perms" | "hosts";
+  /** a version, or for perms and hosts a JSON list */
+  before: string;
+  after: string;
 }
 
 export interface Rank {
@@ -122,19 +149,6 @@ export function idIn(q: string): string | null {
 export function words(q: string): string[] {
   const w = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 5);
   return w.length > 1 ? w.filter((x) => [...x].length >= 2) : w;
-}
-
-const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
-
-/** The change up to the latest reading over about `span` days; null with one reading, or when the readings are closer than half of it. */
-export function change(history: Reading[], span: number): Change | null {
-  if (history.length < 2) return null;
-  const to = history[history.length - 1];
-  const before = history.filter((r) => days(r.day, to.day) >= span);
-  const from = before.length ? before[before.length - 1] : history[0];
-  const d = days(from.day, to.day);
-  if (d < span / 2) return null;
-  return { from, to, gain: to.users - from.users, pace: Math.round(((to.users - from.users) / d) * 10) / 10 };
 }
 
 const all = async <T>(db: Db, sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
@@ -204,6 +218,38 @@ async function termsOf(db: Db, x: ItemRow): Promise<TermSeen[]> {
   return out.filter((t) => !seen.has(t.term) && seen.add(t.term)).sort((a, b) => b.day.localeCompare(a.day) || a.term.localeCompare(b.term)).slice(0, TERMS_MAX);
 }
 
+/** Most changes listed for one extension. */
+export const CHANGES_MAX = 30;
+
+interface DetailsRow { version: string | null; size: string | null; langs: number | null; mv: number | null; perms: string | null; hosts: string | null; optional: string | null;
+  related: string | null; min_chrome: string | null; support: string | null; privacy: string | null; pub_name: string | null; read: string }
+
+const listOf = (v: string | null): string[] => {
+  try {
+    const a = JSON.parse(v ?? "[]");
+    return Array.isArray(a) ? a.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Its details, changes, ratings and the store's related extensions; all empty where the tables are not there yet. */
+async function moreOf(db: Db, id: string) {
+  const [[d], changes, ratings] = await Promise.all([
+    maybe(all<DetailsRow>(db, "SELECT * FROM details WHERE id = ?1", id)),
+    maybe(all<ItemChange>(db, `SELECT day, kind, before, after FROM changes WHERE id = ?1 ORDER BY day DESC, kind LIMIT ${CHANGES_MAX}`, id)),
+    maybe(all<{ day: string; rating: number | null; ratings: number }>(db, "SELECT day, rating, ratings FROM ratings WHERE id = ?1 ORDER BY day", id)),
+  ]);
+  const ids = d ? listOf(d.related).filter((x) => ID.test(x)).slice(0, 20) : [];
+  const found = ids.length ? await all<ItemHit>(db, `SELECT ${HIT} FROM items WHERE id IN (${ids.map((_, i) => `?${i + 1}`).join(",")})`, ...ids) : [];
+  const by = new Map(found.map((x) => [x.id, x]));
+  const details: ItemDetails | null = d ? {
+    version: d.version, size: d.size, langs: d.langs, mv: d.mv, perms: listOf(d.perms), hosts: listOf(d.hosts), optional: listOf(d.optional),
+    minChrome: d.min_chrome, support: d.support, privacy: d.privacy, pubName: d.pub_name, read: d.read,
+  } : null;
+  return { details, changes, ratings, related: ids.map((x) => by.get(x)).filter((x): x is ItemHit => !!x) };
+}
+
 async function rankOf(db: Db, x: ItemRow, users: number | null): Promise<Rank | null> {
   if (users === null) return null;
   const [[s], [c]] = await Promise.all([
@@ -228,10 +274,11 @@ export async function itemPage(db: Db, id: string): Promise<ItemPage | null> {
     maybe(all<{ day: string | null }>(db, "SELECT min(day) AS day FROM new_items WHERE id = ?1", id)),
     termsOf(db, item),
   ]);
+  const more = await moreOf(db, id);
   const last = history[history.length - 1];
   const latest = last && (last.day >= item.read || item.users === null) ? last : item.users === null ? null : { day: item.read, users: item.users };
   return {
     item, history, latest, gone: gone[0] && gone[0].day >= item.read ? gone[0].day : null, week: change(history, 7), month: change(history, 30), siblings,
-    rank: await rankOf(db, item, latest?.users ?? null), publisher: pub[0] ?? null, found: found[0]?.day ?? null, terms,
+    rank: await rankOf(db, item, latest?.users ?? null), publisher: pub[0] ?? null, found: found[0]?.day ?? null, terms, ...more,
   };
 }

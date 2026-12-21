@@ -1,0 +1,115 @@
+// The rest of a detail page: parsing it, keeping it in D1 with its changes, and what the extension page says about it.
+import { Database } from "bun:sqlite";
+import { expect, test } from "bun:test";
+import { ITEMS_SCHEMA, upsertSql } from "../src/backfill";
+import { details, HOSTS_MAX, manifest, parseItems } from "../src/cws";
+import { itemPage, type Db } from "../src/items";
+import type { DetailLine } from "../src/pipeline";
+import { detailsSql, parseDetails, removedSql, SCHEMA } from "../scripts/d1";
+import { changeText, permRows, siteAccess } from "../web/lib/perms";
+import { zh } from "../web/shell/zh";
+
+const id = (c: string) => c.repeat(32);
+
+/** A detail page's wrapper as the store sends it: [record, …, version (13), updated (14), size (15), languages (16), …]. */
+function wrapper(man: unknown, extra: Record<number, unknown> = {}) {
+  const rec: unknown[] = Array(20).fill(null);
+  Object.assign(rec, { 0: id("a"), 2: "Ad Blocker", 3: 4.5, 4: 100, 14: 5000, 18: typeof man === "string" ? man : JSON.stringify(man) });
+  const o: unknown[] = Array(40).fill(null);
+  Object.assign(o, {
+    0: rec, 10: ["x@example.com", null, null, null, 1, "Blocker Team", null, null, null, null, "pub1"], 13: "1.2.0", 14: [1797617683, 0], 15: "8.98MiB",
+    16: ["English", "Deutsch"], 22: [[id("b"), "", "Other"], [id("c"), "", "Third"], ["not an id"]], 26: "https://example.com/help", 27: "116", 33: "https://example.com/privacy",
+    ...extra,
+  });
+  return o;
+}
+
+test("a detail page's rest: version, size, languages, what the manifest asks for, related, links", () => {
+  const o = wrapper({ manifest_version: 3, permissions: ["tabs", "storage", "https://*.example.com/*"], host_permissions: ["https://a.com/*"],
+    optional_permissions: ["downloads"], content_scripts: [{ matches: ["https://b.com/*", "https://a.com/*"] }] });
+  expect(details(o, o[0] as unknown[])).toEqual({
+    version: "1.2.0", size: "8.98MiB", langs: 2, mv: 3, perms: ["storage", "tabs"], hosts: ["https://*.example.com/*", "https://a.com/*", "https://b.com/*"],
+    optional: ["downloads"], related: [id("b"), id("c")], minChrome: "116", support: "https://example.com/help", privacy: "https://example.com/privacy",
+  });
+});
+
+test("parseItems puts them on the page's own extension", () => {
+  const o = wrapper({ manifest_version: 2, permissions: ["<all_urls>", "cookies"] });
+  const html = `AF_initDataCallback({key: 'ds:0', hash: '1', data:${JSON.stringify(o)}, sideChannel: {}});`;
+  const x = parseItems(html).get(id("a"))!;
+  expect(x.more?.mv).toBe(2);
+  expect(x.more?.hosts).toEqual(["<all_urls>"]);
+  expect(x.pub).toEqual({ id: "pub1", name: "Blocker Team" });
+});
+
+test("odd values are left out, not kept", () => {
+  const o = wrapper("not json", { 15: "big", 26: "javascript:alert(1)", 27: "latest" });
+  const d = details(o, o[0] as unknown[]);
+  expect([d.size, d.support, d.minChrome, d.mv]).toEqual([null, null, null, null]);
+  expect(d.perms).toEqual([]);
+  const many = wrapper({ host_permissions: Array.from({ length: 300 }, (_, i) => `https://s${i}.com/*`) });
+  expect(details(many, many[0] as unknown[]).hosts.length).toBe(HOSTS_MAX);
+});
+
+test("a manifest with comments still reads", () => {
+  expect(manifest(`{\n  // the name\n  "manifest_version": 3 /* three */\n}`)).toEqual({ manifest_version: 3 });
+});
+
+function db(): Db & { run(sql: string): void } {
+  const d = new Database(":memory:");
+  d.exec(SCHEMA);
+  d.exec(ITEMS_SCHEMA);
+  return {
+    run: (sql) => d.exec(sql),
+    prepare: (sql) => ({ bind: (...v) => ({ all: async <T>() => ({ results: d.query(sql).all(...(v as string[])) as T[] }) }) }),
+  };
+}
+
+const line = (x: Partial<DetailLine>): DetailLine => ({
+  id: id("a"), version: "1.0", size: "1MiB", langs: 1, mv: 3, perms: ["storage"], hosts: [], optional: [], related: [id("b"), id("z")],
+  minChrome: null, support: null, privacy: null, rating: 4.5, ratings: 10, pubName: "Team", ...x,
+});
+
+test("D1 keeps the latest details, a change when the version, permissions or sites differ, and ratings when their number moves", async () => {
+  const d = db();
+  for (const s of upsertSql([[id("a"), "Ad Blocker", 5000, 4.5, 10, "", "", "", "", "pub1", "", "2026-12-21"], [id("b"), "Other", 90, null, null, "", "", "", "", "", "", "2026-12-21"]])) d.run(s);
+  d.run(detailsSql("2026-12-01", [line({})]).join("\n"));
+  d.run(detailsSql("2026-12-10", [line({ version: "1.1", perms: ["storage", "tabs"], ratings: 10 })]).join("\n"));
+  d.run(detailsSql("2026-12-10", [line({ version: "1.1", perms: ["storage", "tabs"], ratings: 10 })]).join("\n")); // the same day again: nothing more
+  d.run(detailsSql("2026-12-20", [line({ version: "1.1", perms: ["storage", "tabs"], hosts: ["<all_urls>"], ratings: 25 })]).join("\n"));
+  const p = (await itemPage(d, id("a")))!;
+  expect(p.details).toMatchObject({ version: "1.1", perms: ["storage", "tabs"], hosts: ["<all_urls>"], pubName: "Team", read: "2026-12-20" });
+  expect(p.changes.map((c) => [c.day, c.kind])).toEqual([["2026-12-20", "hosts"], ["2026-12-10", "perms"], ["2026-12-10", "version"]]);
+  expect(p.ratings.map((r) => [r.day, r.ratings])).toEqual([["2026-12-01", 10], ["2026-12-20", 25]]);
+  expect(p.related.map((x) => x.name)).toEqual(["Other"]); // the one never read is left out
+  // an older day run late does not replace newer details
+  d.run(detailsSql("2026-12-05", [line({ version: "0.9" })]).join("\n"));
+  expect((await itemPage(d, id("a")))!.details?.version).toBe("1.1");
+  // taken out on request: its details go too
+  d.run(removedSql([id("a")]).join("\n"));
+  expect(await itemPage(d, id("a"))).toBeNull();
+});
+
+test("without the new tables: no details, nothing else breaks", async () => {
+  const d = new Database(":memory:");
+  d.exec(ITEMS_SCHEMA.split(";").filter((s) => !/EXISTS (details|changes|ratings) /.test(s)).join(";"));
+  for (const s of upsertSql([[id("a"), "Ad Blocker", 5000, 4.5, 10, "", "", "", "", "", "", "2026-12-21"]])) d.exec(s);
+  const p = (await itemPage({ prepare: (sql) => ({ bind: (...v) => ({ all: async <T>() => ({ results: d.query(sql).all(...(v as string[])) as T[] }) }) }) }, id("a")))!;
+  expect([p.details, p.changes, p.ratings, p.related]).toEqual([null, [], [], []]);
+});
+
+test("details.jsonl: bad lines are skipped", () => {
+  expect(parseDetails(`${JSON.stringify(line({}))}\n{cut\n{"id":"nope"}\n`).map((x) => x.id)).toEqual([id("a")]);
+});
+
+test("the page's words for permissions, sites and changes", () => {
+  expect(siteAccess(["https://*/*"])).toEqual({ all: true, sites: [] });
+  expect(siteAccess(["https://a.com/x/*", "*://b.org/*", "https://a.com/*"])).toEqual({ all: false, sites: ["a.com", "b.org"] });
+  expect(permRows(["storage", "zzz", "tabs"]).map((r) => [r.name, r.wide])).toEqual([["tabs", true], ["storage", false], ["zzz", false]]);
+  expect(changeText("version", "1.0", "1.1")).toBe("Version 1.0 to 1.1");
+  expect(changeText("perms", '["a","b"]', '["b","c"]')).toBe("Added permissions: c. Removed permissions: a");
+  expect(zh("Added permissions: c. Removed permissions: a")).toBe("新增权限：c。移除权限：a");
+  expect(zh("Version 1.0 to 1.1")).toBe("版本 1.0 改为 1.1");
+  expect(zh("See the address and title of every tab")).toBe("查看每个标签页的地址和标题");
+  expect(zh("needs Chrome 116 or later")).toBe("需要 Chrome 116 或更高版本");
+});

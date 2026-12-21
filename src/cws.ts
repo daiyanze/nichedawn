@@ -1,6 +1,6 @@
 /** Parsing Chrome Web Store pages: the data sits in AF_initDataCallback JSON blobs, not in the markup. */
 import { REMOVED } from "./config";
-import type { Item } from "./types";
+import type { Details, Item } from "./types";
 
 const BLOB = /AF_initDataCallback\(\{key: '(ds:\d+)'[\s\S]*?data:([\s\S]*?), sideChannel: \{\}\}\);/g;
 const ID = /^[a-p]{32}$/;
@@ -49,7 +49,58 @@ function walk(o: unknown, acc: Map<string, Item>): void {
     // the publisher block also holds an e-mail and a postal address: neither is kept, nor a display name that is an e-mail
     const p = o[10];
     if (own && Array.isArray(p) && typeof p[10] === "string") own.pub = { id: p[10], name: typeof p[5] === "string" && !p[5].includes("@") ? p[5] : null };
+    if (own) own.more = details(o as unknown[], o[0] as unknown[]);
   }
+}
+
+const str = (v: unknown) => (typeof v === "string" && v ? v : null);
+const link = (v: unknown) => (typeof v === "string" && /^https?:\/\/[^\s]+$/.test(v) && v.length <= 300 ? v : null);
+const uniq = (a: string[]) => [...new Set(a)].sort();
+const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 200) : []);
+/** A host pattern, as MV2 mixed them into the permissions: "<all_urls>" or anything with a scheme. */
+const isHost = (p: string) => p === "<all_urls>" || p.includes("://");
+
+/** Most sites kept for one extension: a few list hundreds. */
+export const HOSTS_MAX = 100;
+
+/** The manifest as the store keeps it: JSON, sometimes with comments, which Chrome allows. */
+export function manifest(text: unknown): Record<string, unknown> | null {
+  if (typeof text !== "string") return null;
+  for (const t of [text, text.replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "")]) {
+    try {
+      const m = JSON.parse(t);
+      if (m && typeof m === "object" && !Array.isArray(m)) return m as Record<string, unknown>;
+    } catch {
+      /* try without comments */
+    }
+  }
+  return null;
+}
+
+/**
+ * The rest of a detail page (see Details): `o` is the page's wrapper ([record, …, version (13), updated (14),
+ * size (15), languages (16), …, related (22), …, support (26), lowest Chrome (27), …, privacy policy (33)]), `r` its record,
+ * whose 18th field is the extension's manifest.
+ */
+export function details(o: unknown[], r: unknown[]): Details {
+  const m = manifest(r[18]) ?? {};
+  const perms = strings(m.permissions);
+  const scripts = Array.isArray(m.content_scripts) ? m.content_scripts.flatMap((c) => strings((c as { matches?: unknown })?.matches)) : [];
+  const opt = [...strings(m.optional_permissions), ...strings(m.optional_host_permissions)];
+  const mv = m.manifest_version;
+  return {
+    version: str(o[13]),
+    size: str(o[15]) && /^[\d.]+\s?[KMG]?i?B$/.test(o[15] as string) ? (o[15] as string) : null,
+    langs: Array.isArray(o[16]) ? o[16].length : null,
+    mv: mv === 2 || mv === 3 ? mv : null,
+    perms: uniq(perms.filter((p) => !isHost(p))),
+    hosts: uniq([...perms.filter(isHost), ...strings(m.host_permissions), ...scripts]).slice(0, HOSTS_MAX),
+    optional: uniq(opt),
+    related: Array.isArray(o[22]) ? o[22].map((x) => (Array.isArray(x) && typeof x[0] === "string" && ID.test(x[0]) ? x[0] : null)).filter((x): x is string => !!x).slice(0, 20) : [],
+    minChrome: str(o[27]) && /^[\d.]{1,20}$/.test(o[27] as string) ? (o[27] as string) : null,
+    support: link(o[26]),
+    privacy: link(o[33]),
+  };
 }
 
 /** Every extension record found in a page, by id (without the ones in config.REMOVED). */

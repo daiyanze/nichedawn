@@ -125,4 +125,7 @@ export const AMO = {
  * A term is open in another store when its biggest Chrome extension has minChromeUsers and the other store has
  * nothing with the term, or nothing with as many users as `low` (per store: their user counts are not alike).
  */
+/** Words a term may not begin or end with to count as open elsewhere: such a term is a piece of a longer name, not a thing to build. */
+export const PORT_EDGE_WORDS = ["a", "an", "the", "for", "to", "from", "of", "in", "on", "at", "by", "as", "and", "or", "with", "that", "it", "any", "no", "vs", "before", "you", "your", "my", "is"];
+
 export const PORT = { minChromeUsers: 1000, low: { firefox: 100 } as Record<string, number>, termsPerQuery: 25, listMax: 500 };

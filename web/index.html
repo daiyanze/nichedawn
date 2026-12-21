@@ -37,7 +37,7 @@
 <div class="dd" id="langbox"><button type="button" id="lang"></button></div>
 <button type="button" id="theme" aria-label="Switch to dark theme" title="Switch theme"><!--ic:moon--><!--ic:sun--></button>
 <button type="button" id="menu" aria-expanded="false" aria-controls="nav">Menu</button></div>
-<div class="railrow"><button type="button" id="palbtn" class="palbtn" title="Search pages, terms and extensions"><!--ic:search-->Search<kbd translate="no"></kbd></button><button type="button" id="fold" aria-label="Fold the sidebar" title="Fold the sidebar" aria-pressed="false"><!--ic:sidebar--></button></div>
+<div class="railrow"><button type="button" id="palbtn" class="palbtn" title="Search pages, terms and extensions"><!--ic:search-->Search<kbd translate="no"></kbd></button><button type="button" id="install" class="install" aria-label="Install app" hidden><!--ic:download--></button><button type="button" id="fold" aria-label="Fold the sidebar" title="Fold the sidebar" aria-pressed="false"><!--ic:sidebar--></button></div>
 <nav class="nav" id="nav" aria-label="Pages">
 <h2 id="nav-decide">Decide</h2>
 <ul aria-labelledby="nav-decide"><li><a href="/" data-k="t" data-name="Today"><!--ic:today-->Today</a></li><li><a href="/terms" data-k="e" data-name="Explore"><!--ic:explore-->Explore<span class="navn" id="nterms"></span></a></li><li><a href="/week" data-k="w" data-name="This week"><!--ic:week-->This week</a></li><li><a href="/ports" data-k="o" data-name="Port gaps"><!--ic:ports-->Port gaps</a></li><li><a href="/check" data-k="c" data-name="Check an idea"><!--ic:idea-->Check an idea</a></li><li><a href="/following" data-k="f" data-name="Following"><!--ic:star-->Following</a></li></ul>
@@ -46,7 +46,7 @@
 <h2 id="nav-data">Data</h2>
 <ul aria-labelledby="nav-data"><li><a href="/agent" data-k="i" data-name="Agent"><!--ic:agent-->Agent</a></li><li><a href="/export" data-k="a" data-name="Alerts and data"><!--ic:alerts-->Alerts and data</a></li><li><a href="/stats" data-k="l" data-name="Scan log"><!--ic:log-->Scan log</a></li><li><a href="/method" data-k="m" data-name="User Manual"><!--ic:method-->User Manual</a></li></ul>
 </nav>
-<div class="scans" id="scans"><div class="cells" id="scancells"></div><div class="scanrow"><span id="scanday"></span><button type="button" id="install" class="install" hidden><!--ic:download-->Install app</button></div></div>
+<div class="railad" id="railad"></div>
 </aside>
 <div class="grip" id="grip" role="separator" aria-orientation="vertical" aria-label="Sidebar width" tabindex="0"></div>
 <div class="panel"><div class="pagescroll" id="scroll"><main id="app" tabindex="-1"><div class="skel" role="status" aria-label="Loading…"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></main>

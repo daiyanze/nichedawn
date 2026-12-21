@@ -7,7 +7,7 @@
 import { hideTip, startRouter, type RouteDef, startSelectMenus, themeButton, watchExternal } from "../lean";
 import type { DayMeta } from "../src/types";
 import { routes } from "./routes.gen";
-import { app, bindTips, data, esc, fmt, go, kept, load, q, useRouter } from "./lib/site";
+import { app, data, esc, go, kept, load, q, useRouter } from "./lib/site";
 import { EXTERNAL_REL } from "./lib/links";
 import { bindLangButton, startI18n } from "./shell/i18n";
 import { ic } from "./components/icons";
@@ -136,20 +136,10 @@ document.addEventListener("keydown", (e) => {
 // On a narrow window the pages list folds under a Menu button.
 menu.onclick = () => menu.setAttribute("aria-expanded", String(rail.classList.toggle("open")));
 
-/** The foot of the rail: the last 14 scans as squares (darker = more terms worth a look), and the newest in words. The same line ends with Install app (install.ts). */
-const SLOTS = 14;
+/** The number of terms of the latest scan, next to Explore in the rail. (The foot of the rail is kept for a sponsor: #railad.) */
 load<Days>("/data/index/days.json", { signal: null }).then((days) => {
-  const ds = Object.keys(days).sort().slice(-SLOTS), box = document.getElementById("scans")!;
-  if (!ds.length) return;
-  const latest = ds[ds.length - 1], m = days[latest], calls = (d: DayMeta) => (d.go || 0) + (d.watch || 0);
-  const cell = (d: string) => {
-    const x = days[d], n = calls(x);
-    return `<a href="/day/${d}" style="--c:var(--sh${x.go ? 3 : n > 1 ? 2 : n ? 1 : 0})" aria-label="Scan of ${d}" data-v="${d}" data-l="${fmt(x.new)} new extensions, ${x.go || 0} to build, ${x.watch || 0} to watch"></a>`;
-  };
-  document.getElementById("scancells")!.innerHTML = "<i></i>".repeat(SLOTS - ds.length) + ds.map(cell).join("");
-  document.getElementById("scanday")!.innerHTML = `<a href="/day/${latest}">Scan of ${latest.slice(5)}</a>`;
-  document.getElementById("nterms")!.textContent = m.checked ? String(m.checked) : "";
-  bindTips(box);
+  const latest = Object.keys(days).sort().pop();
+  if (latest) document.getElementById("nterms")!.textContent = days[latest].checked ? String(days[latest].checked) : "";
 }).catch(() => { /* the page itself reports a data error */ });
 
 bindLangButton(document.getElementById("lang")!);

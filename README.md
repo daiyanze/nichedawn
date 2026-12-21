@@ -174,7 +174,7 @@ The rail's edge can be dragged (200 to 360 px, double-click to reset). Its width
 
 ### Install as an app
 
-The site has a web app manifest, so Chrome and Edge can install it as a desktop app. **Install app**, at the end of the line under the scan squares in the rail (or in the command palette), opens the browser's own install box where there is one, and otherwise shows the steps for Chrome, Edge, Safari on a Mac, iPhone and iPad. Installed in Chrome or Edge, the app draws its own title bar. There is no service worker, so the app needs the network like the site does.
+The site has a web app manifest, so Chrome and Edge can install it as a desktop app. **Install app**, the download icon beside Search in the rail (or in the command palette), opens the browser's own install box where there is one, and otherwise shows the steps for Chrome, Edge, Safari on a Mac, iPhone and iPad. Installed in Chrome or Edge, the app draws its own title bar. There is no service worker, so the app needs the network like the site does.
 
 On a copy with a password (see [Secrets](#secrets)), the manifest, the app icons and `robots.txt` are the only files served without it, because a browser fetches them without credentials when installing.
 

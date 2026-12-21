@@ -76,28 +76,21 @@ html[lang="zh-CN"] .checks .cn::before{content:"需要 "}
 .nav a:active{background:var(--line)}
 .nav a[aria-current]{background:var(--row-on);color:var(--text-primary);font-weight:500;box-shadow:0 0 0 1px var(--line),0 1px 1px rgb(0 0 0/.04)}
 .navn{margin-left:auto;font-size:12px;font-weight:400;color:var(--text-secondary);font-variant-numeric:tabular-nums}.navn:empty{display:none}
-/* the foot of the rail: one square per scan, newest on the right; the empty ones are days still to come */
-/* the way into the installed app (install.ts) is a word at the end of the foot's line; its steps open in a small box over it */
-.scanrow{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:20px}
-.install,.install:hover{margin-left:auto;gap:5px;padding:0;min-height:0;height:auto;border:0;border-radius:4px;background:none;color:inherit;font-weight:400}
-.install:hover{color:var(--text-primary)}.install[hidden]{display:none}
+/* the way into the installed app (install.ts): an icon button beside Search; its steps open in a small box under it */
+.install{padding:0;width:28px;justify-content:center;flex:none;background:none;color:var(--text-secondary)}.install:hover{background:var(--row-h);color:var(--text-primary)}.install[hidden]{display:none}
 .howto{position:fixed;inset:auto;margin:0;width:280px;box-sizing:border-box;padding:14px 16px;border:0;border-radius:var(--r-card);background:var(--raised);color:var(--text-primary);
  box-shadow:0 1px 2px rgb(0 0 0/6%),0 0 0 1px rgb(0 0 0/5%),0 8px 24px rgb(0 0 0/12%)}
 :root[data-theme="dark"] .howto{background:var(--surface-2);box-shadow:0 0 0 1px rgb(255 255 255/8%),0 8px 24px rgb(0 0 0/50%)}
 .howto h2{margin:0 0 2px;font-size:14px;font-weight:600}.howto p{margin:0;color:var(--text-secondary)}
 .howto ol{margin:10px 0 2px;padding-left:1.4em;display:grid;gap:4px}.howto p+p{margin-top:10px;color:var(--text-primary)}.howto p+p+p{margin-top:2px}
-.scans{margin-top:auto;display:grid;gap:8px;padding:0 8px;color:var(--text-secondary)}
-.scans a{color:inherit;text-decoration:none}.scans a:hover{color:var(--text-primary)}
-.cells{display:grid;grid-template-columns:repeat(14,1fr);gap:3px}
-.cells>*{aspect-ratio:1;border-radius:3px;background:var(--c,transparent);box-shadow:inset 0 0 0 1px var(--line)}
-.cells a{box-shadow:none}.cells a:hover,.cells a:focus-visible{outline:2px solid var(--text-primary);outline-offset:1px}
+/* the foot of the rail, kept for a sponsor card; empty until there is one */
+.railad{margin-top:auto}.railad:empty{display:none}
 @media (max-width:860px){
  .railrow{display:none}
  html,body{height:auto}body{overflow:visible;overscroll-behavior:auto}
  .shell{display:block;height:auto}
  .rail{gap:0;padding:8px 12px;overflow:visible}
- #menu{display:inline-flex}.scans{display:none}
- .rail.open .scans{display:grid;padding:6px 8px 8px}.rail.open .cells{display:none}
+ #menu{display:inline-flex}.railad{display:none}
  .nav{display:none;padding:10px 0 4px}.rail.open .nav{display:block}
  .nav a{height:36px}
  .panel{margin:0;border-radius:12px 12px 0 0;min-height:100vh;overflow:visible}
@@ -156,7 +149,7 @@ tbody tr.kcur td{background:var(--surface-2)}tbody tr.kcur td:first-child{box-sh
 @media (min-width:861px){
  :root[data-rail="icons"] .shell{grid-template-columns:52px 0 minmax(0,1fr)}
  :root[data-rail="icons"] .rail{padding:14px 8px 14px 12px;align-items:stretch}
- :root[data-rail="icons"] :is(.brand,#langbox,#theme,.nav h2,.navn,.scans,.palbtn kbd){display:none}
+ :root[data-rail="icons"] :is(.brand,#langbox,#theme,.nav h2,.navn,.railad,.palbtn kbd){display:none}
  /* the handle keeps its place in the grid (the panel is the third column) but cannot be taken hold of */
  :root[data-rail="icons"] .grip{visibility:hidden}
  :root[data-rail="icons"] .railtop{display:none}

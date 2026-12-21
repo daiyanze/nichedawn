@@ -243,12 +243,44 @@ const PHRASES: Record<string, string> = {
   "All terms": "全部关键词", "Filter terms": "筛选关键词", "any": "不限", "rising": "上升", "flat": "持平", "taken": "已被占", "not seen today": "今天没出现",
   "Verdict today": "今天的判定", "compare": "对比", "users trend": "用户走势", "3-check change": "近 3 次变化", "first seen": "首次出现",
   "Tick up to 3 terms below.": "在下面最多勾选 3 个词。",
+  // ---- the home page (/)
+  "Today in the store": "今天的商店", "I build for": "我做的平台", "Your platform": "你的平台", "Moved": "异动",
+  "Taking off": "正在起量", "Left open": "空出来的老需求", "Where new extensions take off": "新插件在哪里做得起来",
+  "Platform": "平台", "Launches": "90 天上架", "1,000+": "过 1,000", "Rate": "成功率", "Live for": "上架", "A day": "每天", "Who made it": "谁做的", "Why": "问题",
+  "Left the store today": "今天下架", "Proven needs that nobody looks after": "需求早被证明，却没人维护", "first extension": "发布者的第一个插件",
+  "None in the last 90 days.": "最近 90 天没有。", "None.": "没有。", "Nothing new and open today.": "今天没有新出现、还开着的词。",
+  "No new term worth building today.": "今天没有值得做的新词。", "Nichedawn: the Chrome Web Store today": "Nichedawn：今天的 Chrome 应用商店",
+  "Everything here is read off public Chrome Web Store pages. A platform is the site or app an extension is built for, found by its name: an extension called “Notifier for WhatsApp” counts for WhatsApp.":
+    "这里的数字都读自 Chrome 应用商店的公开页面。平台是插件服务的网站或应用，按插件名字判断：名叫“Notifier for WhatsApp”的插件算 WhatsApp。",
+  "<b>Taking off</b>: launched in the last 90 days and already at 1,000+ users. <b>Left open</b>: 10,000 to 1,000,000 users, and no update for a year or a rating under 3.5, or gone from the store today. User counts are rounded by the store.":
+    "<b>正在起量</b>：最近 90 天上架、已经过 1,000 用户。<b>空出来的老需求</b>：有 10,000 到 1,000,000 用户，但一年没更新或评分低于 3.5，或今天从商店下架。用户数是商店取整后的数字。",
 };
 
 const D = (s: string) => s.replace(/ ?days?/, " 天");
 type Rule = [RegExp, (m: RegExpMatchArray) => string];
 /** Tried in order after PHRASES. Each one covers a line with a number, a date or a name in it. */
 const RULES: Rule[] = [
+  // the home page (/)
+  [/^([\d,.k]+) left$/, (m) => `下架 ${m[1]}`],
+  [/^([\d,.k]+) read again$/, (m) => `重读 ${m[1]}`],
+  [/^([\d,.k]+) checked$/, (m) => `查了 ${m[1]} 个`],
+  [/^([\d,.k]+) of ([\d,.k]+) launched in 90 days$/, (m) => `90 天上架 ${m[2]} 个，${m[1]} 个过 1,000`],
+  [/^([\d,.k]+) on (.+) in 90 days$/, (m) => `${m[2]} 上 90 天内过 1,000 的 ${m[1]} 个`],
+  [/^([\d,.k]+) on (.+)$/, (m) => `${m[2]} 上 ${m[1]} 个`],
+  [/^1,000\+ users within 90 days, ([\d.]+)% in the whole store$/, (m) => `90 天内过 1,000 用户的比例，全店是 ${m[1]}%`],
+  [/^Rated ([\d.]+) from ([\d,]+)$/, (m) => `评分 ${m[1]}，${m[2]} 条评价`],
+  [/^No update for ([\d,]+) days?$/, (m) => `${m[1]} 天没更新`],
+  [/^([\d,]+) extensions$/, (m) => `发布者有 ${m[1]} 个插件`],
+  [/^leader ([\d,]+)$/, (m) => `领头 ${m[1]}`],
+  [/^([\d,]+) to ([\d,]+)$/, (m) => `${m[1]} 到 ${m[2]}`],
+  [/^Worth watching: (.+)\.$/, (m) => `值得观察：${m[1]}。`],
+  [/^Build now: (.+)\.$/, (m) => `现在就做：${m[1]}。`],
+  [/^(.+) went from ([\d,]+) to ([\d,]+) users since its last reading\.$/, (m) => `${m[1]} 的用户数从上次的 ${m[2]} 变成 ${m[3]}。`],
+  [/^New extensions take off most on (.+): ([\d.]+)% reach 1,000 users, against ([\d.]+)% in the whole store\.$/, (m) => `新插件在 ${m[1]} 上最容易做起来：${m[2]}% 过了 1,000 用户，全店是 ${m[3]}%。`],
+  [/^(.+): ([\d,]+) of ([\d,]+) extensions launched in the last 90 days have 1,000\+ users \(([\d.]+)%\), (above|below|about) the store’s ([\d.]+)%\.$/,
+    (m) => `${m[1]}：最近 90 天上架的 ${m[3]} 个插件里，${m[2]} 个过了 1,000 用户（${m[4]}%），${m[5] === "above" ? "高于" : m[5] === "below" ? "低于" : "接近"}全店的 ${m[6]}%。`],
+  [/^(.+): none of ([\d,]+) extensions launched in the last 90 days has 1,000 users yet\.$/, (m) => `${m[1]}：最近 90 天上架的 ${m[2]} 个插件，还没有一个过 1,000 用户。`],
+  [/^No term about (.+) in the last scans\.$/, (m) => `最近几次扫描里没有关于 ${m[1]} 的词。`],
   [/^From ([\d,]+) waves? found from (\S+) to (\S+), as the store was on (\S+)\.$/, (m) => `来自 ${m[2]} 到 ${m[3]} 找到的 ${m[1]} 个波次，按 ${m[4]} 的商店数据。`],
   [/^(New|Heating|Crowded|Taken|Suspected spam|Dormant), early score (\d+)$/, (m) => `${PHRASES[m[1]] ?? m[1]}，早期分 ${m[2]}`],
   [/^top ([\d,.k]+) of ([\d,.k]+)$/, (m) => `前 ${m[1]} 个，共 ${m[2]} 个`],

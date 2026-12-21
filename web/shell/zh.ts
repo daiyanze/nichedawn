@@ -232,7 +232,7 @@ const PHRASES: Record<string, string> = {
   "10 or more entrants share the term": "10 个以上的插件在用这个词", "An extension with 10,000+ users already has this term": "已有超过 10,000 用户的插件用了这个词",
   "Many entrants with almost no users": "很多插件，几乎都没有用户", "No entrants, or nobody is growing": "没有插件，或没人在涨",
   "status": "状态", "first entrant": "首个插件", "entrants": "插件数", "leader users": "领头者用户", "per day": "每天",
-  "No term passes these filters.": "没有词通过这些筛选。", "First checked today": "今天首次检查", "Changed since the previous scan": "和上次扫描相比有变化",
+  "No term passes these filters.": "没有词通过这些筛选。", "No alert passes these filters.": "没有提醒通过这些筛选。", "First checked today": "今天首次检查", "Changed since the previous scan": "和上次扫描相比有变化",
   "Terms by age of the first entrant and leader growth per day. The same terms are listed beside the chart.": "按首个插件出现时间和领头者每日增长排布的关键词。图旁列出了同样的词。",
   "older": "更早", "first entrant today →": "今天出现首个插件 →", "Sweet spot": "甜区", "Clear selection": "清除选区", "Drag to select": "拖动来选",
   "In your selection": "选区内", "All matching terms": "全部符合的词", "no entrants": "没有插件", "Nothing here.": "这里没有。",

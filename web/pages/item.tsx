@@ -1,7 +1,7 @@
 /** /item?id=: one extension, with the user counts kept for it. Read from the Worker (src/items.ts). */
 import { REFRESH } from "../../src/config";
 import { everyDays } from "../../src/refresh";
-import type { Change, ItemPage } from "../../src/items";
+import type { Change, ItemPage, TermSeen } from "../../src/items";
 import { usersChart } from "../components/itemchart";
 import { Html } from "../../lean";
 import { Chip, Facts, Help, Icon } from "../components/ui";
@@ -16,6 +16,17 @@ const storePage = (id: string) => `https://chromewebstore.google.com/detail/x/${
 const DAY = 864e5;
 
 const daysSince = (day: string, now: number) => Math.max(0, Math.floor((now - t(day)) / DAY));
+
+/** "top 3%" for a place among n; under 1% says how far under. */
+const top = (place: number, n: number) => {
+  const p = (place / n) * 100;
+  return p < 1 ? `top ${p < 0.1 ? "0.1" : p.toFixed(1)}%` : `top ${Math.ceil(p)}%`;
+};
+
+const OPENING: Record<string, string> = { stale: "Leader of an opening: not updated for a year", low_rating: "Leader of an opening: low rating", delisted: "Left the store: an opening" };
+
+/** How the extension came up for a term, in a few words. */
+const how = (t: TermSeen) => (t.role === "opening" ? OPENING[t.kind ?? ""] ?? "Leader of an opening" : t.role === "leader" ? "Leader" : `New entrant, #${t.rank}`);
 
 const signed = (n: number, fmt: (n: number) => string) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${fmt(Math.abs(n))}`;
 
@@ -82,12 +93,41 @@ export default async function itemPage() {
       <Delta ch={p.week} label="in a week" />
       <Delta ch={p.month} label="in a month" />
       <Tile v={x.rating && x.ratings ? x.rating.toFixed(1) : "–"} l={x.ratings ? `rating from ${fmt(x.ratings)}` : "no ratings"} />
-      {x.created ? <Tile v={`${fmt(daysSince(x.created, now))} d`} l={`since launch on ${x.created}`} /> : null}
-      {x.updated ? <Tile v={`${fmt(daysSince(x.updated, now))} d`} l={`since the last update on ${x.updated}`} /> : null}
+      {p.rank?.cat && p.rank.catOf ? <Tile v={`#${fmt(p.rank.cat)}`} l={`in its category, of ${fmt(p.rank.catOf)}`} /> : null}
+      {p.rank ? <Tile v={`#${fmt(p.rank.store)}`} l={`in the store, ${top(p.rank.store, p.rank.storeOf)}`} /> : null}
     </div>,
     p.gone && <p class="meta">Missing from the store's list since {p.gone}.</p>,
     <h2>Users</h2>,
     users,
+    <h2>Details</h2>,
+    <div class="card">
+      <table class="kv">
+        <tbody>
+          {x.publisher ? (
+            <tr><th>Publisher</th><td>
+              <a href={`/dev?id=${q(x.publisher)}`}>{p.publisher && p.publisher.items > 1 ? `${fmt(p.publisher.items)} extensions` : "Only this extension"}</a>
+              {p.publisher && p.publisher.items > 1 ? <span class="meta">{` ${fmt(p.publisher.users)} users in all`}{p.publisher.first ? `, the first launched on ${p.publisher.first}` : ""}</span> : ""}
+            </td></tr>
+          ) : null}
+          {x.category ? <tr><th>Category</th><td translate="no">{x.category}</td></tr> : null}
+          {x.created ? <tr><th>Launched</th><td><span class="mono">{x.created}</span> <span class="meta">{`${fmt(daysSince(x.created, now))} d ago`}</span></td></tr> : null}
+          {x.updated ? <tr><th>Last updated</th><td><span class="mono">{x.updated}</span> <span class="meta">{`${fmt(daysSince(x.updated, now))} d ago`}</span></td></tr> : null}
+          {p.found ? <tr><th>Spotted as new</th><td class="mono">{p.found}</td></tr> : null}
+          <tr><th>Last read</th><td class="mono">{x.read}</td></tr>
+        </tbody>
+      </table>
+    </div>,
+    p.terms.length > 0 && <>
+      <h2>Terms</h2>
+      <div class="card scroll">
+        <table>
+          <thead><tr><th>term</th><th>seen as</th><th>last seen</th></tr></thead>
+          <tbody>
+            {p.terms.map((t) => <tr><td><a class="t" href={`/term?t=${q(t.term)}`} translate="no">{t.term}</a></td><td>{how(t)}</td><td class="mono nw">{t.day}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+    </>,
     p.siblings.length > 0 && <><h2>Same publisher</h2><HitTable hits={p.siblings} /></>,
     <p class="meta mono" translate="no">{x.id}</p>,
   );

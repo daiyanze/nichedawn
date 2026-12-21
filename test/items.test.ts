@@ -86,6 +86,35 @@ describe("one extension", () => {
     expect((await itemPage(seeded(), id("a")))!.gone).toBeNull(); // listed again: read on 12-19, missing on 11-20
     expect((await itemPage(seeded(), id("c")))!.gone).toBe("2026-12-10");
   });
+  test("rank in the store and the category, the publisher's totals", async () => {
+    const p = (await itemPage(seeded(), id("a")))!;
+    expect(p.rank).toEqual({ store: 2, storeOf: 3, cat: 1, catOf: 2 }); // Tab Sorter is bigger, in another category
+    expect(p.publisher).toEqual({ items: 2, users: 12300, first: "2026-10-01" });
+    expect((await itemPage(seeded(), id("d")))!.rank).toBeNull(); // no count: no place
+  });
+  test("without the day tables: no terms and no day it was spotted", async () => {
+    const p = (await itemPage(seeded(), id("a")))!;
+    expect(p.terms).toEqual([]);
+    expect(p.found).toBeNull();
+  });
+  test("terms from the day tables: an opening first, then leading, then entering, one line a term, newest first", async () => {
+    const d = seeded();
+    d.run(`CREATE TABLE entrants (day TEXT, term TEXT, rank INTEGER, name TEXT, users INTEGER, age_days INTEGER);
+      CREATE TABLE judged (day TEXT, term TEXT, leader TEXT);
+      CREATE TABLE gaps (day TEXT, kind TEXT, term TEXT, id TEXT, name TEXT, users INTEGER, days INTEGER);
+      CREATE TABLE new_items (day TEXT, id TEXT);
+      INSERT INTO entrants VALUES ('2026-12-10','claude export',3,'Claude Export to PDF',1,1),('2026-12-12','claude export',2,'Claude Export to PDF',1,1),('2026-12-11','pdf',1,'Claude Export to PDF',1,1);
+      INSERT INTO judged VALUES ('2026-12-18','claude export','Claude Export to PDF'),('2026-12-01','chat pdf','Claude Export to PDF');
+      INSERT INTO gaps VALUES ('2026-12-19','stale','chat pdf','${id("a")}','x',1,400),('2026-12-19','delisted','-','${id("a")}','x',1,null);
+      INSERT INTO new_items VALUES ('2026-10-02','${id("a")}'),('2026-10-05','${id("a")}');`);
+    const p = (await itemPage(d, id("a")))!;
+    expect(p.found).toBe("2026-10-02");
+    expect(p.terms).toEqual([
+      { term: "chat pdf", role: "opening", day: "2026-12-19", kind: "stale" },
+      { term: "claude export", role: "leader", day: "2026-12-18" },
+      { term: "pdf", role: "entrant", day: "2026-12-11", rank: 1 },
+    ]);
+  });
   test("not read: null; not an id: refused", async () => {
     expect(await itemPage(seeded(), id("p"))).toBeNull();
     expect(itemPage(seeded(), "nope")).rejects.toBeInstanceOf(ItemError);

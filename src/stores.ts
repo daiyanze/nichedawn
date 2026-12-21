@@ -6,7 +6,8 @@
 import type { StoreItem } from "./amo";
 import { words } from "./amo";
 import { toks } from "./check";
-import { PORT, PORT_EDGE_WORDS, WATCH_TERMS } from "./config";
+import { OFF_LIMITS, PORT, PORT_EDGE_WORDS, WATCH_TERMS } from "./config";
+import { has } from "./judge";
 import type { Db } from "./items";
 
 export const STORES = ["firefox"] as const;
@@ -54,18 +55,34 @@ export interface Match { term: string; n: number; first: string | null; slug: st
 /** A term as the words to look for; null when it has none. */
 export const pattern = (term: string) => { const t = toks(term); return t.length ? `% ${t.join(" ")} %` : null; };
 
+const likeWord = (col: string, w: string) => [w, w + "s", w + "es"].map((v) => `${col} LIKE ${lit(`% ${v} %`)}`).join(" OR ");
+
 /**
- * One query for several terms: per term, how many of the store's extensions have its words in a row in their
- * name or summary, the earliest creation day among them, and the one with most users.
+ * Where the store's extension has the term the way the Chrome scan counts one (pipeline.matchTerm): every
+ * word in the name, in any order and plurals too, or the words in a row in the summary. Matching only the
+ * words in a row, as before, called a term open in Firefox when it had the same extensions under another
+ * word order ("Email Tracker for Gmail" for "gmail email tracker").
+ */
+export function matchWhere(term: string, alias = "s"): string | null {
+  const t = toks(term);
+  if (!t.length) return null;
+  const name = t.map((w) => `(${likeWord(`${alias}.nt`, w)})`).join(" AND ");
+  const p = t.join(" ");
+  return `((${name}) OR ${alias}.st LIKE ${lit(`% ${p} %`)} OR ${alias}.st LIKE ${lit(`% ${p}s %`)})`;
+}
+
+/**
+ * One query for several terms: per term, how many of the store's extensions have it (matchWhere), the
+ * earliest creation day among them, and the one with most users.
  */
 export function matchSql(store: StoreName, terms: string[]): string {
-  const vals = terms.map((t) => [t, pattern(t)] as const).filter((v): v is [string, string] => !!v[1]);
-  if (!vals.length) return "SELECT NULL AS term WHERE 0";
-  return `WITH t(term, pat) AS (VALUES ${vals.map(([t, p]) => `(${lit(t)},${lit(p)})`).join(",")})
-SELECT term, n, first, slug, name, users FROM (
-  SELECT t.term AS term, s.slug AS slug, s.name AS name, s.users AS users, count(*) OVER (PARTITION BY t.term) AS n,
-    min(s.created) OVER (PARTITION BY t.term) AS first, row_number() OVER (PARTITION BY t.term ORDER BY s.users DESC, s.id) AS rn
-  FROM t JOIN store_items s ON s.store = ${lit(store)} AND (s.nt LIKE t.pat OR s.st LIKE t.pat)) WHERE rn = 1`;
+  const parts = terms.map((t) => [t, matchWhere(t)] as const).filter((v): v is [string, string] => !!v[1])
+    .map(([t, w]) => `SELECT ${lit(t)} AS term, s.id, s.slug, s.name, s.users, s.created FROM store_items s WHERE s.store = ${lit(store)} AND ${w}`);
+  if (!parts.length) return "SELECT NULL AS term WHERE 0";
+  return `SELECT term, n, first, slug, name, users FROM (
+  SELECT term, slug, name, users, count(*) OVER (PARTITION BY term) AS n, min(created) OVER (PARTITION BY term) AS first,
+    row_number() OVER (PARTITION BY term ORDER BY users DESC, id) AS rn
+  FROM (${parts.join("\n  UNION ALL ")})) WHERE rn = 1`;
 }
 
 /**
@@ -80,9 +97,9 @@ export function wholeTerm(term: string): boolean {
   return !PORT_EDGE_WORDS.includes(t[0] ?? "") && !PORT_EDGE_WORDS.includes(t[t.length - 1] ?? "");
 }
 
-/** True when the term is open in the store: a whole term, Chrome's leader has users, the other store's biggest match has next to none. */
+/** True when the term is open in the store: a whole term outside the off-limits categories, Chrome's leader has users, the other store's biggest match has next to none. */
 export const isOpen = (store: StoreName, term: string, chromeUsers: number | null, leaderUsers: number | null) =>
-  wholeTerm(term) && (chromeUsers ?? 0) >= PORT.minChromeUsers && (leaderUsers ?? 0) < (PORT.low[store] ?? 0);
+  wholeTerm(term) && !has(term, OFF_LIMITS).length && (chromeUsers ?? 0) >= PORT.minChromeUsers && (leaderUsers ?? 0) < (PORT.low[store] ?? 0);
 
 /** SQL that replaces a day's term_stores rows of one store. Terms without a match get a row too (n = 0). */
 export function termStoresSql(store: StoreName, day: string, terms: TermIn[], matches: Match[]): string {

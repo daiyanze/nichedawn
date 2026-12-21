@@ -3,18 +3,37 @@ import type { Item, Row, Stat } from "./types";
 
 export const toks = (s: string | null | undefined) => (s ?? "").toLowerCase().match(/[a-z0-9.]+/g) ?? [];
 
+/** True when the set holds the word, alone or as a plural: "tab" is in "tabs", not in "table" or "stab". */
+export const hasWord = (set: Set<string>, w: string) =>
+  set.has(w) || set.has(w + "s") || set.has(w + "es") || (w.length > 3 && w.endsWith("s") && set.has(w.slice(0, -1)));
+
+/** True when every word of the term is a word of the text (`words` as toks() gives them). */
+export const hasAll = (words: Set<string>, qt: string[]) => qt.every((t) => hasWord(words, t));
+
+/** hasAll on space-joined words, for one-off tests where making a set costs more than it saves. */
+export function hasAllIn(text: string, qt: string[]): boolean {
+  const t = ` ${text} `;
+  return qt.every((w) => t.includes(` ${w} `) || t.includes(` ${w}s `) || t.includes(` ${w}es `) || (w.length > 3 && w.endsWith("s") && t.includes(` ${w.slice(0, -1)} `)));
+}
+
+/** True when the words of the term stand in a row in the text (space-joined toks()), the last one maybe plural. */
+export function hasPhrase(text: string, qt: string[]): boolean {
+  const t = ` ${text} `, p = ` ${qt.join(" ")}`;
+  return t.includes(p + " ") || t.includes(p + "s ") || t.includes(p + "es ");
+}
+
 export function stat(q: string, its: Item[], now = Date.now() / 1000): Stat {
   const qt = toks(q);
   const rows: Row[] = its.map((x) => {
-    const n = toks(x.name).join(" ");
-    const d = toks(`${x.name ?? ""} ${x.desc ?? ""}`).join(" ");
+    const n = new Set(toks(x.name));
+    const d = new Set(toks(`${x.name ?? ""} ${x.desc ?? ""}`));
     return {
       id: x.id,
       name: x.name,
       users: x.users ?? 0,
       age: x.created ? Math.trunc((now - x.created) / 86400) : null,
-      rel: qt.every((t) => d.includes(t)),
-      reln: qt.every((t) => n.includes(t)),
+      rel: hasAll(d, qt),
+      reln: hasAll(n, qt),
       site: x.site,
     };
   });

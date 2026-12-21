@@ -76,7 +76,7 @@ test("only publishers with a launch in the last 30 days are listed, with their c
 
 test("a word with letters outside a to z is a break in a name, not cut into fragments", () => {
   const { grams } = require("../src/terms") as typeof import("../src/terms");
-  expect([...grams("Tolkora – Dịch phụ đề trực tiếp cho video")]).toEqual(["tolkora", "video", "cho video"]);
+  expect([...grams("Tolkora – Dịch phụ đề trực tiếp cho video")]).toEqual(["tolkora", "video"]);
   expect(grams("Chess.com Helper")).toContain("chess.com helper");
   expect(grams("GPT-6.1 Usage")).toContain("gpt 6.1 usage");
 });

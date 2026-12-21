@@ -4,7 +4,7 @@
  * "updated" date on detail pages. An extension the scan never read cannot be reported as delisted.
  */
 import { GAP } from "./config";
-import { toks } from "./check";
+import { hasAll, toks } from "./check";
 import type { Evidence, Gap, Item, Stat } from "./types";
 
 /** The biggest relevant extension of a term when it has GAP.minUsers+ users and no update for GAP.staleDays. */
@@ -30,8 +30,8 @@ export function findGaps(ev: Evidence, stats: Stat[]): Gap[] {
     for (const g of [staleLeader(s, ev.items, ev.now), lowRatedLeader(s, ev.items)]) if (g) out.push(g);
   }
   for (const x of ev.gone ?? []) {
-    const name = toks(x.name).join(" ");
-    const terms = ev.terms.filter((q) => { const qt = toks(q); return qt.length > 0 && qt.every((t) => name.includes(t)); });
+    const name = new Set(toks(x.name));
+    const terms = ev.terms.filter((q) => { const qt = toks(q); return qt.length > 0 && hasAll(name, qt); });
     for (const term of terms.length ? terms : [""]) out.push({ kind: "delisted", term, id: x.id, name: x.name, users: x.users ?? 0, days: null });
   }
   return out.sort((a, b) => b.users - a.users);

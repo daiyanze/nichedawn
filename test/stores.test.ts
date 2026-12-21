@@ -114,3 +114,14 @@ test("the new lines read in Chinese", () => {
   expect(zh("read 2026-12-21")).toBe("读取于 2026-12-21");
   expect(zh("12 open, other stores read 2026-12-21")).toBe("12 个空位，其他商店读取于 2026-12-21");
 });
+
+test("a term counts in another store the way the Chrome scan counts it: every word in the name, any order, plurals too", () => {
+  const { d } = db();
+  const items = [raw(1, "Email Tracker for Gmail", 7000), raw(2, "Tables to Sheets", 300), raw(3, "Stable Diffusion", 900)].map((x) => amoItem(x)!);
+  for (const sql of storeItemsSql("firefox", items, "2026-12-21")) d.exec(sql);
+  const m = d.query(matchSql("firefox", ["gmail email tracker", "table to sheets", "table"])).all() as Match[];
+  expect(m.find((x) => x.term === "gmail email tracker")?.users).toBe(7000);
+  expect(m.find((x) => x.term === "table to sheets")?.users).toBe(300);
+  expect(m.find((x) => x.term === "table")?.n).toBe(1);
+  expect(isOpen("firefox", "video downloader m3u8", 1_000_000, 0)).toBe(false);
+});

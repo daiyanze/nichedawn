@@ -12,6 +12,8 @@ import { devIndex } from "../src/devs";
 import { nameShards } from "../src/names";
 import { record } from "../src/record";
 import { weekly } from "../src/weekly";
+import { today } from "../src/today";
+import { readings } from "../src/readings";
 import { writeDocs } from "../lean/docs";
 import { writeRoutes } from "../lean/fsroutes";
 import { docVars } from "../web/lib/docvars";
@@ -19,7 +21,7 @@ import { withIcons } from "../web/components/icons";
 import { historyIndex, latestRows } from "../web/lib/model";
 import { knownItems, parseSnapshot } from "../src/pipeline";
 import { DirStore } from "../src/store";
-import type { CatalogItem, DayData, TermIndex } from "../src/types";
+import type { CatalogItem, DayData, Gap, TermIndex } from "../src/types";
 
 const data = process.env.DATA_DIR ?? "data";
 await rm("dist", { recursive: true, force: true });
@@ -75,6 +77,14 @@ if (existsSync(join(data, "index"))) {
   const known = await knownItems(new DirStore(data), catalog);
   const listed = snap.size ? [...known.values()].filter((x) => snap.has(x.id)) : known.values();
   await Bun.write("public/data/devs.json", JSON.stringify(devIndex(listed, Date.now() / 1000)));
+  // the home page: platforms, what is rising, old needs left open and what moved on the latest scan
+  const last = dayData[dayData.length - 1]?.day;
+  if (last) {
+    const st = new DirStore(data), seen = await readings(st, last);
+    const home = today(last, snap.size ? [...known.values()].filter((x) => snap.has(x.id)) : known.values(), await read<Gap[]>(`runs/${last}/gaps.json`, []), seen.before, seen.now);
+    await Bun.write("public/data/today.json", JSON.stringify(home));
+    console.log(`today: ${home.platforms.length} platforms, ${home.rising.length} rising, ${home.open.length} open, ${home.up.length}+${home.down.length} moves of ${home.compared}`);
+  } else await Bun.write("public/data/today.json", "null");
   const shards = nameShards(snap, catalog);
   for (const [k, text] of shards.entries()) await Bun.write(`public/data/names/${k}.txt`, text);
   await Bun.write("public/data/names/index.json", JSON.stringify({ day: snapDay, shards: snap.size ? shards.length : 0 }));
@@ -88,6 +98,7 @@ if (existsSync(join(data, "index"))) {
   await Bun.write("public/data/index/latest.csv", "term,day\n");
   await Bun.write("public/data/feed.json", "[]");
   await Bun.write("public/data/weekly.json", "null");
+  await Bun.write("public/data/today.json", "null");
   await Bun.write("public/data/record.json", "null");
   await Bun.write("public/data/devs.json", "[]");
   await Bun.write("public/data/names/index.json", JSON.stringify({ day: "", shards: 0 }));

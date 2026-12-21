@@ -77,3 +77,12 @@ test("the extension page's new lines", () => {
   expect(zh("New entrant, #2")).toBe("新插件，第 2");
   expect(zh("Spotted as new")).toBe("被发现为新插件");
 });
+
+test("the home page's lines", () => {
+  expect(zh("Today in the store")).toBe("今天的商店");
+  expect(zh("SourceMonkey went from 30,000 to 40,000 users since its last reading.")).toBe("SourceMonkey 的用户数从上次的 30,000 变成 40,000。");
+  expect(zh("WhatsApp: 3 of 510 extensions launched in the last 90 days have 1,000+ users (0.6%), about the store’s 0.5%."))
+    .toBe("WhatsApp：最近 90 天上架的 510 个插件里，3 个过了 1,000 用户（0.6%），接近全店的 0.5%。");
+  expect(zh("Rated 2.8 from 1,242")).toBe("评分 2.8，1,242 条评价");
+  expect(zh("No update for 821 days")).toBe("821 天没更新");
+});

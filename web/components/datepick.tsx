@@ -160,24 +160,23 @@ function popover(host: HTMLElement, btn: HTMLButtonElement, o: Base, parts: Part
   };
   const over = (e: PointerEvent) => { const d = (e.target as HTMLElement).closest<HTMLElement>("[data-d]")?.dataset.d; parts.hover?.(d !== undefined && set.has(d) ? d : null); };
 
-  /** One month (or the year of months) with its title row: ‹ on the first, › on the last. */
+  /** One month (or the year of months) with its title row and its own ‹ › (each moves the months on show together). */
   const Month = ({ y, m, i, months }: { y: number; m: number; i: number; months: boolean }) => {
     const { y: y0, m: m0 } = at.peek(), end = plus(y0, m0, count - 1);
     const canBack = months ? Number(first.slice(0, 4)) < y : iso(y0, m0, 1) > first;
     const after = plus(end.y, end.m, 1), canFwd = months ? Number(last.slice(0, 4)) > y : iso(after.y, after.m, 1) <= last;
-    const firstOne = i === 0, lastOne = i === count - 1 || months;
+    // the first title also opens a year of months, for going back a long way in a few clicks
+    const title = i === 0
+      ? <button type="button" class="dp-title" aria-label={months ? "Show days" : "Show months"} title={months ? "Show days" : "Show months"}
+          onClick={() => { go({ y, m, months: !months }); pop.querySelector<HTMLElement>(".dp-title")?.focus(); }}>{months ? y : monthName(y, m)}</button>
+      : <span class="dp-title">{monthName(y, m)}</span>;
     return (
       <div class="dp-cal">
         <div class="dp-head">
-          {firstOne
-            ? <button type="button" class="dp-title" aria-label={months ? "Show days" : "Show months"}
-                onClick={() => { go({ ...(months ? { y, m } : { y, m }), months: !months }); pop.querySelector<HTMLElement>(".dp-title")?.focus(); }}>
-                {months ? y : monthName(y, m)}<Ic name="down" />
-              </button>
-            : <span class="dp-title2">{monthName(y, m)}</span>}
+          {title}
           <span class="dp-navs">
-            {firstOne ? <button type="button" class="dp-nav" data-nav="-1" aria-label={months ? "Previous year" : "Previous month"} disabled={!canBack} onClick={() => nav(-1)}><Ic name="left" /></button> : null}
-            {lastOne ? <button type="button" class="dp-nav" data-nav="1" aria-label={months ? "Next year" : "Next month"} disabled={!canFwd} onClick={() => nav(1)}><Ic name="right" /></button> : null}
+            <button type="button" class="dp-nav" data-nav="-1" aria-label={months ? "Previous year" : "Previous month"} disabled={!canBack} onClick={() => nav(-1)}><Ic name="left" /></button>
+            <button type="button" class="dp-nav" data-nav="1" aria-label={months ? "Next year" : "Next month"} disabled={!canFwd} onClick={() => nav(1)}><Ic name="right" /></button>
           </span>
         </div>
         {months ? <Months y={y} /> : <Days y={y} m={m} />}
@@ -238,9 +237,9 @@ const Pill = ({ label, text, none, onKeyDown }: { label: string; text: () => str
   </button>
 ) as HTMLButtonElement;
 
-/** A shortcut in the left column, with a tick when it is the choice. */
+/** A shortcut in the left column, lit when it is the choice. */
 const Item = ({ on, onClick, children }: { on: () => boolean; onClick: () => void; children?: Child }) => (
-  <button type="button" class={() => ({ "dp-item": true, on: on() })} aria-pressed={() => String(on())} onClick={onClick}>{children}{() => (on() ? <Ic name="check" /> : null)}</button>
+  <button type="button" class={() => ({ "dp-item": true, on: on() })} aria-pressed={() => String(on())} onClick={onClick}>{children}</button>
 );
 
 /** Pick one scan. */
@@ -271,13 +270,13 @@ export function dayPicker(host: HTMLElement, o: DayOpts) {
   });
 }
 
-const PRESETS: [string, number][] = [["Last 7 scans", 7], ["Last 30 scans", 30], ["Last 90 scans", 90], ["All scans", 0]];
+const PRESETS: [string, number][] = [["Last 7", 7], ["Last 30", 30], ["Last 90", 90], ["All scans", 0]];
 
 /** Pick a span of scans (or of days, with `free`): a shortcut, a first and a last day on the calendar, or typed. */
 export function rangePicker(host: HTMLElement, o: RangeOpts) {
   // the choice in force, and the one being made in the open calendar (taken with Apply)
   const from = signal(o.from), to = signal(o.to);
-  const pf = signal(o.from), pt = signal(o.to), anchor = signal<string | null>(null), over = signal<string | null>(null);
+  const pf = signal(o.from), pt = signal(o.to), custom = signal(false), anchor = signal<string | null>(null), over = signal<string | null>(null);
   const presets = o.presets ?? PRESETS;
   const last = o.days[o.days.length - 1];
   const presetFrom = (n: number) => (n ? o.days[Math.max(0, o.days.length - n)] : o.days[0]);
@@ -302,7 +301,7 @@ export function rangePicker(host: HTMLElement, o: RangeOpts) {
     none: () => !from.value && !to.value,
   });
   // Opening always starts from the choice in force; this runs before the popover's own click handler opens it.
-  btn.addEventListener("click", () => pending(from.peek(), to.peek()));
+  btn.addEventListener("click", () => { pending(from.peek(), to.peek()); custom.value = false; });
   host.classList.add("dp");
   host.replaceChildren(btn);
 
@@ -314,14 +313,17 @@ export function rangePicker(host: HTMLElement, o: RangeOpts) {
     return o.free ? `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}` : `${n.toLocaleString("en-US")} ${n === 1 ? "scan" : "scans"}`;
   };
 
-  /** The bar under the calendar: the span as two boxes to type in, its size, Cancel and Apply. */
+  /**
+   * The bar under the calendar: the span being made and its size, Cancel and Apply. With Custom chosen, the span is
+   * two boxes to type in instead (2026, 2026-12 or 2026-12-05; Enter takes it).
+   */
   function Foot() {
     const box = (end: "from" | "to") => (
       <input type="text" value={() => (end === "from" ? span()[0] : span()[1])} placeholder={end} aria-label={`${o.label}, ${end}`}
         inputmode="numeric" maxlength="10" autocomplete="off" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (typed()) apply(); } }} onChange={typed} />
     ) as HTMLInputElement;
     const a = box("from"), b = box("to");
-    // Typed days: 2026, 2026-12 or 2026-12-05. A box left empty leaves that end open (where `any` allows it).
+    // A box left empty leaves that end open (where `any` allows it).
     function typed(): boolean {
       const f = a.value.trim() ? typedDay(a.value, false) : "", t = b.value.trim() ? typedDay(b.value, true) : "";
       a.toggleAttribute("aria-invalid", f === null);
@@ -330,9 +332,13 @@ export function rangePicker(host: HTMLElement, o: RangeOpts) {
       pending(...((f && t && f > t ? [t, f] : [f, t]) as [string, string]));
       return true;
     }
+    const text = () => { const [f, t] = span(); return !f && !t ? o.any ?? "" : f === t ? f : `${f || "…"} → ${t || "…"}`; };
     return (
       <div class="dp-foot">
-        <span class="dp-span">{a}<span class="dp-arrow">→</span>{b}<span class="meta small">{size}</span></span>
+        <span class="dp-span">
+          {() => (custom.value ? <>{a}<span class="dp-arrow">→</span>{b}</> : <span class="mono">{text}</span>)}
+          <span class="dp-size">{size}</span>
+        </span>
         <span class="dp-acts">
           <button type="button" onClick={() => { p.open(false); btn.focus(); }}>Cancel</button>
           <button type="button" class="primary" disabled={() => !!anchor.value} onClick={apply}>Apply</button>
@@ -342,12 +348,13 @@ export function rangePicker(host: HTMLElement, o: RangeOpts) {
   }
 
   // the first shortcut that gives the span is ticked (with few scans, several give the same one)
-  const isPreset = (n: number) => !anchor.value && pt.value === last && presets.find(([, k]) => pf.value === presetFrom(k))?.[1] === n;
+  const isPreset = (n: number) => !custom.value && !anchor.value && pt.value === last && presets.find(([, k]) => pf.value === presetFrom(k))?.[1] === n;
   const p = popover(host, btn, o, {
     side: () => (
       <div class="dp-side">
-        {presets.map(([t, n]) => <Item on={() => isPreset(n)} onClick={() => pending(presetFrom(n), last)}>{t}</Item>)}
-        {o.any ? <Item on={() => !pf.value && !pt.value && !anchor.value} onClick={() => pending("", "")}>{o.any}</Item> : null}
+        {presets.map(([t, n]) => <Item on={() => isPreset(n)} onClick={() => { custom.value = false; pending(presetFrom(n), last); }}>{t}</Item>)}
+        {o.any ? <Item on={() => !custom.value && !pf.value && !pt.value && !anchor.value} onClick={() => { custom.value = false; pending("", ""); }}>{o.any}</Item> : null}
+        <Item on={() => custom.value} onClick={() => { custom.value = true; queueMicrotask(() => pop().querySelector<HTMLInputElement>(".dp-span input")?.focus()); }}>Custom</Item>
       </div>
     ),
     foot: () => <Foot />,

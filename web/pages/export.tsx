@@ -1,4 +1,4 @@
-/** /export: how to follow the scan (feed, Slack, e-mail, MCP) and every file that can be downloaded. */
+/** /export: how to follow the scan (feed, Slack, e-mail) and every file that can be downloaded. */
 import type { Alert } from "../../src/alerts";
 import type { DayMeta } from "../../src/types";
 import { Facts } from "../components/ui";
@@ -10,7 +10,7 @@ import { DAYS } from "../lib/files";
 /** Read with the page's code when a link to it is pointed at. */
 export const reads = () => ["/data/feed.json", DAYS];
 
-/** /export: how to follow the scan (feed, Slack, e-mail, MCP) and every file that can be downloaded. */
+/** /export: how to follow the scan (feed, Slack, e-mail) and every file that can be downloaded. */
 export default async function exportPage() {
   const [alerts, days] = await Promise.all([load<Alert[]>("/data/feed.json"), load<Record<string, DayMeta>>("/data/index/days.json")]);
   const ds = Object.keys(days).sort().reverse();
@@ -37,8 +37,6 @@ export default async function exportPage() {
         <tbody>{ds.slice(0, 30).map((d) => <tr><td class="mono"><a href={`/day/${d}`}>{d}</a></td><td><Facts>{files(d)}</Facts></td></tr>)}</tbody>
       </table>
     </div>,
-    <h2>For AI agents (MCP)</h2>,
-    <div class="card"><p>An MCP server at <code>{o}/mcp</code> lets an agent read the scan, check a term and look up extensions. <a href="/agent">Agent</a> has a prompt that sets it up in one paste.</p></div>,
   );
   if (!alerts.length) return void table.append(<p class="meta">Nothing yet.</p>);
   const alertDays = alerts.map((a) => a.day).sort();

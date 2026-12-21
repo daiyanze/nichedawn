@@ -3,7 +3,8 @@ import type { Alert } from "../../src/alerts";
 import type { DayMeta } from "../../src/types";
 import { Facts } from "../components/ui";
 import { load, q, show, title } from "../lib/site";
-import { AlertChip } from "../components/alerts";
+import { ALERT_CHIP, AlertChip } from "../components/alerts";
+import { dataTable, localRows, type Col } from "../components/datatable";
 import { DAYS } from "../lib/files";
 
 /** Read with the page's code when a link to it is pointed at. */
@@ -16,7 +17,7 @@ export default async function exportPage() {
   const o = location.origin;
   title("Alerts and data");
   const files = (d: string) => ["day.json", "judged.csv", "report.csv", "new.csv", "gaps.json", "summary.md"].map((f) => <a href={`/data/runs/${d}/${f}`}>{f}</a>);
-  const latest = alerts.slice(0, 60);
+  const table = <div id="alerts"></div> as HTMLElement;
   show(
     <h1>Alerts and data</h1>,
     <h2>Alerts</h2>,
@@ -26,18 +27,7 @@ export default async function exportPage() {
       <p><b>Slack and e-mail</b>: sent once a day after the scan when the repository has the secrets <code>SLACK_WEBHOOK_URL</code>, or <code>RESEND_API_KEY</code> with <code>ALERT_EMAIL_FROM</code> and <code>ALERT_EMAIL_TO</code>.</p>
     </div>,
     <h2>Latest alerts</h2>,
-    <div class="card scroll">
-      {latest.length ? (
-        <table>
-          <thead><tr><th>day</th><th>kind</th><th>term</th><th>why</th></tr></thead>
-          <tbody>
-            {latest.map((a) => (
-              <tr><td class="mono">{a.day}</td><td><AlertChip kind={a.kind} /></td><td>{a.term ? <a class="t" href={`/term?t=${q(a.term)}`}>{a.term}</a> : ""}</td><td>{a.text}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      ) : <p class="meta">Nothing yet.</p>}
-    </div>,
+    table,
     <h2>Downloads</h2>,
     <div class="card">
       <p><a href="/data/export/terms.csv">terms.csv</a>: every checked term on every day (entrants, their users, leader users, verdict, score).</p>
@@ -50,4 +40,18 @@ export default async function exportPage() {
     <h2>For AI agents (MCP)</h2>,
     <div class="card"><p>An MCP server at <code>{o}/mcp</code> lets an agent read the scan, check a term and look up extensions. <a href="/agent">Agent</a> has a prompt that sets it up in one paste.</p></div>,
   );
+  if (!alerts.length) return void table.append(<p class="meta">Nothing yet.</p>);
+  const alertDays = alerts.map((a) => a.day).sort();
+  const cols: Col<Alert>[] = [
+    { key: "day", label: "day", type: "date", range: [alertDays[0], alertDays[alertDays.length - 1]], value: (a) => a.day, cell: (a) => <span class="mono nw">{a.day}</span> },
+    { key: "kind", label: "kind", type: "cat", value: (a) => a.kind, choice: (v) => ALERT_CHIP[v as Alert["kind"]]?.[1] ?? v, cell: (a) => <AlertChip kind={a.kind} /> },
+    { key: "term", label: "term", type: "text", value: (a) => a.term ?? "", cell: (a) => (a.term ? <a class="t" href={`/term?t=${q(a.term)}`}>{a.term}</a> : "") },
+    { key: "why", label: "why", type: "text", sort: false, value: (a) => a.text, cell: (a) => <>{a.text}</> },
+  ];
+  const at = new Map(alerts.map((a, i) => [a, i]));
+  dataTable<Alert>(table, {
+    cols, order: "day", dir: "desc", empty: "No alert passes these filters.",
+    // the feed's own order: newest day first, then the biggest leaders
+    load: localRows(alerts, cols, (a, b) => at.get(a)! - at.get(b)!),
+  });
 }

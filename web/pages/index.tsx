@@ -20,7 +20,7 @@ import { Call, Chip, Facts, Help, Icon, plural } from "../components/ui";
 import { DAYS } from "../lib/files";
 import { termsFromCsv, pickToday, type DayTerms, type Pick3 } from "../lib/model";
 import { evidenceOfTerm, reading } from "../lib/reading";
-import { go, kept, load, q, request, show, title } from "../lib/site";
+import { kept, load, q, request, show, title } from "../lib/site";
 
 /** Read with the page's code when a link to it is pointed at. */
 export const reads = () => [DAYS, "/data/today.json"];
@@ -240,10 +240,5 @@ export default async function homePage() {
         );
       }}
     </section>,
-    <div class="fbar homecheck">
-      <form class="acts grow" onSubmit={(e: SubmitEvent) => { e.preventDefault(); const v = ((e.currentTarget as HTMLFormElement).elements.namedItem("q") as HTMLInputElement).value.trim(); if (v) go(`/check?t=${q(v)}`); }}>
-        <input type="search" name="q" placeholder="Check an idea" aria-label="A term to check" required /><button type="submit">Check</button>
-      </form>
-    </div>,
   );
 }

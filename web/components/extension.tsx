@@ -1,6 +1,6 @@
 /** What the extension pages (/items, /item) share: asking the Worker and the table of a name search. */
 import type { ItemHit } from "../../src/items";
-import { Icon } from "./ui";
+import { Icon, Stars } from "./ui";
 import { fmt, request } from "../lib/site";
 
 export const t = (day: string) => Date.parse(day + "T00:00:00Z");
@@ -27,7 +27,7 @@ export const HitTable = ({ hits }: { hits: ItemHit[] }) => (
         {hits.map((x) => (
           <tr>
             <td><ItemName x={x} /></td>
-            <td class="n">{x.users === null ? "" : fmt(x.users)}</td><td class="n">{x.rating && x.ratings ? `${x.rating.toFixed(1)} (${fmt(x.ratings)})` : ""}</td>
+            <td class="n">{x.users === null ? "" : fmt(x.users)}</td><td class="n">{x.rating && x.ratings ? <><Stars v={x.rating} /> <span class="meta">({fmt(x.ratings)})</span></> : ""}</td>
             <td translate="no">{x.category ?? ""}</td><td class="mono nw">{x.created ?? ""}</td><td class="mono nw">{x.updated ?? ""}</td><td class="mono nw">{x.read ?? ""}</td>
           </tr>
         ))}

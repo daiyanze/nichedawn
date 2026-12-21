@@ -1,5 +1,6 @@
 import type { PayoffBand } from "../../src/record";
-import { raw, toHtml, type Child } from "../../lean";
+import { Html, raw, toHtml, type Child } from "../../lean";
+import { ICONS } from "./icons";
 import { bandText, mustMet, MIN_ODDS, type Check, type Reading } from "../lib/reading";
 
 /**
@@ -35,6 +36,20 @@ export const VERDICT_LABEL: Record<string, string> = { GO: "Build now", WATCH: "
 export const Icon = ({ id, px = 20 }: { id: string; px?: number }) => (/^[a-p]{32}$/.test(id)
   ? <img class="ico" src={`/icon/${id}?s=${px > 24 ? 128 : 64}`} width={px} height={px} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
   : null);
+
+/** Five stars of the icon kit's star in a row, 80×16, drawn once. */
+const STARS = `<svg viewBox="0 0 80 16" aria-hidden="true">${[0, 16, 32, 48, 64].map((x) => `<g transform="translate(${x} 0)">${ICONS.star}</g>`).join("")}</svg>`;
+
+/**
+ * A store rating (0 to 5) as five stars filled to the rating, then the number: a cell of any rating column.
+ * The number stays, so the table still reads and sorts by it; the stars only make it quicker to scan.
+ */
+export const Stars = ({ v }: { v: number }) => (
+  <span class="stars">
+    <span class="st"><Html html={STARS} /><span class="st-on" style={`width:${Math.max(0, Math.min(5, v)) * 20}%`}><Html html={STARS} /></span></span>
+    {v.toFixed(1)}
+  </span>
+);
 
 /** The "?" beside a heading, with what the page needs to say in words. */
 export const Help = ({ children }: { children?: Child }) => (

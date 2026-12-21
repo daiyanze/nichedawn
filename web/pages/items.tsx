@@ -2,7 +2,7 @@
 import type { AllRow, Board } from "../../src/boards";
 import type { ItemHit } from "../../src/items";
 import { dataTable, type Col } from "../components/datatable";
-import { Help } from "../components/ui";
+import { Help, Stars } from "../components/ui";
 import { fmt, q, show, title } from "../lib/site";
 import { HitTable, ItemName, Mono, ask } from "../components/extension";
 
@@ -10,7 +10,7 @@ import { HitTable, ItemName, Mono, ask } from "../components/extension";
 const ALL_COLS: Col<AllRow>[] = [
   { key: "name", label: "extension", type: "text", cell: (x) => <ItemName x={x} /> },
   { key: "users", label: "users", type: "num", num: true, cell: (x) => (x.users === null ? "" : x.users.toLocaleString("en-US")) },
-  { key: "rating", label: "rating", type: "num", num: true, cell: (x) => (x.rating && x.ratings ? x.rating.toFixed(1) : "") },
+  { key: "rating", label: "rating", type: "num", num: true, cell: (x) => (x.rating && x.ratings ? <Stars v={x.rating} /> : "") },
   { key: "ratings", label: "ratings", type: "num", num: true, cell: (x) => (x.ratings ? fmt(x.ratings) : "") },
   { key: "category", label: "category", type: "cat", cell: (x) => <span translate="no">{x.category ?? ""}</span> },
   { key: "created", label: "launched", type: "date", cell: (x) => <Mono v={x.created} /> },

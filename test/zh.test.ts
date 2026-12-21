@@ -64,3 +64,8 @@ test("the agent page's words", () => {
   expect(zh("Set up with one paste")).toBe("粘贴一次就装好");
   expect(zh("Add to ~/.cursor/mcp.json, next to any servers already there")).toBe("加到 ~/.cursor/mcp.json，保留里面已有的服务器");
 });
+
+test("a choice with its count keeps the count", () => {
+  expect(zh("Bulk launches (61)")).toBe("批量上架 (61)");
+  expect(zh("Nothing known here (3)")).toBeNull();
+});

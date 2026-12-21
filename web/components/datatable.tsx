@@ -7,13 +7,16 @@
  * Written in JSX (lean/jsx-runtime.ts): the table is made once, and what changes is marked where it changes:
  * the rows, the sort marks, the "none match" line and the filter boxes each follow a signal.
  */
-import { signal, type Signal } from "../../lean";
+import { signal, type Child, type Signal } from "../../lean";
 import { Html } from "../../lean/jsx-runtime";
 import { daysBetween, rangePicker, typedDay } from "./datepick";
 import { drawBar, pageSize } from "./pager";
 import { firstDir, viewFromUrl, viewToUrl, type Col, type Page, type TableOpts } from "../lib/tableview";
 
 export { localRows, type Col } from "../lib/tableview";
+
+/** A cell's content: JSX as it is, a string as the HTML it holds. */
+const Cell = ({ v }: { v: string | { readonly nodeType: number } }) => (typeof v === "string" ? <Html html={v} /> : (v as Node));
 
 /** A number box: empty or a number (commas allowed). */
 const isNum = (x: string) => x === "" || Number.isFinite(Number(x.replace(/,/g, "")));
@@ -162,7 +165,7 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
         </thead>
         <tbody class={() => ({ busy: busy.value })}>
           {() => page.value?.rows.map((r) => (
-            <tr>{o.cols.map((c) => <td class={{ n: c.num }}><Html html={c.cell(r)} /></td>)}</tr>
+            <tr>{o.cols.map((c) => <td class={{ n: c.num }}><Cell v={c.cell(r)} /></td>)}</tr>
           ))}
         </tbody>
       </table>

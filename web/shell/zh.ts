@@ -401,6 +401,9 @@ export function zh(text: string): string | null {
   const hit = PHRASES[key];
   if (hit !== undefined) return hit;
   for (const [re, to] of RULES) { const m = key.match(re); if (m) return to(m); }
+  // a choice with its count, "Bulk launches (61)": the words translated, the count kept
+  const counted = key.match(/^(.+) \(([\d,]+)\)$/);
+  if (counted) { const t = zh(counted[1]); if (t !== null) return `${t} (${counted[2]})`; }
   // a verdict's reasons: each part on its own, an unknown part left as it is
   if (key.includes("; ") && !key.includes("<")) {
     const bits = key.split("; "), out = bits.map((p) => zh(p));

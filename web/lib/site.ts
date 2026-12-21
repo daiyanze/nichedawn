@@ -2,12 +2,14 @@
  * What every page of the site shares, in one place: the outlet, the data loader, number formatting, the
  * tab title and moving to another page. Pages import these directly instead of being handed them.
  */
-import { bindTips, createLoader, esc, kept, pageSignal, type Router } from "../../lean";
+import { bindTips, createLoader, esc, Fragment, kept, pageSignal, type Child, type Router } from "../../lean";
 
 export { bindTips, esc, kept };
 
 /** Where pages are drawn. */
 export const app = document.getElementById("app")!;
+/** Puts a page made with JSX on screen, in place of what was there. Empty parts (null, "", false) are left out. */
+export const show = (...parts: Child[]) => app.replaceChildren(Fragment({ children: parts }));
 
 /**
  * Every JSON file of the site, read once and shared (lean/data.ts). A read made while a page is drawing belongs to

@@ -30,7 +30,7 @@ A bundler only keeps the parts a project imports.
 | `forms.ts` | `readForm()` / `fillForm()`, `checkForm()` (the browser's own checks plus your rules, messages under each field), `handleSubmit()` (checks, runs, disables the button meanwhile), `syncQuery()` (fields live in the address bar) |
 | `markdown.ts`, `docs.ts` | `markdown(text)` gives `{ meta, title, html, toc }`: front matter, headings with ids, lists, tables, code, quotes and GitHub alerts (`> [!TIP]`), everything else escaped. `docs.ts` (build time) turns a folder like `docs/guide/<lang>/01-start.md` into served `.md` files and an `index.json` of pages, with `{{name}}` filled in from the code (an unknown name fails the build); `docHref()` turns `./02-x.md` links into page addresses |
 | `jsx-runtime.ts` | JSX into real DOM nodes, no diffing: `class` as a string, object or list, `onClick`-style listeners, `ref`, typed attributes (a typo is a type error); a function or signal as an attribute or child redraws only that part; `<Html html>` / `raw()` for trusted HTML strings |
-| `pages.ts`, `fsroutes.ts` | pages by file: `pages/day/[day].ts` is `/day/:day`; `fsroutes.ts` writes the routes module from the folder at build time, `pageRoute()` loads each file when first opened, a page file can export `reads`, `loading`, `error`; `notFound()` from a page draws the app's notFound page |
+| `pages.ts`, `fsroutes.ts` | pages by file: `pages/day/[day].tsx` is `/day/:day`; `fsroutes.ts` writes the routes module from the folder at build time, `pageRoute()` loads each file when first opened, a page file can export `reads`, `loading`, `error`; `notFound()` from a page draws the app's notFound page |
 | `feature.ts` | `lazy(() => import("./page"), "pageFn")` (a page's code is downloaded when first opened or pointed at), `defineFeature({ name, routes, prefetch, palette, go })` and `combine()` (each block of the app registers itself; a route or key claimed twice fails at start-up), per-route `{ page, loading, error }`, `ChunkError` |
 | `html.ts` | `esc()`, and `html\`...\`` which escapes every value unless it is `raw()` or another `html` result |
 | `ui/palette.ts` | `createPalette()`: Cmd/Ctrl+K box; you give `items(query)`; `rank()` / `filterRanked()` order matches |
@@ -115,7 +115,12 @@ or a signal (`{() => rows.value...}`, `hidden={() => n.value > 0}`): only that a
 again when the signal changes, so a field being typed in keeps its focus. Set up once in tsconfig.json:
 `"jsx": "react-jsx"`, `"jsxImportSource": "lean"`, and `"paths"` for `lean/jsx-runtime` and `lean/jsx-dev-runtime`
 pointing at the two files here; Bun bundles with the same settings. `` html`` `` stays for small strings and SVG charts;
-both mix (`<Html html={cell} />`). `web/components/datatable.tsx` is the worked example.
+both mix (`<Html html={cell} />`, `toHtml(<Chip />)` for a string). `web/components/datatable.tsx` is the worked example.
+
+Two things differ from React. Text next to text is one text node (`{n} users on {day}` is the single text
+"3 users on 2026-12-21", as it would be in HTML), so code that reads a page by its text nodes, such as a phrase
+table for another language, sees whole phrases. And a `<table>` built in JSX gets no `<tbody>` it was not given:
+write it, as the HTML parser would have added it.
 
 ## Pages by file
 
@@ -134,7 +139,7 @@ pages/_parts.ts         not a page (a name starting with _): code the pages ther
 // pages/day/[day].ts
 import { notFound, type PageCtx, type ReadsCtx } from "../../lean";
 export const reads = ({ params }: ReadsCtx) => [`/data/runs/${params.day}.json`]; // fetched on hover
-export const loading = () => `<div class="skel"></div>`;                         // when it is slow
+export const loading = () => <div class="skel"></div>;                           // when it is slow (JSX or a string)
 export default async function dayPage({ params }: PageCtx) {
   if (!/^\d{4}-\d\d-\d\d$/.test(params.day)) notFound();
   ...

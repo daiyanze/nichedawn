@@ -58,7 +58,7 @@ describe("zip", () => {
   });
 });
 
-import { isExternal } from "../web/components/ui";
+import { isExternal } from "../web/lib/links";
 test("outside links are told apart from the site's own", () => {
   const o = "https://nichedawn.example";
   expect(isExternal("https://chromewebstore.google.com/detail/x/abc", o)).toBe(true);

@@ -80,3 +80,9 @@ test("an option keeps the value it was given, even an empty one", () => {
   expect([...sel.options].map((o) => o.value)).toEqual(["", "b"]);
   expect(sel.value).toBe("b");
 });
+
+test("text beside text is one text node, so a phrase is read whole", () => {
+  const n = 3, day = "2026-12-21";
+  const p = <p>{n} users on {day}<b>!</b>{"a"}{"b"}</p> as HTMLElement;
+  expect([...p.childNodes].map((c) => c.nodeType === 3 ? c.nodeValue : "<b>")).toEqual(["3 users on 2026-12-21", "<b>", "ab"]);
+});

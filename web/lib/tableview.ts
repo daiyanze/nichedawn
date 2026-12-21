@@ -20,7 +20,8 @@ export interface Col<R> {
   sort?: boolean;
   /** a day column: the first and last day its calendar offers (default: the store's first year to today) */
   range?: [string, string];
-  cell: (r: R) => string;
+  /** what the cell shows: JSX (a DOM node), or an HTML string. Typed without the DOM, so the Worker's tests can read this file. */
+  cell: (r: R) => string | { readonly nodeType: number };
   /** the value sorted and filtered on, for `localRows` */
   value?: (r: R) => string | number | null;
   /** the words shown for a value of a column of choices */

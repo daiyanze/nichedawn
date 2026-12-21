@@ -189,7 +189,7 @@ export default async function homePage() {
   // the full lists behind two tabs, opened with the same filter: 90 days and 1,000+ users, the platform's word for terms
   const word = () => PLATFORMS.find((x) => x.key === host.value)?.words[0] ?? "";
   const MORE: Partial<Record<View, () => [string, string]>> = {
-    rising: () => [`/store?b=new&d=90&f.users=${TODAY_HIT}..`, "Store activity"],
+    rising: () => [`/items?b=new&d=90&f.users=${TODAY_HIT}..`, "Extensions"],
     terms: () => [word() ? `/terms?q=${q(word())}` : "/terms", "All terms"],
   };
 

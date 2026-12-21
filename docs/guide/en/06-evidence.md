@@ -1,25 +1,22 @@
 ---
-title: Store activity, Extensions and Publishers
+title: Extensions and Publishers
 group: Use the site
 description: The whole store, not only the terms
 ---
-# Store activity, Extensions and Publishers
+# Extensions and Publishers
 
 These pages look at the whole store, not only at the terms the scan found. Use them to check a call against what is actually happening.
 
-## Store activity
-
-[Store activity](/store) has three boards, each a table:
-
-- **New**: extensions that joined the store's list.
-- **Left**: extensions that went missing from it.
-- **Rising**: extensions whose latest user count is above the one before.
-
-Pick a board, a window of days and an order at the top. All three live in the address.
-
 ## Extensions
 
-[Extensions](/items) is every extension the scan has read, the biggest first.
+[Extensions](/items) has four tabs, each a table:
+
+- **All**: every extension the scan has read, the biggest first. The box above it finds one by the words of its name, its id or its store address.
+- **New listings**: extensions that joined the store's list.
+- **Left the store**: extensions that went missing from it.
+- **Rising**: extensions whose latest user count is above the one before.
+
+New listings and Left the store take a window of days, Rising an order; they appear next to the tabs. The tab, the window and the table's view all live in the address.
 
 - Click a column name to sort by it.
 - The boxes under the column names filter: words of a name, a smallest and a largest number, or days. A day filter takes `2026`, `2026-12` or `2026-12-05`.

@@ -25,7 +25,7 @@ If you already have an idea of your own, type it into [Check an idea](/check). T
 | What changed this week? | [This week](/week) |
 | How does every term compare? | [Explore](/terms) |
 | Is my own idea still early? | [Check an idea](/check) |
-| What is happening in the whole store? | [Store activity](/store), [Extensions](/items), [Publishers](/devs) |
+| What is happening in the whole store? | [Extensions](/items), [Publishers](/devs) |
 | Can the calls be trusted? | [Track record](/record), [Replay](/replay), [Wins](/wins) |
 | How do I get the data out? | [Alerts and data](/export), [Agent](/agent) |
 | When did the scan run, and how did it go? | [Scan log](/stats) |

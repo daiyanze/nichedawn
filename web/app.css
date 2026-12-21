@@ -591,3 +591,4 @@ a.tile.link{display:block;color:inherit;text-decoration:none;transition:backgrou
 a.tile.link:hover{background:var(--surface-3,var(--line))}a.tile.link:hover .l{color:var(--text-primary)}
 /* /items?at=: the row a rank link came from */
 .dt tr.hit td{background:var(--surface-3,var(--line))}.dt tr.hit td:first-child{box-shadow:inset 3px 0 0 var(--series-1)}
+.home td.nowrap{white-space:nowrap}

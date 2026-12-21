@@ -86,6 +86,6 @@ test("the home page's lines", () => {
   expect(zh("YouTube: 1,887 launched in 90 days, 12 past 1,000 users")).toBe("YouTube：90 天上架 1,887 个，12 个过了 1,000 用户");
   expect(zh("LinkedIn: 363 launched in 90 days, none past 1,000 users")).toBe("LinkedIn：90 天上架 363 个，还没有一个过 1,000 用户");
   expect(zh("Worth a look today: chatgpt dots")).toBe("今天值得看：chatgpt dots");
-  expect(zh("Ranked by early score, 424 checked")).toBe("按早期分排序，共查了 424 个");
+  expect(zh("Marked terms first, then by early score, 424 checked")).toBe("标记的词在前，其余按早期分排序，共查了 424 个");
   expect(zh("Share of 90-day launches at 1,000+ users, 0.5% store-wide")).toBe("90 天新插件过 1,000 用户的比例，全店 0.5%");
 });

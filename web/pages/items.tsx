@@ -22,11 +22,14 @@ const ALL_COLS: Col<AllRow>[] = [
 /** The table of every extension the scan has read, drawn into `out`; `count` says how many match. */
 async function allTable(out: HTMLElement, count: HTMLElement) {
   let first: Board<AllRow> | null = null;
+  // ?at=<id>&rank=<n>: opened from an extension's rank, at its page of the list, its row marked
+  const sp = new URLSearchParams(location.search), at = sp.get("at"), rank = Number(sp.get("rank"));
   try {
     await dataTable<AllRow>(out, {
       cols: ALL_COLS,
       order: "users",
       dir: "desc",
+      ...(at && rank > 0 ? { startAt: rank - 1, mark: (x: AllRow) => x.id === at } : {}),
       empty: "No extension passes these filters.",
       async load(v, size) {
         const p = new URLSearchParams({ kind: "all", order: v.order, dir: v.dir, page: String(v.page), size: String(size) });

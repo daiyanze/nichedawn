@@ -55,7 +55,11 @@ export default async function itemPage() {
   const every = everyDays(x.created ? daysSince(x.created, now) : undefined);
   const often = every === 1 ? "every day" : `about every ${every} days`;
   const [young, mid] = REFRESH.tiers;
-  const Tile = ({ v, l }: { v: string; l: string }) => <div class="tile"><div class="v">{v}</div><div class="l">{l}</div></div>;
+  const Tile = ({ v, l, href, title: tip, onClick }: { v: string; l: string; href?: string; title?: string; onClick?: (e: MouseEvent) => void }) => (href
+    ? <a class="tile link" href={href} title={tip} onClick={onClick}><div class="v">{v}</div><div class="l">{l}</div></a>
+    : <div class="tile"><div class="v">{v}</div><div class="l">{l}</div></div>);
+  const toUsers = (e: MouseEvent) => { e.preventDefault(); document.getElementById("users")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const listAt = (rank: number, cat?: string | null) => `/items?${cat ? `f.category=${q(cat)}&` : ""}at=${x.id}&rank=${rank}`;
   const Delta = ({ ch, label }: { ch: Change | null; label: string }) => (ch ? <Tile v={signed(ch.gain, fmt)} l={`${label} (${ch.from.day} to ${ch.to.day})`} /> : null);
   const users = h.length < 2 ? (
     <div class="card">
@@ -95,16 +99,16 @@ export default async function itemPage() {
     </div>,
     <p class="sub"><Facts>{[x.summary && <span translate="no">{x.summary}</span>, x.category && <span translate="no">{x.category}</span>]}</Facts></p>,
     <div class="tiles">
-      <Tile v={p.latest ? p.latest.users.toLocaleString("en-US") : "–"} l={p.latest ? `users on ${p.latest.day}` : "no user count shown"} />
+      <Tile v={p.latest ? p.latest.users.toLocaleString("en-US") : "–"} l={p.latest ? `users on ${p.latest.day}` : "no user count shown"} href={p.latest ? "#users" : undefined} title="See the users over time" onClick={toUsers} />
       <Delta ch={p.week} label="in a week" />
       <Delta ch={p.month} label="in a month" />
-      <Tile v={x.rating && x.ratings ? x.rating.toFixed(1) : "–"} l={x.ratings ? `rating from ${fmt(x.ratings)}` : "no ratings"} />
+      <Tile v={x.rating && x.ratings ? x.rating.toFixed(1) : "–"} l={x.ratings ? `rating from ${fmt(x.ratings)}` : "no ratings"} href={x.ratings && !p.gone ? `${storePage(x.id)}/reviews` : undefined} title="Read the reviews on the store" />
       {rated && rated.gain > 0 ? <Tile v={`+${fmt(rated.gain)}`} l={`ratings in a month (${rated.from.day} to ${rated.to.day})`} /> : null}
-      {p.rank?.cat && p.rank.catOf ? <Tile v={`#${fmt(p.rank.cat)}`} l={`in its category, of ${fmt(p.rank.catOf)}`} /> : null}
-      {p.rank ? <Tile v={`#${fmt(p.rank.store)}`} l={`in the store, ${top(p.rank.store, p.rank.storeOf)}`} /> : null}
+      {p.rank?.cat && p.rank.catOf ? <Tile v={`#${fmt(p.rank.cat)}`} l={`in its category, of ${fmt(p.rank.catOf)}`} href={listAt(p.rank.cat, x.category)} title="See the extensions around it in its category" /> : null}
+      {p.rank ? <Tile v={`#${fmt(p.rank.store)}`} l={`in the store, ${top(p.rank.store, p.rank.storeOf)}`} href={listAt(p.rank.store)} title="See the extensions around it in the store" /> : null}
     </div>,
     p.gone && <p class="meta">Missing from the store's list since {p.gone}.</p>,
-    <h2>Users</h2>,
+    <h2 id="users">Users</h2>,
     users,
     <h2>Details</h2>,
     <div class="card">

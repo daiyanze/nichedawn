@@ -54,6 +54,10 @@ export interface TableOpts<R> {
   loaded?: (p: Page<R>, filtered: boolean) => void;
   /** what the table says when no row passes the filters */
   empty: string;
+  /** the row (counted from 0) to open the table at when the address names no page: its page is shown first */
+  startAt?: number;
+  /** rows to mark (and scroll to on the first load), such as the extension a link came from */
+  mark?: (r: R) => boolean;
 }
 
 export const DAY = /^\d{4}(-\d{2}(-\d{2})?)?$/;

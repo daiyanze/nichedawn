@@ -27,3 +27,18 @@ test("prefetch swallows failures", async () => {
   await new Promise((r) => setTimeout(r, 0));
   await expect(l.load("/z.json")).rejects.toThrow("offline");
 });
+
+test("a read tied to a signal stops waiting when it aborts; the file is still kept for the next ask", async () => {
+  let reads = 0, answer: (r: Response) => void = () => {};
+  const page = new AbortController();
+  const data = createLoader({ signal: () => page.signal, fetch: () => (reads++, new Promise((ok) => (answer = ok))) });
+  const tied = data.load("/a.json");
+  const free = data.load<number>("/a.json", { signal: null });
+  page.abort();
+  await expect(tied).rejects.toMatchObject({ name: "AbortError" });
+  answer(new Response("7"));
+  expect(await free).toBe(7);
+  expect(await data.load("/a.json", { signal: null })).toBe(7);
+  expect(reads).toBe(1);
+  await expect(data.load("/a.json")).rejects.toMatchObject({ name: "AbortError" }); // already aborted
+});

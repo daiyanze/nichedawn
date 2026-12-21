@@ -15,7 +15,7 @@ import { pager } from "./pager";
 import { dayPicker } from "./datepick";
 import { drawCompare, METRIC, type Metric } from "./compare";
 import { change, spark } from "./termchart";
-import { app, bindTips, esc, fmt, load, title } from "./site";
+import { app, bindTips, esc, fmt, load, request, title } from "./site";
 
 
 type View = "table" | "map" | "lanes" | "themes" | "similar" | "compare";
@@ -37,7 +37,7 @@ const LANE_RULE: Record<Status, string> = {
 };
 const cls = (s: Status) => "s-" + s.toLowerCase().replace(/\s+/g, "-");
 const text = async (url: string) => {
-  const r = await fetch(url);
+  const r = await request(url);
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   return r.text();
 };

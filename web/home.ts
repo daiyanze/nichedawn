@@ -12,7 +12,7 @@ import { copyWhenReady, loadBrief, planHtml } from "./brief";
 import { checks, evidenceOfTerm, lateBand, reading } from "./reading";
 import { callHtml, checksHtml, help, oddsHtml, signsHtml } from "./ui";
 import { hasPrefs, NO_PREFS, pickToday, plain, prefsFromText, prefsToText, termsFromCsv, type DayTerms, type Pick3, type Prefs } from "./model";
-import { app, esc, fmt, go, kept, load, q, title } from "./site";
+import { app, esc, fmt, go, kept, load, q, request, title } from "./site";
 
 /** How many past scans may fill the three places when the newest has fewer good terms. */
 const LOOK_BACK = 7;
@@ -25,7 +25,7 @@ export async function homePage() {
   if (!ds.length) return void (app.innerHTML = head + "<p class='meta'>No finished scan yet.</p>");
 
   const loaded: DayTerms[] = (await Promise.all(ds.map(async (day) => {
-    const r = await fetch(`/data/runs/${day}/judged.csv`).catch(() => null);
+    const r = await request(`/data/runs/${day}/judged.csv`).catch(() => null);
     return r?.ok ? { day, terms: termsFromCsv(await r.text()) } : null;
   }))).filter((d): d is DayTerms => !!d);
   let prefs: Prefs = prefsFromText(kept.get("prefs"));

@@ -22,10 +22,10 @@ A bundler only keeps the parts a project imports.
 
 | File | What it does |
 | --- | --- |
-| `router.ts` | `startRouter()`: takes in-site link clicks, `pushState`, Back/Forward, keeps the old page until the new one is drawn, a busy line after 150 ms, scroll memory per address, focus to the outlet, prefetch on hover |
+| `router.ts` | `startRouter()`: takes in-site link clicks, `pushState`, Back/Forward, keeps the old page until the new one is drawn, a busy line after 150 ms, scroll memory per address, focus to the outlet, prefetch on hover; a page left before it has drawn is cancelled (`ctx.signal`, `pageSignal`) and never lands on the next one; `#part` links land on the part |
 | `routes.ts` | `matchRoute()`: patterns like `/day/:day` or `/day/:day(\\d{4}-\\d\\d-\\d\\d)`; pure, tested |
 | `links.ts` | `isAppLink()` (which clicks the router takes; pure, tested), `markExternal()` / `watchExternal()` (outside links get a new tab and `rel`) |
-| `data.ts` | `createLoader()`: `load(url)` fetches JSON once and shares it; failures are not cached; `prefetch(urls)` |
+| `data.ts` | `createLoader()`: `load(url)` fetches JSON once and shares it; failures are not cached; `prefetch(urls)`; `createLoader({ signal: pageSignal })` ties each read to the page that asked, `{ signal: null }` for code that is not a page |
 | `reactive.ts` | `signal()`, `computed()`, `effect()`, `batch()`; `mount(el, render)` redraws a block when what it read changes; `bindValue()` ties a control to a signal; `onCleanup()` runs when the page is left. Effects made by a page stop on their own when it is left |
 | `forms.ts` | `readForm()` / `fillForm()`, `checkForm()` (the browser's own checks plus your rules, messages under each field), `handleSubmit()` (checks, runs, disables the button meanwhile), `syncQuery()` (fields live in the address bar) |
 | `feature.ts` | `lazy(() => import("./page"), "pageFn")` (a page's code is downloaded when first opened or pointed at), `defineFeature({ name, routes, prefetch, palette, go })` and `combine()` (each block of the app registers itself; a route or key claimed twice fails at start-up), per-route `{ page, loading, error }`, `ChunkError` |
@@ -139,5 +139,7 @@ in about 100 lines.
 
 ## Tests
 
-`bun test lean` runs the pure parts (routes, link rules, loader, html escaping, palette ranking, signals, query values).
+`bun test lean` runs the pure parts (routes, link rules, loader, html escaping, palette ranking, signals, query values) and the router itself in happy-dom (pages left early, listeners and effects going with their page, `#part` links).
+
+A listener a page puts on `document` or `window` goes through `listen(target, type, fn)` (ui/dom.ts): it is taken off when the page is left.
 `tsc --noEmit -p lean` type-checks the kit and the starter.

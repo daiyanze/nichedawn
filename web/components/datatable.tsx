@@ -11,7 +11,8 @@ import { signal, type Child, type Signal } from "../../lean";
 import { Html } from "../../lean/jsx-runtime";
 import { daysBetween, rangePicker, typedDay } from "./datepick";
 import { drawBar, pageSize } from "./pager";
-import { firstDir, viewFromUrl, viewToUrl, type Col, type Page, type TableOpts } from "../lib/tableview";
+import { ic } from "./icons";
+import { firstDir, stepFor, viewFromUrl, viewToUrl, type Col, type Page, type TableOpts } from "../lib/tableview";
 
 export { localRows, type Col } from "../lib/tableview";
 
@@ -96,10 +97,23 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
       const a = clean(lo.value.trim()), b = clean(hi.value.trim());
       setFilter(col.key, a || b ? `${a}..${b}` : "", false);
     };
+    // ▲ ▼ beside the box, and the arrow keys in it, move the number by a step that suits its size
+    const nudge = (s: Signal<string>, k: number) => {
+      const v = Number(clean(s.value.trim()) || 0);
+      s.value = String(Math.max(0, v + k * stepFor(v)));
+      changed();
+    };
     const End = ({ s, end }: { s: Signal<string>; end: "min" | "max" }) => (
-      <input type="search" value={s} placeholder={end} aria-label={`${label}, ${end}`} inputmode="numeric" autocomplete="off"
-        aria-invalid={() => !isNum(s.value.trim())}
-        onInput={(e) => { s.value = e.currentTarget.value; changed(); }} />
+      <span class="num">
+        <input type="search" value={s} placeholder={end} aria-label={`${label}, ${end}`} inputmode="numeric" autocomplete="off"
+          aria-invalid={() => !isNum(s.value.trim())}
+          onInput={(e) => { s.value = e.currentTarget.value; changed(); }}
+          onKeyDown={(e) => { const k = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0; if (k) { e.preventDefault(); nudge(s, k); } }} />
+        <span class="spin">
+          <button type="button" tabindex="-1" aria-label={`${label}, ${end}, up`} onClick={() => nudge(s, 1)}><Html html={ic("up")} /></button>
+          <button type="button" tabindex="-1" aria-label={`${label}, ${end}, down`} onClick={() => nudge(s, -1)}><Html html={ic("down")} /></button>
+        </span>
+      </span>
     );
     return <span class="rng"><End s={lo} end="min" /><End s={hi} end="max" /></span>;
   };

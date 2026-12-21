@@ -124,3 +124,6 @@ export function localRows<R>(rows: R[], cols: Col<R>[], tie?: (a: R, b: R) => nu
   };
 }
 
+
+/** How far ▲ ▼ in a number filter move it: 1 below 100, then one unit of the second digit (1,234 moves by 100). */
+export const stepFor = (v: number) => (Math.abs(v) < 100 ? 1 : 10 ** (Math.floor(Math.log10(Math.abs(v))) - 1));

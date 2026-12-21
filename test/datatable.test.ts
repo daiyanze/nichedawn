@@ -1,6 +1,6 @@
 // The data table's own rules: the view in the address, the filters, and sorting and paging rows in the page.
 import { expect, test } from "bun:test";
-import { localRows, passes, viewFromUrl, viewToUrl, type Col } from "../web/lib/tableview";
+import { localRows, passes, stepFor, viewFromUrl, viewToUrl, type Col } from "../web/lib/tableview";
 
 interface R { name: string; users: number | null; day: string | null; kind: string }
 const rows: R[] = [
@@ -48,4 +48,8 @@ test("the view in the address: defaults left out, unknown columns ignored, page 
   expect(viewFromUrl(new URLSearchParams("order=note"), all, "users", "desc").order).toBe("users");
   expect(viewToUrl(v, new URLSearchParams("b=new&page=9"), "users", "desc").toString()).toBe("b=new&order=day&dir=asc&page=3&f.name=pdf");
   expect(viewToUrl({ order: "users", dir: "desc", page: 0, filter: {} }, new URLSearchParams("b=new&f.x=1"), "users", "desc").toString()).toBe("b=new");
+});
+
+test("▲ ▼ in a number filter move by a step that suits the number", () => {
+  expect([0, 99, 100, 1234, 1000, 25000].map(stepFor)).toEqual([1, 1, 10, 100, 100, 1000]);
 });

@@ -160,7 +160,7 @@ const PHRASES: Record<string, string> = {
     "最近 30 天内上线过插件的发布者，按全店统计。只列出有两个以上插件的发布者。批量上架：30 天内上线五个以上、几乎没有用户，通常是批量生成的。点列名可以按该列排序；列名下面的输入框用来筛选。",
   "Show all": "显示全部", "Only bulk launchers": "只看批量上架的", "launched in 30 days": "30 天内上线", "in catalog": "目录中", "in the store": "店内插件数", "most users": "最多用户", "newest": "最新",
   "None yet: publishers are recorded from the first scan after this page was added.": "还没有：发布者从这个页面上线后的第一次扫描开始记录。",
-  "Bulk launches": "批量上架", "No publisher passes these filters.": "没有符合这些筛选条件的发布者。",
+  "Bulk launches": "批量上架", "Not in bulk": "非批量上架", "No publisher passes these filters.": "没有符合这些筛选条件的发布者。",
   // ---- data tables (datatable.ts)
   "Filter": "筛选", "All": "全部", "min": "最小", "max": "最大", "from": "从", "Clear filters": "清除筛选", "No extension passes these filters.": "没有符合这些筛选条件的插件。", "Publisher": "发布者", "All publishers": "全部发布者",
   "Fewer than two of this publisher's extensions are in the catalog.": "目录里这个发布者的插件不到两个。",

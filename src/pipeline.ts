@@ -13,7 +13,7 @@ import { dayHealth, sentinelFaults, sentinelVerdict, shrinkFault, SENTINELS, typ
 import { makeBrief, type Brief } from "./brief";
 import { csv, parseCsv } from "./csv";
 import { blobs, parseItems, shardEntries, shardUrls, slugName } from "./cws";
-import { entrants, stat, toks } from "./check";
+import { entrants, hasPhrase, stat, toks } from "./check";
 import { loadExtra } from "./extra";
 import { findGaps } from "./gaps";
 import { followUps, payoff } from "./record";
@@ -384,19 +384,52 @@ export function capMatches(ids: string[], known: Map<string, Item>, cap = SCAN.m
  * Ids with every word of the term in their name (the words of the full name when known, of the slug
  * otherwise), then, given summaries, those with the term's words in a row in their summary only (scattered
  * words in a sentence are mostly another thing: "status dots for chatgpt"). `byName` counts the first.
+ * Words match whole, plurals too: "tab" finds "tabs" and not "table".
  */
 export function matchTerm(term: string, names: [string, string][], sums?: Map<string, string>): { ids: string[]; byName: number } {
   const qt = toks(term);
   if (!qt.length) return { ids: [], byName: 0 };
-  const name: string[] = [], sum: string[] = [], phrase = qt.join(" ");
-  for (const [id, n] of names) {
-    if (qt.every((t) => n.includes(t))) name.push(id);
-    else if (sums) {
-      const s = sums.get(id);
-      if (s && s.includes(phrase)) sum.push(id);
-    }
+  const ix = wordIndex(names, sums);
+  const name = hits(ix.name, qt);
+  const inName = new Set(name);
+  const sum = sums ? hits(ix.sum, qt).filter((i) => !inName.has(i) && hasPhrase(sums.get(names[i][0]) ?? "", qt)) : [];
+  return { ids: [...name, ...sum].map((i) => names[i][0]), byName: name.length };
+}
+
+type Postings = Map<string, number[]>;
+const indexCache = new WeakMap<[string, string][], { sums?: Map<string, string>; name: Postings; sum: Postings }>();
+
+/** For each word, the positions in `names` whose name (and, apart, whose summary) has it; made once per list. */
+function wordIndex(names: [string, string][], sums?: Map<string, string>) {
+  let ix = indexCache.get(names);
+  if (ix && ix.sums === sums) return ix;
+  const add = (m: Postings, text: string, i: number) => {
+    for (const w of new Set(text.split(" "))) if (w) (m.get(w) ?? m.set(w, []).get(w)!).push(i);
+  };
+  const name: Postings = new Map(), sum: Postings = new Map();
+  for (let i = 0; i < names.length; i++) {
+    add(name, names[i][1], i);
+    const s = sums?.get(names[i][0]);
+    if (s) add(sum, s, i);
   }
-  return { ids: [...name, ...sum], byName: name.length };
+  indexCache.set(names, (ix = { sums, name, sum }));
+  return ix;
+}
+
+/** The positions that have every word of the term (as check.hasWord counts a word: plurals too), in order. */
+function hits(m: Postings, qt: string[]): number[] {
+  const lists = qt.map((w) => {
+    const forms = [w, w + "s", w + "es", ...(w.length > 3 && w.endsWith("s") ? [w.slice(0, -1)] : [])];
+    const all = forms.flatMap((f) => m.get(f) ?? []);
+    return forms.filter((f) => m.has(f)).length > 1 ? [...new Set(all)].sort((a, b) => a - b) : all;
+  }).sort((a, b) => a.length - b.length);
+  let out = lists[0] ?? [];
+  for (const l of lists.slice(1)) {
+    const s = new Set(l);
+    out = out.filter((i) => s.has(i));
+    if (!out.length) break;
+  }
+  return out;
 }
 
 export async function findTerms(c: Ctx, nDetails: number) {

@@ -9,7 +9,7 @@
  */
 import { CHECK, SCAN } from "./config";
 import { makeBrief, type Brief } from "./brief";
-import { stat, toks } from "./check";
+import { hasAllIn, stat, toks } from "./check";
 import { staleLeader } from "./gaps";
 import { judge } from "./judge";
 import type { NameRow } from "./names";
@@ -83,7 +83,7 @@ export async function checkTerm(raw: string, deps: CheckDeps): Promise<CheckResu
   const term = cleanTerm(raw);
   const qt = term.split(" ");
   const { day, rows } = await deps.names();
-  const hits = rows.filter((r) => qt.every((t) => r.words.includes(t)));
+  const hits = rows.filter((r) => hasAllIn(r.words, qt));
   // newest known first, then the ones nobody has read yet
   const born = (r: NameRow) => r.item?.created ?? 0;
   const picked = [...hits].sort((a, b) => born(b) - born(a)).slice(0, SCAN.matchCap);

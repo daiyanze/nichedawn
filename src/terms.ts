@@ -8,24 +8,51 @@ const SPAM = ["theme", "wallpaper", "new tab", "vpn", "adblock", "ad block", "ga
 const CATS = new Set(["productivity", "make_chrome_yours", "lifestyle"]);
 
 /**
- * The words of a name and its runs of two and three words. A word with a letter outside a to z ("phụ", "für")
- * is a break, not cut into pieces: its ASCII fragments ("ph", "f r") made terms that are not words.
+ * Words that join others and name nothing: a term may not start or end with one ("stickers con", "cho youtube",
+ * "that lives", "clip any"). English and the languages whose names the store shows most often.
+ */
+export const EDGE = new Set(("a an the for to from of in on at by as and or with that it its any no vs before you your my is " +
+  "con de del la le les el los las para por pour per avec sans und mit e y da do du des en et il di cho và sem sin " +
+  "non official unofficial officiel oficial").split(" "));
+
+/** Marks that end one part of a name and start another: "Exporter: Save Chats", "X, TikTok & Instagram", "Tool - Free". */
+const BREAK = /\s+[-–—]\s+|[:|,;&+!?()[\]{}/\\·•–—"“”«»]+/u;
+
+/** True when two words are one word twice: "filler fill", "image saver save", "tab tabs". */
+function sameStem(a: string, b: string): boolean {
+  if (a === b) return true;
+  const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+  return s.length >= 3 && (l.startsWith(s) || (s.length >= 4 && l.slice(0, 4) === s.slice(0, 4)));
+}
+
+/**
+ * The words of a name and its runs of two and three words. A run stops at a mark between parts of the name
+ * (colon, comma, ampersand, a dash between spaces, brackets), so words that only sit next to each other across
+ * two parts never make a term. A word with a letter outside a to z ("phụ", "für") is a break too, not cut
+ * into pieces: its ASCII fragments ("ph", "f r") made terms that are not words. A run of two or three may not
+ * start or end with a joining word, and may not hold the same word twice.
  */
 export function grams(name: string | null): Set<string> {
-  const runs: string[][] = [[]];
-  for (const w of (name ?? "").toLowerCase().split(/[^\p{L}\p{N}.]+/u)) {
-    const t = w.replace(/^\.+|\.+$/g, "");
-    if (!t) continue;
-    if (/^[a-z0-9][a-z0-9.]*$/.test(t)) runs[runs.length - 1].push(t);
-    else if (runs[runs.length - 1].length) runs.push([]);
+  const runs: string[][] = [];
+  for (const part of (name ?? "").toLowerCase().split(BREAK)) {
+    runs.push([]);
+    for (const w of part.split(/[^\p{L}\p{N}.]+/u)) {
+      const t = w.replace(/^\.+|\.+$/g, "");
+      if (!t) continue;
+      if (/^[a-z0-9][a-z0-9.]*$/.test(t)) runs[runs.length - 1].push(t);
+      else if (runs[runs.length - 1].length) runs.push([]);
+    }
   }
   const g = new Set<string>();
   for (const t of runs) {
-    for (const w of t) if (!STOP.has(w) && w.length > 3) g.add(w);
+    for (const w of t) if (!STOP.has(w) && !EDGE.has(w) && w.length > 3) g.add(w);
     for (const k of [2, 3]) {
-      for (let i = 0; i + k <= t.length; i++) {
+      next: for (let i = 0; i + k <= t.length; i++) {
         const w = t.slice(i, i + k);
-        if (STOP.has(w[0]) || STOP.has(w[k - 1])) continue;
+        const a = w[0], z = w[k - 1];
+        if (STOP.has(a) || STOP.has(z) || EDGE.has(a) || EDGE.has(z)) continue;
+        if ((a.length < 2 && a !== "x") || (z.length < 2 && z !== "x")) continue;
+        for (let p = 0; p < k; p++) for (let q = p + 1; q < k; q++) if (sameStem(w[p], w[q])) continue next;
         g.add(w.join(" "));
       }
     }

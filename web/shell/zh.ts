@@ -269,7 +269,7 @@ const PHRASES: Record<string, string> = {
  
   "10,000+ users, but no update for a year, rated under 3.5, or gone today": "有 10,000+ 用户，但一年没更新、评分低于 3.5，或今天下架", "I build for": "我做的平台", "Your platform": "你的平台", "Moved": "异动",
   "Taking off": "正在起量", "Left open": "空出来的老需求", "Where new extensions take off": "新插件在哪里做得起来",
-  "No new term worth building today": "今天没有值得做的新词", "No term in the latest scan": "最近一次扫描没有词",
+  "No term in the latest scan": "最近一次扫描没有词",
   "Launched in the last 90 days, 1,000+ users": "90 天内上架，1,000+ 用户", "10,000+ users, no update for a year, rated under 3.5, or gone today": "10,000+ 用户，一年没更新、评分低于 3.5，或今天下架",
   "Marked": "标记的词", "Any platform": "全部平台", "call": "判定", "marked on": "标记于", "The latest scan by early score": "最近一次扫描，按早期分排序",
   "Platform": "平台", "Launches": "90 天上架", "1,000+": "过 1,000", "Rate": "成功率", "Live for": "上架", "A day": "每天", "Who made it": "谁做的", "Why": "问题",
@@ -291,9 +291,6 @@ const RULES: Rule[] = [
   [/^read (\d{4}-\d\d-\d\d)$/, (m) => `读取于 ${m[1]}`],
   [/^([\d,]+) open, other stores read (\S+)$/, (m) => `${m[1]} 个空位，其他商店读取于 ${m[2]}`],
   // the home page (/)
-  [/^(.+): ([\d,]+) launched in 90 days, ([\d,]+|none) past 1,000 users$/, (m) => `${m[1]}：90 天上架 ${m[2]} 个，${m[3] === "none" ? "还没有一个过" : m[3] + " 个过了"} 1,000 用户`],
-  [/^Build now: (.+)$/, (m) => `现在就做：${m[1]}`],
-  [/^Worth a look today: (.+)$/, (m) => `今天值得看：${m[1]}`],
   [/^The latest scan by early score, ([\d,]+) checked$/, (m) => `最近一次扫描，按早期分排序，共查了 ${m[1]} 个`],
   [/^Called Build now or Watch in the last (\d+) scans$/, (m) => `最近 ${m[1]} 次扫描判为“现在做”或“观察”的词`],
   [/^No marked term in the last (\d+) scans$/, (m) => `最近 ${m[1]} 次扫描没有标记的词`],

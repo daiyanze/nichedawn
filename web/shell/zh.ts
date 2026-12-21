@@ -22,7 +22,7 @@ const PHRASES: Record<string, string> = {
   // ---- the landing page (/, web/landing/index.html)
   "Nichedawn: see what is taking off in the Chrome Web Store": "Nichedawn：看清 Chrome 应用商店里什么正在起量",
   "Open Nichedawn": "打开 Nichedawn", "See today's store": "看今天的商店", "Site": "站点",
-  "See what is taking off in the Chrome Web Store before you build": "动手做插件之前，先看商店里什么正在起量",
+  "See what is taking off in the Chrome Web Store before you build": "做插件之前，先看商店里什么在起量",
   "Nichedawn reads the whole store every day. It shows which new extensions are gaining users, which keywords just appeared, and which old needs were left open": "Nichedawn 每天把整个商店读一遍，告诉你哪些新插件在涨用户、哪些关键词刚出现、哪些老需求没人管了",
   "Free": "免费", "No account": "不用注册", "Open source": "开源",
   "Publisher has": "发布者有",

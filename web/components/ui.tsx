@@ -46,7 +46,7 @@ const STARS = `<svg viewBox="0 0 80 16" aria-hidden="true">${[0, 16, 32, 48, 64]
  */
 export const Stars = ({ v }: { v: number }) => (
   <span class="stars">
-    <span class="st"><Html html={STARS} /><span class="st-on" style={`width:${Math.max(0, Math.min(5, v)) * 20}%`}><Html html={STARS} /></span></span>
+    <span class="stars-bar"><Html html={STARS} /><span class="stars-on" style={`width:${Math.max(0, Math.min(5, v)) * 20}%`}><Html html={STARS} /></span></span>
     {v.toFixed(1)}
   </span>
 );

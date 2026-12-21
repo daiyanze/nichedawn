@@ -596,6 +596,6 @@ a.tile.link:hover{background:var(--surface-3,var(--line))}a.tile.link:hover .l{c
 
 /* a rating as stars (ui.tsx Stars): grey stars, the same stars in colour on top, cut to the rating */
 .stars{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.st{position:relative;display:inline-block;flex:none;width:60px;height:12px}
-.st svg{display:block;width:60px;height:12px;fill:var(--axis);stroke:none}.st>svg{opacity:.45}
-.st-on{position:absolute;top:0;left:0;bottom:0;overflow:hidden}.st-on svg{fill:var(--star)}
+.stars-bar{position:relative;display:inline-block;flex:none;width:60px;height:12px}
+.stars-bar svg{display:block;width:60px;height:12px;fill:var(--axis);stroke:none}.stars-bar>svg{opacity:.45}
+.stars-on{position:absolute;top:0;left:0;bottom:0;overflow:hidden}.stars-on svg{fill:var(--star)}

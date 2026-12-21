@@ -1,0 +1,33 @@
+<!--
+  The multi-column site footer (2026-12-20 to 12-21), kept for a landing page later.
+  Not built or served: scripts/build.ts only copies web/index.html and web/app.css.
+  The site footer is now the one line in web/index.html. To use this one, paste the
+  markup and the styles below into the landing page; the Chinese words are still in
+  web/shell/zh.ts.
+-->
+<footer class="foot">
+<div class="footgrid">
+<div class="footbrand"><a class="brand" href="/"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="sun" d="M6.5 16a5.5 5.5 0 0 1 11 0zM12 4.25v2.5M4.75 8.5l1.75 1.75M19.25 8.5 17.5 10.25"/><path d="M2.75 19.75h18.5"/></svg>Nichedawn</a>
+<p>Finds new terms in the Chrome Web Store every day and says whether to build now, watch or skip</p>
+<p>Data from public Chrome Web Store pages, read once a day</p></div>
+<div class="footcol"><h2 id="ft-decide">Decide</h2><ul aria-labelledby="ft-decide"><li><a href="/">Today</a></li><li><a href="/terms">Explore</a></li><li><a href="/week">This week</a></li><li><a href="/check">Check an idea</a></li></ul></div>
+<div class="footcol"><h2 id="ft-proof">Evidence</h2><ul aria-labelledby="ft-proof"><li><a href="/store">Store activity</a></li><li><a href="/items">Extensions</a></li><li><a href="/devs">Publishers</a></li><li><a href="/record">Track record</a></li><li><a href="/replay">Replay</a></li><li><a href="/wins">Wins</a></li></ul></div>
+<div class="footcol"><h2 id="ft-data">Data</h2><ul aria-labelledby="ft-data"><li><a href="/export">Alerts and data</a></li><li><a href="/feed.xml" target="_blank">Atom feed</a></li><li><a href="/data/index/terms.json" target="_blank">Daily terms (JSON)</a></li><li><a href="/stats">Scan log</a></li><li><a href="/method">Method</a></li></ul></div>
+<div class="footcol"><h2 id="ft-project">Project</h2><ul aria-labelledby="ft-project"><li><a href="https://github.com/daiyanze/nichedawn">Source on GitHub</a></li><li><a href="https://github.com/daiyanze/nichedawn/issues/new">Report a problem</a></li><li><a href="/method#removal">Corrections and removal</a></li><li><a href="https://github.com/daiyanze/nichedawn/blob/main/LICENSE">MIT License</a></li></ul></div>
+</div>
+<p class="footnote"><span>&copy; 2026 Nichedawn</span><span>Not affiliated with Google or the Chrome Web Store</span><span>The calls are for reference, not advice</span></p>
+</footer>
+
+<style>
+.foot{flex:none;padding:40px 0 20px;border-top:1px solid var(--line);color:var(--text-secondary);font-size:13px}
+.footgrid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:32px 24px;padding-bottom:32px}
+.footbrand .brand,:root[data-rail="icons"] .footbrand .brand{display:inline-flex;margin:0 0 12px}
+.footbrand p{margin:0 0 8px;max-width:34ch;line-height:1.5}
+.footcol h2{margin:0 0 12px;font-size:13px;font-weight:500;color:var(--text-primary)}
+.footcol ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.foot a{color:var(--text-secondary);text-decoration:none}.foot a:hover{color:var(--text-primary)}
+.footbrand .brand,.footbrand .brand:hover{color:var(--text-primary)}
+.footnote{margin:0;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px}
+@media (max-width:1100px){.footgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.footbrand{grid-column:1/-1}}
+@media (max-width:600px){.footgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>

@@ -153,16 +153,13 @@ const PHRASES: Record<string, string> = {
   "no checked term": "没有检查过的关键词", "left the store since the last snapshot": "上次快照之后下架了",
   "The biggest extension of a term left the store, has had no update for a year, or is rated under 3.5. Only extensions the scan has read can show up here.":
     "某个词最大的插件下架了、一年没更新，或评分低于 3.5。只有扫描读过的插件才会出现在这里。",
-  "Alerts": "提醒", "Latest alerts": "最新提醒", "Downloads": "下载", "For AI agents (MCP)": "给 AI agent 用（MCP）",
+  "Alerts": "提醒", "Latest alerts": "最新提醒", "Downloads": "下载",
   "An alert is a term the scan newly called Build now or Watch, or a new opening (a leader delisted or gone stale), compared with the day before.": "提醒是指：和前一天相比，某个词被新判定为“现在做”或“观察”，或出现了新的空位（领头者下架或停更）。",
   "Feed": "订阅源", "(Atom, last 30 days).": "（Atom，最近 30 天）。",
   "Slack and e-mail": "Slack 和邮件", ": sent once a day after the scan when the repository has the secrets": "：仓库里配置了以下密钥时，每天扫描后发送一次：",
   ", or": "，或", "with": "加上", "and": "和",
   "day": "日期", "kind": "类型", "why": "原因", "files": "文件", "Nothing yet.": "还没有。",
   ": every checked term on every day (entrants, their users, leader users, verdict, score).": "：每天每个检查过的关键词（插件数、它们的用户、领头者用户、判定、分数）。",
-  "An MCP server at": "MCP 服务地址",
-  "lets an agent read the scan, check a term and look up extensions.": "可以让 agent 读扫描结果、查关键词、查插件。",
-  "has a prompt that sets it up in one paste.": "页有一段提示词，粘贴一次就能装好。",
 
   // ---- agent
   "Agent": "Agent", "Set up with one paste": "粘贴一次就装好",

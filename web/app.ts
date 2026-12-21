@@ -42,7 +42,7 @@ function startPages() {
         history.replaceState(null, "", "/terms?" + to.toString());
       }
       const p = location.pathname;
-      document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", (a as HTMLAnchorElement).pathname === (p.startsWith("/day/") ? "/stats" : p === "/dev" ? "/devs" : p === "/item" ? "/items" : p)));
+      document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", (a as HTMLAnchorElement).pathname === (p.startsWith("/day/") ? "/stats" : p.startsWith("/method/") ? "/method" : p === "/dev" ? "/devs" : p === "/item" ? "/items" : p)));
       rail.classList.remove("open");
       menu.setAttribute("aria-expanded", "false");
     },

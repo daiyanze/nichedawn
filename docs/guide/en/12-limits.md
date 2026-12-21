@@ -1,0 +1,16 @@
+---
+title: What this cannot see
+group: How it works
+description: The blind spots and rough edges of the data
+---
+# What this cannot see
+
+- **User counts are rounded.** The store shows 1,000, 2,000, 10,000 and so on, so the growth of small extensions is coarse.
+- **New extensions show no users at first.** An extension that has just launched usually shows no user count for a few days.
+- **Terms are matched on names.** An extension that only mentions the term in its description is not found, so a big incumbent can be missed. Search the store yourself before you build.
+- **Not every extension is read every day.** Young ones are, older ones every few days. See [Where the data comes from](./09-data.md#re-reading-the-store).
+- **Reviews are not read.** Weak points come from the store page: the rating and how many gave one, the last update, a website or not.
+- **The thresholds are young.** They come from a handful of waves watched in late 2026 and will be tuned against the [Track record](/record).
+- **Replay sees only survivors.** Extensions removed from the store are missing from it, so it looks better than reality.
+
+A call is a starting point for your own judgment, not advice.

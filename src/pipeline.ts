@@ -52,7 +52,7 @@ export const batches = (n: number, size: number) => Math.ceil(n / size);
 const tmp = (c: { run: string }, ...p: (string | number)[]) => ["tmp", c.run, ...p].join("/");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const SLIM = (x: Item): Item => ({ id: x.id, name: x.name, users: x.users, cat: x.cat, site: x.site, created: x.created, rating: x.rating, nr: x.nr,
-  ...(x.updated ? { updated: x.updated } : {}), ...(x.pub ? { pub: x.pub } : {}) });
+  ...(x.updated ? { updated: x.updated } : {}), ...(x.pub ? { pub: x.pub } : {}), ...(x.icon ? { icon: x.icon } : {}) });
 const CATALOG = "catalog/items.json";
 /** What the catalog keeps of a reading: everything but the summary, which stays in the day's evidence only. */
 const noDesc = ({ desc: _, ...x }: Item): Item => x;

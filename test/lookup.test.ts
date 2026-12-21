@@ -32,3 +32,20 @@ test("an empty listing page and a 404 are not errors; a block page is", async ()
     await rm(dir, { recursive: true, force: true });
   }
 }, 30_000);
+
+test("a detail page read by the scan keeps its icon address (new.csv and refresh.csv carry it)", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "details-"));
+  try {
+    const store = new DirStore(dir);
+    const url = "https://lh3.googleusercontent.com/3ZU5aHnsnQ-Q";
+    const rec = [A, url, "Tab Sorter", 4.5, 10, "img", "desc", "x.example", 1, null, null, ["productivity/tools"], 1, null, 1200, 1, "img", [1_800_000_000, 0]];
+    const page = `<script>AF_initDataCallback({key: 'ds:0', hash: '1', data:${JSON.stringify([rec])}, sideChannel: {}});</script><script>request:["${A}"]</script>`;
+    const c: Ctx = { store, base: "https://store.test", day: "2026-12-21", run: "r", fetchText: async () => page };
+    await store.putText("tmp/r/new.txt", A);
+    await runJob(c, { run: "r", day: "2026-12-21", kind: "details", k: 0 });
+    const part = JSON.parse((await store.getText("tmp/r/details/0.json"))!);
+    expect(part.data[A].icon).toBe(url);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

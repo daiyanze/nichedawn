@@ -19,32 +19,3 @@ document.querySelectorAll<HTMLImageElement>("img.ico").forEach((img) => { if (im
 
 bindLangButton(document.getElementById("lang")!);
 startI18n();
-
-// ---------------------------------------------------------------- motion
-
-const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** A number counts up to its value the first time it is seen. */
-function countUp(el: HTMLElement) {
-  const to = Number((el.textContent ?? "").replace(/,/g, ""));
-  if (!to || calm) return;
-  const t0 = performance.now(), ms = 1100;
-  const step = (now: number) => {
-    const k = Math.min(1, (now - t0) / ms), v = Math.round(to * (1 - Math.pow(1 - k, 3)));
-    el.textContent = v.toLocaleString("en-US");
-    if (k < 1) requestAnimationFrame(step);
-  };
-  el.textContent = "0";
-  requestAnimationFrame(step);
-}
-
-// Sections come in as they are scrolled to, and their numbers count up; the page is whole without this script.
-const seen = new IntersectionObserver((list) => {
-  for (const e of list) {
-    if (!e.isIntersecting) continue;
-    seen.unobserve(e.target);
-    e.target.classList.add("in");
-    if (e.target instanceof HTMLElement && e.target.matches("b")) countUp(e.target);
-  }
-}, { threshold: 0.2 });
-document.querySelectorAll(".rv, b[data-count]").forEach((el) => seen.observe(el));

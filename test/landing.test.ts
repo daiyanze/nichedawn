@@ -18,8 +18,7 @@ test("the latest scan's numbers and extensions are written into the page", () =>
   expect(html.match(/<tr><td>/g)?.length).toBe(LANDING_ROWS);
   expect(html).toContain("Ext &lt;0&gt;");
   expect(html).toContain("1 day ago");
-  expect(html).toContain('<i style="--w:100%"></i><b>4 of 100</b>');
-  expect(html).toContain('<i style="--w:25%"></i><b>2 of 200</b>');
+  expect(html).toContain('<li><span translate="no">eBay</span><b>4 of 100</b></li>');
   expect(html).not.toMatch(/\{\{|proof-->/);
 });
 

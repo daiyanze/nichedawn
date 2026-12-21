@@ -6,14 +6,10 @@ body.lp{position:relative;isolation:isolate;overflow:visible;height:auto;min-hei
 .lpwrap{box-sizing:border-box;max-width:1168px;margin:0 auto;padding:0 24px}
 /* 中文 chosen: wait for the words instead of showing English for a moment */
 html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
-/* a faint grid behind the top of the page, fading out downwards */
-body.lp::before{content:"";position:absolute;inset:0 0 auto;height:760px;z-index:-1;pointer-events:none;color:var(--text-primary);
- background-image:linear-gradient(to right,color-mix(in srgb,currentColor 5%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,currentColor 5%,transparent) 1px,transparent 1px);
- background-size:48px 48px;background-position:center top;-webkit-mask-image:linear-gradient(to bottom,#000,transparent);mask-image:linear-gradient(to bottom,#000,transparent)}
 
-/* ---- the bar: stays at the top, the page shows through it */
+/* ---- the bar: stays at the top */
 .lptop{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:4px;height:60px;margin:0 -24px;padding:0 24px;
- background:color-mix(in srgb,var(--surface-1) 78%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px)}
+ background:var(--surface-1);box-shadow:0 1px 0 var(--line)}
 .lptop .brand{font-size:16px}.lptop .brand .mark{width:26px;height:26px}
 .lpnav{display:flex;gap:20px;margin-right:16px;font-size:14px}.lpnav a{color:var(--text-secondary);text-decoration:none}.lpnav a:hover{color:var(--text-primary);text-decoration:none}
 .lptop button{background:none}.lptop button:hover{background:var(--row-h)}
@@ -24,73 +20,53 @@ body.lp::before{content:"";position:absolute;inset:0 0 auto;height:760px;z-index
 .lp .btn.big{min-height:44px;padding:0 20px;font-size:15px;font-weight:500;border-radius:11px;line-height:42px}
 
 /* ---- hero */
-.lphero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,500px);align-items:center;gap:24px 48px;padding:56px 0 72px}
+.lphero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:32px 56px;padding:64px 0 72px}
 .lphero:not(:has(.lpart)){grid-template-columns:1fr}
-.lphero h1{margin:0;font-size:clamp(34px,4.6vw,54px);line-height:1.06;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
+.lphero h1{margin:0;font-size:clamp(34px,4.6vw,54px);line-height:1.06;font-weight:500;letter-spacing:-.03em;text-wrap:balance}
 .lplede{margin:24px 0 0;max-width:600px;font-size:18px;line-height:1.5;color:var(--text-secondary);text-wrap:pretty}
 .lpact{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0 0}
-.lpfree{display:flex;flex-wrap:wrap;gap:4px 16px;margin:16px 0 0;color:var(--text-secondary);font-size:13px}
-.lplive{display:inline-flex;align-items:center;gap:8px;margin:0 0 20px;padding:0 10px 0 9px;height:26px;border-radius:13px;background:var(--surface-1);box-shadow:0 0 0 1px var(--line);font:12px/1 var(--mono);color:var(--text-secondary)}
-.lplive i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--go);animation:lp-pulse 2.2s ease-out infinite}
 
-/* ---- the hero's picture: a piece of the product, in layers. A panel with the new extensions of each scan as columns
-   (the latest one lit), two small cards floating over its corners, the meerkat of the logo looking over its top edge,
-   and a glow like first light behind it. Two things move: the columns grow once, the cards drift. */
-.lpart{position:relative;padding:44px 12px 36px 28px;perspective:1400px}
-.lpglow{position:absolute;inset:8% -6% 0 6%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgb(255 122 26/.30),rgb(255 122 26/.08) 60%,transparent);filter:blur(28px)}
-.lpstage{position:relative;transform:rotateY(-9deg) rotateX(4deg);transform-style:preserve-3d}
-.lpwin{position:relative;margin:0;padding:18px 20px 16px;border-radius:16px;background:var(--surface-1);
- box-shadow:0 0 0 1px var(--line),0 2px 4px rgb(0 0 0/.04),0 24px 60px -12px rgb(0 0 0/.18)}
-:root[data-theme="dark"] .lpwin{background:#141414;box-shadow:0 0 0 1px rgb(255 255 255/.1),0 24px 60px -12px rgb(0 0 0/.8)}
-.lppeek{position:absolute;left:36px;bottom:calc(100% - 8px);width:68px;height:71px;pointer-events:none}
-.lppeek .paw{stroke:var(--surface-1);stroke-width:1.5}:root[data-theme="dark"] .lppeek .paw{stroke:#141414}
-.lppeek .eyes{transform-box:fill-box;transform-origin:center;animation:lp-blink 5.5s infinite}
+/* ---- the hero's picture: one solid piece of the product. The new extensions of each scan as columns on a quiet
+   grid, the latest one in the accent, two facts of that scan under it, and the meerkat of the logo looking over the
+   panel's top edge. The columns grow once when the page opens; nothing else moves. */
+.lpart{position:relative;padding-top:60px}
+.lpwin{position:relative;margin:0;padding:20px 24px;border-radius:16px;background:var(--surface-1);box-shadow:0 0 0 1px var(--line),0 1px 2px rgb(0 0 0/.04),0 12px 32px -12px rgb(0 0 0/.12)}
+:root[data-theme="dark"] .lpwin{background:var(--surface-2);box-shadow:0 0 0 1px var(--line)}
+.lppeek{position:absolute;left:32px;bottom:calc(100% - 6px);width:72px;height:76px;pointer-events:none}
+.lppeek .paw{stroke:var(--surface-1);stroke-width:1.5}:root[data-theme="dark"] .lppeek .paw{stroke:var(--surface-2)}
 .lpwin figcaption{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:14px}
-.lpwin figcaption strong{font-weight:600}.lpwin figcaption .meta{font:12px/1 var(--mono)}
-.lpbars{list-style:none;margin:18px 0 26px;padding:0;height:190px;display:flex;align-items:stretch;gap:10px;border-bottom:1px solid var(--line)}
-.lpbars li{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;position:relative}
+.lpwin figcaption strong{font-weight:500}.lpwin figcaption a{font:12px/1 var(--mono);text-decoration:none;white-space:nowrap}
+.lpbars{list-style:none;margin:20px 0 28px;padding:0;height:200px;display:flex;align-items:stretch;gap:12px;border-bottom:1px solid var(--line);
+ background-image:linear-gradient(to bottom,var(--line) 1px,transparent 1px);background-size:100% 25%}
+.lpbars li{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;position:relative}
 .lpbars b{font:11px/1 var(--mono);font-weight:400;color:var(--text-secondary);font-variant-numeric:tabular-nums}
-.lpbars i{width:100%;max-width:44px;height:calc(var(--h)*.82);border-radius:6px 6px 0 0;background:var(--sh1);transform-origin:bottom;animation:lp-grow .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*70ms + .2s)}
+.lpbars i{width:100%;max-width:48px;height:calc(var(--h)*.84);border-radius:4px 4px 0 0;background:var(--sh1);transform-origin:bottom;animation:lp-grow .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*40ms)}
 .lpbars span{position:absolute;top:calc(100% + 8px);font:11px/1 var(--mono);color:var(--text-secondary)}
-.lpbars .on i{background:linear-gradient(to top,#ff7a1a,#ffa45c)}.lpbars .on b{color:var(--text-primary);font-weight:600}.lpbars .on span{color:var(--text-primary)}
-.lpwinfoot{display:flex;gap:28px;margin:34px 0 0;font-size:12px;color:var(--text-secondary)}
-.lpwinfoot>span,.lpof{display:inline-flex;align-items:baseline;gap:6px}.lpwinfoot b{font:500 15px/1 var(--mono);color:var(--text-primary);letter-spacing:-.02em}
-.lpfloat{position:absolute;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:13px;text-decoration:none;color:var(--text-primary);
- background:color-mix(in srgb,var(--surface-1) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
- box-shadow:0 0 0 1px var(--line),0 12px 32px -8px rgb(0 0 0/.2);animation:lp-float 5s ease-in-out infinite alternate}
-.lpfloat:hover{text-decoration:none;color:var(--text-primary);box-shadow:0 0 0 1px var(--axis),0 12px 32px -8px rgb(0 0 0/.2)}
-:root[data-theme="dark"] .lpfloat{background:rgb(32 32 32/.86);box-shadow:0 0 0 1px rgb(255 255 255/.12),0 12px 32px -8px rgb(0 0 0/.8)}
-.lpfloat strong{display:block;font-size:14px;font-weight:600;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lpfloat .meta{font-size:12px}.lpfloat .lpof b{font-family:var(--mono);font-weight:500;color:var(--text-primary)}
-.lpf-term{right:-16px;top:-38px;flex-direction:column;align-items:flex-start;gap:3px;transform:translateZ(40px)}
-.lpf-term strong{font-size:16px}
-.lpf-rise{left:-28px;bottom:-44px;transform:translateZ(60px);animation-delay:-2.4s}
-.lpf-rise .ico{margin:0;border-radius:7px}.lpf-rise>span{display:grid;gap:2px}
+.lpbars .on i{background:#ff7a1a}.lpbars .on :is(b,span){color:var(--text-primary)}
+.lpfacts{margin:0;display:grid;border-top:1px solid var(--line)}
+.lpfacts>div{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:12px 0 0;font-size:14px}
+.lpfacts dt{color:var(--text-secondary);white-space:nowrap}.lpfacts dd{margin:0;min-width:0;display:flex;align-items:baseline;gap:12px}
+.lpfacts dd a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;text-decoration:none}
+.lpof{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}.lpof b{font:400 13px/1 var(--mono);color:var(--text-primary)}
 @keyframes lp-grow{from{scale:1 0}to{scale:1 1}}
-@keyframes lp-blink{0%,94%,100%{scale:1 1}97%{scale:1 .1}}
-@keyframes lp-float{from{translate:0 -4px}to{translate:0 4px}}
-@keyframes lp-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--go) 60%,transparent)}70%,100%{box-shadow:0 0 0 7px transparent}}
 
-/* ---- the latest scan in four numbers, one band: the last is the one the page is about */
+/* ---- the latest scan in four numbers, one band */
 .lpstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:16px;background:var(--surface-1);overflow:hidden}
 .lpstats>div{display:grid;gap:6px;align-content:start;padding:20px 24px;border-left:1px solid var(--line)}.lpstats>div:first-child{border-left:0}
-.lpstats b{font:500 clamp(24px,2.6vw,32px)/1.1 var(--mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.lpstats b{font:500 clamp(24px,2.6vw,32px)/1.1 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .lpstats span{font-size:13px;line-height:1.4;color:var(--text-secondary)}
-.lpstats .hot b{color:#e8650a}:root[data-theme="dark"] .lpstats .hot b{color:#ff7a1a}
 
 /* ---- sections */
-.lpsec{padding:104px 0 0}
-.lpkick{margin:0 0 10px;font:12px/1 var(--mono);color:var(--text-secondary)}
-.lpkick::after{content:"";display:inline-block;width:28px;height:1px;margin-left:10px;vertical-align:middle;background:#ff7a1a}
-.lpsec>h2,.lpend h2{margin:0 0 32px;font-size:clamp(26px,3.2vw,36px);line-height:1.12;font-weight:600;letter-spacing:-.025em}
+.lpsec{padding:96px 0 0}
+.lpsec>h2,.lpend h2{margin:0 0 32px;font-size:clamp(26px,3.2vw,36px);line-height:1.12;font-weight:500;letter-spacing:-.025em}
 
 /* ---- what the site gives: tiles of different sizes, each with a piece of the real thing in it */
 .bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.bn{position:relative;display:flex;flex-direction:column;min-width:0;padding:22px 24px;border-radius:18px;background:var(--surface-2);transition:box-shadow .2s ease}
+.bn{position:relative;display:flex;flex-direction:column;min-width:0;padding:24px;border-radius:16px;background:var(--surface-2);transition:box-shadow .15s ease-out}
 .bn:hover{box-shadow:0 0 0 1px var(--axis)}
-.bn h3{margin:0 0 6px;font-size:18px;font-weight:600;letter-spacing:-.01em}.bn h3 a{text-decoration:none}
+.bn h3{margin:0 0 4px;font-size:18px;font-weight:500}.bn h3 a{text-decoration:none}
 /* the whole tile leads where its title does */
-.bn h3 a::after{content:"";position:absolute;inset:0;border-radius:18px}
+.bn h3 a::after{content:"";position:absolute;inset:0;border-radius:16px}
 .bn :is(table,form,.bnmore a){position:relative;z-index:1}
 .bn>p{margin:0;max-width:44ch;font-size:14px;line-height:1.5;color:var(--text-secondary)}
 .bn-rise{grid-column:span 2;grid-row:span 2}.bn-terms,.bn-check,.bn-agent{grid-column:span 2}
@@ -98,14 +74,12 @@ body.lp::before{content:"";position:absolute;inset:0 0 auto;height:760px;z-index
 .bn.home .rows th{border-bottom-color:var(--line)}
 .bn .rows td{padding-top:10px;padding-bottom:10px}.bn .rows :is(td,th):not(:first-child){white-space:nowrap}.bn .rows :is(td,th):last-child{padding-right:0;padding-left:12px}
 .bn .bnmore{margin:auto 0 0;padding-top:14px;font-size:13px}.bnmore a{color:var(--text-secondary)}
-.bncalls{display:flex;gap:12px 36px;flex-wrap:wrap;margin-top:auto;padding-top:20px}
-.bncalls>span{display:grid;gap:4px}.bncalls b,.bnbig b{font:500 34px/1 var(--mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.bn .bnbig{margin:6px 0 10px;color:var(--text-primary)}
-.bnbars{list-style:none;margin:auto 0 0;padding:16px 0 0;display:grid;gap:9px;font-size:13px}
-.bnbars li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:8px}
-.bnbars li>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bnbars i{height:6px;border-radius:3px;background:linear-gradient(to right,#ff7a1a var(--w),var(--line) var(--w))}
-.bnbars b{font:12px/1 var(--mono);font-weight:400;color:var(--text-secondary);white-space:nowrap}
+.bncalls{display:flex;gap:12px 40px;flex-wrap:wrap;margin-top:auto;padding-top:20px}
+.bncalls>span{display:grid;gap:4px}.bncalls b,.bnbig b{font:500 32px/1 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.bn .bnbig{margin:8px 0 12px;color:var(--text-primary)}
+.bnlist{list-style:none;margin:auto 0 0;padding:16px 0 0;display:grid;font-size:13px}
+.bnlist li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.bnlist b{font:12px/1.5 var(--mono);font-weight:400;color:var(--text-secondary);white-space:nowrap}
 .bnform{display:flex;gap:8px;margin-top:auto;padding-top:20px}
 .bnform input{flex:1;min-width:0;min-height:40px;background:var(--surface-1);box-shadow:0 0 0 1px var(--line)}
 .bnform button{min-height:40px;padding:0 18px;cursor:pointer}
@@ -114,24 +88,21 @@ body.lp::before{content:"";position:absolute;inset:0 0 auto;height:760px;z-index
 
 /* ---- how a call is made: three steps on one line, then the two things that let a reader check it */
 .lpsteps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 40px;counter-reset:step}
-.lpsteps li{position:relative;padding-top:26px;border-top:1px solid var(--line);counter-increment:step}
-.lpsteps li::before{content:"";position:absolute;top:-4px;left:0;width:7px;height:7px;border-radius:50%;background:#ff7a1a}
-.lpsteps li::after{content:"0" counter(step);position:absolute;top:22px;right:0;font:12px/1 var(--mono);color:var(--text-secondary)}
-.lpsteps h3{margin:0 0 8px;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.lpsteps li{padding-top:20px;border-top:1px solid var(--line);counter-increment:step}
+.lpsteps h3{margin:0 0 8px;font-size:20px;font-weight:500}
+.lpsteps h3::before{content:counter(step);margin-right:12px;font:400 14px/1 var(--mono);color:var(--text-secondary)}
 .lpsteps p{margin:0;font-size:15px;color:var(--text-secondary);max-width:34ch}
 .lptrust{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:48px}
-.lptrust p{margin:0;display:grid;gap:4px;padding:18px 20px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);font-size:14px;color:var(--text-secondary)}
-.lptrust strong{font-size:15px;font-weight:600;color:var(--text-primary)}.lptrust a{text-decoration-line:underline}
+.lptrust p{margin:0;display:grid;gap:4px;padding:20px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);font-size:14px;color:var(--text-secondary)}
+.lptrust strong{font-size:15px;font-weight:500;color:var(--text-primary)}.lptrust a{text-decoration-line:underline}
 
-/* ---- the last word: a dark panel with the dawn's rings in its corner */
-.lpend{position:relative;overflow:hidden;margin:112px 0 96px;padding:64px 48px;border-radius:20px;background-color:var(--accent);color:var(--on-accent);
- background-image:repeating-radial-gradient(circle at 88% 135%,transparent 0 47px,color-mix(in srgb,var(--on-accent) 13%,transparent) 47px 48px),radial-gradient(circle at 88% 135%,rgb(255 122 26/.55),transparent 46%)}
+/* ---- the last word: one dark panel, the one place a button takes the accent */
+.lpend{margin:112px 0 96px;padding:64px 48px;border-radius:20px;background:var(--accent);color:var(--on-accent)}
+.lpendsub{margin:12px 0 0;font-size:15px;opacity:.7}
 .lpend h2{margin-bottom:0}.lpend .lpact{margin-top:24px}
 .lp .lpend .btn.cta,.lp .lpend .btn.cta:hover{background:#ff7a1a;color:#0b0b0b}
 
-/* sections come in as they are scrolled to (the class is set by the page's own script, so without it nothing hides) */
-.lpjs .rv{opacity:0;translate:0 16px;transition:opacity .6s ease,translate .6s cubic-bezier(.2,.7,.2,1)}.lpjs .rv.in{opacity:1;translate:0 0}
-@media (prefers-reduced-motion:reduce){.lpart *,.lplive i{animation:none}.lpjs .rv{opacity:1;translate:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.lpbars i{animation:none}}
 :is(.lp a,.lp button,.lp input):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* ---- the footer in columns: the brand, then the pages by group, then the small print */
@@ -145,7 +116,7 @@ body.lp::before{content:"";position:absolute;inset:0 0 auto;height:760px;z-index
 .footbrand .brand,.footbrand .brand:hover{color:var(--text-primary)}
 .lp .footnote{padding-top:16px;border-top:1px solid var(--line);font-size:12px}
 @media (max-width:1000px){
- .lphero{grid-template-columns:1fr}.lpart{max-width:520px;width:100%;box-sizing:border-box;padding:56px 12px 44px 20px}.lpstage{transform:none}.lpf-rise{left:-12px}.lpf-term{right:-8px}
+ .lphero{grid-template-columns:1fr}.lpart{max-width:560px;width:100%}
  .lpstats{grid-template-columns:repeat(2,minmax(0,1fr))}.lpstats>div:nth-child(odd){border-left:0}.lpstats>div:nth-child(n+3){border-top:1px solid var(--line)}
  .bento{grid-template-columns:repeat(2,minmax(0,1fr))}.bn-rise{grid-row:auto}
  .footgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.footbrand{grid-column:1/-1}
@@ -161,3 +132,9 @@ body.lp::before{content:"";position:absolute;inset:0 0 auto;height:760px;z-index
 }
 @media (max-width:600px){.footgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.lptop .cta{display:none}}
 @media (max-width:480px){.bn .rows :is(td,th):nth-child(3){display:none}}
+/* 中文: the strokes are dense, so headings are heavier than in English and lines a little looser */
+html[lang="zh-CN"] body.lp{line-height:1.65;line-break:strict}
+html[lang="zh-CN"] :is(.lphero h1,.lpsec>h2,.lpend h2,.bn h3,.lpsteps h3,.lptrust strong,.lpwin figcaption strong){font-weight:600;letter-spacing:0}
+html[lang="zh-CN"] .lphero h1{line-height:1.2}
+.lphero>*{min-width:0}
+@media (max-width:760px){.lpfacts>div{flex-wrap:wrap;gap:4px 16px}.lpwin{padding:16px}.lpbars{gap:8px;height:168px}}

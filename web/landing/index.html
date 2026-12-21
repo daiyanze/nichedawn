@@ -19,7 +19,6 @@
   try { if (localStorage.getItem("lang") === "zh") document.documentElement.lang = "zh-CN"; } catch (e) {}
 })();
 </script>
-<script>document.documentElement.classList.add("lpjs")</script>
 <meta name="theme-color" content="#ffffff">
 <script>document.querySelector('meta[name="theme-color"]').content = document.documentElement.dataset.theme === "dark" ? "#0c0c0c" : "#ffffff";</script>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -43,26 +42,23 @@
 <main>
 <section class="lphero">
 <div class="lpherotext">
-<!--proof--><p class="lplive"><i></i><span>Latest scan</span><span translate="no">{{day}}</span></p><!--/proof-->
 <h1>See what is taking off in the Chrome Web Store before you build</h1>
 <p class="lplede">Nichedawn reads the whole store every day. It shows which new extensions are gaining users, which keywords just appeared, and which old needs were left open</p>
 <p class="lpact"><a class="btn cta big" href="/today">See today's store</a><a class="btn big" href="/check">Check an idea</a></p>
-<p class="lpfree"><span>Free</span><span>No account</span><span>Open source</span></p>
 </div>
 <!--proof-->
 <div class="lpart">
-<div class="lpglow" aria-hidden="true"></div>
-<div class="lpstage">
 <figure class="lpwin">
-<svg class="lppeek" viewBox="12 12 40 42" aria-hidden="true"><circle cx="20" cy="27" r="3.2" fill="#c9540a"/><circle cx="44" cy="27" r="3.2" fill="#c9540a"/><path d="M19.5 50.5V29a12.5 12.5 0 0 1 25 0v21.5z" fill="#ff7a1a"/><g class="eyes"><ellipse cx="26.8" cy="29" rx="4" ry="4.8" fill="#0b0b0b"/><ellipse cx="37.2" cy="29" rx="4" ry="4.8" fill="#0b0b0b"/><circle cx="27.6" cy="28" r="1.5" fill="#fff"/><circle cx="38" cy="28" r="1.5" fill="#fff"/></g><ellipse cx="32" cy="37" rx="4.6" ry="3.6" fill="#fff"/><ellipse cx="32" cy="35.6" rx="1.8" ry="1.3" fill="#0b0b0b"/><rect class="paw" x="19" y="44" width="8" height="9" rx="4" fill="#ff7a1a"/><rect class="paw" x="37" y="44" width="8" height="9" rx="4" fill="#ff7a1a"/></svg>
-<figcaption><strong>New extensions per scan</strong></figcaption>
+<svg class="lppeek" viewBox="12 12 40 42" aria-hidden="true"><circle cx="20" cy="27" r="3.2" fill="#c9540a"/><circle cx="44" cy="27" r="3.2" fill="#c9540a"/><path d="M19.5 50.5V29a12.5 12.5 0 0 1 25 0v21.5z" fill="#ff7a1a"/><g><ellipse cx="26.8" cy="29" rx="4" ry="4.8" fill="#0b0b0b"/><ellipse cx="37.2" cy="29" rx="4" ry="4.8" fill="#0b0b0b"/><circle cx="27.6" cy="28" r="1.5" fill="#fff"/><circle cx="38" cy="28" r="1.5" fill="#fff"/></g><ellipse cx="32" cy="37" rx="4.6" ry="3.6" fill="#fff"/><ellipse cx="32" cy="35.6" rx="1.8" ry="1.3" fill="#0b0b0b"/><rect class="paw" x="19" y="44" width="8" height="9" rx="4" fill="#ff7a1a"/><rect class="paw" x="37" y="44" width="8" height="9" rx="4" fill="#ff7a1a"/></svg>
+<figcaption><strong>New extensions per scan</strong><a class="meta" href="/day/{{day}}">Scan of {{day}}</a></figcaption>
 <ol class="lpbars">
 {{bars}}
 </ol>
+<dl class="lpfacts">
+<div><dt>Top keyword of the scan</dt><dd><a href="/terms" translate="no">{{top}}</a></dd></div>
+<div><dt>Biggest new extension</dt><dd>{{lead}}</dd></div>
+</dl>
 </figure>
-<a class="lpfloat lpf-term" href="/terms"><span class="meta">Top keyword of the scan</span><strong translate="no">{{top}}</strong><span class="meta lpof"><b>{{checked}}</b><span>keywords checked</span></span></a>
-<a class="lpfloat lpf-rise" href="/today?view=rising">{{lead}}</a>
-</div>
 </div>
 <!--/proof-->
 </section>
@@ -76,8 +72,7 @@
 </section>
 <!--/proof-->
 
-<section class="lpsec rv" aria-labelledby="lp-what">
-<p class="lpkick" translate="no">01</p>
+<section class="lpsec" aria-labelledby="lp-what">
 <h2 id="lp-what">What you get every morning</h2>
 <div class="bento">
 
@@ -112,7 +107,7 @@
 <article class="bn bn-plat">
 <h3><a href="/today?view=platforms">By platform</a></h3>
 <p>How many of the new launches on each platform made it</p>
-<!--proof--><ul class="bnbars">
+<!--proof--><ul class="bnlist">
 {{platforms}}
 </ul><!--/proof-->
 </article>
@@ -134,8 +129,7 @@
 </div>
 </section>
 
-<section class="lpsec rv" aria-labelledby="lp-how">
-<p class="lpkick" translate="no">02</p>
+<section class="lpsec" aria-labelledby="lp-how">
 <h2 id="lp-how">How a call is made</h2>
 <ol class="lpsteps">
 <li><h3>Read</h3><p>Every morning the scan reads the store's full list of extensions and tens of thousands of their public pages</p></li>
@@ -148,8 +142,9 @@
 </div>
 </section>
 
-<section class="lpend rv">
+<section class="lpend">
 <h2>Look before you build</h2>
+<p class="lpendsub">Free, no account, open source</p>
 <p class="lpact"><a class="btn cta big" href="/today">See today's store</a></p>
 </section>
 </main>

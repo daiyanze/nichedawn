@@ -120,7 +120,8 @@ both mix (`<Html html={cell} />`, `toHtml(<Chip />)` for a string). `web/compone
 Two things differ from React. Text next to text is one text node (`{n} users on {day}` is the single text
 "3 users on 2026-12-21", as it would be in HTML), so code that reads a page by its text nodes, such as a phrase
 table for another language, sees whole phrases. And a `<table>` built in JSX gets no `<tbody>` it was not given:
-write it, as the HTML parser would have added it.
+write it, as the HTML parser would have added it. A `<select value>` is set after its options are in, so it
+picks among them.
 
 ## Pages by file
 

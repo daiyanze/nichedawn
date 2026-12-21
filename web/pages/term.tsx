@@ -1,0 +1,82 @@
+/** /term?t=: the one-page brief of a term, with its “copy prototype prompt” button and its trend. */
+import type { Payoff } from "../../src/record";
+import type { DayMeta, TermIndex } from "../../src/types";
+import type { TermHistory } from "../lib/model";
+import { MEASURES, statusChanges, statusCls, termChart, trendDays, type Measure } from "../components/termchart";
+import { effect, signal } from "../../lean";
+import { Help } from "../components/ui";
+import { app, bindTips, fmt, load, show, title } from "../lib/site";
+import { BriefView, loadBrief } from "../components/brief";
+import { PAYOFF, TERMS } from "../lib/files";
+
+/** Read with the page's code when a link to it is pointed at. */
+export const reads = () => [TERMS, PAYOFF];
+
+/** The trend block: a measure picker, the chart with its status band, and the days the status changed. */
+function Trend({ term, idx, hist, scanDays }: { term: string; idx: TermIndex; hist: TermHistory; scanDays: string[] }) {
+  const asked = new URLSearchParams(location.search).get("m");
+  const m = signal<Measure>(MEASURES.some(([k]) => k === asked) ? (asked as Measure) : "u");
+  const changes = statusChanges(trendDays(term, idx, hist, scanDays, "u"));
+  const pick = (k: Measure) => {
+    m.value = k;
+    const u = new URL(location.href);
+    if (k === "u") u.searchParams.delete("m"); else u.searchParams.set("m", k);
+    history.replaceState(history.state, "", u);
+  };
+  const plot = <div class="tplot"></div> as HTMLElement;
+  // the chart is an SVG string: drawn again, with its tips, whenever the measure changes
+  effect(() => {
+    plot.innerHTML = termChart(trendDays(term, idx, hist, scanDays, m.value), fmt, Math.max(320, Math.min(1160, app.clientWidth - 32)));
+    bindTips(plot);
+  });
+  return (
+    <div id="ttrend">
+      <div class="fbar">
+        <div class="seg" role="group" aria-label="Measure">
+          {MEASURES.map(([k, n]) => <button type="button" aria-pressed={() => String(m.value === k)} onClick={() => pick(k)}>{n}</button>)}
+        </div>
+      </div>
+      <div class="card">
+        {plot}
+        {changes.length > 0 && (
+          <p class="tsteps">
+            <span class="lab">Status</span>
+            {changes.map((x, i) => (
+              <>
+                {i ? <span class="meta arrow">→</span> : null}
+                <span class="meta">{i ? x.day.slice(5) : x.day}</span>{" "}
+                <span class={`chipst ${statusCls(x.status)}`}><i></i>{x.status}</span>
+              </>
+            ))}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** /term?t=: the brief from the latest scan that checked the term; when no scan did, from the instant check. */
+export default async function termPage() {
+  const term = (new URLSearchParams(location.search).get("t") ?? "").trim().toLowerCase();
+  title(term || "Term");
+  if (!term) return show(<h1>Term</h1>, <p class="meta">No term given. <a href="/check">Check a term</a>.</p>);
+  show(<h1>{term}</h1>, <p class="loading">Reading the store…</p>);
+  const [got, payoff, idx, hist, days] = await Promise.all([
+    loadBrief(term), load<Payoff | null>("/data/index/payoff.json").catch(() => null),
+    load<TermIndex>("/data/index/terms.json").catch(() => ({} as TermIndex)),
+    load<TermHistory>("/data/index/history.json").catch(() => ({} as TermHistory)),
+    load<Record<string, DayMeta>>("/data/index/days.json").catch(() => ({} as Record<string, DayMeta>)),
+  ]);
+  if ("error" in got) return show(<h1>{term}</h1>, <p class="err">{got.error}</p>);
+  const b = got.brief, r = got.live;
+  const from = got.day
+    ? <>From the scan of <a href={`/day/${got.day}`}>{got.day}</a></>
+    : `The daily scan has not written a brief for this term; this one was read from the store now${r?.partial ? ` and counts ${fmt(r.counted)} of ${fmt(r.matched)} matching extensions` : ""}.`;
+  const trend = (idx[term] || hist[term]) && (
+    <>
+      <h2>Trend<Help>Each day the scan checked this term. The band under the chart is the status of that day; hover it for the early score.</Help></h2>
+      <Trend term={term} idx={idx} hist={hist} scanDays={Object.keys(days).sort()} />
+    </>
+  );
+  show(<h1>{term}</h1>, <p class="sub">{from}</p>, <BriefView b={b} payoff={payoff} afterLead={trend} />);
+}

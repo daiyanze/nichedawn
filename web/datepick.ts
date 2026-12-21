@@ -1,3 +1,4 @@
+import { listen } from "../lean";
 import { ic } from "./icons";
 import type { DayMeta } from "../src/types";
 import { lang } from "./i18n";
@@ -104,7 +105,12 @@ function popover(host: HTMLElement, o: Base, side: () => string, sel: (d: string
     pop.style.left = `${Math.max(16, Math.min(r.left, innerWidth - w - 16))}px`;
     pop.style.top = `${r.bottom + 6 + h > innerHeight - 8 && r.top - 6 - h > 8 ? r.top - 6 - h : r.bottom + 6}px`;
   }
-  if (o.fixed) document.addEventListener("scroll", (e) => { if (!pop.hidden && !pop.contains(e.target as Node)) open(false); }, true);
+  // On document, so taken off when the page is left (listen), or at the first event after the picker is gone (a table
+  // head drawn again after the page was): else every visit to a page with a picker leaves two more behind.
+  const offs: (() => void)[] = [];
+  const onDoc = <K extends keyof DocumentEventMap>(type: K, fn: (e: DocumentEventMap[K]) => void, capture = false) =>
+    offs.push(listen(document, type, (e) => { if (!host.isConnected) offs.forEach((off) => off()); else fn(e); }, capture));
+  if (o.fixed) onDoc("scroll", (e) => { if (!pop.hidden && !pop.contains(e.target as Node)) open(false); }, true);
   btn.addEventListener("click", () => open(pop.hidden !== false));
   pop.addEventListener("click", (e) => {
     const t = (e.target as HTMLElement).closest<HTMLElement>("button");
@@ -145,7 +151,7 @@ function popover(host: HTMLElement, o: Base, side: () => string, sel: (d: string
     place();
     focusCell();
   });
-  document.addEventListener("pointerdown", (e) => { if (!pop.hidden && !host.contains(e.target as Node)) open(false); });
+  onDoc("pointerdown", (e) => { if (!pop.hidden && !host.contains(e.target as Node)) open(false); });
   return { open, draw, first, last };
 }
 

@@ -1,4 +1,5 @@
 /** Small pieces several parts share. */
+import { onCleanup } from "../reactive";
 
 /** The index a list key moves to among n items (wrapping), or null for any other key. */
 export function stepKey(key: string, at: number, n: number): number | null {
@@ -30,4 +31,19 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<
   for (const [k, v] of Object.entries(attrs)) if (v !== false) e.setAttribute(k, v === true ? "" : v);
   e.append(...kids);
   return e;
+}
+
+/**
+ * addEventListener that is taken off again when the page that called it is left (onCleanup, reactive.ts), for a
+ * listener on document or window that a page puts up: without it every visit adds one more. Outside a page it
+ * stays. Returns the function that takes it off now.
+ */
+export function listen<K extends keyof DocumentEventMap>(target: Document, type: K, fn: (e: DocumentEventMap[K]) => void, opts?: AddEventListenerOptions | boolean): () => void;
+export function listen<K extends keyof WindowEventMap>(target: Window, type: K, fn: (e: WindowEventMap[K]) => void, opts?: AddEventListenerOptions | boolean): () => void;
+export function listen(target: EventTarget, type: string, fn: (e: Event) => void, opts?: AddEventListenerOptions | boolean): () => void;
+export function listen(target: EventTarget, type: string, fn: (e: Event) => void, opts?: AddEventListenerOptions | boolean) {
+  target.addEventListener(type, fn, opts);
+  const off = () => target.removeEventListener(type, fn, opts);
+  onCleanup(off);
+  return off;
 }

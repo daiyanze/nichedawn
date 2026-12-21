@@ -9,7 +9,7 @@ import type { Change, ItemHit, ItemPage, Reading } from "../src/items";
 import { dataTable, type Col } from "./datatable";
 import { usersChart } from "./itemchart";
 import { chip, facts, help, icon } from "./ui";
-import { app, bindTips, esc, fmt, q, title } from "./site";
+import { app, bindTips, esc, fmt, q, request, title } from "./site";
 
 const storePage = (id: string) => `https://chromewebstore.google.com/detail/x/${id}`;
 const DAY = 864e5;
@@ -17,7 +17,7 @@ const t = (day: string) => Date.parse(day + "T00:00:00Z");
 const daysSince = (day: string, now: number) => Math.max(0, Math.floor((now - t(day)) / DAY));
 
 async function ask<T>(url: string): Promise<T> {
-  const r = await fetch(url);
+  const r = await request(url);
   const body = (await r.json().catch(() => ({}))) as T & { error?: string };
   if (!r.ok) throw new Error(body.error ?? `HTTP ${r.status}`);
   return body;

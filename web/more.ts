@@ -8,7 +8,7 @@ import type { Weekly } from "../src/weekly";
 import { dataTable, localRows, type Col } from "./datatable";
 import { ALERT_CHIP } from "./extras";
 import { chip, help, icon, plural, VERDICT_LABEL } from "./ui";
-import { app, esc, fmt, load, q, title } from "./site";
+import { app, esc, fmt, load, q, request, title } from "./site";
 
 const iso = (t: number | null) => (t ? new Date(t * 1000).toISOString().slice(0, 10) : "");
 const devs = () => load<Dev[]>("/data/devs.json").catch(() => [] as Dev[]);
@@ -46,7 +46,7 @@ export async function devsPage() {
 /** Every extension of one publisher, from the database; the list's newest ten when the database cannot answer. */
 async function devItems(id: string, d: Dev | undefined): Promise<{ items: Dev["items"]; all: boolean }> {
   try {
-    const r = await fetch(`/api/dev?id=${q(id)}`);
+    const r = await request(`/api/dev?id=${q(id)}`);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const { items } = (await r.json()) as { items: ItemHit[] };
     return { items: items.map((x) => ({ id: x.id, name: x.name, users: x.users ?? 0, created: x.created ? Date.parse(x.created + "T00:00:00Z") / 1000 : null })), all: true };

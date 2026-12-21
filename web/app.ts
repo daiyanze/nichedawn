@@ -135,7 +135,7 @@ menu.onclick = () => menu.setAttribute("aria-expanded", String(rail.classList.to
 
 /** The foot of the rail: the last 14 scans as squares (darker = more terms worth a look), and the newest in words. The same line ends with Install app (install.ts). */
 const SLOTS = 14;
-load<Days>("/data/index/days.json").then((days) => {
+load<Days>("/data/index/days.json", { signal: null }).then((days) => {
   const ds = Object.keys(days).sort().slice(-SLOTS), box = document.getElementById("scans")!;
   if (!ds.length) return;
   const latest = ds[ds.length - 1], m = days[latest], calls = (d: DayMeta) => (d.go || 0) + (d.watch || 0);
@@ -152,6 +152,6 @@ load<Days>("/data/index/days.json").then((days) => {
 bindLangButton(document.getElementById("lang")!);
 startI18n();
 startSelectMenus(app, { chevron: ic("down"), check: ic("check") });
-startKeyboard({ go, load, palette: site.palette });
+startKeyboard({ go, load: (url) => load(url, { signal: null }), palette: site.palette });
 startInstall();
 startPages();

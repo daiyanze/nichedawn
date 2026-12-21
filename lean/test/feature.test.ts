@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { ChunkError, combine, defineFeature, lazy } from "../feature";
 
-const ctx = { params: {}, query: new URLSearchParams(), path: "/" };
+const ctx = { params: {}, query: new URLSearchParams(), path: "/", signal: new AbortController().signal };
 
 test("lazy downloads once, on preload or first use, and tries again after a failure", async () => {
   let loads = 0, fail = true;

@@ -43,7 +43,12 @@ export type LazyPage = Page & { preload: () => Promise<unknown> };
 export function lazy<M, K extends keyof M>(load: () => Promise<M>, name: K): LazyPage {
   let mod: Promise<M> | null = null;
   const preload = () => (mod ??= load().catch((e) => { mod = null; throw new ChunkError(e); }));
-  const page = (async (ctx: PageCtx) => ((await preload())[name] as unknown as Page)(ctx)) as LazyPage;
+  const page = (async (ctx: PageCtx) => {
+    const m = await preload();
+    // left while its code was downloading: draw nothing
+    ctx.signal?.throwIfAborted();
+    return (m[name] as unknown as Page)(ctx);
+  }) as LazyPage;
   page.preload = preload;
   return page;
 }

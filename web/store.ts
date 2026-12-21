@@ -6,7 +6,7 @@
 import { BOARD, type Board, type BoardKind, type GoneRow, type NewRow, type RisingRow } from "../src/boards";
 import { dataTable, type Col } from "./datatable";
 import { help, icon } from "./ui";
-import { app, esc, fmt, title } from "./site";
+import { app, esc, fmt, request, title } from "./site";
 
 const TABS: [BoardKind, string][] = [["new", "New listings"], ["gone", "Left the store"], ["rising", "Rising"]];
 const WINDOW: Record<number, string> = { 1: "Latest scan", 7: "7 days", 30: "30 days" };
@@ -67,7 +67,7 @@ export async function storePage() {
       async load(v, size) {
         const q = new URLSearchParams({ order: v.order, dir: v.dir, page: String(v.page), size: String(size) });
         for (const [k, x] of Object.entries(v.filter)) q.set(`f.${k}`, x);
-        const r = await fetch(`${base}&${q}`);
+        const r = await request(`${base}&${q}`);
         const b = (await r.json().catch(() => ({}))) as Board<Row> & { error?: string };
         if (!r.ok) throw new Error(b.error ?? `HTTP ${r.status}`);
         first ??= b;

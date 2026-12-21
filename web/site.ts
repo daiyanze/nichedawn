@@ -2,16 +2,23 @@
  * What every page of the site shares, in one place: the outlet, the data loader, number formatting, the
  * tab title and moving to another page. Pages import these directly instead of being handed them.
  */
-import { bindTips, createLoader, esc, kept, type Router } from "../lean";
+import { bindTips, createLoader, esc, kept, pageSignal, type Router } from "../lean";
 
 export { bindTips, esc, kept };
 
 /** Where pages are drawn. */
 export const app = document.getElementById("app")!;
 
-/** Every JSON file of the site, read once and shared (lean/data.ts). */
-export const data = createLoader();
+/**
+ * Every JSON file of the site, read once and shared (lean/data.ts). A read made while a page is drawing belongs to
+ * that page: leave the page early and the read stops waiting, so the page never lands on top of the next one.
+ * Code that is not a page (the rail, the palette) reads with { signal: null }.
+ */
+export const data = createLoader({ signal: pageSignal });
 export const load = data.load;
+
+/** fetch(), tied the same way to the page drawing when it is called (the data API, a CSV). */
+export const request = (url: string, init: RequestInit = {}) => fetch(url, { signal: pageSignal(), ...init });
 
 /** 1,234 below ten thousand, 12.3k above. */
 export const fmt = (n: number | null | undefined) => {

@@ -335,12 +335,13 @@ export default async function termsPage() {
         Terms
         <Help>Every term of one scan, or with <b>All terms</b> every term checked in the last 30 days as of its latest check. <b>Score</b> (0–100) is higher when a term is newer and its leader grows faster. Hover a status to see its rule. A box drawn on the map also filters the other views. <b>More like this</b> compares terms as they are today.</Help>
       </h1>
+      {/* the day picker sits left of the toggle and comes and goes with it, so the toggle stays put at the right edge */}
       <span class="right tscope">
+        {dayHost}
         <span class="seg" role="group" aria-label="Which terms">
           <button type="button" aria-pressed={String(!scopeAll)} onClick={() => scope("day")}>One scan</button>
           <button type="button" aria-pressed={String(scopeAll)} title="Every term checked in the last 30 days, as of the latest scan that checked it" onClick={() => scope("all")}>All terms</button>
         </span>
-        {dayHost}
       </span>
     </div>,
     <div class="seg tabs" role="group" aria-label="View">

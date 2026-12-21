@@ -13,6 +13,7 @@ import {
 import { computed, effect, Html, signal, type Child } from "../../lean";
 import { Facts, Help, plural } from "../components/ui";
 import { pager } from "../components/pager";
+import { cls, DuCell, LANE_RULE, Meter, Spark, StatusChip, TermLink, termTable, type TermSort } from "../components/termtable";
 import { dayPicker } from "../components/datepick";
 import { drawCompare, METRIC, type Metric } from "../components/compare";
 import { change, spark } from "../components/termchart";
@@ -32,26 +33,12 @@ const VIEWS: [View, string, string][] = [
   ["similar", "More like this", "Pick a term and rank the others by how much they resemble it today."],
   ["compare", "Compare", "Tick up to 3 terms and follow them day by day."],
 ];
-const LANE_RULE: Record<Status, string> = {
-  New: "First entrant at most 7 days ago",
-  Heating: "Leader gaining 10+ users a day, nobody at 10k yet",
-  Crowded: "10 or more entrants share the term",
-  Taken: "An extension with 10,000+ users already has this term",
-  "Suspected spam": "Many entrants with almost no users",
-  Dormant: "No entrants, or nobody is growing",
-};
-const cls = (s: Status) => "s-" + s.toLowerCase().replace(/\s+/g, "-");
 const text = async (url: string) => {
   const r = await request(url);
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   return r.text();
 };
 
-const TermLink = ({ t }: { t: Term }) => <a href={`/term?t=${encodeURIComponent(t.term)}`}>{t.term}</a>;
-const StatusChip = ({ s }: { s: Status }) => <span class={`chipst ${cls(s)}`} title={LANE_RULE[s]}><i></i>{s}</span>;
-const Meter = ({ v, wide = false }: { v: number; wide?: boolean }) => <span class={wide ? "meter wide dark" : "meter"}><i style={`width:${v}%`}></i></span>;
-const DuCell = ({ t }: { t: Term }) => <td class={{ "n mono": true, up: (t.du ?? 0) > 0 }}>{t.du ? (t.du > 0 ? "+" : "") + fmt(t.du) : "–"}</td>;
-const Spark = ({ t, idx, ds }: { t: Term; idx: TermIndex; ds: string[] }) => <span class="sparkn"><Html html={spark(idx[t.term], ds)} /><span class="mono">{fmt(t.users)}</span></span>;
 
 export default async function termsPage() {
   const days = await load<Record<string, DayMeta>>("/data/index/days.json");
@@ -76,7 +63,7 @@ export default async function termsPage() {
   const set = (part: Partial<Filters>) => (f.value = { ...f.value, ...part });
   const view = signal<View>(VIEWS.some((v) => v[0] === params.get("view")) ? (params.get("view") as View) : "table");
   const ref = signal(params.get("ref") ?? "");
-  const sort = signal<{ key: keyof Term; dir: number }>({ key: "score", dir: -1 });
+  const sort = signal<TermSort>({ key: "score", dir: -1 });
   const metric = signal<Metric>(params.get("m") === "n" || params.get("m") === "lu" ? (params.get("m") as Metric) : "u");
   const sel = signal(params.getAll("t").filter((t) => idx[t]).slice(0, 3));
   const rows = computed(() => apply(all, f.value).sort((a, b) => b.score - a.score));
@@ -90,41 +77,7 @@ export default async function termsPage() {
 
   // ------------------------------------------------------------ views
 
-  function table(rows: Term[]) {
-    const cols: [keyof Term, string, boolean][] = [["term", "term", false], ["status", "status", false], ["score", "score", true], ["users", "users trend", true], ["du", "3-check change", true],
-      ["age", "first entrant", true], ["entrants", "entrants", true], ["leaderUsers", "leader users", true], ["pace", "per day", true], ...(scopeAll ? [["seen", "last checked", true] as [keyof Term, string, boolean]] : [])];
-    const { key, dir } = sort.value;
-    const sorted = [...rows].sort((a, b) => { const A = a[key]!, B = b[key]!; return (A < B ? -1 : A > B ? 1 : 0) * dir || b.score - a.score; });
-    const resort = (k: keyof Term) => (sort.value = { key: k, dir: key === k ? -dir : k === "term" || k === "status" ? 1 : -1 });
-    const tbody = <tbody id="ttb"></tbody> as HTMLElement, bar = <div id="ttp"></div> as HTMLElement;
-    const card = (
-      <div class="card scroll">
-        <table class="terms">
-          <thead><tr>{cols.map(([k, n, numeric]) => <th class={{ sort: true, n: numeric }} aria-sort={key === k ? (dir > 0 ? "ascending" : "descending") : "none"} onClick={() => resort(k)}>{n}</th>)}</tr></thead>
-          {tbody}
-        </table>
-        {bar}
-        {sorted.length ? "" : <p class="meta">No term passes these filters.</p>}
-      </div>
-    );
-    pager(tbody, bar).set(sorted.map((t) => (
-      <tr title={`${plain(t).now} ${plain(t).window}`}>
-        <td>
-          <div class="tname"><TermLink t={t} />{t.moved ? <span class="moved">{t.moved}</span> : ""}</div>
-          <div class="meta small">{t.leader}</div>
-          {t.tags.length ? <div class="meta small"><Facts>{t.tags.map(tagLabel)}</Facts></div> : ""}
-        </td>
-        <td><StatusChip s={t.status} /></td>
-        <td class="n" title={partsText(t)}><Meter v={t.score} /><b class="mono">{t.score}</b></td>
-        <td class="n nw"><Spark t={t} idx={idx} ds={ds} /></td>
-        <DuCell t={t} />
-        <td class="n mono">{t.entrants ? t.age + " d" : "–"}</td><td class="n mono">{t.entrants}</td>
-        <td class="n mono">{fmt(t.leaderUsers)}</td><td class="n mono up">{t.pace ? "+" + fmt(t.pace) : "–"}</td>
-        {scopeAll ? <td class="n mono nw">{seenText(t)}</td> : null}
-      </tr>
-    )));
-    return card;
-  }
+  const table = (rows: Term[]) => termTable(rows, { idx, ds, sort, extra: scopeAll ? ["last checked", seenText] : undefined });
 
   function map(rows: Term[]) {
     const fv = f.value;

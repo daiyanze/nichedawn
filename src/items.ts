@@ -140,8 +140,8 @@ export class ItemError extends Error {}
  * Creates the store-wide tables when they are not there yet. The scan creates them on its first run after
  * they were introduced, and the pages can be deployed before that; without this, every lookup fails until then.
  */
-export async function ensureTables(db: Db): Promise<void> {
-  for (const sql of ITEMS_SCHEMA.split(";").map((x) => x.trim()).filter((x) => x.startsWith("CREATE TABLE"))) await db.prepare(sql).bind().all();
+export async function ensureTables(db: Db, schema = ITEMS_SCHEMA): Promise<void> {
+  for (const sql of schema.split(";").map((x) => x.trim()).filter((x) => x.startsWith("CREATE TABLE"))) await db.prepare(sql).bind().all();
 }
 
 /** True for the error a query gives when one of its tables does not exist. */

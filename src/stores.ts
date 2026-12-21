@@ -1,0 +1,131 @@
+/**
+ * Other stores next to the Chrome Web Store: the extensions read from them (D1 store_items) and, for each
+ * term of the latest Chrome scan, what the other store has under the same words (term_stores). A term whose
+ * Chrome leader has users while the other store has nothing to speak of is "open" there: a port waiting to be made.
+ */
+import type { StoreItem } from "./amo";
+import { words } from "./amo";
+import { toks } from "./check";
+import { PORT } from "./config";
+import type { Db } from "./items";
+
+export const STORES = ["firefox"] as const;
+export type StoreName = (typeof STORES)[number];
+
+export const STORES_SCHEMA = `
+CREATE TABLE IF NOT EXISTS store_items (store TEXT, id TEXT, slug TEXT, name TEXT, users INTEGER, weekly INTEGER, rating REAL, ratings INTEGER,
+  created TEXT, updated TEXT, site TEXT, publisher TEXT, nt TEXT, st TEXT, read TEXT, PRIMARY KEY (store, id));
+CREATE TABLE IF NOT EXISTS term_stores (day TEXT, term TEXT, store TEXT, n INTEGER, leader TEXT, leader_slug TEXT, leader_users INTEGER,
+  first TEXT, chrome_users INTEGER, verdict TEXT, open INTEGER, PRIMARY KEY (day, term, store));
+CREATE INDEX IF NOT EXISTS term_stores_term ON term_stores (term, store, day);
+CREATE INDEX IF NOT EXISTS term_stores_open ON term_stores (store, day, open);
+`;
+
+const lit = (v: unknown) =>
+  v === null || v === undefined || v === "" ? "NULL" : typeof v === "number" ? String(v) : `'${String(v).replaceAll("'", "''")}'`;
+
+const ITEM_COLS = ["store", "id", "slug", "name", "users", "weekly", "rating", "ratings", "created", "updated", "site", "publisher", "nt", "st", "read"];
+
+/** SQL that puts a store's extensions into store_items, in pieces of `perFile` (one upload of 130,000 rows is too much). */
+export function storeItemsSql(store: StoreName, items: Iterable<StoreItem>, day: string, perFile = 20_000): string[] {
+  const files: string[] = [];
+  let sql: string[] = [STORES_SCHEMA], rows: string[] = [], n = 0;
+  const kept = ITEM_COLS.slice(2).map((c) => `${c}=excluded.${c}`).join(", ");
+  const flushRows = () => {
+    if (rows.length) sql.push(`INSERT INTO store_items (${ITEM_COLS.join(",")}) VALUES\n${rows.join(",\n")}\nON CONFLICT (store, id) DO UPDATE SET ${kept};`);
+    rows = [];
+  };
+  for (const x of items) {
+    rows.push(`(${[store, x.id, x.slug, x.name.slice(0, 200), x.users, x.weekly, x.rating, x.ratings, x.created, x.updated, x.site, x.publisher?.slice(0, 100), words(x.name), words(x.summary).slice(0, 400), day].map(lit).join(",")})`);
+    if (rows.length >= 50) flushRows();
+    if (++n % perFile === 0) { flushRows(); files.push(sql.join("\n")); sql = [STORES_SCHEMA]; }
+  }
+  flushRows();
+  if (sql.length > 1 || !files.length) files.push(sql.join("\n"));
+  return files;
+}
+
+/** SQL that drops the extensions of a store that no read has seen since `before` (they left the store). */
+export const staleSql = (store: StoreName, before: string) => `DELETE FROM store_items WHERE store = ${lit(store)} AND read < ${lit(before)};`;
+
+export interface TermIn { term: string; verdict: string | null; chrome_users: number | null }
+export interface Match { term: string; n: number; first: string | null; slug: string; name: string; users: number | null }
+
+/** A term as the words to look for; null when it has none. */
+export const pattern = (term: string) => { const t = toks(term); return t.length ? `% ${t.join(" ")} %` : null; };
+
+/**
+ * One query for several terms: per term, how many of the store's extensions have its words in a row in their
+ * name or summary, the earliest creation day among them, and the one with most users.
+ */
+export function matchSql(store: StoreName, terms: string[]): string {
+  const vals = terms.map((t) => [t, pattern(t)] as const).filter((v): v is [string, string] => !!v[1]);
+  if (!vals.length) return "SELECT NULL AS term WHERE 0";
+  return `WITH t(term, pat) AS (VALUES ${vals.map(([t, p]) => `(${lit(t)},${lit(p)})`).join(",")})
+SELECT term, n, first, slug, name, users FROM (
+  SELECT t.term AS term, s.slug AS slug, s.name AS name, s.users AS users, count(*) OVER (PARTITION BY t.term) AS n,
+    min(s.created) OVER (PARTITION BY t.term) AS first, row_number() OVER (PARTITION BY t.term ORDER BY s.users DESC, s.id) AS rn
+  FROM t JOIN store_items s ON s.store = ${lit(store)} AND (s.nt LIKE t.pat OR s.st LIKE t.pat)) WHERE rn = 1`;
+}
+
+/** True when the term is open in the store: Chrome's leader has users, the other store's biggest match has next to none. */
+export const isOpen = (store: StoreName, chromeUsers: number | null, leaderUsers: number | null) =>
+  (chromeUsers ?? 0) >= PORT.minChromeUsers && (leaderUsers ?? 0) < (PORT.low[store] ?? 0);
+
+/** SQL that replaces a day's term_stores rows of one store. Terms without a match get a row too (n = 0). */
+export function termStoresSql(store: StoreName, day: string, terms: TermIn[], matches: Match[]): string {
+  const by = new Map(matches.map((m) => [m.term, m]));
+  const sql = [STORES_SCHEMA, `DELETE FROM term_stores WHERE day = ${lit(day)} AND store = ${lit(store)};`];
+  const rows = terms.filter((t) => pattern(t.term)).map((t) => {
+    const m = by.get(t.term);
+    return `(${[day, t.term, store, m?.n ?? 0, m?.name.slice(0, 200), m?.slug, m ? m.users ?? 0 : null, m?.first, t.chrome_users, t.verdict, isOpen(store, t.chrome_users, m?.users ?? null) ? 1 : 0].map(lit).join(",")})`;
+  });
+  for (let i = 0; i < rows.length; i += 50)
+    sql.push(`INSERT OR REPLACE INTO term_stores (day, term, store, n, leader, leader_slug, leader_users, first, chrome_users, verdict, open) VALUES\n${rows.slice(i, i + 50).join(",\n")};`);
+  return sql.join("\n");
+}
+
+/** What another store has under a term, from the latest day that looked. */
+export interface TermStore {
+  store: StoreName;
+  day: string;
+  term: string;
+  /** extensions with the term in their name or summary */
+  n: number;
+  leader: string | null;
+  leader_slug: string | null;
+  leader_users: number | null;
+  /** the day the earliest of them was created */
+  first: string | null;
+  /** users of the term's biggest Chrome extension that day */
+  chrome_users: number | null;
+  verdict: string | null;
+  open: number;
+}
+
+const COLS = "store, day, term, n, leader, leader_slug, leader_users, first, chrome_users, verdict, open";
+
+/** The other stores' latest answer for one term; empty when none has looked at it. */
+export async function termStores(db: Db, term: string): Promise<TermStore[]> {
+  const t = term.trim().toLowerCase().slice(0, 80);
+  if (!t) return [];
+  const { results } = await db.prepare(
+    `SELECT ${COLS} FROM term_stores a WHERE term = ? AND day = (SELECT max(day) FROM term_stores b WHERE b.term = a.term AND b.store = a.store) ORDER BY store`).bind(t).all<TermStore>();
+  return results;
+}
+
+export interface Ports { day: string | null; rows: TermStore[] }
+
+/** The terms open in another store on the latest day that store was read, the biggest Chrome leader first. */
+export async function ports(db: Db): Promise<Ports> {
+  const { results } = await db.prepare(
+    `SELECT ${COLS} FROM term_stores a WHERE open = 1 AND day = (SELECT max(day) FROM term_stores b WHERE b.store = a.store)
+     ORDER BY chrome_users DESC, term LIMIT ${PORT.listMax}`).bind().all<TermStore>();
+  const day = (await db.prepare("SELECT max(day) AS day FROM term_stores").bind().all<{ day: string | null }>()).results[0]?.day ?? null;
+  return { day, rows: results };
+}
+
+/** The address of an extension in its store. */
+export const storeUrl = (store: string, slug: string) =>
+  store === "firefox" ? `https://addons.mozilla.org/firefox/addon/${encodeURIComponent(slug)}/` : "";
+export const STORE_LABEL: Record<string, string> = { firefox: "Firefox", chrome: "Chrome" };

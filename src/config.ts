@@ -103,3 +103,26 @@ export const OFF_LIMITS = ["download", "downloader", "drm", "audible", "vpn", "p
   "cheat", "bot for", "scraper", "export followers", "bulk unfollow", "auto like", "auto follow"];
 export const NEEDS_DEVICE = ["printer", "3d print", "makerworld", "bambu", "snapmaker", "anycubic", "creality", "flashforge",
   "elegoo", "qidi", "sovol", "smart tv", "router", "camera", "obd", "garmin", "fitbit"];
+
+/**
+ * Firefox add-ons (see amo.ts): read whole once a day from Mozilla's public add-ons API, one request at a time.
+ * A search answers at most `window` results, so the read goes by ranges of creation dates that each fit.
+ */
+export const AMO = {
+  base: "https://addons.mozilla.org/api/v5/addons/search/",
+  pageSize: 50, // the API's maximum
+  window: 30_000, // results one search can page through (page 601 of 50 is "Invalid page")
+  delayMs: 700, // between requests
+  tries: 4,
+  maxThrottleSeconds: 300, // a longer "throttled" answer stops the read
+  minItems: 100_000, // fewer extensions than this = an incomplete answer, the run fails
+  minReadShare: 0.97, // of the extensions the API counted, this share must have been read
+  staleDays: 7, // an extension no read has seen for this long has left the store
+  firstDay: "2004-01-01",
+};
+
+/**
+ * A term is open in another store when its biggest Chrome extension has minChromeUsers and the other store has
+ * nothing with the term, or nothing with as many users as `low` (per store: their user counts are not alike).
+ */
+export const PORT = { minChromeUsers: 1000, low: { firefox: 100 } as Record<string, number>, termsPerQuery: 25, listMax: 500 };

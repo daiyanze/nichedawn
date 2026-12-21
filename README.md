@@ -61,7 +61,7 @@ A weekly look sees a wave too late. Nichedawn looks every morning and tells you 
 - **Works like a desktop app.** A fixed window with a rail that folds to icons and can be resized, a command palette (Cmd/Ctrl+K), keyboard shortcuts for every page, and no blank screen between pages. It can be installed as an app from Chrome, Edge or Safari; see [Using the site](#using-the-site).
 - **English and 中文**, picked from the language menu in the rail and kept on the device.
 - **Light and dark themes**, following the system setting.
-- **Method guide** at `/method`: how to use each page, and how every status, score and verdict is worked out, in several pages written as Markdown in [`docs/guide/`](docs/guide), with the thresholds read from the code.
+- **User Manual** at `/method`: how to use each page, and how every status, score and verdict is worked out, in several pages written as Markdown in [`docs/guide/`](docs/guide), with the thresholds read from the code.
 - **Two copies of every result**: committed to a data repository and written to Cloudflare D1.
 - **Pluggable evidence.** An optional extra data source can add extensions to any term; with nothing plugged in, nothing changes.
 
@@ -156,7 +156,7 @@ Next to the verdict, the scan gives every term a status, a 0–100 early score a
 
 Tags state facts: `restricted`, `needs-device`, `single-publisher`, `no-follower`, `followers-growing`, `followers-stuck`.
 
-The site explains all of this to visitors in its Method guide (`/method`, written in [`docs/guide/`](docs/guide), one Markdown file per page and language), with the thresholds filled in from the code at build time ([`web/lib/docvars.ts`](web/lib/docvars.ts)). Only the theme of a term is still worked out in the browser ([`web/lib/model.ts`](web/lib/model.ts)).
+The site explains all of this to visitors in its User Manual (`/method`, written in [`docs/guide/`](docs/guide), one Markdown file per page and language), with the thresholds filled in from the code at build time ([`web/lib/docvars.ts`](web/lib/docvars.ts)). Only the theme of a term is still worked out in the browser ([`web/lib/model.ts`](web/lib/model.ts)).
 
 ## Using the site
 

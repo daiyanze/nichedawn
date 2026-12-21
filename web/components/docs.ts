@@ -1,5 +1,5 @@
 /**
- * The Method pages: a guide in several pages, written as Markdown in docs/guide/<lang>/ and served by the build as
+ * The User Manual (/method): a guide in several pages, written as Markdown in docs/guide/<lang>/ and served by the build as
  * /docs/<lang>/<slug>.md (lean/docs.ts), drawn here with lean/markdown.ts. Three columns: the guide's pages on the
  * left, the page in the middle, its headings on the right (the one being read is marked). Narrow screens keep the
  * middle only, with the pages as a row above it.
@@ -13,8 +13,8 @@ export const BASE = "/method";
 const REPO = "https://github.com/daiyanze/nichedawn/blob/main/docs/guide";
 
 const WORDS = {
-  en: { method: "Method", pages: "Method pages", toc: "On this page", prev: "Previous", next: "Next", md: "Markdown", mdTip: "This page as plain Markdown, for reading or for an agent", edit: "Edit on GitHub" },
-  zh: { method: "方法", pages: "方法页面", toc: "本页内容", prev: "上一页", next: "下一页", md: "Markdown", mdTip: "本页的纯 Markdown 版本，可直接阅读或交给 agent", edit: "在 GitHub 上编辑" },
+  en: { method: "User Manual", pages: "User Manual pages", toc: "On this page", prev: "Previous", next: "Next", md: "Markdown", mdTip: "This page as plain Markdown, for reading or for an agent", edit: "Edit on GitHub" },
+  zh: { method: "说明书", pages: "说明书目录", toc: "本页内容", prev: "上一页", next: "下一页", md: "Markdown", mdTip: "本页的纯 Markdown 版本，可直接阅读或交给 agent", edit: "在 GitHub 上编辑" },
 };
 
 /** Text of a page, kept for the visit: going back and forth between pages reads each once. */

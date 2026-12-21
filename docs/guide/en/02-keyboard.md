@@ -25,7 +25,7 @@ Press <kbd>G</kbd>, then a letter. While <kbd>G</kbd> is waiting for the letter,
 | <kbd>G</kbd> <kbd>C</kbd> | Check an idea | <kbd>G</kbd> <kbd>I</kbd> | Agent |
 | <kbd>G</kbd> <kbd>S</kbd> | Store activity | <kbd>G</kbd> <kbd>A</kbd> | Alerts and data |
 | <kbd>G</kbd> <kbd>X</kbd> | Extensions | <kbd>G</kbd> <kbd>L</kbd> | Scan log |
-| <kbd>G</kbd> <kbd>P</kbd> | Publishers | <kbd>G</kbd> <kbd>M</kbd> | Method |
+| <kbd>G</kbd> <kbd>P</kbd> | Publishers | <kbd>G</kbd> <kbd>M</kbd> | User Manual |
 
 ## Move through a table
 

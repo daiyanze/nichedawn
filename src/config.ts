@@ -13,7 +13,7 @@ export const WATCH_TERMS: string[] = ["claude duet", "duet usage", "duet export"
 export const BUILT: { id: string; term: string; note?: string }[] = [];
 
 /**
- * Extensions whose publisher asked to be left out (see the Method page, "Corrections and removal"): store ids.
+ * Extensions whose publisher asked to be left out (see the User Manual, "Corrections and removal"): store ids.
  * An id listed here is dropped wherever the scan reads the store (the sitemap and every page), is taken out of the
  * catalog, and its rows are deleted from D1 by the next `bun run d1`. Day files already written keep it until they
  * age out (SCAN.keepRunsDays); delete them from the data repository by hand when it has to be gone at once.

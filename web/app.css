@@ -455,8 +455,8 @@ form.grow{flex:1 1 320px}
  #picks>.quiet{grid-column:1/-1}#picks>.quiet+.picks{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 }
 
-/* the Method page: prose with a readable measure */
-/* ---- the Method guide (web/components/docs.ts): pages on the left, the page, its headings on the right ---- */
+/* the User Manual: prose with a readable measure */
+/* ---- the User Manual (web/components/docs.ts): pages on the left, the page, its headings on the right ---- */
 .doc{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,780px) minmax(150px,210px);justify-content:space-between;gap:40px;align-items:start}
 .docnav,.doctoc{position:sticky;top:12px;max-height:calc(100vh - 48px);overflow-y:auto;padding-top:6px}
 .docnav h2,.doctoc h2{margin:20px 0 6px;padding-left:8px;font-size:12px;font-weight:400;color:var(--text-secondary)}.docnav h2:first-child,.doctoc h2{margin-top:0}

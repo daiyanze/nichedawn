@@ -9,6 +9,7 @@
  */
 import { ITEMS_SCHEMA } from "./backfill";
 import { change } from "./change";
+import { grams } from "./terms";
 export { change };
 
 /** The part of D1 used here, so the tests can run the same SQL on bun:sqlite. */
@@ -67,6 +68,20 @@ export interface ItemPage {
   ratings: { day: string; rating: number | null; ratings: number }[];
   /** the store's related extensions that the scan has read, in the store's order */
   related: ItemHit[];
+  /** extensions of the same category (and other publishers) with a word of its name, biggest first */
+  similar: ItemHit[];
+  /** the terms in its name, with how many extensions carry each */
+  keywords: Keyword[];
+}
+
+export interface Keyword {
+  term: string;
+  /** extensions with the term in their name, this one included */
+  names: number;
+  /** of those, launched in the last 90 days */
+  recent: number;
+  /** the scan has checked this term (it has a page) */
+  checked: boolean;
 }
 
 export interface ItemDetails {
@@ -250,6 +265,40 @@ async function moreOf(db: Db, id: string) {
   return { details, changes, ratings, related: ids.map((x) => by.get(x)).filter((x): x is ItemHit => !!x) };
 }
 
+/** Most keywords and similar extensions shown. */
+export const KEYWORDS_MAX = 8;
+export const SIMILAR_MAX = 12;
+
+/** The terms of a name worth looking up: runs of two or three words first, then single words, at most KEYWORDS_MAX. */
+export function nameTerms(name: string): string[] {
+  const g = [...grams(name)];
+  const runs = g.filter((t) => t.includes(" ")), single = g.filter((t) => !t.includes(" "));
+  return [...runs.sort((a, b) => a.split(" ").length - b.split(" ").length), ...single].slice(0, KEYWORDS_MAX);
+}
+
+/** For each term, how many names carry it and how many of those launched in the last 90 days: one pass over the table. */
+async function keywordsOf(db: Db, x: ItemRow): Promise<Keyword[]> {
+  const terms = nameTerms(x.name);
+  if (!terms.length) return [];
+  const since = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+  const cols = terms.map((_, i) => `sum(instr(lower(name), ?${i + 2}) > 0) AS n${i}, sum(instr(lower(name), ?${i + 2}) > 0 AND created >= ?1) AS r${i}`).join(", ");
+  const [[row], checked] = await Promise.all([
+    all<Record<string, number | null>>(db, `SELECT ${cols} FROM items`, since, ...terms),
+    maybe(all<{ term: string }>(db, `SELECT DISTINCT term FROM judged WHERE term IN (${terms.map((_, i) => `?${i + 1}`).join(",")})`, ...terms)),
+  ]);
+  const has = new Set(checked.map((c) => c.term));
+  return terms.map((term, i) => ({ term, names: row?.[`n${i}`] ?? 0, recent: row?.[`r${i}`] ?? 0, checked: has.has(term) })).filter((k) => k.names > 0);
+}
+
+/** Extensions in the same category, from other publishers, with one of the longer words of its name. */
+async function similarOf(db: Db, x: ItemRow): Promise<ItemHit[]> {
+  const words = [...grams(x.name)].filter((t) => !t.includes(" ")).slice(0, 6);
+  if (!words.length) return [];
+  const any = words.map((_, i) => `instr(lower(name), ?${i + 4}) > 0`).join(" OR ");
+  return all<ItemHit>(db, `SELECT ${HIT} FROM items WHERE id <> ?1 AND (?2 IS NULL OR category = ?2) AND (?3 IS NULL OR publisher IS NOT ?3) AND (${any})
+    ORDER BY users DESC LIMIT ${SIMILAR_MAX}`, x.id, x.category, x.publisher, ...words);
+}
+
 async function rankOf(db: Db, x: ItemRow, users: number | null): Promise<Rank | null> {
   if (users === null) return null;
   const [[s], [c]] = await Promise.all([
@@ -274,11 +323,11 @@ export async function itemPage(db: Db, id: string): Promise<ItemPage | null> {
     maybe(all<{ day: string | null }>(db, "SELECT min(day) AS day FROM new_items WHERE id = ?1", id)),
     termsOf(db, item),
   ]);
-  const more = await moreOf(db, id);
+  const [more, similar, keywords] = await Promise.all([moreOf(db, id), similarOf(db, item), keywordsOf(db, item)]);
   const last = history[history.length - 1];
   const latest = last && (last.day >= item.read || item.users === null) ? last : item.users === null ? null : { day: item.read, users: item.users };
   return {
     item, history, latest, gone: gone[0] && gone[0].day >= item.read ? gone[0].day : null, week: change(history, 7), month: change(history, 30), siblings,
-    rank: await rankOf(db, item, latest?.users ?? null), publisher: pub[0] ?? null, found: found[0]?.day ?? null, terms, ...more,
+    rank: await rankOf(db, item, latest?.users ?? null), publisher: pub[0] ?? null, found: found[0]?.day ?? null, terms, ...more, similar, keywords,
   };
 }

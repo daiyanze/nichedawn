@@ -47,7 +47,7 @@ export default async function itemPage() {
     );
   }
   // an answer cached before a field was added (an hour at most) lacks it: those parts are then left out
-  p = { ...p, terms: p.terms ?? [], changes: p.changes ?? [], ratings: p.ratings ?? [], related: p.related ?? [], details: p.details ?? null };
+  p = { ...p, terms: p.terms ?? [], changes: p.changes ?? [], ratings: p.ratings ?? [], related: p.related ?? [], details: p.details ?? null, similar: p.similar ?? [], keywords: p.keywords ?? [] };
   const x = p.item, now = Date.now(), h = p.history, d = p.details;
   const site = siteAccess(d?.hosts ?? []);
   const rated = change(p.ratings.map((r) => ({ day: r.day, users: r.ratings })), 30);
@@ -127,6 +127,8 @@ export default async function itemPage() {
           {d?.langs ? <tr><th>Languages</th><td>{fmt(d.langs)}</td></tr> : null}
           {d?.support || d?.privacy ? <tr><th>Links</th><td><Facts>{[d.support && <a href={d.support}>Support</a>, d.privacy && <a href={d.privacy}>Privacy policy</a>]}</Facts></td></tr> : null}
           <tr><th>Last read</th><td class="mono">{x.read}</td></tr>
+          <tr><th>ID</th><td class="mono" translate="no">{x.id}</td></tr>
+          {p.gone ? null : <tr><th>Store page</th><td><a href={storePage(x.id)} translate="no">{storePage(x.id)}</a></td></tr>}
         </tbody>
       </table>
     </div>,
@@ -152,7 +154,7 @@ export default async function itemPage() {
       </div>
     </>,
     p.terms.length > 0 && <>
-      <h2>Terms</h2>
+      <h2>Seen under terms</h2>
       <div class="card scroll">
         <table>
           <thead><tr><th>term</th><th>seen as</th><th>last seen</th></tr></thead>
@@ -162,9 +164,26 @@ export default async function itemPage() {
         </table>
       </div>
     </>,
+    p.keywords.length > 0 && <>
+      <h2>Related keywords</h2>
+      <div class="card scroll">
+        <table>
+          <thead><tr><th>term</th><th class="n">names with it</th><th class="n">launched in 90 days</th><th></th></tr></thead>
+          <tbody>
+            {p.keywords.map((k) => (
+              <tr>
+                <td><a class="t" href={k.checked ? `/term?t=${q(k.term)}` : `/check?t=${q(k.term)}`} translate="no">{k.term}</a></td>
+                <td class="n">{fmt(k.names)}</td><td class="n">{fmt(k.recent)}</td>
+                <td class="meta">{k.checked ? "Scanned" : "Check now"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>,
     p.related.length > 0 && <><h2>Related on the store</h2><HitTable hits={p.related} /></>,
+    p.similar.length > 0 && <><h2>Similar extensions</h2><HitTable hits={p.similar} /></>,
     p.siblings.length > 0 && <><h2>Same publisher</h2><HitTable hits={p.siblings} /></>,
-    <p class="meta mono" translate="no">{x.id}</p>,
   );
   bindTips(app);
 }

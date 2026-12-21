@@ -564,7 +564,7 @@ form.grow{flex:1 1 320px}
 .dtf .num input::-webkit-search-cancel-button{display:none}
 
 /* ---- the home page (/): one sentence, the platform, then one list at a time */
-.lede{font-size:15px;margin:4px 0 14px;max-width:75ch}
+
 .home{margin-top:4px}
 .hometabs{gap:0 20px;padding-bottom:8px;border-bottom:1px solid var(--line);width:100%}
 .hometabs button{font-size:14px;padding:4px 0}.hometabs button .meta{font-size:12px;margin-left:2px}

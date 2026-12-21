@@ -1,7 +1,7 @@
 /**
- * The home page (/): the store today, for someone who builds extensions. One sentence says what matters,
- * the platform they build for (YouTube, WhatsApp, Shopify ...) narrows everything, and one list is shown
- * at a time, so the eye has a single place to go:
+ * The home page (/): the store today, for someone who builds extensions. The platform they build for
+ * (YouTube, WhatsApp, Shopify ...) narrows everything, and one list is shown at a time, so the eye has a
+ * single place to go:
  *
  * - Taking off: extensions launched in the last 90 days that already have 1,000+ users;
  * - Marked: the terms recent scans called Build now or Watch;
@@ -16,15 +16,15 @@ import { PLATFORMS, TODAY, type OpenItem, type Platform, type Today, type TodayI
 import type { DayMeta, TermIndex } from "../../src/types";
 import { called, termTable, type TermSort } from "../components/termtable";
 import { change } from "../components/termchart";
-import { Chip, Facts, Help, Icon, plural } from "../components/ui";
+import { Chip, Help, Icon, plural } from "../components/ui";
 import { DAYS, TERMS } from "../lib/files";
-import { apply, noFilters, termsFromCsv, pickToday, type DayTerms, type Pick3, type Term } from "../lib/model";
+import { apply, noFilters, termsFromCsv, type DayTerms, type Term } from "../lib/model";
 import { kept, load, q, request, show, title } from "../lib/site";
 
 /** Read with the page's code when a link to it is pointed at. */
 export const reads = () => [DAYS, TERMS, "/data/today.json"];
 
-/** How many past scans may fill the term picks when the newest has fewer good terms. */
+/** How many past scans the Marked tab looks back over. */
 const LOOK_BACK = 7;
 /** Rows a list shows before "All". */
 const ROWS = 12;
@@ -68,7 +68,7 @@ export default async function homePage() {
   if (!ds.length || !t) return show(<h1>Today in the store</h1>, <p class="meta">No finished scan yet.</p>);
   const meta = days[ds[0]];
 
-  // the terms of the latest scans, for the picks; a missing day is skipped
+  // the terms of the latest scans; a missing day is skipped
   const loaded: DayTerms[] = (await Promise.all(ds.map(async (day) => {
     const r = await request(`/data/runs/${day}/judged.csv`).catch(() => null);
     return r?.ok ? { day, terms: termsFromCsv(await r.text()) } : null;
@@ -82,13 +82,6 @@ export default async function homePage() {
   const plat = computed(() => t.platforms.find((p) => p.key === host.value) ?? null);
   const base = pct(t.hit, t.n90);
 
-  // ---- the picks: the scan's best terms (on the platform, when one is chosen)
-  const picks = computed(() => {
-    if (!host.value) return pickToday(loaded, 3);
-    const mine = loaded.map((d) => ({ day: d.day, terms: d.terms.filter((x) => termOn(x.term, host.value)) }));
-    return pickToday(mine, 3);
-  });
-  const worthy = (p: Pick3 | undefined): p is Pick3 => !!p && p.open && p.verdict !== "SKIP";
   // ---- the users trend of each term, for the tables
   const idx = await load<TermIndex>(TERMS).catch(() => ({} as TermIndex));
   const trendDays = Object.keys(days).sort();
@@ -117,14 +110,6 @@ export default async function homePage() {
     const rows = ranked();
     if (!rows.length) return <p class="meta">{host.value ? `No term about ${plat.value?.label} in the latest scan` : "No term in the latest scan"}</p>;
     return termTable(rows, { idx, ds: trendDays, sort, call: true });
-  };
-
-  // ---- one line on top, a fact and no more: the chosen platform's count, else the scan's best term
-  const Lede = () => {
-    const p = plat.value;
-    if (p) return <p class="lede">{`${p.label}: ${num(p.n90)} launched in 90 days, ${p.hit ? num(p.hit) : "none"} past 1,000 users`}</p>;
-    const lead = picks.value[0];
-    return <p class="lede">{worthy(lead) ? `${lead.verdict === "GO" ? "Build now" : "Worth a look today"}: ${lead.term}` : "No new term worth building today"}</p>;
   };
 
   // ---- where new extensions take off: a row per platform, the chosen one lit; a click picks it
@@ -211,9 +196,7 @@ export default async function homePage() {
   show(
     <div class="hero">
       <h1>Today in the store<Help><p>Everything here is read off public Chrome Web Store pages. A platform is the site or app an extension is built for, found by its name: an extension called “Notifier for WhatsApp” counts for WhatsApp.</p><p><b>Taking off</b>: launched in the last 90 days and already at 1,000+ users. <b>Left open</b>: 10,000 to 1,000,000 users, and no update for a year or a rating under 3.5, or gone from the store today. User counts are rounded by the store.</p></Help></h1>
-      <Facts>{[`Scan of ${t.day}`, meta ? `${num(meta.new)} new` : "", meta ? `${num(meta.gone)} left` : ""]}</Facts>
     </div>,
-    () => Lede(),
     <section class="home">
       <div class="seg hometabs" role="tablist" aria-label="View">{VIEWS.map((v) => <Tab v={v} />)}</div>
       {() => {

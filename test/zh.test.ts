@@ -83,9 +83,6 @@ test("the home page's lines", () => {
   expect(zh("Today in the store")).toBe("今天的商店");
   expect(zh("Rated 2.8 from 1,242")).toBe("评分 2.8，1,242 条评价");
   expect(zh("No update for 821 days")).toBe("821 天没更新");
-  expect(zh("YouTube: 1,887 launched in 90 days, 12 past 1,000 users")).toBe("YouTube：90 天上架 1,887 个，12 个过了 1,000 用户");
-  expect(zh("LinkedIn: 363 launched in 90 days, none past 1,000 users")).toBe("LinkedIn：90 天上架 363 个，还没有一个过 1,000 用户");
-  expect(zh("Worth a look today: chatgpt dots")).toBe("今天值得看：chatgpt dots");
   expect(zh("The latest scan by early score, 424 checked")).toBe("最近一次扫描，按早期分排序，共查了 424 个");
   expect(zh("Called Build now or Watch in the last 7 scans")).toBe("最近 7 次扫描判为“现在做”或“观察”的词");
   expect(zh("Share of 90-day launches at 1,000+ users, 0.5% store-wide")).toBe("90 天新插件过 1,000 用户的比例，全店 0.5%");

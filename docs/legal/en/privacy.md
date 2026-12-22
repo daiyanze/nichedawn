@@ -3,13 +3,14 @@ title: Privacy policy
 description: What Nichedawn keeps about you, why, and for how long
 updated: 2026-12-22
 ---
-You can read this site without giving your name or e-mail address. It has no ads and no tracking or analytics scripts, and nothing about you is sold.
+You can read this site without giving your name or e-mail address. It has no ads, it does not follow you to other sites, and nothing about you is sold.
 
 ## When you visit
 
 - **Technical logs.** Cloudflare, which runs the site, records requests: the address opened (with what you searched for, if it is part of the address), the time, your IP address and what your browser says about itself. They are used to keep the site working and to stop abuse. The logs we can read are deleted after 7 days at the latest.
 - **Request limits.** Your IP address is used to count requests per minute, so that one visitor cannot slow the site down for others.
 - **Counts without names.** The site counts its requests, errors and database queries by the hour, without who asked. The counts are kept for {{trafficDays}} days.
+- **Visitor counts.** Cloudflare Web Analytics adds a small script to the pages. It reports the page opened, the page you came from, your kind of browser and device, your country and how fast the page loaded, so that we can see how many people come and what they read. It sets no cookies, stores nothing in your browser and, as Cloudflare states, does not recognise people by IP address or browser. We can look back six months. The site works the same when you block it.
 - **Extension icons.** They come from Google's image server, so your browser asks Google for them, and Google sees your IP address as it does for any picture it serves.
 
 ## What stays in your browser
@@ -35,7 +36,7 @@ Whoever runs the site can see your account details and request counts in order t
 
 ## Who else handles it
 
-- **Cloudflare** runs the site and stores its database.
+- **Cloudflare** runs the site, stores its database and counts its visitors.
 - **Resend** delivers login codes by e-mail, so it receives your address and the mail.
 - **Google** or **GitHub**, when you log in with one of them, learns that you logged in here.
 

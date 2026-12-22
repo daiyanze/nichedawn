@@ -609,11 +609,16 @@ const PHRASES: Record<string, string> = {
   // usage
   "Usage": "使用情况", "Instant checks": "即时查词", "Term pages": "关键词页", "Extension pages": "插件页", "Extension searches": "搜索插件", "Extension lists": "插件列表", "Publisher pages": "发布者页",
   "Feed reads": "读取订阅源", "Files downloaded": "下载文件", "MCP calls": "MCP 调用", "MCP calls by tool": "各工具的 MCP 调用次数", "Tool": "工具",
-  "Visitors": "访客", "Visits": "访问", "Views": "浏览", "See more in Cloudflare": "去 Cloudflare 看更多", "Came from": "来源", "Page": "页面", "Country": "国家", "Direct or unknown": "直接打开或未知", "Features used": "功能使用次数",
+  "Visitors": "访客", "Visits": "访问", "Views": "浏览", "See more in Cloudflare": "去 Cloudflare 看更多", "Page": "页面", "Country": "国家", "Direct or unknown": "直接打开或未知",
+  "Views per visit": "每次访问看几页", "Sources": "来源", "Top pages": "热门页面", "Entry pages": "进入页面", "Countries": "国家", "Devices": "设备", "Browsers": "浏览器", "Systems": "系统", "Device": "设备", "Browser": "浏览器", "System": "系统", "Source": "来源",
+  "Desktop": "电脑", "Mobile": "手机", "Tablet": "平板", "Not known": "未知", "Tor network": "Tor 网络", "Nothing in this period": "这段时间没有数据", "Show the first 8": "只看前 8 个", "Filters": "筛选",
+  "Compared with the 24 hours before": "和之前的 24 小时比较", "Compared with the 7 days before": "和之前的 7 天比较", "Compared with the 30 days before": "和之前的 30 天比较",
+  "Only the first page of a visit says where it came from, so with a source chosen the views are those first pages": "只有一次访问的第一页带有来源，所以选了来源后，浏览只算这些第一页",
+  "Numbers older than a few days are estimated from a sample": "几天以前的数字是按抽样估算的",
   "The key to read them, ANALYTICS_TOKEN, is not set": "还没有设置读取用的密钥 ANALYTICS_TOKEN", "Cloudflare did not answer or refused the key": "Cloudflare 没有回应，或者不接受这个密钥",
   "A visit begins when somebody comes from another site or opens the address directly": "从别的网站过来或直接打开网址，算一次访问",
   "The counts could not be read": "读不到次数", "Cloudflare did not answer, or nothing has been counted yet": "Cloudflare 没有回应，或者还没有记录",
-  "A page opened again within an hour comes from the browser and is not counted among the features": "一小时内重复打开的页面直接用浏览器里存的内容，不计入功能次数",
+  "A page opened again within an hour comes from the browser and is not counted": "一小时内重复打开的页面直接用浏览器里存的内容，不计入次数",
   // the data pipeline
   "Data pipeline": "数据管道", "Scan again today": "重跑今天的扫描", "Yes, start it": "确认开始", "Open on GitHub": "在 GitHub 查看",
   "Started. It shows here once it is done": "已开始，跑完会显示在这里",
@@ -675,7 +680,9 @@ const RULES: Rule[] = [
   [/^([\d.]+) billion$/, (m) => `${Number((Number(m[1]) * 10).toFixed(1))} 亿`],
   [/^Counting began (.+)$/, (m) => `从 ${m[1]} 开始记录`],
   // usage
-  [/^([\d,]+) page views?$/, (m) => `浏览 ${m[1]} 页`],
+  [/^(About [\d,]+|Nobody) in the last 5 minutes$/, (m) => (m[1] === "Nobody" ? "最近 5 分钟没有人" : `最近 5 分钟约 ${m[1].slice(6)} 人`)],
+  [/^(Up|Down) ([\d,]+)%$/, (m) => `${m[1] === "Up" ? "增加" : "减少"} ${m[2]}%`],
+  [/^Show all ([\d,]+)$/, (m) => `显示全部 ${m[1]} 个`],
   // the data pipeline
   [/^no new extensions: the sitemap was still the previous day's/, () => "新增为 0，商店清单还是前一天的"],
   [/^the sitemap grew from (\d+) to (\d+) extensions in one step$/, (m) => `商店清单一次从 ${m[1]} 个涨到 ${m[2]} 个`],

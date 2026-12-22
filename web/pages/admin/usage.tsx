@@ -1,9 +1,8 @@
-/** /admin/usage: who comes to the site, which features people use, and how often. ?range= is the state of the page. */
-import type { AdminUsage, AdminVisits, Feature, MonitorRange } from "../../../src/me";
+/** /admin/usage: which features people use, and how often. Who comes to the site is on /admin/visitors. ?range= is the state of the page. */
+import type { AdminUsage, Feature, MonitorRange } from "../../../src/me";
 import { action, setQuery, signal, type PageCtx } from "../../../lean";
 import { Cols } from "../../components/cols";
 import { RangePick, rangeFrom } from "../../components/range";
-import { Visits } from "../../components/visits";
 import { clock } from "../../lib/when";
 import { load, q, show, title } from "../../lib/site";
 
@@ -34,13 +33,13 @@ const Body = ({ u }: { u: AdminUsage }) => {
 export default async function usagePage(ctx: PageCtx) {
   title("Usage");
   const range = signal<MonitorRange>(rangeFrom(ctx.query.get("range")));
-  const read = (r: MonitorRange) => Promise.all([load<AdminVisits>(`/api/admin/visits?range=${q(r)}`), load<AdminUsage>(`/api/admin/usage?range=${q(r)}`)]);
-  const both = signal(await read(range.peek()));
-  const change = action(async (r: MonitorRange) => { const got = await read(r); if (range.peek() === r) both.value = got; });
+  const read = (r: MonitorRange) => load<AdminUsage>(`/api/admin/usage?range=${q(r)}`);
+  const used = signal(await read(range.peek()));
+  const change = action(async (r: MonitorRange) => { const got = await read(r); if (range.peek() === r) used.value = got; });
   show(
     <div class="phead"><h1>Usage</h1><RangePick range={range} pick={(id) => { range.value = id; setQuery({ range: id === "24h" ? "" : id }); void change.run(id); }} /></div>,
     <>{() => change.error.value && <p class="ferr" role="alert">{change.error.value}</p>}</>,
-    <>{() => <><Visits v={both.value[0]} /><h2 class="adfeat">Features used</h2><Body u={both.value[1]} /></>}</>,
-    <p class="meta">A page opened again within an hour comes from the browser and is not counted among the features</p>,
+    <>{() => <Body u={used.value} />}</>,
+    <p class="meta">A page opened again within an hour comes from the browser and is not counted</p>,
   );
 }

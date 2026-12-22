@@ -66,10 +66,14 @@ export type Feature = "check" | "term" | "extension" | "search" | "lists" | "pub
 /** /api/admin/usage (usage.ts): how often each feature was used, and each MCP tool. step: ms between two points. ready: false when the counts could not be read. */
 export interface AdminUsage { now: number; range: MonitorRange; step: number; from: number; ready: boolean; features: { id: Feature; n: number; points: number[] }[]; tools: { name: string; n: number }[] }
 
-/** /api/admin/visits (visits.ts): visits and page views from Web Analytics. points: visits. pages are counted in views, sources (the site they came from, "" when unknown) and countries (codes) in visits. */
-export interface AdminVisits {
+/** What visits can be narrowed to: the page opened, the site they came from, and so on. "direct" as a source: opened directly, or not known. */
+export type VisitBy = "page" | "source" | "country" | "device" | "browser" | "system";
+export type VisitFilter = Partial<Record<VisitBy, string>>;
+export type VisitList = "pages" | "entries" | "sources" | "countries" | "devices" | "browsers" | "systems";
+/** /api/admin/visits (visits.ts): visits and page views from Web Analytics. was: the same for the period before. online: about how many were here in the last 5 minutes. points: visits, seen: views. pages are counted in views, the other lists in visits; a name is "" when unknown. entries: the pages visits began on. */
+export interface AdminVisits extends Record<VisitList, { name: string; n: number }[]> {
   now: number; range: MonitorRange; step: number; from: number; state: "ok" | "off" | "failed";
-  visits: number; views: number; points: number[]; pages: { name: string; n: number }[]; sources: { name: string; n: number }[]; countries: { name: string; n: number }[];
+  visits: number; views: number; was: { visits: number; views: number }; online: number; points: number[]; seen: number[];
 }
 
 /** /api/admin/home. today: the runs since midnight in Tokyo. waiting: how many things each page has to look at. people.week, people.token: who used the site, or a token, in the last 7 days. */

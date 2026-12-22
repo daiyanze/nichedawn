@@ -1,4 +1,4 @@
-/** The choice between a day, a week and a month at the top of the monitoring and usage pages. */
+/** The choice between a day, a week and a month at the top of the monitoring, visitors and usage pages. */
 import type { MonitorRange } from "../../src/me";
 import type { Signal } from "../../lean";
 

@@ -6,7 +6,7 @@ import type { Way } from "../../src/me";
 import { action, handleSubmit, Html, HttpError, onCleanup, onMount, signal, stripBase, type Child, type PageCtx } from "../../lean";
 import { me, over } from "../lib/me";
 import { FEATURE } from "../lib/features";
-import { greeting, isNight, skyArt } from "../lib/sky";
+import { greeting, skyArt } from "../lib/sky";
 import { app, BASE, fmt, send, show, summaryOf, title } from "../lib/site";
 import { lang } from "../shell/i18n";
 import { underSummary } from "./summary";
@@ -104,11 +104,8 @@ export function LoginForm({ heading, lede, next }: { heading: string; lede: stri
   return <div class="lgcard">{() => (mailed.value ? <Code /> : <Start />)}</div>;
 }
 
-/** The sky of the hour behind a login (lib/sky.ts): it fills the panel, and what is in it is set on it. */
-const Sky = ({ children }: { children?: Child }) => {
-  const night = isNight(new Date().getHours());
-  return <div class={{ lgsky: true, night }}><Html html={skyArt(night)} /><div class="lgin">{children}</div></div>;
-};
+/** The sky behind a login (lib/sky.ts): it fills the panel, and what is in it is set on it. */
+const Sky = ({ children }: { children?: Child }) => <div class="lgsky"><Html html={skyArt()} /><div class="lgin">{children}</div></div>;
 
 /** The login page itself, and what stands in for a closed page. */
 export const LoginPage = ({ next }: { next?: string }) => (

@@ -626,12 +626,13 @@ ul.changes .mono{margin-right:.5rem}
 .lgcard input.lgcode{font-size:24px;letter-spacing:.3em;font-variant-numeric:tabular-nums}
 .lgagain{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.lgagain .linkbtn{padding:0}
 .lgsmall{margin:0;font-size:12px;line-height:1.6;color:var(--text-secondary)}.lgsmall a{color:var(--text-primary);text-decoration:underline;text-underline-offset:2px}
-/* the login's own sky (lib/sky.ts) fills the panel, and its colours stand in for the page's, whatever the theme */
+/* the login's own sky (lib/sky.ts) fills the panel, day in the light theme and night in the dark one, with colours of its own */
 .pagescroll:has(.lgsky){padding:0;scrollbar-gutter:auto}.pagescroll:has(.lgsky)::before{display:none}.pagescroll:has(.lgsky) .foot{padding-left:24px;padding-right:24px}
 #app:has(>.lgsky){padding:0;display:flex}
 .lgsky{position:relative;flex:1;min-width:0;isolation:isolate;overflow:hidden;box-sizing:border-box;padding:72px 72px max(240px,15vw);color-scheme:light;color:var(--text-primary);background:#ffeedd;
  --text-primary:#1f0e05;--text-secondary:#6b4227;--surface-1:#fff;--raised:#fff;--row-h:#fff6ec;--grid:#e0b48c;--axis:#a9713f;--accent:#0b0b0b;--on-accent:#fff;--spam:#b91c1c}
-.lgsky.night{color-scheme:dark;background:#0b1020;--text-primary:#f7f3ea;--text-secondary:#b9c0d8;--surface-1:#0b1020;--raised:#0b1020;--row-h:#182142;--grid:#3a4672;--axis:#6d7aa8;--accent:#f6e8cd;--on-accent:#0b1020;--spam:#fca5a5}
+:root[data-theme="dark"] .lgsky{color-scheme:dark;background:#0b1020;--text-primary:#f7f3ea;--text-secondary:#b9c0d8;--surface-1:#0b1020;--raised:#0b1020;--row-h:#182142;--grid:#3a4672;--axis:#6d7aa8;--accent:#f6e8cd;--on-accent:#0b1020;--spam:#fca5a5}
+.lgnight,:root[data-theme="dark"] .lgday{display:none}:root[data-theme="dark"] .lgnight{display:block}
 .lgart{position:absolute;z-index:-1;left:0;width:100%}.lgwide{top:0;height:100%}.lghigh,.lglow{display:none}
 .lgart .tw{animation:lgtw var(--d) ease-in-out var(--o) infinite alternate}@keyframes lgtw{to{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.lgart .tw{animation:none}}

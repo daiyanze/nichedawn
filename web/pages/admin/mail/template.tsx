@@ -1,7 +1,7 @@
 /** /admin/mail/template: one template. ?id= is the one that is open; without it, a new one. Unlike a mail it changes only when Save is pressed. */
 import type { AdminMail, MailTemplate } from "../../../../src/me";
 import { action, computed, Html, listen, onCleanup, signal, toast, type PageCtx } from "../../../../lean";
-import { Compose, FootLang } from "../../../components/compose";
+import { Compose, lacks } from "../../../components/compose";
 import { ic } from "../../../components/icons";
 import { me } from "../../../lib/me";
 import { data, go, load, send, show, title } from "../../../lib/site";
@@ -16,9 +16,9 @@ export default async function templatePage(ctx: PageCtx) {
   data.clear(AT);
   const id = ctx.query.get("id") ?? "", t = (await load<AdminMail>(AT)).templates.find((x) => x.id === id);
   if (id && !t) return go("/admin/mail?tab=templates");
-  const only = ({ name, lang, subject, body }: Text): Text => ({ name, lang, subject, body });
+  const only = ({ name, en, zh }: Text): Text => ({ name, en, zh });
   let over = false;
-  const was = signal<Text>(t ? only(t) : { name: "", lang: "en", subject: "", body: "" }), text = signal<Text>(left.get(id) ?? was.peek()), back = signal(left.has(id));
+  const was = signal<Text>(t ? only(t) : { name: "", en: { subject: "", body: "" }, zh: { subject: "", body: "" } }), text = signal<Text>(left.get(id) ?? was.peek()), back = signal(left.has(id));
   left.delete(id);
   const dirty = computed(() => JSON.stringify(text.value) !== JSON.stringify(was.value));
   onCleanup(() => { if (!over && dirty.peek()) left.set(id, text.peek()); });
@@ -31,7 +31,7 @@ export default async function templatePage(ctx: PageCtx) {
   });
   const press = () => {
     const d = text.peek();
-    missing.value = !d.name.trim() ? "Give the template a name." : !d.subject.trim() ? "The template has no subject." : !d.body.trim() ? "The template has no text." : null;
+    missing.value = !d.name.trim() ? "Give the template a name." : lacks(d);
     if (!missing.peek()) void save.run();
   };
   const erase = action(() => send(`${AT}-template-drop`, { id }), { done: () => { over = true; toast("Template deleted"); go("/admin/mail?tab=templates"); } });
@@ -41,7 +41,7 @@ export default async function templatePage(ctx: PageCtx) {
     <div class="mlpage">
       <div class="mlhead"><a class="mlback" href="/admin/mail?tab=templates"><Html html={ic("left")} />Templates</a><span class="meta" role="status">{() => (dirty.value ? "Not saved" : id ? "Saved" : "")}</span></div>
       <Compose text={text as never} change={set} to={() => me.peek().user ?? { name: "", email: "" }}
-        rows={<div class="mlrow"><label for="mlname">Name</label>{name}</div>} tools={<FootLang text={text as never} change={set} />} />
+        rows={<div class="mlrow"><label for="mlname">Name</label>{name}</div>} />
       <div class="mlsend">
         {() => back.value && dirty.value && <p class="mlline"><span>Your changes from last time are still here</span><button type="button" onClick={() => { text.value = was.peek(); name.value = was.peek().name; back.value = false; }}>Drop them</button></p>}
         {() => (dropping.value

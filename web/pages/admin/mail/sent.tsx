@@ -1,10 +1,11 @@
 /** /admin/mail/sent?id=: one mail that was sent, or is going out: whom it reached, whom it did not, and what it said. */
-import type { AdminMailing, AdminMailingPage, MailStep } from "../../../../src/me";
+import type { AdminMailing, AdminMailingPage, MailStep, Tongue } from "../../../../src/me";
 import { action, Html, onCleanup, onMount, signal, type PageCtx } from "../../../../lean";
-import { MailView } from "../../../components/compose";
+import { MailView, subjectOf, TongueSwitch, written } from "../../../components/compose";
 import { ic } from "../../../components/icons";
 import { begun } from "../../../lib/mailing";
 import { ago } from "../../../lib/when";
+import { lang } from "../../../shell/i18n";
 import { data, fmt, go, load, q, send, show, title } from "../../../lib/site";
 
 const AT = "/api/admin/mail";
@@ -17,6 +18,7 @@ export default async function mailSentPage(ctx: PageCtx) {
   const read = () => { data.clear(url); return load<AdminMailingPage>(url); };
   const page = signal(await read());
   if (page.peek().draft) return go(`/admin/mail/edit?id=${id}`);
+  const all = page.peek(), two = written(all.en) && written(all.zh), on = signal<Tongue>(two ? lang : written(all.zh) ? "zh" : "en");
   let here = true;
   onCleanup(() => { here = false; });
   const put = (m: AdminMailing) => { page.value = { ...page.peek(), ...m }; };
@@ -35,7 +37,7 @@ export default async function mailSentPage(ctx: PageCtx) {
   show(
     <div class="mlpage">
       <div class="mlhead"><a class="mlback" href="/admin/mail"><Html html={ic("left")} />Mail</a><a class="btn" href={`/admin/mail/edit?like=${q(id)}`}>Write one like it</a></div>
-      <h1 class="mltitle" translate="no">{page.peek().subject}</h1>
+      <h1 class="mltitle" translate="no">{() => page.peek()[on.value].subject || subjectOf(page.peek())}</h1>
       <p class="meta" role="status">{() => { const m = page.value; return run.busy.value ? `Sending, ${fmt(m.wait)} left. Keep this page open` : `Sent to ${people(m.sent)} ${ago(m.at)}`; }}</p>
       {() => {
         const m = page.value;
@@ -48,7 +50,7 @@ export default async function mailSentPage(ctx: PageCtx) {
         );
       }}
       {() => run.error.value && <p class="ferr" role="alert">{run.error.value}</p>}
-      <div class="mlsheet mlread"><MailView of={() => { const m = page.peek(); return { l: m, to: { name: "{name}", email: "" }, must: m.must }; }} /></div>
+      <div class="mlsheet mlread">{two && <div class="mlbar"><TongueSwitch on={on} /></div>}<MailView of={() => { const m = page.peek(); return { l: { lang: on.value, ...m[on.value] }, to: { name: "{name}", email: "" }, must: m.must }; }} /></div>
       {() => page.value.missed.length > 0 && (
         <section class="adsec"><h2>Who did not get it</h2><div class="adlist"><table><tbody>{page.value.missed.map((x) => <tr><td translate="no">{x.email}</td><td><span>{WHY[x.state]}</span>{x.error && <> <span class="meta" translate="no">{x.error}</span></>}</td></tr>)}</tbody></table></div></section>
       )}

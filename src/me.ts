@@ -12,8 +12,11 @@ export type Limit = number | null;
 export interface Rules { on: boolean; features: Record<Feature, { visitor: Limit; member: Limit }> }
 /** The 429 of somebody who used up a day's uses. resets: when the next day begins, in ms. member: what a login gives, for somebody without one. */
 export interface DayOver { error: string; feature: Feature; limit: number; resets: number; member: { limit: Limit } | null }
+/** The languages the site is in. A person's is null until a page has told it. */
+export type Tongue = "en" | "zh";
+
 /** The answer of /api/me. closed: the features this person may not use now. mcpToken: the MCP server wants a personal token. */
-export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; follows: Followed } | null; closed?: Feature[]; mcpToken?: boolean }
+export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; follows: Followed; lang: Tongue | null } | null; closed?: Feature[]; mcpToken?: boolean }
 
 /** The answer of /api/account. */
 export interface AccountPage {
@@ -26,6 +29,8 @@ export interface AccountPage {
   feed: string;
   /** false: they turned off the mails an administrator writes to people with an account */
   mails: boolean;
+  /** the language mails to them are in */
+  lang: Tongue | null;
   sessions: { id: string; agent: string; seen: string; here: boolean }[];
 }
 
@@ -126,11 +131,14 @@ export interface AdminRequests { now: number; days: number; undoDays: number; li
 export interface AdminRequestDone { request: AdminRequest; error: string | null }
 
 /** A mail to people with an account (mailing.ts), as it is written. must: it also goes to those who turned these mails off. */
-export interface MailDraft { lang: "en" | "zh"; subject: string; body: string; must: boolean }
+export interface Words { subject: string; body: string }
+/** In both languages, or in one with the other left empty: mail.ts wordsFor() says which one a person gets. */
+export type Versions = Record<Tongue, Words>;
+export interface MailDraft extends Versions { must: boolean }
 /** at: when it was last saved, 0 for one that is as it came. */
-export interface MailTemplate { id: string; name: string; lang: "en" | "zh"; subject: string; body: string; at: number }
+export interface MailTemplate extends Versions { id: string; name: string; at: number }
 /** off: they turned these mails off. */
-export interface MailPerson { id: string; email: string; name: string; off: boolean }
+export interface MailPerson { id: string; email: string; name: string; off: boolean; lang: Tongue | null }
 /** One that is being written (draft) or was sent. to: how many people it is for. sent: how many it reached; unsure: cut off half way, it may have gone out; off: left out because they turned these mails off; wait: still to be sent. */
 export interface AdminMailing extends MailDraft { id: string; at: number; draft: boolean; to: number; sent: number; failed: number; unsure: number; off: number; wait: number }
 /** /api/admin/mail: the drafts first, then the sent ones. testTo: where a test goes; empty when no address is set. perDay: how many may go out in 24 hours, room: how many of them are left. */

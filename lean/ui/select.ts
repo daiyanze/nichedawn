@@ -33,7 +33,7 @@ function enhance(sel: HTMLSelectElement) {
   btn.innerHTML = CHEVRON;
   btn.prepend(label);
   const sync = () => {
-    const text = sel.selectedOptions[0]?.textContent ?? "";
+    const text = sel.options[sel.selectedIndex]?.textContent ?? "";
     if (label.textContent !== text) label.textContent = text;
     btn.disabled = sel.disabled;
   };

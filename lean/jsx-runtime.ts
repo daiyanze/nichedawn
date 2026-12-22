@@ -24,6 +24,7 @@
  * "paths": { "lean/jsx-runtime": ["<path to lean>/jsx-runtime.ts"], "lean/jsx-dev-runtime": [same] }.
  * Bun reads the same settings when it bundles. SVG drawn as strings (charts) stays a string: pass it as raw().
  */
+import { oops, peekAt, warn } from "./dev";
 import { Raw } from "./html";
 import { effect, onCleanup, scope, untrack } from "./reactive";
 
@@ -84,7 +85,12 @@ function nodes(c: Child, out: Node_[] = []): Node_[] {
     return out;
   }
   if (isLive(c)) { out.push(live(c)); return out; }
-  if (typeof c === "object") { out.push(c as Node_); return out; }
+  if (typeof c === "object") {
+    if (c instanceof Promise) throw oops("a Promise was given as a child. JSX draws now and cannot wait: await the data first, or keep it in a signal and give a function, {() => rows.value.map(...)}.");
+    if (typeof (c as { nodeType?: unknown }).nodeType !== "number") throw oops(`${peekAt(c)} is not something JSX can show. Give text, a number, a node or a list of them: a field of it ({x.name}) or a component (<Row row={x} />).`);
+    out.push(c as Node_);
+    return out;
+  }
   // text next to text is one text node, as in HTML: `{n} users` reads as "3 users", whole, to code that reads
   // the page by its text nodes (a translation table, a search)
   if (lastText && out[out.length - 1] === lastText) lastText.data += String(c);
@@ -146,12 +152,20 @@ type Props = Record<string, unknown> & { children?: Child; ref?: (el: Element) =
 
 export function jsx(type: string | ((props: never) => Node_), props: Props): Node_ {
   // a component's body runs once: what it reads does not make the part around it redraw
-  if (typeof type === "function") return untrack(() => (type as (p: Props) => Node_)(props));
+  if (typeof type === "function") {
+    const made = untrack(() => (type as (p: Props) => Node_)(props));
+    const name = type.name || "a component";
+    if (made instanceof Promise) throw oops(`<${name}> is async. A component runs once and cannot await: load the data in the page (await it before show()), then pass it in as a prop.`);
+    if (made === undefined) throw oops(`<${name}> returned nothing. Return JSX, or null to show nothing.`);
+    return made;
+  }
   const el = document.createElement(type);
   // a <select>'s value names one of its options: set once they are in
   const late = type === "select" && "value" in props;
   for (const [k, v] of Object.entries(props)) {
     if (k === "children" || k === "ref" || (late && k === "value")) continue;
+    if (k === "className" || k === "htmlFor") warn(`<${type} ${k}=...> is React's name. lean uses the HTML name: ${k === "className" ? "class" : "for"}.`);
+    else if (/^on[a-z]/.test(k) && typeof v === "function") warn(`<${type} ${k}={...}> is set as an attribute, so nothing listens. Write it as on${k[2].toUpperCase()}${k.slice(3)} (onClick, onKeyDown, onInput ...).`);
     if (k.length > 2 && k.startsWith("on") && k[2] === k[2].toUpperCase() && typeof v === "function") {
       el.addEventListener(k.slice(2).toLowerCase(), v as EventListener);
     } else if (isLive(v)) {
@@ -159,6 +173,7 @@ export function jsx(type: string | ((props: never) => Node_), props: Props): Nod
     } else setAttr(el, k, v);
   }
   el.append(...nodes(props.children));
+  if (type === "table" && [...el.children].some((c) => c.tagName === "TR")) warn("<tr> put straight into <table>. JSX does not add <tbody> the way HTML does, and code that looks for tbody tr (row keys, styles) will miss the rows: write <table><tbody><tr>...</tr></tbody></table>.");
   if (late) { const v = props.value; if (isLive(v)) effect(() => setAttr(el, "value", read(v))); else setAttr(el, "value", v); }
   props.ref?.(el);
   return el;

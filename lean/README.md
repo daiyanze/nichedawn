@@ -6,6 +6,10 @@ works. No dependencies, no build step of its own (any bundler that reads TypeScr
 
 Nichedawn runs on it. It is meant to be copied into the next project as it is.
 
+Writing code with it (a person or an agent): read [AGENTS.md](AGENTS.md) first, the short list of what to write and the
+mistakes that look right from React. A mistake in use comes back as a message starting with `lean:` that names the fix
+([dev.ts](dev.ts)).
+
 ## When to use it
 
 Good fit: dashboards, data browsers, docs, internal tools. Few forms, state that lives in the address bar,
@@ -205,7 +209,7 @@ in about 100 lines.
 
 ## Tests
 
-`bun test lean` runs the pure parts (routes, link rules, loader, html escaping, palette ranking, signals, query values) and the router itself in happy-dom (pages left early, listeners and effects going with their page, `#part` links).
+`bun test lean` runs the pure parts (routes, link rules, loader, html escaping, palette ranking, signals, query values) and, in happy-dom, the router (pages left early, listeners and effects going with their page, `#part` links), JSX, the select menus, the keyboard shortcuts and the `lean:` messages.
 
 A listener a page puts on `document` or `window` goes through `listen(target, type, fn)` (ui/dom.ts): it is taken off when the page is left.
 `tsc --noEmit -p lean` type-checks the kit and the starter.

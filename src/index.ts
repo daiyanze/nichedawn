@@ -10,6 +10,7 @@
  * /blog is plain HTML and an Atom feed the build made from Markdown (blog.ts).
  * Accounts: /api/me, /api/auth/* and /api/account* (account.ts). With LOGIN "on" the data needs a login or a personal token, and gate.ts
  * says which addresses do not.
+ * The site is at nichedawn.com; its earlier addresses send pages there (home.ts).
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
 import { accountApi, allowed, authApi, count, identify, me, sweep, withCookies, type Caller } from "./account";
@@ -29,6 +30,7 @@ import { blogFile } from "./blog";
 import { signals } from "./signals";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
 import type { ScanFacts } from "./me";
+import { moved } from "./home";
 import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
@@ -303,6 +305,8 @@ function tools(env: Env, origin: string, ctx?: ExecutionContext): Tool[] {
 
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const away = moved(req);
+    if (away) return away;
     // On a copy with a password: the install manifest and the app icons say nothing about the data, and a browser
     // fetches them without the password when it installs the site as an app, so they are served before it is asked for.
     if (req.method === "GET" && OPEN_FILE.test(new URL(req.url).pathname)) {

@@ -7,6 +7,7 @@ import { random } from "../../src/tokens";
 import { accountsDb } from "./accounts";
 
 export const SITE = "https://x.test";
+// no scan has a day.json here: its address answers with the app shell, as the real site does for a missing file
 // the counts of a request are written at once, not some seconds later
 TRAFFIC.flushMs = 0;
 const real = globalThis.fetch;
@@ -19,7 +20,7 @@ export function site(over: Partial<Env> = {}) {
   const env = {
     LOGIN: "on", ACCOUNTS: a.db, AUTH_SECRET: "s".repeat(40), EMAIL: { send: async (m: (typeof mails)[number]) => { if (mailDown) throw Object.assign(new Error("try later"), { code: "E_INTERNAL_SERVER_ERROR" }); mails.push(m); } }, ADMIN_EMAILS: "Boss@x.test",
     LOGIN_GOOGLE_ID: "g", LOGIN_GOOGLE_SECRET: "gs", LOGIN_GITHUB_ID: "h", LOGIN_GITHUB_SECRET: "hs",
-    ASSETS: { fetch: async (r: Request) => (r.url.endsWith("/feed.json") ? Response.json([]) : r.url.endsWith("/days.json") ? Response.json({ "2026-12-22": { new: 9, gone: 2, checked: 30, go: 1, ids: 400 } }) : new URL(r.url).pathname.startsWith("/data/") ? Response.json({ path: new URL(r.url).pathname }) : new Response("<html>shell</html>", { headers: { "Content-Type": "text/html" } })) } as unknown as Fetcher,
+    ASSETS: { fetch: async (r: Request) => (r.url.endsWith("/feed.json") ? Response.json([]) : r.url.endsWith("/days.json") ? Response.json({ "2026-12-22": { new: 9, gone: 2, checked: 30, go: 1, ids: 400 } }) : /^\/data\/(?!runs\/.*\/day\.json)/.test(new URL(r.url).pathname) ? Response.json({ path: new URL(r.url).pathname }) : new Response("<html>shell</html>", { headers: { "Content-Type": "text/html" } })) } as unknown as Fetcher,
     ...over,
   } as Env;
   const people = new Map<string, { id: string; email: string; verified: boolean }>();

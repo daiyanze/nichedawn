@@ -1,7 +1,6 @@
 /**
- * Every mail the site sends: the frame they share, the pieces to fill it with, and the two ways to hand one to Cloudflare
- * Email Service: sendMail() inside the Worker, postMail() from a script. A template is a function that returns
- * { subject, html, text }; the login code and the notice to whoever runs the site are here, the day's alerts are in
+ * Every mail the site sends: the frame they share, the pieces to fill it with, and sendMail(), which hands one to
+ * Cloudflare Email Service. A template is a function that returns { subject, html, text }; the login code and the notice to whoever runs the site are here, the day's alerts are in
  * alerts.ts. `bun run mails` writes them all to files to look at.
  *
  * A mail reads like a short letter: the meerkat on its horizon, then what happened. No boxes, no buttons, nothing said
@@ -116,19 +115,6 @@ export async function sendMail(email: MailBinding, to: string[], m: Mail): Promi
   try {
     await email.send({ from: { name: FROM.name, email: FROM.address }, to, subject: m.subject, html: m.html, text: m.text });
     return null;
-  } catch (e) {
-    return why(e);
-  }
-}
-
-/** The same from a script, which has no binding: over Cloudflare's API, with a token that may edit Email Sending. */
-export async function postMail(account: string, token: string, to: string[], m: Mail, post: typeof fetch = fetch): Promise<string | null> {
-  try {
-    const r = await post(`https://api.cloudflare.com/client/v4/accounts/${account}/email/sending/send`, {
-      method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: FROM, to, subject: m.subject, html: m.html, text: m.text }), signal: AbortSignal.timeout(10_000),
-    });
-    return r.ok ? null : `HTTP ${r.status} ${(await r.text()).slice(0, 200)}`;
   } catch (e) {
     return why(e);
   }

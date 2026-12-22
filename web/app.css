@@ -676,6 +676,7 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
 .adlist .adsteps td{height:32px;border-bottom:0}.adchart{margin:0;max-width:560px}.adb.gone{fill:var(--text-secondary)}
 .trend{display:block;width:100%;height:100%;overflow:visible}.trend path{fill:none;stroke:var(--text-primary);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}.trend line{stroke:var(--axis);vector-effect:non-scaling-stroke}.trend .half{stroke:var(--grid)}
 .adline{display:flex;flex-wrap:wrap;gap:2px 12px;margin:0 0 24px}.adline b{font-weight:600}.adsec .adrule{margin:12px 0 0}
+.adtest{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}.adtest .ferr{margin:0}
 .adbig{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin:0 0 12px}.adbig b{font-size:24px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
 .admain{margin:0 0 24px}.admain>div{height:150px}.admain figcaption{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--text-secondary)}
 .adsmall{list-style:none;margin:0 0 40px;padding:0}.adsmall li{display:grid;grid-template-columns:140px 88px minmax(0,1fr) minmax(0,220px);gap:4px 24px;align-items:center;min-height:56px;border-top:1px solid var(--grid)}.adsmall b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.adsmall li>i{height:32px}.adsmall path{stroke:var(--text-secondary)}.adsmall .on path{stroke:#ff7a1a}

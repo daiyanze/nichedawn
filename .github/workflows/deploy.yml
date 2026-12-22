@@ -32,7 +32,6 @@ jobs:
       LOGIN_GITHUB_SECRET: ${{ secrets.LOGIN_GITHUB_SECRET }}
       ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
       RUN_JOBS_TOKEN: ${{ secrets.RUN_JOBS_TOKEN }}
-      SITE_URL: ${{ vars.SITE_URL || 'https://nichedawn.com' }}
     steps:
       - name: Skip when Cloudflare secrets are missing
         id: gate
@@ -103,10 +102,6 @@ jobs:
           have=$(bunx wrangler secret list) || exit 0
           grep -q '"AUTH_SECRET"' <<< "$have" || openssl rand -hex 32 | tr -d '\n' | bunx wrangler secret put AUTH_SECRET
           exit 0
-      - name: Send the day's alerts
-        # once a day, after the pages are up (not on a push); does nothing without a Slack or e-mail secret
-        if: steps.gate.outputs.go == 'true' && env.DATA_REPO_TOKEN != '' && github.event_name != 'push' && (env.SLACK_WEBHOOK_URL != '' || env.ALERT_EMAIL_TO != '')
-        run: bun run notify data --day "$(TZ=Asia/Tokyo date +%F)"
       - name: Check that today's scan arrived
         # the daily run only: no results for today by now means the scan did not run or failed, and a failed run here is the alarm
         if: steps.gate.outputs.go == 'true' && env.DATA_REPO_TOKEN != '' && github.event_name == 'schedule'

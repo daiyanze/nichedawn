@@ -5,7 +5,7 @@ import { action, Html, setQuery, signal, type PageCtx } from "../../../lean";
 import { trend } from "../../components/bars";
 import { RANGE, RangePick, rangeFrom } from "../../components/range";
 import { clock } from "../../lib/when";
-import { BASE, load, q, show, title } from "../../lib/site";
+import { BASE, load, q, send, show, title } from "../../lib/site";
 
 const QUOTA: Record<AdminMonitor["quotas"][number]["id"], string> = { size: "Database storage", mail: "Mails", rows: "Database rows read", requests: "Requests" };
 
@@ -21,6 +21,18 @@ function verdict(m: AdminMonitor): [head: string, line: string] {
   if (m.store) return ["The site is fine, the Chrome store is slow", "The store asked us to wait, so the instant check answers from the last scan for a while. This passes by itself"];
   return ["The site is fine", ""];
 }
+
+/** Alarms and the day's alerts go to the addresses of ALERT_EMAIL_TO: does a mail get there? */
+const TestMail = () => {
+  const sent = signal<string[] | null>(null);
+  const test = action(() => send<{ to: string[] }>("/api/admin/test-mail"), { done: ({ to }) => { sent.value = to; } });
+  return (
+    <div class="adtest">
+      <button type="button" disabled={() => test.busy.value} onClick={() => { sent.value = null; void test.run(); }}>Send a test mail</button>
+      {() => test.error.value ? <span class="ferr" role="alert">{test.error.value}</span> : sent.value && <span class="meta" role="status"><span>Sent to</span> <b translate="no">{sent.value.join(", ")}</b></span>}
+    </div>
+  );
+};
 
 const Body = ({ m }: { m: AdminMonitor }) => {
   const [head, line] = verdict(m), now = m.now, step = RANGE.find((r) => r[0] === m.range)![2], many = m.oneLimited > m.limited / 2 && m.oneLimited > 1;
@@ -49,6 +61,7 @@ const Body = ({ m }: { m: AdminMonitor }) => {
           <tbody>{m.quotas.map((x) => <tr><td>{QUOTA[x.id]}</td><td class="n">{amount(x.id, x.used)}</td><td class="n">{amount(x.id, x.of)}</td><td class="n">{nearlyFull(x) ? <span class="chipst u-odd"><i></i>{share(x.used / x.of)}</span> : share(x.used / x.of)}</td></tr>)}</tbody>
         </table></div>
         <p class="meta adrule">Checked once a day. A mail goes out when more than 1% of a day's requests fail, or when 80% of an allowance is used</p>
+        <TestMail />
       </section>
     </>
   );

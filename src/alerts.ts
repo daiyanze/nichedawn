@@ -1,7 +1,7 @@
 /**
  * Alerts: what is new on a day compared with the day before. A term that became GO or WATCH (or went
  * from WATCH to GO), and every new opening (see gaps.ts). The feed (/feed.xml), the Slack message and
- * the e-mail are all written from this list (scripts/notify.ts sends the last two).
+ * the e-mail are all written from this list (digest.ts sends the last two).
  */
 import { APP } from "./config";
 import { esc, frame, heading, link as mailLink, small, table, type Mail, type Row } from "./mail";

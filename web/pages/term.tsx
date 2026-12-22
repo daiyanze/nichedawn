@@ -6,9 +6,10 @@ import type { TermHistory } from "../lib/model";
 import { MEASURES, statusChanges, statusCls, termChart, trendDays, type Measure } from "../components/termchart";
 import { effect, signal } from "../../lean";
 import { Help } from "../components/ui";
-import { app, bindTips, fmt, load, show, title } from "../lib/site";
+import { app, bindTips, fmt, load, q, show, summaryOf, title } from "../lib/site";
 import { BriefView, loadBrief } from "../components/brief";
 import { PAYOFF, TERMS } from "../lib/files";
+import { NotLoaded, underSummary } from "../components/summary";
 import { loadStores, OtherStores } from "../components/stores";
 
 /** Read with the page's code when a link to it is pointed at. */
@@ -62,13 +63,16 @@ export default async function termPage() {
   const term = (new URLSearchParams(location.search).get("t") ?? "").trim().toLowerCase();
   title(term || "Term");
   if (!term) return show(<h1>Term</h1>, <p class="meta">No term given. <a href="/check">Check a term</a>.</p>);
-  show(<h1>{term}</h1>, <p class="loading">Reading the store…</p>);
+  // opened by its address: the Worker's summary is on screen and stays until everything is in
+  const first = summaryOf(term);
+  if (!first) show(<h1>{term}</h1>, <p class="loading">Reading the store…</p>);
   const [got, stores, payoff, idx, hist, days] = await Promise.all([
-    loadBrief(term), loadStores(term), load<Payoff | null>("/data/index/payoff.json").catch(() => null),
+    first ? loadBrief(term).catch((e) => ({ error: String(e) })) : loadBrief(term), loadStores(term), load<Payoff | null>("/data/index/payoff.json").catch(() => null),
     load<TermIndex>("/data/index/terms.json").catch(() => ({} as TermIndex)),
     load<TermHistory>("/data/index/history.json").catch(() => ({} as TermHistory)),
     load<Record<string, DayMeta>>("/data/index/days.json").catch(() => ({} as Record<string, DayMeta>)),
   ]);
+  if ("error" in got && first) return underSummary(first, <NotLoaded href={`/term?t=${q(term)}`} />);
   if ("error" in got) return show(<h1>{term}</h1>, <p class="err">{got.error}</p>);
   const b = got.brief, r = got.live;
   const from = got.day

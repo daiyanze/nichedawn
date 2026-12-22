@@ -6,6 +6,7 @@
  *
  * Besides the files: /api/check?term= (the instant check, live.ts), /api/items?q=, /api/item?id= and /api/dev?id=
  * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/stores?term= and /api/ports (what Firefox has under a term, and the terms open there, from D1: stores.ts), /feed.xml (alerts, alerts.ts), /api/signals (warning signs on big extensions, signals.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
+ * /app/term and /app/item come with a public summary written in (summary.ts), and /sitemap.xml lists them.
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
 import { atom, type Alert } from "./alerts";
@@ -13,9 +14,10 @@ import { prototypePrompt, type Brief } from "./brief";
 import { APP, CHECK, SCAN, USER_AGENT } from "./config";
 import { blobs, parseItems } from "./cws";
 import { allBoard, board, boardQuery } from "./boards";
-import { devItems, ensureTables, iconUrl, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
+import { devItems, ensureTables, iconUrl, itemBrief, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
 import { checkTerm, CheckError, cleanTerm, StoreBusy, type CheckDeps, type CheckResult } from "./live";
-import { limited, type LimitEnv } from "./limit";
+import { limited, SUMMARY_PAGE, type LimitEnv } from "./limit";
+import { itemSummary, ORIGIN, termSummary, withSummary, type Summary } from "./summary";
 import { agentMarkdown } from "./agent";
 import { signals } from "./signals";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
@@ -101,6 +103,47 @@ async function icon(req: Request, url: URL, env: Env, ctx: ExecutionContext): Pr
     : new Response(null, { status: 404, headers: { "Cache-Control": "max-age=3600" } });
   ctx.waitUntil(caches.default.put(key, res.clone()));
   return res;
+}
+
+/** A term's brief from the latest scan that checked it, or null. The store is never asked: a crawler must not start a live check. */
+async function briefOf(env: Env, origin: string, term: string): Promise<{ brief: Brief; day: string } | null> {
+  const idx = await json<TermIndex>(env, origin, "/data/index/terms.json", {});
+  const day = Object.hasOwn(idx, term) ? Object.keys(idx[term]).sort().pop() : undefined;
+  if (!day) return null;
+  const briefs = await json<Record<string, Brief>>(env, origin, `/data/runs/${day}/briefs.json`, {});
+  return Object.hasOwn(briefs, term) ? { brief: briefs[term], day } : null;
+}
+
+/**
+ * /app/term?t= and /app/item?id=: the app shell with the public summary in it (summary.ts), the same for every visitor.
+ * The summary is kept an hour, the shell is not, so a deploy shows at once. When the data cannot be read the shell goes
+ * out as it is, without telling search engines to drop the page.
+ */
+async function summaryPage(url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const shell = await (await env.ASSETS.fetch(new Request(url.origin + APP))).text();
+  const answer = (body: string) => new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
+  const isTerm = url.pathname.startsWith(`${APP}/term`);
+  // as the pages read their address (web/pages/term.tsx, item.tsx)
+  const what = isTerm ? (url.searchParams.get("t") ?? "").trim().toLowerCase() : url.searchParams.get("id") ?? "";
+  try {
+    const key = new Request(`${url.origin}/_internal/summary/${isTerm ? "term" : "item"}?v=1&of=${encodeURIComponent(what)}`);
+    const hit = await caches.default.match(key);
+    if (hit) return answer(withSummary(shell, (await hit.json()) as Summary, url.origin));
+    let s: Summary | null = null;
+    if (isTerm) {
+      const b = what ? await briefOf(env, url.origin, what) : null;
+      s = b && termSummary(b.brief, b.day);
+    } else {
+      if (!env.DB) return answer(shell);
+      const x = await itemBrief(env.DB, what);
+      s = x && itemSummary(x);
+    }
+    if (s) ctx.waitUntil(caches.default.put(key, Response.json(s, { headers: { "Cache-Control": "max-age=3600" } })));
+    return answer(withSummary(shell, s, url.origin));
+  } catch (e) {
+    console.error("summary:", e);
+    return answer(shell);
+  }
 }
 
 /** The side panel's page, as the landing page's frame asks for it. */
@@ -272,7 +315,13 @@ export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     // On a copy with a password: the install manifest and the app icons say nothing about the data, and a browser
     // fetches them without the password when it installs the site as an app, so they are served before it is asked for.
-    if (req.method === "GET" && OPEN_FILE.test(new URL(req.url).pathname)) return env.ASSETS.fetch(req);
+    if (req.method === "GET" && OPEN_FILE.test(new URL(req.url).pathname)) {
+      const { origin, pathname } = new URL(req.url);
+      if (pathname !== "/robots.txt" || env.VIEW_PASSWORD) return env.ASSETS.fetch(req);
+      // a sitemap is named by its full address, which only the request knows
+      const rules = await (await env.ASSETS.fetch(new Request(origin + pathname))).text();
+      return new Response(`${rules.trimEnd()}\n\nSitemap: ${origin}/sitemap.xml\n`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    }
     if (!authorized(req, env))
       return new Response("Password required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="nichedawn"' } });
     const url = new URL(req.url);
@@ -294,10 +343,17 @@ export default {
       return new Response(agentMarkdown(url.origin, tools(env, url.origin, ctx)), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
     if (url.pathname === "/feed.xml")
       return new Response(atom(await json<Alert[]>(env, url.origin, "/data/feed.json", []), url.origin), { headers: { "Content-Type": "application/atom+xml; charset=utf-8" } });
+    // the addresses for search engines, written by the build (scripts/build.ts) with a stand-in for the site's own address
+    if (url.pathname === "/sitemap.xml") {
+      const map = await file(env, url.origin, "/data/sitemap.xml");
+      if (!map) return new Response("Not found", { status: 404 });
+      return new Response((await map.text()).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "max-age=3600" } });
+    }
     // a missing data file is a 404, not the app shell
     if (url.pathname.startsWith("/data/")) return (await file(env, url.origin, url.pathname)) ?? new Response("Not found", { status: 404 });
     // the landing page: plain HTML the build wrote (src/landing.ts)
     if (url.pathname === "/") return env.ASSETS.fetch(new Request(url.origin + "/landing", { headers: req.headers }));
+    if (SUMMARY_PAGE.test(url.pathname)) return summaryPage(url, env, ctx);
     // the app lives under /app: every address there is the app shell, which draws the page in the browser
     if (url.pathname === APP || url.pathname.startsWith(APP + "/")) return env.ASSETS.fetch(req);
     // the extension's side panel as a page (scripts/build.ts), shown in a frame by the landing page. The asset store keeps

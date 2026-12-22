@@ -13,6 +13,13 @@ export const app = document.getElementById("app")!;
 export const show = (...parts: Child[]) => app.replaceChildren(Fragment({ children: parts }));
 
 /**
+ * The summary the Worker wrote into the page for this term or extension (src/summary.ts), while it is on screen: the
+ * reader's first view of a page opened by its address. It stays until the full page is drawn, and stays for good when
+ * the data behind the page cannot be read (a crawler, which /data and /api are closed to).
+ */
+export const summaryOf = (id: string) => [...app.querySelectorAll<HTMLElement>(".summary")].find((el) => el.dataset.of === id) ?? null;
+
+/**
  * Every JSON file of the site, read once and shared (lean/data.ts). A read made while a page is drawing belongs to
  * that page: leave the page early and the read stops waiting, so the page never lands on top of the next one.
  * Code that is not a page (the rail, the palette) reads with { signal: null }.

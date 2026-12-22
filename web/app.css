@@ -66,7 +66,7 @@ body,.panel{background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256
 .ddmenu button:hover,.ddmenu button:focus-visible{background:var(--pill);outline:none}
 @media (pointer:coarse){.ddmenu button{min-height:40px}}
 /* 中文 chosen: the rail waits for its words instead of showing English for a moment */
-html[lang="zh-CN"]:not(.i18n) .rail{visibility:hidden}
+html[lang="zh-CN"]:not(.i18n) :is(.rail,.summary){visibility:hidden}
 html[lang="zh-CN"] .checks .cn::before{content:"需要 "}
 .nav h2{margin:18px 0 4px;padding-left:8px;font-size:12px;font-weight:400;color:var(--text-secondary)}.nav h2:first-child{margin-top:0}
 .nav ul{list-style:none;margin:0;padding:0;display:grid;gap:1px}

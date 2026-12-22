@@ -7,12 +7,15 @@ import type { Change, ItemPage, TermSeen } from "../../src/items";
 import { usersChart } from "../components/itemchart";
 import { Html } from "../../lean";
 import { Chip, Facts, Help, Icon, plural } from "../components/ui";
-import { app, bindTips, fmt, q, show, title } from "../lib/site";
+import { NotLoaded, underSummary } from "../components/summary";
+import { app, bindTips, fmt, q, show, summaryOf, title } from "../lib/site";
 import { HitTable, ask, t } from "../components/extension";
 import { changeText, permRows, siteAccess } from "../lib/perms";
 
-/** One extension is read from the database first: its shape stands in when that is slow. */
-export const loading = () => <div class="skel" role="status" aria-label="Loading…"><i></i><i></i><i></i><i></i><i></i></div>;
+const asked = () => new URLSearchParams(location.search).get("id") ?? "";
+
+/** One extension is read from the database first: the Worker's summary, or else its shape, stands in when that is slow. */
+export const loading = () => summaryOf(asked()) ?? <div class="skel" role="status" aria-label="Loading…"><i></i><i></i><i></i><i></i><i></i></div>;
 
 const storePage = (id: string) => `https://chromewebstore.google.com/detail/x/${id}`;
 
@@ -35,12 +38,13 @@ const signed = (n: number, fmt: (n: number) => string) => `${n > 0 ? "+" : n < 0
 
 /** /item?id=: one extension. */
 export default async function itemPage() {
-  const id = new URLSearchParams(location.search).get("id") ?? "";
-  title("Extension");
+  const id = asked(), first = summaryOf(id);
+  if (!first) title("Extension");
   let p: ItemPage;
   try {
     p = await ask<ItemPage>(`/api/item?id=${q(id)}`);
   } catch (e) {
+    if (first) return underSummary(first, <NotLoaded href={`/item?id=${q(id)}`} />);
     return show(
       <h1>Extension</h1>,
       <p class="err">{(e as Error).message}</p>,

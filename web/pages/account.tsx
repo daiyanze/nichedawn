@@ -4,6 +4,7 @@ import { action, For, handleSubmit, Html, onMount, signal, toast, type Action } 
 import { CopyButton } from "../components/copy";
 import { ic } from "../components/icons";
 import { WAY, whyNot } from "../components/login";
+import { UsesLeft } from "../components/uses";
 import { ago, device } from "../lib/when";
 import { me, readMe } from "../lib/me";
 import { BASE, data, go, load, send, show, title } from "../lib/site";
@@ -87,6 +88,8 @@ export default async function accountPage() {
           <div class="setrow"><span><span translate="no">{first.email}</span><small>{`Confirmed, joined ${first.created.slice(0, 10)}`}</small></span></div>
         </div>
       </section>
+
+      <UsesLeft />
 
       <section class="set">
         <div class="setname"><h2>Ways to log in</h2></div>

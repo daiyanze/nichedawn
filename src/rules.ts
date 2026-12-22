@@ -10,7 +10,7 @@ import { loginMode, type AccountsDb, type AuthEnv } from "./auth";
 import { LIMITS } from "./config";
 import { FEATURES } from "./features";
 import { visitor } from "./limit";
-import type { AdminLimits, DayOver, Feature, Limit, Rules } from "./me";
+import type { AdminLimits, DayOver, Feature, Limit, Rules, UsesToday } from "./me";
 import { sha256 } from "./tokens";
 
 const DAY = 86400_000;
@@ -116,6 +116,16 @@ export function dayOver(rules: Rules, feature: Feature, c: Caller | null, now = 
   const limit = limitOf(rules, feature, c) ?? 0, resets = nextDay(now);
   const body: DayOver = { error: overText(limit), feature, limit, resets, member: c ? null : { limit: rules.features[feature].member } };
   return Response.json(body, { status: 429, headers: { "Retry-After": String(Math.ceil((resets - now) / 1000)), "Cache-Control": "no-store" } });
+}
+
+/** /api/account/uses: what one person has used today, next to what a login gives. */
+export async function usesToday(env: AuthEnv, c: Caller, now = Date.now()): Promise<UsesToday> {
+  const [{ rules }, rows] = await Promise.all([
+    rulesOf(env, now),
+    all<{ feature: string; n: number }>(env.ACCOUNTS!, "SELECT feature, n FROM feature_uses WHERE user_id = ? AND day = ?", c.person.id, dayOf(now)),
+  ]);
+  const features = FEATURES.map((id) => ({ id, used: rows.find((r) => r.feature === id)?.n ?? 0, limit: setFor(rules, id, false) }));
+  return { features, inForce: rules.on, admin: c.person.role === "admin", resets: nextDay(now) };
 }
 
 /** /api/admin/limits: the settings, and what one person used in a day, for the days the counts of visitors are kept. */

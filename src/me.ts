@@ -27,6 +27,13 @@ export interface AccountPage {
   sessions: { id: string; agent: string; seen: string; here: boolean }[];
 }
 
+/**
+ * GET /api/account/uses: what this person has left today. features: how often each was used today, and how often a day somebody
+ * with a login may (0: closed, null: no limit). inForce: false while uses are only counted and nobody is stopped. admin: the
+ * limits shown do not hold for this person. resets: when the next day of counting begins, in ms.
+ */
+export interface UsesToday { features: { id: Feature; used: number; limit: Limit }[]; inForce: boolean; admin: boolean; resets: number }
+
 // ---------------------------------------------------------------- the admin pages (admin.ts)
 
 /** ways: the logins connected; none means codes by e-mail. */

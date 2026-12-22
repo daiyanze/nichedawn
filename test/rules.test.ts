@@ -2,7 +2,8 @@
 import { describe, expect, test } from "bun:test";
 import { LIMITS } from "../src/config";
 import { FEATURES, featuresOf, pageFeatures } from "../src/features";
-import type { AdminLimits, AdminUserPage, DayOver, Feature, Limit, Me, Rules } from "../src/me";
+import type { AdminLimits, AdminUserPage, DayOver, Feature, Limit, Me, Rules, UsesToday } from "../src/me";
+import { byLeft } from "../web/lib/uses";
 import { network, nextDay, readRules, sweepVisitors } from "../src/rules";
 import { site } from "./help/site";
 
@@ -156,4 +157,29 @@ test("the page of a person: today and two weeks of every feature, next to what t
   await save(open({ feed: [1, 3] }));
   expect((await page()).inForce).toBe(true);
   expect((await page("boss@x.test")).features.every((f) => f.limit === null)).toBe(true);
+});
+
+describe("what is left today", () => {
+  test("each person reads their own counts next to what a login gives; an administrator is told so", async () => {
+    const { ann, boss, out } = await start(open({ today: [0, 3], check: [0, 0] }));
+    for (let i = 0; i < 4; i++) await ann.ask("/data/today.json");
+    const u = await ann.json<UsesToday>("/api/account/uses"), of = (f: Feature) => u.features.find((x) => x.id === f);
+    expect([u.inForce, u.admin, u.resets, u.features.length]).toEqual([true, false, nextDay(Date.now()), FEATURES.length]);
+    expect([of("today"), of("check"), of("term")]).toEqual([{ id: "today", used: 3, limit: 3 }, { id: "check", used: 0, limit: 0 }, { id: "term", used: 0, limit: null }]);
+    const b = await boss.json<UsesToday>("/api/account/uses");
+    expect([b.admin, b.features[0]]).toEqual([true, { id: "today", used: 0, limit: 3 }]);
+    expect(await status(out.ask("/api/account/uses"))).toBe(401);
+  });
+  test("looking at it is no use of anything, and it says while nobody is stopped", async () => {
+    const { ann } = await start(open({ today: [1, 1] }, false));
+    for (let i = 0; i < 3; i++) await ann.ask("/data/today.json");
+    for (let i = 0; i < 2; i++) await ann.json("/api/account/uses");
+    const u = await ann.json<UsesToday>("/api/account/uses");
+    expect([u.inForce, u.features.filter((f) => f.used)]).toEqual([false, [{ id: "today", used: 3, limit: 1 }]]);
+  });
+  test("the smallest share left comes first, a closed feature is left out", () => {
+    const l = byLeft([{ id: "today", used: 0, limit: 5 }, { id: "check", used: 9, limit: 10 }, { id: "term", used: 7, limit: 5 }, { id: "feed", used: 1, limit: 0 }, { id: "mcp", used: 1, limit: null }]);
+    expect(l.limited.map((x) => [x.id, x.left])).toEqual([["term", 0], ["check", 1], ["today", 5]]);
+    expect(l.free).toEqual(["mcp"]);
+  });
 });

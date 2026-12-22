@@ -131,8 +131,8 @@ const AfterSummary = ({ kind }: { kind: "term" | "item" }) => (
   </div>
 );
 
-/** The pages anyone may open: the guide and the login. */
-const OPEN = /^\/(login|method(\/.*)?)$/;
+/** The pages anyone may open: the guide, the login and the form for publishers. */
+const OPEN = /^\/(login|removal|method(\/.*)?)$/;
 
 /** What to draw where a closed page would be; nothing for an open one. */
 export function loginInstead(ctx: PageCtx) {

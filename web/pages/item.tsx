@@ -8,6 +8,7 @@ import { usersChart } from "../components/itemchart";
 import { Html } from "../../lean";
 import { Chip, Facts, Help, Icon, plural } from "../components/ui";
 import { NotLoaded, underSummary } from "../components/summary";
+import { storePage } from "../lib/links";
 import { app, bindTips, fmt, q, show, summaryOf, title } from "../lib/site";
 import { HitTable, ask, t } from "../components/extension";
 import { changeText, permRows, siteAccess } from "../lib/perms";
@@ -17,7 +18,6 @@ const asked = () => new URLSearchParams(location.search).get("id") ?? "";
 /** One extension is read from the database first: the Worker's summary, or else its shape, stands in when that is slow. */
 export const loading = () => summaryOf(asked()) ?? <div class="skel" role="status" aria-label="Loading…"><i></i><i></i><i></i><i></i><i></i></div>;
 
-const storePage = (id: string) => `https://chromewebstore.google.com/detail/x/${id}`;
 
 const DAY = 864e5;
 
@@ -139,6 +139,7 @@ export default async function itemPage() {
           <tr><th>Last read</th><td class="mono">{x.read}</td></tr>
           <tr><th>ID</th><td class="mono" translate="no">{x.id}</td></tr>
           {p.gone ? null : <tr><th>Store page</th><td><a href={storePage(x.id)} translate="no">{storePage(x.id)}</a></td></tr>}
+          <tr><th>Is it yours?</th><td><a href={`/removal?id=${x.id}`}>Correct or remove this entry</a></td></tr>
         </tbody>
       </table>
     </div>,

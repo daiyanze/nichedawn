@@ -84,6 +84,23 @@ export function notice(n: { title: string; text: string; action?: { label: strin
   };
 }
 
+const form = `${HOME}/app/removal`;
+
+/** A publisher's request has arrived. The link proves the address is theirs. */
+export function requestReceived(lang: MailLang, r: { kind: "remove" | "correct"; name: string; days: number; href: string }): Mail {
+  const t = lang === "zh"
+    ? { title: "请确认你的申请", what: r.kind === "remove" ? `我们收到了申请：把“${r.name}”从 Nichedawn 移除。` : `我们收到了申请：更正“${r.name}”在 Nichedawn 上的条目。`, go: "确认这个邮箱是你的", then: `确认后我们会在 ${r.days} 天内处理，并回信到这个邮箱。`, not: "不是你提交的就不用管，不点链接我们不会当作是你。" }
+    : { title: "Please confirm your request", what: r.kind === "remove" ? `We got a request to take “${r.name}” off Nichedawn.` : `We got a request to correct the entry of “${r.name}” on Nichedawn.`, go: "Confirm that this address is yours", then: `After that we handle it within ${r.days} days and write to this address.`, not: "If you did not send it, do nothing: without the link we do not take it as yours." };
+  return { subject: `${t.title}: ${r.name}`.slice(0, 150), html: frame({ lang, title: t.title, preview: t.what, body: heading(t.title) + para(t.what) + link(t.go, r.href) + para(t.then) + small(t.not) }), text: `${t.what}\n\n${t.go}: ${r.href}\n\n${t.then}\n\n${t.not}\n` };
+}
+
+/** The answer to it, in the administrator's own words. */
+export function requestAnswer(lang: MailLang, r: { name: string; text: string }): Mail {
+  const subject = (lang === "zh" ? `关于“${r.name}”的申请` : `Your request about “${r.name}”`).slice(0, 150);
+  const end = lang === "zh" ? "这个地址收不到回信。要补充的话，请再提交一次" : "This address cannot receive mail. To add something, send the form again";
+  return { subject, html: frame({ lang, title: subject, preview: r.text.slice(0, 150), body: r.text.split(/\n+/).map(para).join("") + link(end, form) }), text: `${r.text}\n\n${end}: ${form}\n` };
+}
+
 // ---------------------------------------------------------------- sending
 
 /** Who every mail comes from. The domain has to be set up under Email Sending in the Cloudflare account that sends. */

@@ -37,7 +37,7 @@
     { "name": "LIMIT_API", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } },
     // the term and extension pages, whose summary the Worker writes: search engines read them too, so this one is wide
     { "name": "LIMIT_PAGE", "namespace_id": "1003", "simple": { "limit": 120, "period": 60 } },
-    // logging in: codes asked for and tried, and the ways through Google and GitHub
+    // logging in: codes asked for and tried, and the ways through Google and GitHub; and the form for corrections and removals
     { "name": "LIMIT_LOGIN", "namespace_id": "1004", "simple": { "limit": 20, "period": 60 } }
   ],
   // 09:30 JST, three hours after the scan starts: the Worker checks that today's results are in D1 and

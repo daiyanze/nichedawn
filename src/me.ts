@@ -71,5 +71,22 @@ export interface AdminHome {
   now: number; day: string; fresh: AdminFresh[]; today: AdminRun[];
   site: { requests: number; errors: number; failing: boolean; full: AdminMonitor["quotas"] };
   people: { all: number; odd: number; week: number; token: number; days: { day: string; n: number }[] };
-  waiting: { pipeline: number; monitor: number; users: number };
+  waiting: { pipeline: number; monitor: number; users: number; requests: number };
 }
+
+/** What a publisher asks for with the form (requests.ts). */
+export type RequestKind = "remove" | "correct";
+export type RequestState = "open" | "removed" | "corrected" | "declined";
+/** GET /api/request: may the form be used, and what it promises. */
+export interface RequestForm { open: boolean; days: number; words: number }
+/** The answer to a request sent: did the mail that confirms the address go out? */
+export interface RequestSent { name: string; mailed: boolean }
+/** confirmed: when the address was proven to be the sender's. replied: the reply went out by mail. */
+export interface AdminRequest {
+  id: string; at: number; kind: RequestKind; item: string; name: string; email: string; lang: "en" | "zh"; words: string; confirmed: number | null;
+  state: RequestState; done: number | null; reply: string | null; replied: boolean;
+}
+/** /api/admin/requests: the open ones, the oldest first, then the handled ones, the newest first. */
+export interface AdminRequests { now: number; days: number; undoDays: number; list: AdminRequest[] }
+/** What a change on that page answers. error: why the reply did not go out. */
+export interface AdminRequestDone { request: AdminRequest; error: string | null }

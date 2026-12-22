@@ -50,8 +50,10 @@ try {
   console.log(`no judged terms to compare: ${String((e as Error).message).slice(0, 200)}`);
 }
 const matches: Match[] = [];
-for (let i = 0; i < terms.length; i += PORT.termsPerQuery)
-  matches.push(...rows<Match>(await d1(local, { command: matchSql("firefox", terms.slice(i, i + PORT.termsPerQuery).map((t) => t.term)) })));
+for (let i = 0; i < terms.length; i += PORT.termsPerCall) {
+  const sql = matchSql("firefox", terms.slice(i, i + PORT.termsPerCall).map((t) => t.term));
+  if (sql.length) matches.push(...rows<Match>(await d1(local, { command: sql.join("\n") })));
+}
 const file = resolve(".wrangler/firefox-terms.sql");
 await Bun.write(file, termStoresSql("firefox", day, terms, matches));
 await d1(local, { file });

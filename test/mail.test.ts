@@ -20,9 +20,9 @@ describe("mails", () => {
   const day = (verdicts: Partial<Verdict>[], gaps: Partial<Gap>[] = []) => ({ day: "2026-12-19", verdicts, gaps }) as DayData;
   const mailOf = (d: DayData) => alertMail(d, dayAlerts(d), "https://n.example");
   test("a day with very many alerts stays short, and says how many are left out", () => {
-    const m = mailOf(day([], (["delisted", "stale", "low_rating"] as const).flatMap((kind) => Array.from({ length: 400 }, (_, i) => ({ kind, id: `${kind}${i}`, name: `Extension ${i} ${"x".repeat(60)}`, term: "", users: i, days: 400, rating: 2 })))));
-    expect(m.subject).toBe("Nothing to build now, 1200 new openings");
-    expect(m.html).toContain("and 392 more");
+    const m = mailOf(day([], (["delisted", "stale", "low_rating"] as const).flatMap((kind) => Array.from({ length: 400 }, (_, i) => ({ kind, id: `${kind}${i}`, name: `Extension ${i} ${"long ".repeat(12)}`, term: "", users: i, days: 400, rating: 2 })))));
+    expect(m.subject).toMatch(/^Extension 399 long .*long… left the store$/);
+    expect(m.html).toContain("and 397 more");
     // Gmail cuts a mail off at about 102 KB
     expect(m.html.length).toBeLessThan(60_000);
     expect(m.html).toContain('href="https://n.example/app/day/2026-12-19"');
@@ -33,8 +33,15 @@ describe("mails", () => {
       [{ kind: "delisted", id: "s", name: "Small", term: "", users: 5 }, { kind: "delisted", id: "l", name: "Large", term: "", users: 1_000_000 }],
     ));
     expect(m.subject).toBe("2 keywords to watch");
-    expect(m.text).toContain("- a b: 1,290, 215 (led by Tool (new))");
-    expect(m.text).toContain("- Large: 1,000,000\n- Small: 5");
+    expect(m.text).toContain("- a b: 1,290 users, 215 new users a day, led by Tool (new)");
+    expect(m.text).toContain("- Large: 1,000,000 users\n- Small: 5 users");
+  });
+  test("an extension that leads several keywords is one opening", () => {
+    const g = { kind: "low_rating", id: "r", name: "Reviews", users: 3000, days: null, rating: 3.5, ratings: 1200 } as const;
+    const m = mailOf(day([], [{ ...g, term: "video review" }, { ...g, term: "store reviews" }]));
+    expect(m.subject).toBe("Reviews is rated 3.5");
+    expect(m.text).toContain("1 new opening in");
+    expect(m.text).toContain("- Reviews: 3,000 users, 3.5 from 1,200 ratings, leads “video review” and “store reviews”");
   });
   test("sending says what went wrong, and never throws", async () => {
     const mail = { from: "a@x.test", to: addresses(" b@x.test, ,c@x.test "), ...loginCode("en", "012345", "n.example") };

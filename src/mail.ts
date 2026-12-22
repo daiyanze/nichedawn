@@ -4,7 +4,7 @@
  * runs the site are here, the day's alerts are in alerts.ts. `bun run mails` writes them all to files to look at.
  *
  * A mail reads like a short letter: the meerkat on its horizon, then what happened. No boxes, no buttons, nothing said
- * twice. Figures stand in columns of one width, so they line up from table to table.
+ * twice. Figures stand in one column.
  *
  * Mail programs read little CSS, so each piece carries its light colours inline and the style sheet only adds the dark
  * ones, for the programs that honour prefers-color-scheme. Nothing depends on the picture: many programs hide it.
@@ -31,16 +31,18 @@ export const small = (s: string) => `<p class="muted" style="margin:0 0 16px;fon
 const anchor = (label: string, href: string) => `<a class="ink" href="${esc(href)}" style="color:${INK};text-decoration:underline;text-decoration-color:#a3a3a3;text-underline-offset:3px">${esc(label)}</a>`;
 export const link = (label: string, href: string) => `<p style="margin:0;padding:12px 0;font-size:16px;line-height:24px">${anchor(label, href)}</p>`;
 
-export interface Row { name: string; href?: string; note?: string; cells: string[] }
-/** Rows under one heading line: what the rows are, then what each column of figures counts. */
-export const table = (title: string, columns: string[], rows: Row[]) => {
+export interface Row { name: string; href?: string; note?: string; figure: string }
+/**
+ * Rows with one figure each, so a name keeps its room on a phone; everything else about a row goes into its note.
+ * `label` says what the figures count: give it to the first table only, the ones below line up under it.
+ */
+export const table = (title: string, label: string, rows: Row[]) => {
   const num = "padding-left:16px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums";
-  const head = `<tr><th class="ink" scope="col" align="left" style="padding:0 0 4px;text-align:left;font-size:16px;line-height:24px;font-weight:600;color:${INK}">${esc(title)}</th>` +
-    columns.map((c, i) => `<th class="muted" scope="col" align="right" width="${i === columns.length - 1 ? 92 : 68}" style="box-sizing:border-box;width:${i === columns.length - 1 ? 92 : 68}px;padding:0 0 4px;${num};font-size:14px;line-height:24px;font-weight:400;color:${MUTED}">${esc(c)}</th>`).join("") + "</tr>";
-  const body = rows.map((r) => `<tr><td class="ink" valign="top" style="padding:8px 0;font-size:16px;line-height:24px;color:${INK}">${r.href ? anchor(r.name, r.href) : esc(r.name)}` +
-    `${r.note ? `<br><span class="muted" style="font-size:14px;line-height:20px;color:${MUTED}">${esc(r.note)}</span>` : ""}</td>` +
-    r.cells.map((c) => `<td class="ink" align="right" valign="top" style="padding:8px 0;${num};font-size:16px;line-height:24px;color:${INK}">${esc(c)}</td>`).join("") + "</tr>");
-  return `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:32px 0 0;border-collapse:collapse">${head}${body.join("")}</table>`;
+  return `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;border-collapse:collapse"><tr><th class="ink" scope="col" align="left" style="padding:0 0 4px;text-align:left;font-size:16px;line-height:24px;font-weight:600;color:${INK}">${esc(title)}</th>` +
+    `<td class="muted" align="right" style="padding:0 0 4px;${num};font-size:14px;line-height:24px;color:${MUTED}">${esc(label)}</td></tr>` +
+    rows.map((r) => `<tr><td class="ink" valign="top" style="padding:6px 0;font-size:16px;line-height:24px;color:${INK}">${r.href ? anchor(r.name, r.href) : esc(r.name)}` +
+      `${r.note ? `<br><span class="muted" style="font-size:14px;line-height:20px;color:${MUTED}">${esc(r.note)}</span>` : ""}</td>` +
+      `<td class="ink" align="right" valign="top" style="padding:6px 0;${num};font-size:16px;line-height:24px;color:${INK}">${esc(r.figure)}</td></tr>`).join("") + "</table>";
 };
 
 /** The frame: the meerkat looking over the horizon, then the pieces. `preview` is the line a mail list shows after the subject. */

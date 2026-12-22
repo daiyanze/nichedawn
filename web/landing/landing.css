@@ -112,8 +112,43 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 .lprivals a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}.lprivals a:hover{text-decoration:underline}
 .lprivals b{font:13px/1.6 var(--mono);font-weight:400;font-variant-numeric:tabular-nums}
 .lpask ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.lpask li{padding:12px 14px;border-radius:12px 12px 12px 4px;background:var(--surface-1);box-shadow:0 0 0 1px var(--line);line-height:1.45}
 .lpdemofoot{margin-top:16px!important;font:13px/1.6 var(--mono)}.lpdemofoot span{margin-right:12px;color:var(--text-secondary)}
+/* ---- the examples to try: made-up keywords, the real rules. A note says so wherever they stand */
+.lpseclede{margin:-16px 0 32px;max-width:60ch;font-size:17px;color:var(--text-secondary)}
+.lp .lpsample{margin:0 0 16px;font-size:12px;color:var(--text-secondary)}
+.lptry{max-width:760px}
+.lppicks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.lp .lppicks button{min-height:40px;padding:0 16px;border-radius:10px;background:none;box-shadow:inset 0 0 0 1px var(--line);font:14px/1 var(--mono);color:var(--text-secondary);cursor:pointer}
+.lp .lppicks button:hover{color:var(--text-primary);box-shadow:inset 0 0 0 1px var(--axis)}
+.lp .lppicks button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none}
+.lpreading dl{grid-template-columns:repeat(5,minmax(0,auto));justify-content:space-between}
+.lpreading dd .chipst,.lpfacts .chipst{font:inherit;font-family:var(--sans);font-size:14px}
+.lpof{color:var(--text-secondary)}
+.lprivals li span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpwhen{color:var(--text-secondary);font-size:13px;white-space:nowrap}
+.lptable .seg{margin-bottom:12px;font-size:14px}.lptable .seg button{cursor:pointer;min-height:32px}
+.lpscroll{overflow-x:auto}
+.lptable table{width:100%;border-collapse:collapse;font-size:14px}
+.lptable th{position:static;background:none;box-shadow:none;padding:0 0 8px;text-align:left;font-weight:400;font-size:12px;white-space:nowrap}
+.lp .lptable th button{padding:0;border:0;background:none;font:inherit;color:var(--text-secondary);cursor:pointer}.lp .lptable th button:hover{color:var(--text-primary);background:none}
+.lptable th[aria-sort] button{color:var(--text-primary)}.lptable th[aria-sort=ascending] button::after{content:" ↑"}.lptable th[aria-sort=descending] button::after{content:" ↓"}
+.lptable :is(th,td).n{text-align:right;font-variant-numeric:tabular-nums}.lptable :is(th,td):not(:first-child){padding-left:16px}
+.lptable tr.main{cursor:pointer}.lptable tr.main td{padding:10px 0;border-top:1px solid var(--line);white-space:nowrap}
+.lptable tr.main:hover .lprowbtn{text-decoration:underline}
+.lp .lprowbtn{padding:0;border:0;background:none;font:inherit;font-weight:500;color:var(--text-primary);cursor:pointer;text-align:left;white-space:normal}.lp .lprowbtn:hover{background:none}
+.lptable tr.more td{padding:0 0 16px}
+.lptable .lpwhy{margin:0!important}
+.lpfacts{display:flex;flex-wrap:wrap;gap:4px 20px;margin:8px 0 0!important;font-size:13px;color:var(--text-secondary)}.lpfacts b{font:13px var(--mono);font-weight:400;color:var(--text-primary)}
+.lpchart{margin-top:12px}.lpchart svg{display:block;width:100%;height:auto}
+.lp .lptablefoot{margin-top:12px;font-size:12px;color:var(--text-secondary)}
+.lp .lpask li button{display:block;width:100%;padding:12px 14px;border:0;border-radius:12px 12px 12px 4px;background:var(--surface-1);box-shadow:0 0 0 1px var(--line);font:inherit;line-height:1.45;text-align:left;color:var(--text-secondary);cursor:pointer}
+.lp .lpask li button:hover{color:var(--text-primary);box-shadow:0 0 0 1px var(--axis)}
+.lp .lpask li button[aria-pressed=true]{color:var(--text-primary);box-shadow:0 0 0 1.5px var(--text-primary)}
+.lpans{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);line-height:1.55}
+.lpans p{margin:0 0 8px}.lpans ol{margin:0;padding-left:20px;display:grid;gap:8px}
+.lp .lptool{font:12px/1.6 var(--mono);color:var(--text-primary)}.lptool span{margin-right:10px;color:var(--text-secondary)}
+.lpans pre{margin:8px 0 0;padding:12px;border-radius:8px;background:var(--surface-1);font:12px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto}
+.lpans [lang="zh-CN"],html[lang="zh-CN"] .lpans [lang="en"]{display:none}html[lang="zh-CN"] .lpans [lang="zh-CN"]{display:block}
 .lpbrowser{padding:0;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
 .lpaddr{margin:12px!important;padding:6px 12px;border-radius:8px;background:var(--surface-1);font:12px/1.6 var(--mono);color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lpsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,360px);border-top:1px solid var(--line)}
@@ -160,7 +195,7 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
  .lphero{padding:36px 0 48px}.lplede{font-size:16px}
  .lpsec{padding-top:72px}
  .lpsteps,.lptrust,.lpalso{grid-template-columns:1fr}.lpsteps{gap:28px}
- .lpfeat{padding:36px 0}.lpsplit{grid-template-columns:1fr}.lpstore{display:none}.lppanel{border-left:0}.lpdemo:not(.lpbrowser){padding:20px}
+ .lpfeat{padding:36px 0}.lpreading dl{grid-template-columns:repeat(2,minmax(0,1fr))}.lptable .hide-s{display:none}.lpseclede{font-size:15px}.lpsplit{grid-template-columns:1fr}.lpstore{display:none}.lppanel{border-left:0}.lpdemo:not(.lpbrowser){padding:20px}
  .bento{grid-template-columns:1fr}.bn,.bn-rise,.bn-terms,.bn-check,.bn-agent{grid-column:auto}.bn{padding:20px}
  .lpstats>div{padding:16px}
  .lp .foot{padding-bottom:calc(24px + env(safe-area-inset-bottom))}

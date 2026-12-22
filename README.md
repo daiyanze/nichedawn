@@ -258,6 +258,8 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 │   ├── judge.ts          Build now / Watch / Skip rules (stored as GO / WATCH / SKIP)
 │   ├── score.ts          status, 0–100 early score and tags of every term
 │   ├── extra.ts          the optional extra data source
+│   ├── gate.ts           who may read which address
+│   ├── auth.ts           logging in; account.ts the account API, tokens.ts personal tokens
 │   ├── gaps.ts           openings: delisted or stale leaders
 │   ├── brief.ts          the term brief and the prototype prompt
 │   ├── record.ts         days left, follow-up readings, track record
@@ -305,7 +307,9 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 │   ├── backfill.ts       bun run backfill
 │   ├── backfill-import.ts  bun run backfill:import
 │   ├── d1.ts             bun run d1, and the D1 tables
+│   ├── accounts.ts       bun run accounts: the accounts database
 │   └── build.ts          bun run build
+├── migrations/accounts/  the tables of the accounts database
 ├── test/                 bun test
 └── .github/workflows/    scan, deploy, rescore (by hand), ci
 ```
@@ -415,6 +419,16 @@ Everything tunable lives in [`src/config.ts`](src/config.ts).
 
 The API paths are limited per visitor by the `ratelimits` bindings in [`wrangler.jsonc`](wrangler.jsonc): 10 instant checks a minute, and 60 requests a minute for the extension lookups, the boards and MCP together ([`src/limit.ts`](src/limit.ts)). Over the limit the Worker answers 429. The counts are per Cloudflare location, so they are approximate.
 
+### Accounts
+
+People log in with Google, GitHub or a six-digit code by e-mail ([`src/auth.ts`](src/auth.ts), on [Better Auth](https://www.better-auth.com)); there are no passwords. Accounts live in their own D1 database, `nichedawn-accounts`; `bun run accounts` makes it and runs the files of `migrations/accounts` it has not run yet, and the deploy does that first. The weekly backup leaves it out: D1's Time Travel can put back any minute of the last 30 days.
+
+The variable `LOGIN` in `wrangler.jsonc` decides how much of this is on: `off` (no accounts, the site is open), `try` (people can log in, nothing asks them to) or `on` (the data needs a login or a personal token). [`src/gate.ts`](src/gate.ts) lists what stays open to everyone; an address it does not list is closed.
+
+- A way to log in is offered once its keys are there. Callback addresses for the OAuth apps: `<site>/api/auth/callback/google` and `<site>/api/auth/callback/github`.
+- The extension and MCP clients send a personal token (`Authorization: Bearer nd_…`), feed readers use an address with a read-only key (`/feed.xml?k=ndf_…`). Both are made on the account page.
+- Addresses in `ADMIN_EMAILS` become administrators when they log in.
+
 ### Removal requests
 
 A publisher can ask for an extension to be left out. Add its store id to `REMOVED` in [`src/config.ts`](src/config.ts): from the next scan the id is dropped wherever the store is read (sitemap, detail pages, the extra source), it leaves the catalog, and `bun run d1` deletes its rows from D1. Day files already written keep it until they age out after 30 days; delete them from the data repository by hand if it has to be gone at once.
@@ -430,6 +444,9 @@ Set under repository **Settings → Secrets and variables → Actions** (needed 
 | `VIEW_PASSWORD` + variable `KEEP_PASSWORD=true` (optional) | keeps a copy private: every page and answer then needs the password (HTTP Basic with any user name, or `Authorization: Bearer <password>`). Without `KEEP_PASSWORD` the deploy removes any password and the site is public |
 | `SLACK_WEBHOOK_URL` (optional) | daily alerts to Slack |
 | `RESEND_API_KEY`, `ALERT_EMAIL_FROM`, `ALERT_EMAIL_TO` (optional) | daily alerts by e-mail |
+| `LOGIN_GOOGLE_ID`, `LOGIN_GOOGLE_SECRET`, `LOGIN_GITHUB_ID`, `LOGIN_GITHUB_SECRET` (optional) | logging in with Google and GitHub (see [Accounts](#accounts)) |
+| `RESEND_API_KEY`, `LOGIN_EMAIL_FROM` (optional) | logging in with a code by e-mail; without `LOGIN_EMAIL_FROM` the codes come from `ALERT_EMAIL_FROM` |
+| `ADMIN_EMAILS` (optional) | who becomes an administrator, separated by commas |
 | `SITE_URL` (variable, optional) | the site's address, used for links in alerts |
 | `DATA_REPO` (variable, optional) | the data repository as `owner/name` (default `daiyanze/nichedawn-data`) |
 

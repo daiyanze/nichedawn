@@ -194,15 +194,16 @@ export async function sh(cmd: string[]) {
   return out;
 }
 
-async function databaseId() {
-  const find = async () => (JSON.parse(await sh(["bunx", "wrangler", "d1", "list", "--json"])) as { name: string; uuid: string }[]).find((x) => x.name === DB)?.uuid;
+/** The id of a D1 database by its name; the database is created when there is none. */
+export async function databaseId(name = DB) {
+  const find = async () => (JSON.parse(await sh(["bunx", "wrangler", "d1", "list", "--json"])) as { name: string; uuid: string }[]).find((x) => x.name === name)?.uuid;
   let id = await find();
   if (!id) {
-    console.log(`creating D1 database ${DB}`);
-    await sh(["bunx", "wrangler", "d1", "create", DB]);
+    console.log(`creating D1 database ${name}`);
+    await sh(["bunx", "wrangler", "d1", "create", name]);
     id = await find();
   }
-  if (!id) throw new Error(`D1 database ${DB} not found`);
+  if (!id) throw new Error(`D1 database ${name} not found`);
   return id;
 }
 

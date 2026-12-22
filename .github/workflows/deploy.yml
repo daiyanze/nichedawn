@@ -23,6 +23,13 @@ jobs:
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       ALERT_EMAIL_FROM: ${{ secrets.ALERT_EMAIL_FROM }}
       ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+      # logging in (src/auth.ts); a way without its keys is not offered
+      LOGIN_GOOGLE_ID: ${{ secrets.LOGIN_GOOGLE_ID }}
+      LOGIN_GOOGLE_SECRET: ${{ secrets.LOGIN_GOOGLE_SECRET }}
+      LOGIN_GITHUB_ID: ${{ secrets.LOGIN_GITHUB_ID }}
+      LOGIN_GITHUB_SECRET: ${{ secrets.LOGIN_GITHUB_SECRET }}
+      LOGIN_EMAIL_FROM: ${{ secrets.LOGIN_EMAIL_FROM }}
+      ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
       SITE_URL: ${{ vars.SITE_URL }}
     steps:
       - name: Skip when Cloudflare secrets are missing
@@ -62,6 +69,9 @@ jobs:
           git diff --cached --quiet || { git commit -qm "judge $day with extra data"; git push; }
           cd ..
           bun run d1 data --day "$day"
+      - name: Bring the accounts database up to date
+        if: steps.gate.outputs.go == 'true'
+        run: bun run accounts
       - if: steps.gate.outputs.go == 'true'
         run: bun run deploy
       - name: Set the page password (private copies only)
@@ -76,14 +86,17 @@ jobs:
           else
             echo "no page password set"
           fi
-      - name: Give the Worker's watchdog its alert channels
-        # src/watch.ts: without these it can only write to the Worker's log
+      - name: Give the Worker its keys
+        # the watchdog's alert channels (src/watch.ts: without them it can only write to the Worker's log) and the ways to log in (src/auth.ts)
         if: steps.gate.outputs.go == 'true'
         run: |
-          for name in SLACK_WEBHOOK_URL RESEND_API_KEY ALERT_EMAIL_FROM ALERT_EMAIL_TO; do
+          for name in SLACK_WEBHOOK_URL RESEND_API_KEY ALERT_EMAIL_FROM ALERT_EMAIL_TO LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET LOGIN_EMAIL_FROM ADMIN_EMAILS; do
             value="${!name}"
             [ -n "$value" ] && printf '%s' "$value" | bunx wrangler secret put "$name"
           done
+          # the key that signs the login cookies: made here once, kept only in the Worker. A new one would log everybody out.
+          have=$(bunx wrangler secret list) || exit 0
+          grep -q '"AUTH_SECRET"' <<< "$have" || openssl rand -hex 32 | tr -d '\n' | bunx wrangler secret put AUTH_SECRET
           exit 0
       - name: Send the day's alerts
         # once a day, after the pages are up (not on a push); does nothing without a Slack or e-mail secret

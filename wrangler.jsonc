@@ -8,6 +8,8 @@
   "no_bundle": true,
   "rules": [{ "type": "ESModule", "globs": ["**/*.js"] }],
   "compatibility_date": "2026-12-01",
+  // Better Auth (src/auth.ts) uses node:async_hooks
+  "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": "public",
     "binding": "ASSETS",
@@ -17,7 +19,13 @@
   },
   // The extension pages read the scan's database (src/items.ts). No id here: wrangler finds the database by its name
   // when it deploys, and `bun run d1` creates it on the first scan.
-  "d1_databases": [{ "binding": "DB", "database_name": "nichedawn" }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "nichedawn" },
+    // people's accounts, apart from the scan's tables (src/auth.ts). `bun run accounts` makes it and brings its tables up to date; the deploy runs that first
+    { "binding": "ACCOUNTS", "database_name": "nichedawn-accounts" }
+  ],
+  // "off": no accounts, the site is open. "try": people can log in, nothing asks them to. "on": the data needs a login or a token (src/gate.ts)
+  "vars": { "LOGIN": "off" },
   // Per-visitor limits on the answers that cost something (src/limit.ts). Counted per Cloudflare location, so they
   // are approximate: enough to stop one client from hammering the database or the store through us.
   "ratelimits": [
@@ -26,7 +34,9 @@
     // extension lookups, the boards and MCP calls (D1 queries)
     { "name": "LIMIT_API", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } },
     // the term and extension pages, whose summary the Worker writes: search engines read them too, so this one is wide
-    { "name": "LIMIT_PAGE", "namespace_id": "1003", "simple": { "limit": 120, "period": 60 } }
+    { "name": "LIMIT_PAGE", "namespace_id": "1003", "simple": { "limit": 120, "period": 60 } },
+    // logging in: codes asked for and tried, and the ways through Google and GitHub
+    { "name": "LIMIT_LOGIN", "namespace_id": "1004", "simple": { "limit": 20, "period": 60 } }
   ],
   // 09:30 JST, three hours after the scan starts: the Worker checks that today's results are in D1 and
   // says so when they are not (src/watch.ts)

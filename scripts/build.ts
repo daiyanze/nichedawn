@@ -33,7 +33,8 @@ await mkdir("public/data", { recursive: true });
 
 // the routes come from the files in web/pages (lean/fsroutes.ts): a page added or renamed is picked up here
 if (await writeRoutes("web/pages", "web/routes.gen.ts")) console.log("web/routes.gen.ts: written again from web/pages");
-const worker = await Bun.build({ entrypoints: ["src/index.ts"], outdir: "dist", target: "browser", format: "esm", minify: true, sourcemap: "linked" });
+// node:* is Cloudflare's own (nodejs_compat), not a stand-in from the bundler
+const worker = await Bun.build({ entrypoints: ["src/index.ts"], outdir: "dist", target: "browser", external: ["node:*"], conditions: ["workerd", "worker"], format: "esm", minify: true, sourcemap: "linked" });
 // splitting: each page's code is its own file (web/routes.gen.ts loads it when first opened), shared code goes into chunk-<hash>.js
 const web = await Bun.build({ entrypoints: ["web/app.ts", "web/landing.ts"], outdir: "public", target: "browser", format: "esm", minify: true, splitting: true, naming: { entry: "[name].[ext]", chunk: "chunk-[hash].[ext]" } });
 for (const r of [worker, web]) if (!r.success) { for (const l of r.logs) console.error(l); process.exit(1); }

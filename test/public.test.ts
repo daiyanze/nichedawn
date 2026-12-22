@@ -1,6 +1,6 @@
 // The site is public; a copy with VIEW_PASSWORD keeps the old gate. No network.
 import { describe, expect, test } from "bun:test";
-import { authorized, OPEN_FILE } from "../src/index";
+import { authorized, OPEN_FILE } from "../src/gate";
 
 const req = (auth?: string) => new Request("https://x.test/terms", { headers: auth ? { Authorization: auth } : {} });
 

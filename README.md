@@ -427,6 +427,8 @@ People log in with Google, GitHub or a six-digit code by e-mail ([`src/auth.ts`]
 
 The variable `LOGIN` in `wrangler.jsonc` decides how much of this is on: `off` (no accounts, the site is open), `try` (people can log in, nothing asks them to) or `on` (the data needs a login or a personal token). [`src/gate.ts`](src/gate.ts) lists what stays open to everyone; an address it does not list is closed.
 
+The addresses in the secret `ADMIN_EMAILS` become administrators when they log in. They get the admin pages at `/app/admin` ([`src/admin.ts`](src/admin.ts)); the right is read from the database on every request, and each change they make is written to the table `admin_log`.
+
 - A way to log in is offered once its keys are there. Callback addresses for the OAuth apps: `<site>/api/auth/callback/google` and `<site>/api/auth/callback/github`.
 - The extension and MCP clients send a personal token (`Authorization: Bearer nd_…`), feed readers use an address with a read-only key (`/feed.xml?k=ndf_…`). Both are made on the account page.
 - Addresses in `ADMIN_EMAILS` become administrators when they log in.

@@ -8,12 +8,13 @@
  * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/stores?term= and /api/ports (what Firefox has under a term, and the terms open there, from D1: stores.ts), /feed.xml (alerts, alerts.ts), /api/signals (warning signs on big extensions, signals.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
  * /app/term and /app/item come with a public summary written in (summary.ts), and /sitemap.xml lists them.
  * /blog is plain HTML and an Atom feed the build made from Markdown (blog.ts).
- * Accounts: /api/me, /api/auth/* and /api/account* (account.ts). With LOGIN "on" the data needs a login or a personal token, and gate.ts
+ * Accounts: /api/me, /api/auth/* and /api/account* (account.ts), and /api/admin/* for administrators (admin.ts). With LOGIN "on" the data needs a login or a personal token, and gate.ts
  * says which addresses do not.
  * The site is at nichedawn.com; its earlier addresses send pages there (home.ts).
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
-import { accountApi, allowed, authApi, count, identify, me, sweep, withCookies, type Caller } from "./account";
+import { accountApi, allowed, authApi, count, countLimited, identify, me, sweep, withCookies, type Caller } from "./account";
+import { adminApi } from "./admin";
 import { atom, type Alert } from "./alerts";
 import { loginMode, type AuthEnv } from "./auth";
 import { prototypePrompt, type Brief } from "./brief";
@@ -320,7 +321,10 @@ export default {
       return new Response("Password required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="nichedawn"' } });
     const url = new URL(req.url);
     const over = await limited(req, url.pathname, env);
-    if (over) return over;
+    if (over) {
+      ctx.waitUntil(countLimited(req, url, env, needs(url.pathname)).catch((e) => console.error("count:", e)));
+      return over;
+    }
     // who may read this (gate.ts). The account's own addresses ask at any setting, the data only once LOGIN is "on"
     const need = needs(url.pathname), mode = loginMode(env);
     let caller: Caller | null = null;
@@ -343,6 +347,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname === "/api/me") return me(req, url, env, () => lastScan(env, url.origin));
   if (url.pathname.startsWith("/api/auth/")) return authApi(req, url, env);
   if (caller && (url.pathname === "/api/account" || url.pathname.startsWith("/api/account/"))) return accountApi(req, url, env, caller);
+  if (caller && url.pathname.startsWith("/api/admin/")) return adminApi(req, url, env, caller);
   if (url.pathname === "/api/check") {
     try {
       return Response.json(await check(url.searchParams.get("term") ?? "", env, url.origin, ctx));

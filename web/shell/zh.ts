@@ -468,6 +468,46 @@ const PHRASES: Record<string, string> = {
   "For this, log in again first.": "为了安全，请先重新登录再删除。",
   "This account cannot open that.": "这个账号没有权限。",
   "No connection. Try again.": "网络连不上，请再试一次。",
+
+  // ---- the admin pages
+  "Admin": "后台",
+  "Back to the app": "回到应用",
+  "Stand out": "可疑",
+  "Stands out": "可疑",
+  "Banned": "已封",
+  "Administrators": "管理员",
+  "Administrator": "管理员",
+  "Fine": "正常",
+  "Address": "邮箱",
+  "Login": "登录方式",
+  "Joined": "注册",
+  "Last used": "最近使用",
+  "Not yet": "还没用过",
+  "Tokens": "令牌",
+  "State": "状态",
+  "Search by address or name": "搜邮箱或名字",
+  "Address or name": "邮箱或名字",
+  "Export CSV": "导出 CSV",
+  "Requests today": "今天的请求",
+  "Stopped by the limit": "撞到限流",
+  "Devices logged in": "登录中的设备",
+  "Requests a day": "每天的请求数",
+  "Far more than people usually read in a day": "远超大家平常一天的读取量",
+  "Log out everywhere": "退出所有设备",
+  "Revoke the tokens": "撤销令牌",
+  "Ban": "封号",
+  "Yes, ban": "确认封号",
+  "Lift the ban": "解封",
+  "Logged out everywhere": "已退出所有设备",
+  "Tokens revoked": "已撤销令牌",
+  "Ban lifted": "已解封",
+  "Everyone": "全部用户",
+  "People": "用户",
+  "Nobody matches": "没有符合的用户",
+  "Nobody has an account yet": "还没有人注册",
+  "An administrator cannot be banned.": "不能封管理员。",
+  "No such user.": "没有这个用户。",
+  "Show": "显示",
 };
 
 const D = (s: string) => s.replace(/ ?days?/, " 天");
@@ -476,6 +516,10 @@ type Rule = [RegExp, (m: RegExpMatchArray) => string];
 const CALL_ZH: Record<string, string> = { "Build now": "现在做", Watch: "观察", Skip: "跳过" };
 
 const RULES: Rule[] = [
+  // the admin pages
+  [/^(E-mail|Google|GitHub|Google, GitHub|GitHub, Google), joined (\S+)$/, (m) => `用${m[1] === "E-mail" ? "邮箱" : m[1].replace(", ", " 和 ")}登录，${m[2]} 注册`],
+  [/^(\d+) times what people usually read in a day$/, (m) => `是大家平常一天读取量的 ${m[1]} 倍`],
+  [/^Show more, ([\d,.k]+) left$/, (m) => `显示更多，还有 ${m[1]} 个`],
   // logging in and the account page
   [/^Continue with (\w+)$/, (m) => `用 ${m[1]} 继续`],
   [/^Send again in (\d+) s$/, (m) => `${m[1]} 秒后可重新发送`],

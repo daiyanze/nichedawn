@@ -135,7 +135,7 @@ async function sizeOf(db: Db | AccountsDb | undefined): Promise<number> {
 async function quotas(env: Env, now: number): Promise<AdminMonitor["quotas"]> {
   const month = Date.parse(`${new Date(now).toISOString().slice(0, 7)}-01`);
   const [rows, a, b] = await Promise.all([
-    env.ACCOUNTS!.prepare("SELECT 0 AS hour, what, sum(n) AS n FROM traffic WHERE hour >= ? AND what IN ('all', 'rows', 'mail') GROUP BY what").bind(month / HOUR).all<Row>(),
+    env.ACCOUNTS!.prepare("SELECT 0 AS hour, what, sum(n) AS n FROM traffic WHERE hour >= ? AND what IN ('all', 'rows', 'mail') GROUP BY what UNION ALL SELECT 0, 'mail', count(*) FROM mail_to WHERE at >= ? AND state IN ('sent', 'unsure')").bind(month / HOUR, month).all<Row>(),
     sizeOf(env.DB), sizeOf(env.ACCOUNTS),
   ]);
   const used = { size: a + b, mail: sum(rows.results, "mail"), rows: sum(rows.results, "rows"), requests: sum(rows.results, "all") };

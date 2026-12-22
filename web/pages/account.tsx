@@ -12,7 +12,7 @@ import { BASE, data, go, load, send, show, title } from "../lib/site";
 const PAGE = "/api/account";
 
 /** What went wrong with the action above it, if something did. */
-const Failed = ({ of }: { of: Action<never[], unknown> | Action<[string], unknown> }) => <>{() => of.error.value && <p class="ferr" role="alert">{of.error.value}</p>}</>;
+const Failed = ({ of }: { of: Action<never[], unknown> | Action<[string], unknown> | Action<[boolean], unknown> }) => <>{() => of.error.value && <p class="ferr" role="alert">{of.error.value}</p>}</>;
 
 export default async function accountPage() {
   title("Account");
@@ -69,6 +69,7 @@ export default async function accountPage() {
   const feedUrl = () => `${location.origin}/feed.xml?k=${p.value.feed}`;
   const reset = action(() => send<{ feed: string }>(`${PAGE}/feed`, {}, { clears }), { done: ({ feed }) => { change({ feed }); toast("New address, the old one no longer works"); } });
   const end = action((id: string) => send(`${PAGE}/session-end`, { id }, { clears }), { done: (_, id) => change({ sessions: p.peek().sessions.filter((s) => s.id !== id) }) });
+  const mails = action((on: boolean) => send<{ mails: boolean }>(`${PAGE}/mails`, { on }, { clears }), { done: change });
   const sure = signal(false), stale = signal(false);
   const erase = action(() => send(`${PAGE}/delete`), {
     done: () => { location.href = "/"; },
@@ -136,6 +137,17 @@ export default async function accountPage() {
         <div>
           <div class="setcode"><code translate="no">{() => feedUrl().replace(/^https?:\/\//, "")}</code><CopyButton text={feedUrl} label="Copy" said="Feed address copied" /><button type="button" disabled={() => reset.busy.value} onClick={() => reset.run()}>Reset</button></div>
           <Failed of={reset} />
+        </div>
+      </section>
+
+      <section class="set">
+        <div class="setname"><h2>Mails</h2></div>
+        <div>
+          <div class="setrow">
+            <span><span>News about the service, such as planned maintenance</span><small>{() => (p.value.mails ? "On" : "Off")}</small></span>
+            <button type="button" disabled={() => mails.busy.value} onClick={() => mails.run(!p.peek().mails)}>{() => (p.value.mails ? "Turn off" : "Turn on")}</button>
+          </div>
+          <Failed of={mails} />
         </div>
       </section>
 

@@ -32,6 +32,7 @@ import { blogFile } from "./blog";
 import { legalFile } from "./legal";
 import { signals } from "./signals";
 import { storePage } from "./storepage";
+import { mailOff, sweepMailings } from "./mailing";
 import { overdue, requestApi, sweepRequests } from "./requests";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
 import { featuresOf, useAt } from "./features";
@@ -309,7 +310,7 @@ export default {
     ctx.waitUntil(watch(env));
     ctx.waitUntil(digest(env, (path, fallback) => json(env, HOME, path, fallback)));
     if (!env.ACCOUNTS) return;
-    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepRequests(env)]));
+    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS)]));
     ctx.waitUntil(overdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(monitor(env, "24h").then((m) => alarm(m)).then((note) => note && send(env, note)));
   },
@@ -396,6 +397,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname === "/api/me") return me(req, url, env);
   if (url.pathname.startsWith("/api/auth/")) return authApi(req, url, env);
   if (url.pathname === "/api/request" || url.pathname === "/api/request/confirm") return requestApi(req, url, env, (p) => ctx.waitUntil(p));
+  if (url.pathname === "/api/mail-off") return mailOff(req, url, env);
   if (caller && (url.pathname === "/api/account" || url.pathname.startsWith("/api/account/"))) return accountApi(req, url, env, caller);
   if (caller && url.pathname.startsWith("/api/admin/")) return adminApi(req, url, env, caller);
   if (url.pathname === "/api/check") {

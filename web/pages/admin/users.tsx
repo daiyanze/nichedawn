@@ -5,6 +5,7 @@ import { ic } from "../../components/icons";
 import { bars } from "../../components/bars";
 import { FEATURE } from "../../lib/features";
 import { ago, clock } from "../../lib/when";
+import { choose, chooseNobody, chosen } from "../../lib/mailing";
 import { app, data, fmt, load, q, send, show, title } from "../../lib/site";
 
 const LIST = "/api/admin/users", ONE = "/api/admin/user";
@@ -155,6 +156,8 @@ export default async function usersPage(ctx: PageCtx) {
     </aside>
   ) as HTMLElement;
 
+  /** Everybody the search and the filter mean, also those further down than what is shown. */
+  const whole = action(() => load<{ ids: string[] }>(address().replace(LIST, "/api/admin/user-ids")), { done: (r) => choose(r.ids, true) });
   const rows = computed(() => list.value.users);
   show(
     <div class="phead"><h1>People</h1><a class="btn" href={() => `/api/admin/users.csv?show=${q(kind.value)}&q=${q(find.value.trim())}`} download><Html html={ic("download")} />Export CSV</a></div>,
@@ -167,12 +170,12 @@ export default async function usersPage(ctx: PageCtx) {
     <div class="adusers">
       <div class="adlist">
         <table>
-          <thead><tr><th>Address</th><th>Login</th><th>Joined</th><th>Last used</th><th class="n">Today</th><th class="n">Tokens</th><th>State</th></tr></thead>
+          <thead><tr><th><span class="mlpick"><input type="checkbox" aria-label="Choose all shown" checked={() => rows.value.length > 0 && rows.value.every((u) => chosen.value.has(u.id))} onChange={(e: Event) => choose(rows.peek().map((u) => u.id), (e.target as HTMLInputElement).checked)} />Address</span></th><th>Login</th><th>Joined</th><th>Last used</th><th class="n">Today</th><th class="n">Tokens</th><th>State</th></tr></thead>
           <tbody>
             <For each={() => rows.value} key={(u) => u.id}>
               {(u) => (
                 <tr aria-selected={() => String(picked.value === u.value.id)} onClick={() => pick(u.value.id)}>
-                  <td><button type="button" class="linkbtn" translate="no">{() => u.value.email}</button></td><td>{() => waysOf(u.value)}</td><td>{() => u.value.created.slice(0, 10)}</td>
+                  <td><span class="mlpick"><input type="checkbox" aria-label={`Choose ${u.value.email}`} checked={() => chosen.value.has(u.value.id)} onClick={(e: Event) => e.stopPropagation()} onChange={(e: Event) => choose([u.value.id], (e.target as HTMLInputElement).checked)} /><button type="button" class="linkbtn" translate="no">{() => u.value.email}</button></span></td><td>{() => waysOf(u.value)}</td><td>{() => u.value.created.slice(0, 10)}</td>
                   <td>{() => (u.value.last ? ago(u.value.last) : "Not yet")}</td><td class="n">{() => fmt(u.value.today)}</td><td class="n">{() => u.value.tokens}</td><td>{() => <State of={u.value.state} />}</td>
                 </tr>
               )}
@@ -184,6 +187,14 @@ export default async function usersPage(ctx: PageCtx) {
         {() => more.error.value && <p class="ferr" role="alert">{more.error.value}</p>}
       </div>
     </div>,
+    <>{() => chosen.value.size > 0 && (
+      <div class="adlimbar">
+        <span>{`${fmt(chosen.value.size)} chosen`}</span><a class="btn primary" href="/admin/mail">Write a mail</a>
+        {list.value.found > list.value.users.length && chosen.value.size < list.value.found && <button type="button" disabled={() => whole.busy.value} onClick={() => whole.run()}>{`Choose all ${fmt(list.value.found)}`}</button>}
+        <button type="button" onClick={chooseNobody}>Clear</button>
+        {() => whole.error.value && <p class="ferr" role="alert">{whole.error.value}</p>}
+      </div>
+    )}</>,
     side,
   );
 }

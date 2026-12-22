@@ -24,6 +24,8 @@ export interface AccountPage {
   linked: string[];
   tokens: { id: string; name: string; tail: string; created: number; used: number | null }[];
   feed: string;
+  /** false: they turned off the mails an administrator writes to people with an account */
+  mails: boolean;
   sessions: { id: string; agent: string; seen: string; here: boolean }[];
 }
 
@@ -122,3 +124,17 @@ export interface AdminRequest {
 export interface AdminRequests { now: number; days: number; undoDays: number; list: AdminRequest[] }
 /** What a change on that page answers. error: why the reply did not go out. */
 export interface AdminRequestDone { request: AdminRequest; error: string | null }
+
+/** A mail to people with an account (mailing.ts), as it is written. must: it also goes to those who turned these mails off. */
+export interface MailDraft { lang: "en" | "zh"; subject: string; body: string; must: boolean }
+export interface MailTemplate { id: string; name: string; lang: "en" | "zh"; subject: string; body: string }
+/** off: they turned these mails off. */
+export interface MailPerson { id: string; email: string; name: string; off: boolean }
+/** One that was sent. How many it reached; unsure: cut off half way, it may have gone out; off: left out because they turned these mails off; wait: still to be sent. */
+export interface AdminMailing extends MailDraft { id: string; at: number; sent: number; failed: number; unsure: number; off: number; wait: number }
+/** /api/admin/mail. testTo: where a test goes; empty when no address is set. */
+export interface AdminMail { templates: MailTemplate[]; mailings: AdminMailing[]; testTo: string[]; most: number }
+/** /api/admin/mail-one: with whoever it did not reach, and why. */
+export interface AdminMailingPage extends AdminMailing { missed: { email: string; state: "failed" | "unsure" | "off"; error: string | null }[] }
+/** The answer to one step of the sending. error: why it stopped for now. */
+export interface MailStep { mailing: AdminMailing; error: string | null }

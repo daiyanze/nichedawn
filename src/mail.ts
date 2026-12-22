@@ -12,7 +12,7 @@
 import { LOGIN } from "./config";
 import { HOME } from "./home";
 
-export interface Mail { subject: string; html: string; text: string }
+export interface Mail { subject: string; html: string; text: string; headers?: Record<string, string> }
 export type MailLang = "en" | "zh";
 
 export const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -100,6 +100,54 @@ export function requestAnswer(lang: MailLang, r: { name: string; text: string })
   return { subject, html: frame({ lang, title: subject, preview: r.text.slice(0, 150), body: r.text.split(/\n+/).map(para).join("") + link(end, form) }), text: `${r.text}\n\n${end}: ${form}\n` };
 }
 
+const LINK = /(\[[^\]\n]+\]\(https?:\/\/[^\s()<>]+\)|https?:\/\/(?:(?![<>])[\x21-\x7e])*[\w/=&#%~-]|\*\*[^*\n]+\*\*)/;
+/** One line of a letter: [words](address), a bare address and **bold**; the rest is text. */
+const inline = (s: string) => s.split(LINK).map((p, i) => {
+  if (i % 2 === 0) return esc(p);
+  if (p.startsWith("**")) return `<b style="font-weight:600">${esc(p.slice(2, -2))}</b>`;
+  const at = p.startsWith("[") ? p.indexOf("](") : -1;
+  return at < 0 ? anchor(p, p) : anchor(p.slice(1, at), p.slice(at + 2, -1));
+}).join("");
+const bare = (s: string) => s.split(LINK).map((p, i) => (i % 2 === 0 ? p : p.startsWith("**") ? p.slice(2, -2) : p.startsWith("[") ? p.replace(/^\[(.+)\]\((.+)\)$/, "$1 ($2)") : p)).join("");
+
+/** What an administrator wrote. {name} in either is the person's name. */
+export interface Letter { lang: MailLang; subject: string; body: string }
+/**
+ * A letter to one person (mailing.ts). The body is plain text: an empty line begins a paragraph, "# " a heading and "- " a
+ * row of a list, and inline() has the rest. off: the addresses that turn these mails off, one to open and one for the mail
+ * program's own button; null for a mail everybody has to get.
+ */
+export function letter(l: Letter, to: { name: string; email: string }, off: { page: string; press: string } | null): Mail {
+  // a name is whatever its owner typed: nothing in it may work as formatting
+  const name = to.name.replace(/[\[\]()*<>]|https?:\/\//g, "").replace(/\s+/g, " ").trim() || to.email.split("@")[0], fill = (s: string) => s.replaceAll("{name}", () => name);
+  const subject = fill(l.subject).replace(/\s+/g, " ").trim(), body = fill(l.body).replace(/\r\n?/g, "\n").trim();
+  const p = `margin:0 0 16px;font-size:16px;line-height:1.6;color:${INK}`;
+  const html = body.split(/\n\s*\n/).map((block) => {
+    const rows = block.split("\n"), out: string[] = [];
+    let text: string[] = [], list: string[] = [];
+    const end = () => {
+      if (text.length) out.push(`<p class="ink" style="${p}">${text.join("<br>")}</p>`);
+      if (list.length) out.push(`<ul class="ink" style="${p};padding-left:20px">${list.map((x) => `<li style="margin:0 0 4px">${x}</li>`).join("")}</ul>`);
+      text = []; list = [];
+    };
+    for (const r of rows) {
+      if (r.startsWith("# ")) { end(); out.push(`<h2 class="ink" style="margin:24px 0 8px;font-size:18px;line-height:26px;font-weight:600;color:${INK}">${inline(r.slice(2))}</h2>`); }
+      else if (r.startsWith("- ")) { if (text.length) end(); list.push(inline(r.slice(2))); }
+      else { if (list.length) end(); text.push(inline(r)); }
+    }
+    end();
+    return out.join("");
+  }).join("");
+  const t = l.lang === "zh" ? { reply: "这个地址收不到回信。", off: "不再接收这类邮件" } : { reply: "This address cannot receive mail.", off: "Stop mails like this" };
+  const foot = `<p class="muted" style="margin:32px 0 0;font-size:14px;line-height:20px;color:${MUTED}">${esc(t.reply)}${off ? ` ${anchor(t.off, off.page)}` : ""}</p>`;
+  return {
+    subject,
+    html: frame({ lang: l.lang, title: subject, preview: bare(body).replace(/\s+/g, " ").slice(0, 150), body: html + foot }),
+    text: `${body.split("\n").map((r) => bare(r.replace(/^# /, ""))).join("\n")}\n\n${t.reply}${off ? `\n${t.off}: ${off.page}` : ""}\n`,
+    ...(off && { headers: { "List-Unsubscribe": `<${off.press}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }),
+  };
+}
+
 // ---------------------------------------------------------------- sending
 
 /** Who every mail comes from. The domain has to be set up under Email Sending in the Cloudflare account that sends. */
@@ -113,7 +161,7 @@ const why = (e: unknown) => [(e as { code?: string })?.code, String((e as Error)
 /** Sends a mail from the Worker, through its binding (send_email in wrangler.jsonc). Returns what went wrong, or null when it was taken. */
 export async function sendMail(email: MailBinding, to: string[], m: Mail): Promise<string | null> {
   try {
-    await email.send({ from: { name: FROM.name, email: FROM.address }, to, subject: m.subject, html: m.html, text: m.text });
+    await email.send({ from: { name: FROM.name, email: FROM.address }, to, subject: m.subject, html: m.html, text: m.text, ...(m.headers && { headers: m.headers }) });
     return null;
   } catch (e) {
     return why(e);

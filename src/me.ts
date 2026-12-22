@@ -20,3 +20,20 @@ export interface AccountPage {
   feed: string;
   sessions: { id: string; agent: string; seen: string; here: boolean }[];
 }
+
+// ---------------------------------------------------------------- the admin pages (admin.ts)
+
+/** ways: the logins connected; none means codes by e-mail. */
+export interface AdminUser { id: string; email: string; name: string; ways: string[]; created: string; last: number | null; tokens: number; today: number; state: UserState }
+/** odd: far more requests today than people usually make. */
+export type UserState = "ok" | "odd" | "banned" | "admin";
+/** /api/admin/users: one page of the list, how many match, how many there are and how many stand out. */
+export interface AdminUsers { users: AdminUser[]; found: number; all: number; odd: number }
+/** /api/admin/user: one person. usual is what people read on a usual day. */
+export interface AdminUserPage extends AdminUser {
+  usual: number;
+  tokenList: { name: string; tail: string; used: number | null }[];
+  sessions: number;
+  days: { day: string; web: number; token: number; limited: number }[];
+  log: { at: number; what: string; admin: string | null }[];
+}

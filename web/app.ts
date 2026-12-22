@@ -4,7 +4,7 @@
  * lean/fsroutes.ts); its code is downloaded the first time it is opened. Pages are drawn in the browser from small JSON files the scan wrote in advance, so the
  * server only hands out files. Moving between pages, reading files and the shared widgets come from lean/.
  */
-import { hideTip, setQuery, startRouter, stripBase, type RouteDef, startSelectMenus, themeButton, watchExternal } from "../lean";
+import { hideTip, notFound, setQuery, startRouter, stripBase, type RouteDef, startSelectMenus, themeButton, watchExternal } from "../lean";
 import type { DayMeta } from "../src/types";
 import { routes } from "./routes.gen";
 import { app, BASE, data, esc, go, kept, load, q, useRouter } from "./lib/site";
@@ -14,8 +14,9 @@ import { ic } from "./components/icons";
 import { startKeyboard } from "./shell/palette";
 import { startInstall } from "./shell/install";
 import { startAccount } from "./shell/account";
+import { startAdmin } from "./shell/admin";
 import { loginInstead } from "./components/login";
-import { needsLogin, ready } from "./lib/me";
+import { me, needsLogin, ready } from "./lib/me";
 
 type Days = Record<string, DayMeta>;
 
@@ -24,6 +25,8 @@ const rail = document.querySelector<HTMLElement>(".rail")!, menu = document.getE
 
 /** Drawn for an address no page claims: Today. */
 const home = routes.find(([p]) => p === "/")![1] as RouteDef;
+/** The admin pages: another list in the rail, and nobody but an administrator. */
+const inAdmin = () => /^\/admin(\/|$)/.test(stripBase(location.pathname, BASE));
 
 function startPages() {
   useRouter(startRouter({
@@ -56,7 +59,13 @@ function startPages() {
     // the files a page reads come from its own reads(), fetched with its code when a link to it is pointed at
     load: (url) => (needsLogin() ? Promise.resolve() : data.load(url, { signal: null })),
     // no login yet: the login where the page would be, on every page but the open ones
-    guard: async (ctx) => { await ready; return needsLogin() ? loginInstead(ctx) : undefined; },
+    guard: async (ctx) => {
+      await ready;
+      const { user, login } = me.peek();
+      document.documentElement.toggleAttribute("data-admin", inAdmin() && !!user?.admin);
+      if (needsLogin() || (inAdmin() && !user && login !== "off")) return loginInstead(ctx);
+      return inAdmin() && !user?.admin ? () => notFound() : undefined;
+    },
   }));
 }
 
@@ -163,4 +172,5 @@ startKeyboard({
 });
 startInstall();
 startAccount(document.getElementById("acct")!);
+startAdmin(document.getElementById("anav")!);
 startPages();

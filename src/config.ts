@@ -153,3 +153,11 @@ export const LOGIN = {
   keepUsesDays: 400, // counts of requests per person and day
   tokens: 10, // personal tokens a person can have
 };
+
+/** The admin pages (admin.ts). */
+export const ADMIN = {
+  page: 50, // users per page of the list
+  userDays: 14, // days of requests shown for one person
+  oddTimes: 20, // a person stands out from this many times a usual day's requests
+  oddAtLeast: 2000, // and never under this many
+};

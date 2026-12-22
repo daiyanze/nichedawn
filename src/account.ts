@@ -63,8 +63,15 @@ export const allowed = (need: Need, c: Caller | null) => need === "open" || (!!c
 /** Counts one request for data (uses): how much each person reads a day, which the admin pages show. */
 export async function count(db: AccountsDb, c: Caller, now = Date.now()) {
   const web = c.via === "session" ? 1 : 0;
-  await db.prepare("INSERT INTO uses (user_id, day, web, token) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, day) DO UPDATE SET web = web + excluded.web, token = token + excluded.token")
-    .bind(c.person.id, new Date(now).toISOString().slice(0, 10), web, 1 - web).all();
+  await db.prepare("INSERT INTO uses (user_id, day, web, token, last) VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id, day) DO UPDATE SET web = web + excluded.web, token = token + excluded.token, last = excluded.last")
+    .bind(c.person.id, new Date(now).toISOString().slice(0, 10), web, 1 - web, now).all();
+}
+
+/** Counts a request the rate limit stopped (limit.ts), when it says who sent it. */
+export async function countLimited(req: Request, url: URL, env: AuthEnv, need: Need, now = Date.now()) {
+  if (loginMode(env) === "off" || (need !== "login" && need !== "feed")) return;
+  const c = await identify(req, url, env, need, now);
+  if (c) await env.ACCOUNTS!.prepare("INSERT INTO uses (user_id, day, limited) VALUES (?, ?, 1) ON CONFLICT (user_id, day) DO UPDATE SET limited = limited + 1").bind(c.person.id, new Date(now).toISOString().slice(0, 10)).all();
 }
 
 /** A change must come from a page of this site: the browser says where from, and a page elsewhere cannot lie about it. */

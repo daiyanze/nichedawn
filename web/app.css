@@ -643,3 +643,28 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
  .lgpage{padding:28px 0 24px;gap:36px}.lgrest,.set{grid-template-columns:minmax(0,1fr)}.lgcard{max-width:none}.set>div:last-child>:first-child{margin-top:0}
  .setpage button,.lgagain .linkbtn{min-height:44px}
 }
+
+/* ---- the admin pages ---- */
+#anav{display:none}:root[data-admin] #anav{display:flex;flex-direction:column;flex:1}:root[data-admin] :is(#nav,.railad,.railrow .palbtn,#install,.acct,.foot){display:none}
+:root[data-admin] .phead h1{font-size:20px;font-weight:600}
+#anav .aback{margin-top:auto}
+.accttool{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;margin-bottom:4px;border-radius:var(--r-ctl);color:var(--text-secondary);text-decoration:none}.accttool:hover{background:var(--row-h);color:var(--text-primary);text-decoration:none}
+:root[data-rail=icons] .accttool{font-size:0;gap:0;padding:0;justify-content:center}
+.adfind{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:4px 0 20px}.adfind input{width:320px;max-width:100%;min-height:32px}
+.adseg{display:flex;flex-wrap:wrap;gap:4px}.adseg button{background:none;color:var(--text-secondary)}.adseg button[aria-pressed=true]{background:var(--pill);color:var(--text-primary);font-weight:500}.adseg .n{margin-left:6px;font-variant-numeric:tabular-nums}
+.adusers{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;align-items:start}.adusers.on{grid-template-columns:minmax(0,1fr) 320px}
+.adlist{overflow-x:auto}.adlist td{height:40px;box-sizing:border-box;white-space:nowrap}.adlist tbody tr{cursor:default}.adlist tbody tr:hover,.adlist tr[aria-selected=true]{background:var(--row-h)}
+.adlist .linkbtn{padding:0;font-weight:500;color:var(--text-primary);text-decoration:none}.adlist>button{margin-top:12px}
+.adusers.on .adlist :is(th,td):is(:nth-child(2),:nth-child(3)){display:none}
+.u-odd{--dot:var(--warn-dot,#d08700)}.u-banned{--dot:var(--spam)}
+.adone h2{margin:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}.adone>.meta{margin:4px 0 16px}
+.adfacts{margin:0 0 16px}.adfacts div{display:flex;justify-content:space-between;gap:16px;padding:6px 0}.adfacts dt{color:var(--text-secondary)}.adfacts dd{margin:0;font-weight:500;font-variant-numeric:tabular-nums}
+.adbars{margin:0 0 16px}.adbars figcaption{font-size:12px}.adb{fill:var(--axis)}.adb.on{fill:#ff7a1a}
+.adone .plainred{background:none;color:var(--spam)}.adone .danger,.adone .danger:hover{background:var(--spam);color:var(--surface-1)}
+.adclose{display:none}.adlog{list-style:none;margin:16px 0 0;padding:12px 0 0;border-top:1px solid var(--grid)}.adlog li{display:flex;justify-content:space-between;padding:4px 0}
+@media (max-width:860px){
+ :root[data-admin] #anav{display:none}:root[data-admin] .rail.open #anav{display:flex}
+ :root[data-admin] .railrow{display:none}.adlist :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(6)){display:none}
+ .adusers.on{grid-template-columns:minmax(0,1fr)}.adusers.on .adlist{display:none}.adclose{display:inline;padding:0;margin-bottom:16px}
+ .adfind input{width:100%}.adseg button,.adone .acts button{min-height:44px}
+}

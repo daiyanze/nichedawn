@@ -1,65 +1,14 @@
 // Logging in, sessions, tokens and the account page, through the Worker's own fetch, on an in-memory database. No network:
 // Google and GitHub are answered by the test.
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { getMigrations } from "better-auth/db/migration";
 import { sweep } from "../src/account";
 import { auth } from "../src/auth";
 import type { AccountPage, Me } from "../src/me";
 import { LOGIN } from "../src/config";
-import worker, { type Env } from "../src/index";
-import { random } from "../src/tokens";
+import type { Env } from "../src/index";
 import { accountsDb } from "./help/accounts";
-
-const SITE = "https://x.test";
-const real = globalThis.fetch;
-afterEach(() => { globalThis.fetch = real; });
-
-/** A site with accounts, the mails it sent, and a way to ask it things as one browser. */
-function site(over: Partial<Env> = {}) {
-  const a = accountsDb(), mails: { to: string[]; subject: string; text: string }[] = [];
-  const env = {
-    LOGIN: "on", ACCOUNTS: a.db, AUTH_SECRET: "s".repeat(40), RESEND_API_KEY: "re_x", LOGIN_EMAIL_FROM: "login@x.test", ADMIN_EMAILS: "Boss@x.test",
-    LOGIN_GOOGLE_ID: "g", LOGIN_GOOGLE_SECRET: "gs", LOGIN_GITHUB_ID: "h", LOGIN_GITHUB_SECRET: "hs",
-    ASSETS: { fetch: async (r: Request) => (r.url.endsWith("/feed.json") ? Response.json([]) : r.url.endsWith("/days.json") ? Response.json({ "2026-12-22": { new: 9, gone: 2, checked: 30, go: 1, ids: 400 } }) : new URL(r.url).pathname.startsWith("/data/") ? Response.json({ path: new URL(r.url).pathname }) : new Response("<html>shell</html>", { headers: { "Content-Type": "text/html" } })) } as unknown as Fetcher,
-    ...over,
-  } as Env;
-  let mailStatus = 200;
-  const people = new Map<string, { id: string; email: string; verified: boolean }>();
-  globalThis.fetch = (async (i: RequestInfo | URL, init?: RequestInit) => {
-    const url = i instanceof Request ? i.url : String(i), h = new Headers(init?.headers ?? (i instanceof Request ? i.headers : undefined));
-    if (url === "https://api.resend.com/emails") { mails.push(JSON.parse(String(init!.body))); return Response.json({}, { status: mailStatus }); }
-    const who = people.get((h.get("Authorization") ?? "").replace(/^Bearer /i, ""));
-    if (url.includes("login/oauth/access_token")) return Response.json({ access_token: new URLSearchParams(String(init?.body ?? (await (i as Request).text()))).get("code"), token_type: "bearer", scope: "user:email" });
-    if (url.includes("api.github.com/user/emails")) return Response.json([{ email: who!.email, primary: true, verified: who!.verified }]);
-    if (url.includes("api.github.com/user")) return Response.json({ id: who!.id, login: "gh", name: "Dana", email: null, avatar_url: "" });
-    throw new Error(`the test did not expect ${url}`);
-  }) as typeof fetch;
-  const waits: Promise<unknown>[] = [];
-  const ctx = { waitUntil: (p: Promise<unknown>) => { waits.push(p); }, passThroughOnException() {} } as unknown as ExecutionContext;
-  function browser() {
-    const jar = new Map<string, string>();
-    const ask = async (path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}) => {
-      const headers: Record<string, string> = { Origin: SITE, ...(jar.size ? { Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") } : {}), ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}), ...init.headers };
-      const r = await worker.fetch(new Request(path.startsWith("http") ? path : SITE + path, { method: init.method ?? (init.body !== undefined ? "POST" : "GET"), headers, body: init.body !== undefined ? JSON.stringify(init.body) : undefined }), env, ctx);
-      for (const c of r.headers.getSetCookie()) { const [, k, v] = /^([^=]+)=([^;]*)/.exec(c)!; if (!v || /max-age=0/i.test(c)) jar.delete(k); else jar.set(k, v); }
-      return r;
-    };
-    const json = async <T>(path: string, init?: Parameters<typeof ask>[1]) => (await ask(path, init)).json() as Promise<T>;
-    const byCode = async (email: string) => {
-      const sent = await ask("/api/auth/code", { body: { email } });
-      if (!sent.ok) return sent;
-      return ask("/api/auth/sign-in/email-otp", { body: { email, otp: /\d{6}/.exec(mails.at(-1)!.text)![0] } });
-    };
-    const byGithub = async (p: { id: string; email: string; verified: boolean }, to = "/api/auth/sign-in/social") => {
-      const code = random(12);
-      people.set(code, p);
-      const { url } = await json<{ url: string }>(to, { body: { provider: "github", callbackURL: "/app", errorCallbackURL: "/app/login" } });
-      return ask(`/api/auth/callback/github?code=${code}&state=${encodeURIComponent(new URL(url).searchParams.get("state")!)}`);
-    };
-    return { ask, json, byCode, byGithub, jar };
-  }
-  return { env, ...a, mails, browser, settle: () => Promise.all(waits), failMail: () => { mailStatus = 500; } };
-}
+import { SITE, site } from "./help/site";
 
 test("the migrations are the tables the installed Better Auth wants", async () => {
   const { db } = accountsDb();

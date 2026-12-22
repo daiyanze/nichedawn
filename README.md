@@ -428,7 +428,7 @@ People log in with Google, GitHub or a six-digit code by e-mail ([`src/auth.ts`]
 
 The variable `LOGIN` in `wrangler.jsonc` decides how much of this is on: `off` (no accounts, the site is open), `try` (people can log in, nothing asks them to) or `on` (the data needs a login or a personal token). [`src/gate.ts`](src/gate.ts) lists what stays open to everyone; an address it does not list is closed.
 
-The addresses in the secret `ADMIN_EMAILS` become administrators when they log in. They get the admin pages at `/app/admin` ([`src/admin.ts`](src/admin.ts)); the right is read from the database on every request, and each change they make is written to the table `admin_log`.
+The addresses in the secret `ADMIN_EMAILS` become administrators when they log in. They get the admin pages at `/app/admin` ([`src/admin.ts`](src/admin.ts)); the right is read from the database on every request, and each change they make is written to the table `admin_log`. The data pipeline page reads the table `runs` of the scan's database: the last step of the scan, Firefox, deploy and backup workflows writes down when it ran, how long each step took and what it found ([`scripts/ran.ts`](scripts/ran.ts)).
 
 - A way to log in is offered once its keys are there. Callback addresses for the OAuth apps: `<site>/api/auth/callback/google` and `<site>/api/auth/callback/github`.
 - The extension and MCP clients send a personal token (`Authorization: Bearer nd_…`), feed readers use an address with a read-only key (`/feed.xml?k=ndf_…`). Both are made on the account page.
@@ -452,6 +452,7 @@ Set under repository **Settings → Secrets and variables → Actions** (needed 
 | `LOGIN_GOOGLE_ID`, `LOGIN_GOOGLE_SECRET`, `LOGIN_GITHUB_ID`, `LOGIN_GITHUB_SECRET` (optional) | logging in with Google and GitHub (see [Accounts](#accounts)) |
 | `RESEND_API_KEY`, `LOGIN_EMAIL_FROM` (optional) | logging in with a code by e-mail; without `LOGIN_EMAIL_FROM` the codes come from `ALERT_EMAIL_FROM` |
 | `ADMIN_EMAILS` (optional) | who becomes an administrator, separated by commas |
+| `RUN_JOBS_TOKEN` (optional) | a fine-grained GitHub token for this repository with Actions read and write: the admin pages can then start a scan, the Firefox comparison, a site update or a backup |
 | `SITE_URL` (variable, optional) | the site's address, used for links in alerts (default `https://nichedawn.com`) |
 | `DATA_REPO` (variable, optional) | the data repository as `owner/name` (default `daiyanze/nichedawn-data`) |
 

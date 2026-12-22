@@ -3,7 +3,7 @@ import { Html, render } from "../../lean";
 import { ic, type IconName } from "../components/icons";
 import { BASE } from "../lib/site";
 
-const PAGES: [path: string, name: string, icon: IconName][] = [["/admin/users", "People", "publishers"]];
+const PAGES: [path: string, name: string, icon: IconName][] = [["/admin/pipeline", "Data pipeline", "refresh"], ["/admin/users", "People", "publishers"]];
 
 export function startAdmin(at: HTMLElement) {
   const link = (href: string, name: string, icon: IconName) => <li><a href={BASE + href} data-name={name} title={name}><Html html={ic(icon)} />{name}</a></li>;

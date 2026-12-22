@@ -5,6 +5,7 @@ import { hot } from "../lean/hot";
 export const routes: [string, RouteEntry][] = [
   ["/", pageRoute(() => import("./pages/index"))],
   ["/account", pageRoute(() => import("./pages/account"))],
+  ["/admin/pipeline", pageRoute(() => import("./pages/admin/pipeline"))],
   ["/admin/users", pageRoute(() => import("./pages/admin/users"))],
   ["/agent", pageRoute(() => import("./pages/agent"))],
   ["/check", pageRoute(() => import("./pages/check"))],

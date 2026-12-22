@@ -156,6 +156,9 @@ export const LOGIN = {
 
 /** The admin pages (admin.ts). */
 export const ADMIN = {
+  repo: "daiyanze/nichedawn", // whose workflows the buttons start
+  runDays: 30, // days of runs shown
+  runAgainMinutes: 10, // the same job is not started twice within this
   page: 50, // users per page of the list
   userDays: 14, // days of requests shown for one person
   oddTimes: 20, // a person stands out from this many times a usual day's requests

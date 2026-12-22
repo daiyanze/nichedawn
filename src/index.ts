@@ -14,7 +14,7 @@
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
 import { accountApi, allowed, authApi, count, countLimited, identify, me, sweep, withCookies, type Caller } from "./account";
-import { adminApi } from "./admin";
+import { adminApi, type AdminEnv } from "./admin";
 import { atom, type Alert } from "./alerts";
 import { loginMode, type AuthEnv } from "./auth";
 import { prototypePrompt, type Brief } from "./brief";
@@ -38,7 +38,7 @@ import { ports, STORES_SCHEMA, termStores } from "./stores";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { watch, type WatchEnv } from "./watch";
 
-export interface Env extends WatchEnv, LimitEnv, AuthEnv {
+export interface Env extends WatchEnv, LimitEnv, AuthEnv, AdminEnv {
   ASSETS: Fetcher;
   /** optional: when set, every page and answer needs it (a private copy); the public site has none */
   VIEW_PASSWORD?: string;

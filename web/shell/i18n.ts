@@ -60,8 +60,9 @@ export function startI18n() {
   root.lang = "zh-CN";
   const title = () => { const to = zh(document.title); if (to && to !== document.title) document.title = to; };
   walk(document.body);
-  // the blog has its Chinese pages at their own address
+  // the blog, the terms and the privacy policy have their Chinese pages at their own addresses
   document.querySelectorAll('a[href="/blog"]').forEach((a) => a.setAttribute("href", "/blog/zh"));
+  document.querySelectorAll('a[href^="/legal/"]').forEach((a) => a.setAttribute("href", a.getAttribute("href")!.replace(/^\/legal\/(?!zh\/)/, "/legal/zh/")));
   title();
   new MutationObserver((list) => {
     for (const m of list) {

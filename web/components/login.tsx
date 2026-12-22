@@ -72,7 +72,7 @@ export function LoginForm({ heading, lede, next }: { heading: string; lede: stri
         </form>
       )}
       {!ways.length && <p class="meta">Login is not set up yet</p>}
-      <p class="lgsmall">The first login makes your account, free. By going on you agree to the <a href="/method/terms">terms</a> and the <a href="/method/privacy">privacy policy</a></p>
+      <p class="lgsmall">The first login makes your account, free. By going on you agree to the <a href="/legal/terms">terms</a> and the <a href="/legal/privacy">privacy policy</a></p>
     </>
   );
   const Code = () => {
@@ -131,7 +131,7 @@ const AfterSummary = ({ kind }: { kind: "term" | "item" }) => (
   </div>
 );
 
-/** The pages anyone may open: the guide (with the terms and the privacy policy) and the login. */
+/** The pages anyone may open: the guide and the login. */
 const OPEN = /^\/(login|method(\/.*)?)$/;
 
 /** What to draw where a closed page would be; nothing for an open one. */

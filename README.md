@@ -64,6 +64,7 @@ The landing page is at `/`; every page of the app lives under `/app`, with Today
 - **Light and dark themes**, following the system setting.
 - **User Manual** at `/app/method`: how to use each page, and how every status, score and verdict is worked out, in several pages written as Markdown in [`docs/guide/`](docs/guide), with the thresholds read from the code.
 - **Blog** at `/blog`: posts written as Markdown in [`docs/blog/<lang>/`](docs/blog), named `2026-12-22-a-name.md` after the day they are published, and made into plain HTML by the build ([`src/blog.ts`](src/blog.ts)), with an Atom feed at `/blog/feed.xml`. A file whose name starts with `_` is a draft. Images go in `docs/blog/img/` and are written `../img/name.png`.
+- **Terms and privacy policy** at `/legal/terms` and `/legal/privacy`: Markdown in [`docs/legal/<lang>/`](docs/legal), made into plain HTML by the build ([`src/legal.ts`](src/legal.ts)). When what the site keeps about people changes, change the policy and its `updated` day in the same pull request.
 - **Two copies of every result**: committed to a data repository and written to Cloudflare D1.
 - **Pluggable evidence.** An optional extra data source can add extensions to any term; with nothing plugged in, nothing changes.
 

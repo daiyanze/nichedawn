@@ -14,6 +14,7 @@ import { record } from "../src/record";
 import { weekly } from "../src/weekly";
 import { today, type Today } from "../src/today";
 import { landingHtml, type ScanMeta } from "../src/landing";
+import type { Brief } from "../src/brief";
 import { readings } from "../src/readings";
 import { writeDocs } from "../lean/docs";
 import { writeRoutes } from "../lean/fsroutes";
@@ -110,4 +111,8 @@ if (existsSync(join(data, "index"))) {
 // the landing page (/): its template with the latest scan's numbers written in (src/landing.ts)
 const latest = JSON.parse(await Bun.file("public/data/today.json").text()) as Today | null;
 const scans = JSON.parse(await Bun.file("public/data/index/days.json").text()) as Record<string, ScanMeta>;
-await Bun.write("public/landing.html", landingHtml(withIcons(await Bun.file("web/landing/index.html").text()), latest, scans));
+// the keyword the latest scan put first, as its page shows it: the example in the landing page's keyword part
+const lastDay = Object.keys(scans).sort().pop() ?? "", topTerm = scans[lastDay]?.top ?? "";
+const briefsFile = Bun.file(`public/data/runs/${lastDay}/briefs.json`);
+const topBrief = topTerm && (await briefsFile.exists()) ? ((JSON.parse(await briefsFile.text()) as Record<string, Brief>)[topTerm] ?? null) : null;
+await Bun.write("public/landing.html", landingHtml(withIcons(await Bun.file("web/landing/index.html").text()), latest, scans, topBrief));

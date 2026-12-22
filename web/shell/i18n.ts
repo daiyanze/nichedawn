@@ -7,11 +7,14 @@
 import { ic } from "../components/icons";
 import { zh } from "./zh";
 import { kept } from "../../lean";
+import { APP } from "../../src/config";
 
 export type Lang = "en" | "zh";
 export const lang: Lang = kept.get("lang") === "zh" ? "zh" : "en";
 
 /** Attributes that hold words a person reads or hears. */
+/** A link under the app's folder, as it stands in the page. */
+const UNDER = `href="${APP}/`;
 const ATTRS = ["title", "placeholder", "aria-label", "data-l"];
 /** What the scan wrote, and code: never translated, even when a name happens to be a known phrase. */
 const DATA = "pre, code, script, style, a.t, .tname a, svg .lbl, a[href^='https://chromewebstore.google.com/detail']:not(.btn), [translate=no]";
@@ -40,8 +43,12 @@ function walk(node: Node) {
   if (el.matches(DATA)) return;
   attrs(el);
   if (el.childElementCount && el.innerHTML.length <= WHOLE_MAX) {
-    const to = zh(el.innerHTML);
-    if (to !== null) return void (to === el.innerHTML ? 0 : (el.innerHTML = to));
+    // the phrase table writes links from the app's root ("/record"); on the page they carry the app's folder
+    const html = el.innerHTML, bare = html.replaceAll(UNDER, 'href="/'), to = zh(bare);
+    if (to !== null) {
+      const next = bare === html ? to : to.replace(/href="(\/[^"]*)"/g, (all, h: string) => (html.includes(`href="${APP}${h}"`) ? `href="${APP}${h}"` : all));
+      return void (next === html ? 0 : (el.innerHTML = next));
+    }
   }
   el.childNodes.forEach(walk);
 }

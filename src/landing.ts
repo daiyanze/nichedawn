@@ -4,6 +4,8 @@
  * <!--/proof--> shows real numbers and extensions from the latest scan; a build with no data leaves those parts out.
  */
 import { TODAY, type Today } from "./today";
+import { ASKS } from "./agent";
+import type { Brief } from "./brief";
 
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const num = (n: number) => n.toLocaleString("en-US");
@@ -100,8 +102,38 @@ export function dawnSvg(rising: Today["rising"]): string {
     `<g stroke="currentColor" stroke-opacity=".45">${grass}</g>${[KATS[1], KATS[0], KATS[2]].map(([x, k, flip, o]) => kat(x, gy, k, flip, o)).join("")}</svg>`;
 }
 
-/** t is /data/today.json; scans is days.json: every scan by its day. */
-export function landingHtml(tpl: string, t: Today | null, scans: Record<string, ScanMeta> = {}): string {
+const CALL: Record<string, [string, string]> = { GO: ["Build now", "go"], WATCH: ["Watch", "watch"], SKIP: ["Skip", "dorm"] };
+const call = (v: string) => { const [word, dot] = CALL[v] ?? CALL.SKIP!; return `<span class="chipst" style="--dot:var(--${dot})"><i></i>${word}</span>`; };
+const ago = (n: number | null) => (n === null ? "" : `${num(n)} ${n === 1 ? "day" : "days"} ago`);
+const facts = (b: Brief) =>
+  `<dl><div><dt>First extension</dt><dd>${ago(b.wave_days)}</dd></div><div><dt>Extensions in</dt><dd>${num(b.entrants)}</dd></div>` +
+  `<div><dt>Days left</dt><dd>${b.days_left === null ? "" : num(b.days_left)}</dd></div></dl>`;
+
+/** The keyword part's example: the day's top keyword as its page shows it. */
+function termDemo(b: Brief): string {
+  const rivals = b.rivals.slice(0, 3).map((r) => `<li><a href="/app/item?id=${esc(r.id)}" translate="no">${esc(r.name)}</a><b>${num(r.users)}</b></li>`).join("");
+  return `<figure class="lpdemo lpterm"><figcaption>Today's top keyword</figcaption>` +
+    `<p class="lpdemohead"><a href="/app/term?t=${encodeURIComponent(b.term)}" translate="no">${esc(b.term)}</a>${call(b.verdict)}</p>` +
+    `<p class="lpwhy">${esc(b.reasons)}</p>${facts(b)}` +
+    (rivals ? `<p class="lpsub"><span>Biggest with this keyword</span><span>Users</span></p><ul class="lprivals">${rivals}</ul>` : "") + `</figure>`;
+}
+
+/** The side panel part's example: a store search with the panel beside it, drawn, not a screenshot. */
+function panelDemo(b: Brief): string {
+  const bone = `<i></i><i></i><i></i>`;
+  return `<figure class="lpdemo lpbrowser" aria-label="The side panel beside a store search for ${esc(b.term)}">` +
+    `<p class="lpaddr" translate="no">chromewebstore.google.com/search/${esc(b.term)}</p>` +
+    `<div class="lpsplit"><div class="lpstore" aria-hidden="true">${bone}</div>` +
+    `<div class="lppanel"><p class="lppanelname" translate="no">Nichedawn</p><p class="lpdemohead"><b translate="no">${esc(b.term)}</b>${call(b.verdict)}</p>${facts(b)}<p class="lpfakebtn">Copy build brief</p></div></div></figure>`;
+}
+
+/** t is /data/today.json; scans is days.json: every scan by its day; top is the brief of the latest scan's top keyword. */
+export function landingHtml(tpl: string, t: Today | null, scans: Record<string, ScanMeta> = {}, top: Brief | null = null): string {
+  const always: Record<string, string> = {
+    asks: [ASKS[0], ASKS[1], ASKS[4]].map((a) => `<li translate="no">${esc(a ?? "")}</li>`).join("\n"),
+    termdemo: top ? termDemo(top) : "", paneldemo: top ? panelDemo(top) : "",
+  };
+  tpl = tpl.replace(/\{\{(asks|termdemo|paneldemo)\}\}/g, (_, k: string) => always[k]!);
   if (!t || !t.rising.length || !t.n90) return tpl.replace(PROOF, "");
   const days = Object.keys(scans).sort(), scan = scans[days[days.length - 1]] ?? {};
   // the platforms where most launches made it

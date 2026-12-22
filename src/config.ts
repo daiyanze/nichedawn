@@ -157,13 +157,13 @@ export const LOGIN = {
 
 /**
  * Who may use each feature and how often a day, until the administrator saves settings of their own (rules.ts, /app/admin/limits).
- * 0: closed, null: no limit. The numbers are a first guess, and stop nobody before the rules are turned on.
+ * 0: closed, null: no limit. The numbers start tight: raising one later bothers nobody. They stop nobody before the rules are turned on.
  */
-const DATA = { visitor: 0, member: 500 }, READ = { visitor: 0, member: null };
+const DATA = { visitor: 0, member: 100 }, READ = { visitor: 0, member: null };
 export const LIMITS = {
   first: {
-    today: READ, check: { visitor: 3, member: 50 }, term: READ, terms: DATA, extension: READ, search: DATA, lists: DATA, publisher: DATA, ports: DATA, signals: DATA,
-    reports: READ, record: { visitor: null, member: null }, replay: READ, following: READ, feed: READ, download: { visitor: 0, member: 20 }, mcp: { visitor: 0, member: 300 },
+    today: READ, check: { visitor: 3, member: 10 }, term: READ, terms: DATA, extension: READ, search: DATA, lists: DATA, publisher: DATA, ports: DATA, signals: DATA,
+    reports: READ, record: { visitor: null, member: null }, replay: READ, following: READ, feed: DATA, download: { visitor: 0, member: 3 }, mcp: { visitor: 0, member: 50 },
   } as Record<Feature, { visitor: Limit; member: Limit }>,
   most: 100_000, // the highest number that can be set
   cacheMs: 20_000, // how long a Worker keeps the settings before it reads them again

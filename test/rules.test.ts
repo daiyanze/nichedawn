@@ -123,6 +123,19 @@ describe("the settings", () => {
     expect(await status(out.ask("/feed.xml"))).toBe(200);
     expect(s.rows("SELECT what, target FROM admin_log")).toEqual([{ what: "limits", target: "off" }]);
   });
+  test("the migration with the owner's numbers changes saved settings only, and not whether they are in force", async () => {
+    const sql = await Bun.file("migrations/accounts/0013_limits_set.sql").text(), { s, save } = await start();
+    s.rows("DELETE FROM settings");
+    const run = () => { for (const x of sql.replace(/^--.*$/gm, "").split(";")) if (x.trim()) s.rows(x); };
+    run();
+    expect(s.rows("SELECT * FROM settings")).toEqual([]);
+    for (const on of [true, false]) {
+      await save(open({ check: [1, 2] }, on));
+      run();
+      const { value } = s.rows<{ value: string }>("SELECT value FROM settings WHERE key = 'rules'")[0], now = readRules(JSON.parse(value)) as Rules;
+      expect([now.on, now.features.check, now.features.feed, now.features.record, Object.keys(now.features).length]).toEqual([on, { visitor: 3, member: 10 }, { visitor: 0, member: 100 }, { visitor: null, member: null }, FEATURES.length]);
+    }
+  });
   test("every feature has a first setting, and every page of the app's rail belongs to one", async () => {
     expect(Object.keys(LIMITS.first).sort()).toEqual([...FEATURES].sort());
     const rail = [...(await Bun.file("web/index.html").text()).matchAll(/href="\/app(\/[\w/]*)?"/g)].map((m) => m[1] || "/").filter((p) => !/^\/(method|account|login|removal)/.test(p));

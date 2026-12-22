@@ -12,6 +12,7 @@ import { betterAuth } from "better-auth";
 import { admin, emailOTP } from "better-auth/plugins";
 import { APP, LOGIN } from "./config";
 import type { Db } from "./items";
+import type { MailBinding } from "./mail";
 import type { LoginMode, Way } from "./me";
 
 /** The part of D1 used for accounts. */
@@ -26,23 +27,19 @@ export interface AuthEnv {
   LOGIN_GOOGLE_SECRET?: string;
   LOGIN_GITHUB_ID?: string;
   LOGIN_GITHUB_SECRET?: string;
-  RESEND_API_KEY?: string;
-  /** who the codes come from, e.g. "Nichedawn <login@example.com>"; without it ALERT_EMAIL_FROM */
-  LOGIN_EMAIL_FROM?: string;
-  ALERT_EMAIL_FROM?: string;
+  /** sends the codes (mail.ts) */
+  EMAIL?: MailBinding;
   /** comma-separated addresses that become administrators when they log in */
   ADMIN_EMAILS?: string;
 }
 
 export const loginMode = (env: AuthEnv): LoginMode => (env.ACCOUNTS && env.AUTH_SECRET && (env.LOGIN === "on" || env.LOGIN === "try") ? env.LOGIN : "off");
 
-export const mailFrom = (env: AuthEnv) => env.LOGIN_EMAIL_FROM || env.ALERT_EMAIL_FROM || "";
-
 /** The ways to log in that have their keys. */
 export const ways = (env: AuthEnv): Way[] => [
   ...(env.LOGIN_GOOGLE_ID && env.LOGIN_GOOGLE_SECRET ? (["google"] as const) : []),
   ...(env.LOGIN_GITHUB_ID && env.LOGIN_GITHUB_SECRET ? (["github"] as const) : []),
-  ...(env.RESEND_API_KEY && mailFrom(env) ? (["email"] as const) : []),
+  ...(env.EMAIL ? (["email"] as const) : []),
 ];
 
 const isAdmin = (env: AuthEnv, email: string) => (env.ADMIN_EMAILS ?? "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean).includes(email.toLowerCase());

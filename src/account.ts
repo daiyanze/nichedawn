@@ -3,7 +3,7 @@
  * /api/auth/* (logging in and out) and /api/account* (the account page). Better Auth's own addresses stay closed except
  * for the few in OPEN: whatever else a later version adds is not reachable until it is listed here.
  */
-import { auth, loginMode, mailFrom, ways, type AccountsDb, type AuthEnv } from "./auth";
+import { auth, loginMode, ways, type AccountsDb, type AuthEnv } from "./auth";
 import { LOGIN } from "./config";
 import type { Need } from "./gate";
 import { visitor } from "./limit";
@@ -110,10 +110,10 @@ export async function me(req: Request, url: URL, env: AuthEnv, scan: () => Promi
   return done(out, c?.cookies);
 }
 
-export async function authApi(req: Request, url: URL, env: AuthEnv, post: typeof fetch = fetch): Promise<Response> {
+export async function authApi(req: Request, url: URL, env: AuthEnv): Promise<Response> {
   if (loginMode(env) === "off") return fail(404, "Login is not on.");
   const path = url.pathname.slice("/api/auth".length);
-  if (req.method === "POST" && path === "/code") return sameSite(req, url) ? sendCode(req, url, env, post) : fail(403, "Not from this site.");
+  if (req.method === "POST" && path === "/code") return sameSite(req, url) ? sendCode(req, url, env) : fail(403, "Not from this site.");
   if (!OPEN.has(`${req.method} ${path}`)) return fail(404, "Not found.");
   return auth(env, url.origin).handler(req);
 }
@@ -121,7 +121,7 @@ export async function authApi(req: Request, url: URL, env: AuthEnv, post: typeof
 const ADDRESS = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/;
 
 /** POST /api/auth/code { email, lang }: makes a code and mails it. How many go out is limited by address, by visitor and in all. */
-async function sendCode(req: Request, url: URL, env: AuthEnv, post: typeof fetch, now = Date.now()): Promise<Response> {
+async function sendCode(req: Request, url: URL, env: AuthEnv, now = Date.now()): Promise<Response> {
   if (!ways(env).includes("email")) return fail(404, "Codes by mail are not set up.");
   const b = await body(req), email = str(b.email).toLowerCase(), lang = b.lang === "zh" ? "zh" : "en";
   if (email.length > 254 || !ADDRESS.test(email)) return fail(400, "That is not an e-mail address.");
@@ -131,7 +131,7 @@ async function sendCode(req: Request, url: URL, env: AuthEnv, post: typeof fetch
   if (n.address >= LOGIN.codesPerHour) return fail(429, "Too many codes to this address. Try again in an hour.");
   if (n.visitor >= LOGIN.codesPerDayPerVisitor || n.day >= LOGIN.codesPerDay) return fail(429, "Too many codes today. Log in another way, or try tomorrow.");
   const code = await auth(env, url.origin).api.createVerificationOTP({ body: { email, type: "sign-in" } });
-  const error = await sendMail(env.RESEND_API_KEY!, { from: mailFrom(env), to: [email], ...loginCode(lang, code, url.host) }, post);
+  const error = await sendMail(env.EMAIL!, [email], loginCode(lang, code, url.host));
   await db.prepare("INSERT INTO codes (at, address, visitor, ok, error) VALUES (?, ?, ?, ?, ?)").bind(now, address, from, error ? 0 : 1, error).all();
   if (!error) return done();
   console.error("login code not sent:", error);

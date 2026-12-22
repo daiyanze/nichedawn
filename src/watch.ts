@@ -5,15 +5,14 @@
  * and/or by e-mail when the Worker has those secrets, and to the Worker's log in any case.
  */
 import type { Db } from "./items";
-import { addresses, notice, sendMail } from "./mail";
+import { addresses, notice, sendMail, type MailBinding } from "./mail";
 
 export const SCAN_RUNS = "https://github.com/daiyanze/nichedawn/actions/workflows/scan.yml";
 
 export interface WatchEnv {
   DB?: Db;
   SLACK_WEBHOOK_URL?: string;
-  RESEND_API_KEY?: string;
-  ALERT_EMAIL_FROM?: string;
+  EMAIL?: MailBinding;
   ALERT_EMAIL_TO?: string;
 }
 
@@ -45,8 +44,8 @@ export async function latestDay(db: Db): Promise<string | null> {
 export async function send(env: WatchEnv, note: Note, post: typeof fetch = fetch): Promise<string[]> {
   const used: string[] = [], action = note.action ?? { label: "See the scan's runs on GitHub", href: SCAN_RUNS };
   if (env.SLACK_WEBHOOK_URL && (await post(env.SLACK_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: `${line(note)} ${action.href}` }) })).ok) used.push("slack");
-  if (env.RESEND_API_KEY && env.ALERT_EMAIL_FROM && env.ALERT_EMAIL_TO) {
-    const error = await sendMail(env.RESEND_API_KEY, { from: env.ALERT_EMAIL_FROM, to: addresses(env.ALERT_EMAIL_TO), ...notice({ ...note, action }) }, post);
+  if (env.EMAIL && env.ALERT_EMAIL_TO) {
+    const error = await sendMail(env.EMAIL, addresses(env.ALERT_EMAIL_TO), notice({ ...note, action }));
     if (error) console.error("alert mail not sent:", error);
     else used.push("email");
   }

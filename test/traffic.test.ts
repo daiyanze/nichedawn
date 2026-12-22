@@ -97,7 +97,7 @@ describe("reading it back", () => {
     expect(alarm(m({ quotas: [{ id: "mail", used: 2400, of: 3000 }] }))).toMatchObject({ title: "A plan's limit is close", text: "This month's mails are at 80% of what the plan includes." });
   });
   test("the daily check sends it", async () => {
-    const s = site({ ALERT_EMAIL_FROM: "a@x.test", ALERT_EMAIL_TO: "b@x.test" }), waits: Promise<unknown>[] = [];
+    const s = site({ ALERT_EMAIL_TO: "b@x.test" }), waits: Promise<unknown>[] = [];
     s.rows(`INSERT INTO traffic VALUES (${Math.floor(Date.now() / 3600_000)}, 'all', 100), (${Math.floor(Date.now() / 3600_000)}, 'error', 50)`);
     await worker.scheduled({} as ScheduledController, s.env, { waitUntil: (p: Promise<unknown>) => { waits.push(p); } } as unknown as ExecutionContext);
     await Promise.all(waits);

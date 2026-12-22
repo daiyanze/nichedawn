@@ -6,6 +6,7 @@ import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEnt
 import { limitFor } from "../src/limit";
 import type { Db } from "../src/items";
 import type { TermIndex } from "../src/types";
+import { matching, termOf, worthFollowing } from "../web/lib/suggest";
 import { zh } from "../web/shell/zh";
 
 const id = (c: string) => c.repeat(32);
@@ -71,4 +72,18 @@ test("the new lines read in Chinese", () => {
   expect(zh("Now Skip, 2 new extensions, the biggest at 64 users.")).toBe("现在是跳过，2 个新插件，最大的 64 用户。");
   expect(zh("Muse from Meta: +200,000 users")).toBe("Muse from Meta：+200,000 用户");
   expect(zh("800,000 on 2026-12-14 to 1,000,000 on 2026-12-21.")).toBe("从 2026-12-14 的 800,000 到 2026-12-21 的 1,000,000。");
+});
+
+test("the terms offered: worth a look when nothing is typed, else what matches, never one already followed", () => {
+  const days = (users: number[], call = "S", big = 0, entrants = 2) => Object.fromEntries(users.map((u, i) => [`2026-12-${20 + i}`, [entrants, u, u, big, call, 0]])) as TermIndex[string];
+  const idx: TermIndex = { "muse export": days([10, 20, 90]), "gpt-6.1": days([10, 20, 60]), "export muse chats": days([500, 500, 500]), taken: days([1, 2, 20000], "S", 1), "called today": { "2026-12-22": [1, 3, 3, 0, "W", 0] },
+    "seen twice": { "2026-12-21": [1, 1, 1, 0, "S", 0], "2026-12-22": [1, 900, 900, 0, "S", 0] }, old: { "2026-12-01": [1, 5, 5, 0, "G", 0] } };
+  expect(worthFollowing(idx, [], 9).map((x) => [x.term, x.gain])).toEqual([["called today", 0], ["muse export", 80], ["gpt-6.1", 50]]);
+  expect(worthFollowing(idx, ["gpt 6.1"], 2).map((x) => x.term)).toEqual(["called today", "muse export"]);
+  expect(worthFollowing({}, [], 9)).toEqual([]);
+  expect(matching(idx, " Muse", [], 9).map((x) => x.term)).toEqual(["muse export", "export muse chats"]);
+  expect(matching(idx, "xpor", ["muse export"], 9).map((x) => x.term)).toEqual(["export muse chats"]);
+  expect([matching(idx, "?", [], 9), matching({}, "a", [], 9)]).toEqual([[], []]);
+  expect(["  GPT-6.1 usage", "词", "a", "a b c d e f g"].map(termOf)).toEqual(["gpt 6.1 usage", null, null, null]);
+  expect(zh("+3,000 users")).toBe("+3,000 用户");
 });

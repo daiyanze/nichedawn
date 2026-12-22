@@ -600,6 +600,13 @@ a.tile.link:hover{background:var(--surface-3,var(--line))}a.tile.link:hover .l{c
 .copybtn{display:inline-grid;align-items:center;justify-items:center}
 .copybtn>span{grid-area:1/1;display:inline-flex;align-items:center;gap:.3rem}
 .copybtn .copydone,.copybtn.done .copyask{visibility:hidden}.copybtn.done .copydone{visibility:visible}
+.tsugform{position:relative;display:flex;gap:8px}.tsugform input{width:260px;min-width:0;flex:1 1 auto}
+.tsug{min-width:min(360px,calc(100vw - 48px));max-height:min(380px,60vh);overflow-y:auto}.tsug>p{margin:0;padding:4px 8px}
+.tsugrow{display:flex;gap:16px;justify-content:space-between;align-items:center;min-height:32px;padding:0 8px;border-radius:4px;cursor:default}
+.tsugrow:hover,.tsugrow[aria-selected=true]{background:var(--pill)}
+.tsugfact{display:inline-flex;gap:12px;align-items:center;white-space:nowrap}.tsugtable td:last-child{text-align:right;white-space:nowrap}
+@media (pointer:coarse){.tsugrow{min-height:44px}}
+@media (max-width:640px){.tsugform{width:100%}.tsug{left:0;right:0}}
 ul.changes{list-style:none;margin:0;padding:0}
 ul.changes li{padding:.3rem 0;border-bottom:1px solid var(--line)}
 ul.changes li:last-child{border-bottom:0}

@@ -9,6 +9,8 @@ description: Follow the scan without opening the site, download everything, or h
 
 Press **Follow** on a term's page or an extension's page, or type a term on [Following](/following). That page shows what changed for each of them in the last 30 days: a new call, more or fewer new extensions, a leader that grows, an extension that gains users or leaves the store.
 
+The box on Following offers terms the scan already has readings of: some worth a look when it is empty, and the ones that match as you type. Any other term can be followed too, in letters and digits, up to six words.
+
 - **Without an account** the list is kept in this browser only. Another browser or device starts empty.
 - **With an account** the list is kept there and is the same on every device where you log in. What you followed in a browser before joins it the first time you log in there. When you log out, the list leaves that browser and stays in your account.
 - **Checked every day.** The scan checks the terms on people's accounts every day, from the scan after you follow one: up to {{followedTerms}} besides the ones it finds itself, and past that they take turns. A term no extension uses yet has no reading until the first one appears.

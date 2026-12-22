@@ -3,10 +3,12 @@ import type { TermIndex } from "../../src/types";
 import { itemEntries, sortEntries, termDays, termEntries, type FollowEntry, type FollowItem } from "../../src/follow";
 import { toast } from "../../lean";
 import { CopyButton } from "../components/copy";
+import { About, TermBox } from "../components/suggest";
 import { Help, Icon, VerdictChip } from "../components/ui";
 import { feedUrl, following, settled, toggleFollow, type Followed } from "../lib/follow";
 import { me } from "../lib/me";
 import { TERMS, DAYS } from "../lib/files";
+import { termOf, worthFollowing } from "../lib/suggest";
 import { feedKey, fmt, load, q, redraw, request, show, title } from "../lib/site";
 
 /** Read with the page's code when a link to it is pointed at. */
@@ -21,7 +23,7 @@ export default async function followingPage() {
   await settled();
   const f = following.peek(), mine = !!me.peek().user;
   const [idx, days, got] = await Promise.all([
-    f.t.length ? load<TermIndex>(TERMS).catch(() => ({} as TermIndex)) : Promise.resolve({} as TermIndex),
+    load<TermIndex>(TERMS).catch(() => ({} as TermIndex)),
     load<Record<string, unknown>>(DAYS).catch(() => ({} as Record<string, unknown>)),
     f.i.length ? request(`/api/follow?i=${f.i.join(",")}`).then((r) => (r.ok ? r.json() as Promise<{ items: FollowItem[] }> : { items: [] })).catch(() => ({ items: [] as FollowItem[] })) : Promise.resolve({ items: [] as FollowItem[] }),
   ]);
@@ -35,13 +37,17 @@ export default async function followingPage() {
   const left = (kind: keyof Followed, key: string) => () => !following.value[kind].includes(key);
   const Stop = ({ kind, k }: { kind: keyof Followed; k: string }) => <button type="button" class="linkbtn" title="Stop following" onClick={unfollow(kind, k)}>Unfollow</button>;
 
-  const addBox = <input type="search" placeholder="Follow a term, e.g. chatgpt dots" aria-label="A term to follow" /> as HTMLInputElement;
-  const add = (e: Event) => {
-    e.preventDefault();
-    const t = (addBox.value.toLowerCase().match(/[a-z0-9.]+/g) ?? []).join(" ");
-    if (!t) return;
-    if (!following.peek().t.includes(t) && !toggleFollow("t", t)) return void toast("You follow 50 already. Stop following one first.");
-    redraw();
+  const add = async (typed: string) => {
+    if (!typed.trim()) return;
+    const t = termOf(typed);
+    if (!t) return void toast("Use letters and digits, two at least and six words at most");
+    if (!following.peek().t.includes(t)) {
+      if (!toggleFollow("t", t)) return void toast("You follow 50 already. Stop following one first.");
+      toast("Following");
+    }
+    await redraw();
+    // ready for the next one
+    document.querySelector<HTMLInputElement>(".tsugform input")?.focus({ preventScroll: true });
   };
   const head = (
     <div class="phead">
@@ -50,11 +56,15 @@ export default async function followingPage() {
           ? <Help>The terms and extensions you follow, kept with your account: the same on every device where you log in. Follow one with the Follow button on its page. The daily scan checks the terms you follow, from the next scan on; one that no extension uses yet has no reading until the first appears. The feed below gives the same changes to a feed reader; its address holds the list as it is now, so copy it again when you change the list.</Help>
           : <Help>The terms and extensions you follow, kept in this browser only: no account, nothing stored on the site. Follow one with the Follow button on its page. The feed below gives the same changes to a feed reader; its address holds your list, so it keeps working in any reader.</Help>}</h1>
       </div>
-      <form class="right" onSubmit={add}>{addBox}<button type="submit" class="btn">Follow</button></form>
+      <TermBox idx={idx} onPick={add} />
     </div>
   );
   if (!f.t.length && !f.i.length) {
-    return show(head, <div class="card"><p>You follow nothing yet.</p><p class="meta">Open a term or an extension and press <b>Follow</b>, or type a term above. Its changes then show here: a new call, more entrants, a leader that grows, an extension that gains users or leaves the store.</p></div>);
+    const some = worthFollowing(idx, [], 6);
+    return show(head, <div class="card"><p>You follow nothing yet.</p><p class="meta">Open a term or an extension and press <b>Follow</b>, or type a term above. Its changes then show here: a new call, more entrants, a leader that grows, an extension that gains users or leaves the store.</p></div>, some.length ? <>
+      <h2>Worth a look this week</h2>
+      <div class="card scroll"><table class="tsugtable"><tbody>{some.map((x) => <tr><td><a class="t" href={`/term?t=${q(x.term)}`}>{x.term}</a></td><td><About x={x} gain /></td><td><button type="button" class="btn" aria-label={`Follow ${x.term}`} onClick={() => add(x.term)}>Follow</button></td></tr>)}</tbody></table></div>
+    </> : null);
   }
 
   const key = await feedKey(), feed = () => feedUrl(following.value, key);

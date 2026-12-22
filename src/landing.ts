@@ -61,6 +61,41 @@ function kat(x: number, y: number, k: number, flip: boolean, o: Kat): string {
 }
 
 /**
+ * The footer's picture: the ground with a row of burrows, a meerkat on watch in most of them, each as far out as it
+ * dares, and what one of them brought home beside the empty one. Each ducks or rises now and then at its own pace.
+ * It is decoration, so it says nothing to a screen reader. Like the hero it is drawn from a fixed sequence.
+ */
+export function lookoutsSvg(): string {
+  let seed = 97;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const W = 1120, H = 150, gy = 112;
+  const cream = KATS[0][3], brown = KATS[1][3], orange = KATS[2][3], up = (o: Kat): Kat => ({ ...o, pose: "stand" });
+  // where the burrow is, how wide, who is in it, how far below the ground its feet are, and how far it moves (down is more)
+  const holes: [number, number, Kat | null, number, number, boolean][] = [
+    [112, 1.5, up(cream), 26, 16, false], [325, 1.7, up(brown), 40, -18, false], [560, 1.9, up(orange), 12, 22, false],
+    [795, 1.5, null, 0, 0, false], [1000, 1.4, up(brown), 24, 14, true],
+  ];
+  let grass = "", stones = "";
+  for (let i = 0; i < 64; i++) {
+    const x = r1(rnd() * W), h = r1(4 + rnd() * 8), lean = r1((rnd() - 0.5) * 5);
+    if (holes.some(([hx, k]) => Math.abs(hx - x) < 24 * k)) continue;
+    grass += `<path d="M${x} ${gy}l${lean} ${-h}"/>`;
+  }
+  for (let i = 0; i < 46; i++) {
+    const z = r1(4 + rnd() * 4);
+    stones += `<rect x="${r1(rnd() * W)}" y="${r1(gy + 9 + rnd() * 24)}" width="${z}" height="${z}" rx="${r1(z * 0.22)}" opacity="${r1(0.08 + rnd() * 0.12)}"/>`;
+  }
+  const clips = holes.map(([x, k], i) => `<clipPath id="lk${i}"><path d="M${x - 44} 0H${x + 44}V${gy}a${r1(22 * k)} ${r1(4.6 * k)} 0 0 1 -88 0z"/></clipPath>`).join("");
+  const burrows = holes.map(([x, k, o, deep, move, flip], i) =>
+    `<ellipse cx="${x}" cy="${gy}" rx="${r1(22 * k)}" ry="${r1(4.6 * k)}" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2"/>` +
+    (o ? `<g clip-path="url(#lk${i})"><g class="peek" style="--h:${move}px;--d:${r1(7 + rnd() * 5)}s;--o:${r1(-rnd() * 9)}s">${kat(x, gy + r1(deep * k), k, flip, o)}</g></g>` : "")).join("");
+  const loot = [[0, 0, -8], [15, 2, 10], [8, -12, 4]].map(([dx, dy, rot]) => `<rect x="${838 + dx! - 6}" y="${gy - 8 + dy! - 6}" width="12" height="12" rx="2.6" fill="#ff7a1a" transform="rotate(${rot} ${838 + dx!} ${gy - 8 + dy!})"/>`).join("");
+  return `<svg class="footart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>${clips}</defs>` +
+    `<g stroke="currentColor" stroke-opacity=".4" stroke-width="1.2" stroke-linecap="round">${grass}</g><path d="M0 ${gy}H${W}" stroke="currentColor" stroke-width="1.5"/>` +
+    `<g fill="currentColor">${stones}</g>${burrows}${loot}</svg>`;
+}
+
+/**
  * The hero's picture: a sun rising over the horizon, built of small tiles, an extension each, with the extensions
  * taking off today floating above it in the accent (each named, and a link to its page), an acacia far off on the
  * horizon, and three meerkats watching.
@@ -196,6 +231,7 @@ export function landingHtml(tpl: string, t: Today | null, scans: Record<string, 
     checkdemo: checkDemo(tried), termdemo: tableDemo(tried), agentdemo: agentDemo(tried), paneldemo: panelDemo(),
   };
   tpl = tpl.replace(/\{\{(checkdemo|termdemo|agentdemo|paneldemo)\}\}/g, (_, k: string) => always[k]!);
+  tpl = tpl.replace("{{lookouts}}", lookoutsSvg);
   if (!t || !t.rising.length || !t.n90) return tpl.replace(PROOF, "");
   const days = Object.keys(scans).sort(), scan = scans[days[days.length - 1]] ?? {};
   // the platforms where most launches made it

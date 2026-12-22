@@ -171,7 +171,7 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 .lptrust strong{font-size:15px;font-weight:500;color:var(--text-primary)}.lptrust a{text-decoration-line:underline}
 
 
-@media (prefers-reduced-motion:reduce){.lpsun,.lpsun .tw,.lpsparks a,.lpsparks a>g>rect{animation:none}}
+@media (prefers-reduced-motion:reduce){.lpsun,.lpsun .tw,.lpsparks a,.lpsparks a>g>rect,.footart .peek{animation:none}}
 :is(.lp a,.lp button,.lp input):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* ---- the footer in columns: the brand, then the pages by group, then the small print */
@@ -184,6 +184,10 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 .lp .foot a{text-decoration:none}
 .footbrand .brand,.footbrand .brand:hover{color:var(--text-primary)}
 .lp .footnote{padding-top:16px;border-top:1px solid var(--line);font-size:12px}
+/* the picture under the small print: burrows along the ground, a meerkat on watch in most (src/landing.ts) */
+.footart{display:block;width:100%;height:150px;margin-top:16px;color:var(--text-primary);pointer-events:none}
+.footart .peek{animation:lp-peek var(--d) ease-in-out var(--o) infinite}
+@keyframes lp-peek{0%,58%,100%{translate:0 0}68%,88%{translate:0 var(--h)}}
 @media (max-width:1000px){
  .lpfeat{grid-template-columns:1fr}.lpfeat.flip .lpfeattext{order:0}
  .lphero{grid-template-columns:1fr}.lpart{max-width:640px;width:100%}

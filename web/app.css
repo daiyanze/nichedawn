@@ -703,6 +703,7 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
 .adfacts{margin:0 0 16px}.adfacts div{display:flex;justify-content:space-between;gap:16px;padding:6px 0}.adfacts dt{color:var(--text-secondary)}.adfacts dd{margin:0;font-weight:500;font-variant-numeric:tabular-nums}
 .adbars{margin:0 0 16px}.adbars figcaption{font-size:12px}.adb{fill:var(--axis)}.adb.on{fill:#ff7a1a}
 .adperf{margin:0 0 20px}.adone .adperf table{width:100%}.adperf :is(th,td):first-child{padding-left:0}.adperf :is(th,td):last-child{padding-right:0}.adperf td{height:32px;box-sizing:border-box;white-space:nowrap}.adperf tbody tr{cursor:default}.adperf .full td:nth-child(2){color:var(--watch);font-weight:600}.adperf>.meta{margin:8px 0 0;line-height:1.5}
+.adperf td .linkbtn{padding:0;font-size:inherit}.adperf .adzero{display:block}.adperf .adset td{height:auto;padding:4px 0 12px}.adperf .adset:hover td{background:none}.adset form{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.adset label{display:flex;align-items:center;gap:8px}.adset input{box-sizing:border-box;width:88px;min-height:36px;padding:0 10px;border:0;border-radius:8px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--axis);color:inherit;font:inherit}.adperf>.acts{margin:8px 0 0}
 .adone .plainred{background:none;color:var(--spam)}.adone .danger,.adone .danger:hover{background:var(--spam);color:var(--surface-1)}
 .adgo,.adgo:hover{background:var(--text-primary);color:var(--surface-1)}
 .phead+.ferr{margin:0}.phead~.adsec:first-of-type{margin-top:16px}.adsec{margin:0 0 40px}.adsec :is(th,td):first-child{padding-left:0}.adsec h2{margin:0 0 8px;font-size:15px;font-weight:600}.adsec>.meta{margin:0 0 8px}.adtop{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
@@ -752,5 +753,5 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
  .adlimits thead{display:none}.adlimits tr{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0;border-bottom:1px solid var(--grid)}.adlist .adlimits td{padding:0;border:0}.adlimits td:first-child{grid-column:1/-1}.adlimwho{display:block;margin-bottom:4px;font-size:12px;color:var(--text-secondary)}
  .adlimset{flex-wrap:wrap}.adlimset :is(.selbtn,input){min-height:44px}
  .adside{inset:0;width:100%;border-radius:0;padding:16px}.adsideX{width:44px;min-height:44px;top:6px;right:6px}
- .adfind input{width:100%}.adseg button,.adone .acts button{min-height:44px}
+ .adfind input{width:100%}.adseg button,.adone .acts button,.adset :is(input,button),.adperf .linkbtn{min-height:44px}
 }

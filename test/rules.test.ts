@@ -170,6 +170,13 @@ describe("what is left today", () => {
     expect([b.admin, b.features[0]]).toEqual([true, { id: "today", used: 0, limit: 3 }]);
     expect(await status(out.ask("/api/account/uses"))).toBe(401);
   });
+  test("a count set back lets a person who was stopped go on, up to the same limit", async () => {
+    const { s, ann, boss } = await start(open({ today: [0, 2] })), id = s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'ann@x.test'")[0].id;
+    const read = () => status(ann.ask("/data/today.json"));
+    expect([await read(), await read(), await read()]).toEqual([200, 200, 429]);
+    await boss.ask("/api/admin/user-uses", { body: { id, feature: "today", n: 1 } });
+    expect([await read(), await read()]).toEqual([200, 429]);
+  });
   test("looking at it is no use of anything, and it says while nobody is stopped", async () => {
     const { ann } = await start(open({ today: [1, 1] }, false));
     for (let i = 0; i < 3; i++) await ann.ask("/data/today.json");

@@ -70,6 +70,21 @@ describe("what the buttons do", () => {
     expect((await ann.json<Me>("/api/me")).user?.email).toBe("ann@x.test");
   });
 
+  test("today's uses of one feature are set to a number, or all of them to 0, for this person only", async () => {
+    const { s, boss, id } = await start(), ann = id("ann@x.test"), yesterday = new Date(Date.now() - 86400_000).toISOString().slice(0, 10);
+    for (const [day, f, n] of [[TODAY, "check", 9], [TODAY, "term", 4], [yesterday, "check", 7]] as const) s.rows("INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, ?, ?, ?)", ann, day, f, String(n));
+    s.rows("INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, ?, 'check', 5)", id("boss@x.test"), TODAY);
+    const set = (feature: unknown, n: unknown) => boss.ask("/api/admin/user-uses", { body: { id: ann, feature, n } });
+    const of = (u: AdminUserPage, f: string) => { const x = u.features.find((y) => y.id === f)!; return [x.today, x.n]; };
+    const one = (await (await set("check", 2)).json()) as AdminUserPage;
+    expect([of(one, "check"), of(one, "term"), one.log[0].what]).toEqual([[2, 9], [4, 4], "user-uses:check:2"]);
+    expect(of((await (await set("search", 3)).json()) as AdminUserPage, "search")).toEqual([3, 3]); // not used today before
+    const none = (await (await set("all", 0)).json()) as AdminUserPage;
+    expect([of(none, "check"), of(none, "term"), of(none, "search")]).toEqual([[0, 7], [0, 0], [0, 0]]);
+    expect(of(await boss.json<AdminUserPage>(`/api/admin/user?id=${id("boss@x.test")}`), "check")).toEqual([5, 5]);
+    for (const [f, n] of [["check", -1], ["check", 1.5], ["check", "3"], ["check", 1e9], ["nothing", 1], ["all", 5], [undefined, 0]]) expect((await set(f, n)).status).toBe(400);
+  });
+
   test("logging out and taking the tokens away touch one person only", async () => {
     const { boss, ann, id, s } = await start();
     await ann.json("/api/account/token", { body: { name: "t" } });

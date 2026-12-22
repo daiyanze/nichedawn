@@ -8,10 +8,14 @@ on:
     branches: [main]
   workflow_dispatch:
 concurrency: deploy
+permissions:
+  contents: read
+  actions: read # the times of this run's own steps (scripts/ran.ts)
 jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
+      RUN_FACTS: ${{ github.workspace }}/run-facts.json
       DATA_REPO: ${{ vars.DATA_REPO || 'daiyanze/nichedawn-data' }}
       DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -30,6 +34,7 @@ jobs:
       LOGIN_GITHUB_SECRET: ${{ secrets.LOGIN_GITHUB_SECRET }}
       LOGIN_EMAIL_FROM: ${{ secrets.LOGIN_EMAIL_FROM }}
       ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+      RUN_JOBS_TOKEN: ${{ secrets.RUN_JOBS_TOKEN }}
       SITE_URL: ${{ vars.SITE_URL || 'https://nichedawn.com' }}
     steps:
       - name: Skip when Cloudflare secrets are missing
@@ -90,7 +95,7 @@ jobs:
         # the watchdog's alert channels (src/watch.ts: without them it can only write to the Worker's log) and the ways to log in (src/auth.ts)
         if: steps.gate.outputs.go == 'true'
         run: |
-          for name in SLACK_WEBHOOK_URL RESEND_API_KEY ALERT_EMAIL_FROM ALERT_EMAIL_TO LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET LOGIN_EMAIL_FROM ADMIN_EMAILS; do
+          for name in SLACK_WEBHOOK_URL RESEND_API_KEY ALERT_EMAIL_FROM ALERT_EMAIL_TO LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET LOGIN_EMAIL_FROM ADMIN_EMAILS RUN_JOBS_TOKEN; do
             value="${!name}"
             [ -n "$value" ] && printf '%s' "$value" | bunx wrangler secret put "$name"
           done
@@ -106,3 +111,11 @@ jobs:
         # the daily run only: no results for today by now means the scan did not run or failed, and a failed run here is the alarm
         if: steps.gate.outputs.go == 'true' && env.DATA_REPO_TOKEN != '' && github.event_name == 'schedule'
         run: bun run health data --day "$(TZ=Asia/Tokyo date +%F)"
+      - name: Write down this run
+        # for the admin pages (scripts/ran.ts); a problem here is not a problem of the run
+        if: always() && steps.gate.outputs.go == 'true'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: bun run ran deploy data

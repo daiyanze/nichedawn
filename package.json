@@ -16,6 +16,7 @@
     "extra": "bun run scripts/extra.ts",
     "d1": "bun run scripts/d1.ts",
     "accounts": "bun run scripts/accounts.ts",
+    "ran": "bun run scripts/ran.ts",
     "backfill": "bun run scripts/backfill.ts",
     "backfill:import": "bun run scripts/backfill-import.ts",
     "replay": "bun run scripts/replay.ts",

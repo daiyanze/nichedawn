@@ -8,11 +8,15 @@ on:
     - cron: "0 19 * * 6"
   workflow_dispatch:
 concurrency: backup
+permissions:
+  contents: read
+  actions: read # the times of this run's own steps (scripts/ran.ts)
 jobs:
   backup:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
+      RUN_FACTS: ${{ github.workspace }}/run-facts.json
       BUCKET: ${{ vars.BACKUP_BUCKET || 'nichedawn-backup' }}
       DATA_REPO: ${{ vars.DATA_REPO || 'daiyanze/nichedawn-data' }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -45,9 +49,18 @@ jobs:
         run: |
           tar -C data -czf data.tar.gz $(cd data && ls -d runs catalog index 2>/dev/null)
           ls -lh data.tar.gz
+          echo "{\"facts\":{\"bytes\":$(( $(stat -c %s d1.sql.gz) + $(stat -c %s data.tar.gz) ))}}" > "$RUN_FACTS"
       - name: Upload to R2
         run: |
           day=$(TZ=Asia/Tokyo date +%F)
           bunx wrangler r2 object put "$BUCKET/d1/$day.sql.gz" --file d1.sql.gz --remote
           bunx wrangler r2 object put "$BUCKET/data/$day.tar.gz" --file data.tar.gz --remote
           echo "Backed up to r2://$BUCKET/d1/$day.sql.gz and r2://$BUCKET/data/$day.tar.gz" >> "$GITHUB_STEP_SUMMARY"
+      - name: Write down this run
+        # for the admin pages (scripts/ran.ts); a problem here is not a problem of the run
+        if: always() && env.CLOUDFLARE_API_TOKEN != ''
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: bun run ran backup

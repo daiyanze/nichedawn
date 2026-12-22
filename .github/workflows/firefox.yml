@@ -11,11 +11,15 @@ on:
         type: boolean
         default: false
 concurrency: firefox
+permissions:
+  contents: read
+  actions: read # the times of this run's own steps (scripts/ran.ts)
 jobs:
   firefox:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
+      RUN_FACTS: ${{ github.workspace }}/run-facts.json
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
@@ -24,3 +28,11 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Read Firefox and compare the terms
         run: bun run firefox ${{ inputs.terms_only && '--terms-only' || '' }}
+      - name: Write down this run
+        # for the admin pages (scripts/ran.ts); a problem here is not a problem of the run
+        if: always() && env.CLOUDFLARE_API_TOKEN != ''
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: bun run ran firefox

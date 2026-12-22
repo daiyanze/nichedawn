@@ -37,3 +37,14 @@ export interface AdminUserPage extends AdminUser {
   days: { day: string; web: number; token: number; limited: number }[];
   log: { at: number; what: string; admin: string | null }[];
 }
+
+export type JobName = "scan" | "firefox" | "deploy" | "backup";
+/** One run of a scheduled job. how: schedule, workflow_dispatch (by hand) or push. */
+export interface AdminRun { id: string; job: JobName; started: number; ended: number; how: string; ok: boolean; said: string | null; facts: import("./runs").RunFacts }
+/** One part of a scan, with what it usually takes. */
+export interface AdminStep { id: "check" | "list" | "details" | "terms" | "judge" | "reread" | "repo" | "d1" | "health"; start: number; end: number; usual: number | null; slow: boolean }
+export interface AdminScan { run: AdminRun; steps: AdminStep[] }
+/** How old one kind of data is. day: null when there is none yet; behind: days behind what should be there by now; failed: why the last run did not work; newer: a scan ended after the site was last updated. */
+export interface AdminFresh { id: "list" | "details" | "firefox" | "site" | "backup"; job: JobName; day: string | null; at: number | null; behind: number | null; facts: import("./runs").RunFacts; failed: string | null; newer?: boolean }
+/** /api/admin/pipeline. canRun: the Worker has a key to start jobs. */
+export interface AdminPipeline { now: number; fresh: AdminFresh[]; scans: AdminScan[]; days: { day: string; new: number; gone: number }[]; runs: AdminRun[]; canRun: boolean }

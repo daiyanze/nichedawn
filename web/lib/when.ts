@@ -15,3 +15,15 @@ export function device(agent: string): string {
   const on = /iPhone/.test(agent) ? "iPhone" : /iPad/.test(agent) ? "iPad" : /Android/.test(agent) ? "Android" : /Macintosh/.test(agent) ? "Mac" : /Windows/.test(agent) ? "Windows" : /CrOS/.test(agent) ? "Chromebook" : /Linux/.test(agent) ? "Linux" : "";
   return app && on ? `${app} on ${on}` : app || on || "A browser";
 }
+
+/** The scan's clock is Tokyo's, and the admin pages keep to it: "15:06", with the day in front of it when that is not today. */
+export function clock(at: number, now = Date.now()): string {
+  const t = (ms: number) => new Date(ms + 9 * 3600_000).toISOString(), s = t(at);
+  return s.slice(0, 10) === t(now).slice(0, 10) ? s.slice(11, 16) : `${s.slice(5, 10)} ${s.slice(11, 16)}`;
+}
+
+/** How long something took: "Under 1 s", "38 s", "23 min 43 s", "2 h 5 min". */
+export function took(ms: number): string {
+  const s = Math.round(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60);
+  return ms < 1000 ? "Under 1 s" : m < 1 ? `${s} s` : h < 1 ? (s % 60 ? `${m} min ${s % 60} s` : `${m} min`) : m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+}

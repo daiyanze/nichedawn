@@ -140,7 +140,7 @@ export async function health(c: Ctx, counts: Omit<DayCounts, "ids" | "prevIds" |
   if (!meta) throw new Error(`no results for ${c.day}`);
   const h = dayHealth(c.day, { ids: meta.ids, new: meta.new, prevIds: days[meta.prev]?.ids ?? 0, ...counts });
   await putJson(c.store, `runs/${c.day}/health.json`, h);
-  return { ok: h.ok, problems: h.problems, notes: h.notes };
+  return { ok: h.ok, problems: h.problems, notes: h.notes, counts: h.counts };
 }
 
 export async function start(c: Ctx) {

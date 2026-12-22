@@ -15,7 +15,9 @@
 import { runScan, type Runner } from "../src/flow";
 import { firstError, pool, runJob, today, type Ctx } from "../src/pipeline";
 import { SCAN, USER_AGENT } from "../src/config";
+import type { StepRow } from "../src/runs";
 import { DirStore } from "../src/store";
+import { leave } from "./ran";
 
 const HEADERS = { "User-Agent": USER_AGENT, "Accept-Language": "en-US" };
 async function fetchText(url: string) {
@@ -35,26 +37,37 @@ const day = di >= 0 ? args[di + 1] : today();
 const data = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--day") ?? "data";
 const c: Ctx = { store: new DirStore(data), fetchText, base: process.env.CWS_BASE ?? SCAN.storeBase, day, run: `scan-${day}` };
 
+/** Each step with its times, for the admin pages (scripts/ran.ts). */
+const steps: StepRow[] = [];
 const runner: Runner = {
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
   async step(name, fn) {
-    const t = performance.now();
+    const t = performance.now(), t0 = Date.now();
     const r = await fn();
+    steps.push([name, t0, Date.now()]);
     const s = JSON.stringify(r);
     console.log(`${name.padEnd(18)} ${((performance.now() - t) / 1000).toFixed(1).padStart(6)}s  ${s.length < 160 ? s : s.slice(0, 157) + "..."}`);
     return r;
   },
   async dispatch(name, jobs) {
-    const t = performance.now();
+    const t = performance.now(), t0 = Date.now();
     // one batch at a time, SCAN.connections (4) requests in flight: we scan once a day, so slow and polite
     const res = await pool(jobs.map((j) => () => runJob(c, j)), 1);
+    steps.push([name, t0, Date.now()]);
     const errors = res.reduce((s, r) => s + (r?.errors ?? 1), 0);
     console.log(`${name.padEnd(18)} ${((performance.now() - t) / 1000).toFixed(1).padStart(6)}s  ${jobs.length} batches, ${errors} errors${errors && firstError.msg ? ` (first: ${firstError.msg})` : ""}`);
   },
 };
 
-const out = await runScan(runner, c);
+const out = await runScan(runner, c).catch(async (e) => {
+  await leave({ steps, error: e instanceof Error ? e.message : String(e) });
+  throw e;
+});
 console.log("done", out);
+{
+  const n = out.health.counts;
+  await leave({ steps, facts: { day, ids: out.ids, new: out.new, gone: out.gone, checked: out.checked, go: out.go, reread: n.refresh.read, errors: n.details.errors + n.lookups.errors + n.refresh.errors, problems: out.health.problems } });
+}
 const summary = process.env.GITHUB_STEP_SUMMARY;
 if (summary) {
   const md = (await c.store.getText(`runs/${day}/summary.md`)) ?? "";

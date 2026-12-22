@@ -15,6 +15,7 @@ import { today } from "../src/pipeline";
 import { itemsPageSql, staleSql, storeItemsSql, termStoresSql, type MatchItem, type TermIn } from "../src/stores";
 import { cli, d1 } from "./d1";
 import { matchTerms } from "./match";
+import { leave } from "./ran";
 
 const { day, local } = cli();
 const plus = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
@@ -30,6 +31,7 @@ if (!termsOnly) {
   const mins = ((Date.now() - t0) / 60000).toFixed(1);
   console.log(`firefox: ${read.items.size} extensions read of ${read.counted} counted, ${read.requests} requests, ${read.errors} failed, ${mins} minutes`);
   if (read.counted < AMO.minItems || read.items.size < read.counted * AMO.minReadShare) {
+    await leave({ error: `Read ${read.items.size} of ${read.counted} Firefox extensions, nothing was saved` });
     console.log(`::error::The Firefox read is incomplete (${read.items.size} of ${read.counted}; at least ${AMO.minItems} expected). Nothing was saved.`);
     process.exit(1);
   }
@@ -64,3 +66,4 @@ await Bun.write(file, termStoresSql("firefox", day, terms, matches));
 await d1(local, { file });
 const open = rows<{ n: number }>(await d1(local, { command: `SELECT count(*) AS n FROM term_stores WHERE day = '${day}' AND store = 'firefox' AND open = 1` }))[0]?.n;
 console.log(`D1 ${local ? "(local) " : ""}${day}: ${count} Firefox extensions, ${terms.length} terms compared, ${matches.length} with a match, ${open ?? "?"} open`);
+await leave({ facts: { day, read: count, checked: terms.length, open } });

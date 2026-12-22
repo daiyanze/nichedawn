@@ -5,8 +5,13 @@
 import { sameSite, type Caller } from "./account";
 import type { AccountsDb, AuthEnv } from "./auth";
 import { ADMIN } from "./config";
-import type { AdminUser, AdminUserPage, AdminUsers, UserState } from "./me";
+import { missingTable, type Db } from "./items";
+import type { AdminPipeline, AdminUser, AdminUserPage, AdminUsers, UserState } from "./me";
+import { freshOf, isJob, JOBS, runOf, RUNS_SQL, scansOf, type RunRow } from "./runs";
 import { isBanned } from "./tokens";
+
+/** DB: the scan's database. RUN_JOBS_TOKEN: a GitHub token that may start this repository's workflows; without it there are no buttons. */
+export interface AdminEnv extends AuthEnv { DB?: Db; RUN_JOBS_TOKEN?: string }
 
 const fail = (status: number, error: string) => Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 const done = (body: object = { ok: true }) => Response.json(body, { headers: { "Cache-Control": "no-store" } });
@@ -66,6 +71,39 @@ async function one(db: AccountsDb, id: string, now: number): Promise<AdminUserPa
   return r ? { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, log } : null;
 }
 
+/** What the scan's database says; a table that is not there yet is empty. */
+async function scanRows<T>(db: Db | undefined, sql: string, ...v: unknown[]): Promise<T[]> {
+  if (!db) return [];
+  try { return (await db.prepare(sql).bind(...v).all<T>()).results; } catch (e) { if (missingTable(e)) return []; throw e; }
+}
+
+async function pipeline(env: AdminEnv, now: number): Promise<AdminPipeline> {
+  const [rows, days, [fox]] = await Promise.all([
+    scanRows<RunRow>(env.DB, RUNS_SQL, now - ADMIN.runDays * 86400_000),
+    scanRows<{ day: string; ids: number; new: number; gone: number }>(env.DB, "SELECT day, ids, new, gone FROM days ORDER BY day DESC LIMIT 7"),
+    scanRows<{ day: string | null }>(env.DB, "SELECT max(day) AS day FROM term_stores WHERE store = 'firefox'"),
+  ]);
+  return { now, fresh: freshOf(rows, days, fox?.day ?? null, now), scans: scansOf(rows), days: days.map((d) => ({ day: d.day, new: d.new, gone: d.gone })).reverse(), runs: rows.map(runOf), canRun: !!env.RUN_JOBS_TOKEN };
+}
+
+/** Starts a job on GitHub, once in a while. */
+async function start(env: AdminEnv, c: Caller, job: unknown, now: number): Promise<Response> {
+  const db = env.ACCOUNTS!;
+  if (!isJob(job)) return fail(400, "No such job.");
+  if (!env.RUN_JOBS_TOKEN) return fail(400, "No key to start jobs with.");
+  if ((await all(db, "SELECT at FROM admin_log WHERE what = 'run' AND target = ? AND at > ?", job, now - ADMIN.runAgainMinutes * 60_000)).length) return fail(429, "It was started a moment ago.");
+  const r = await fetch(`https://api.github.com/repos/${ADMIN.repo}/actions/workflows/${JOBS[job].file}/dispatches`, {
+    method: "POST", body: JSON.stringify({ ref: "main" }), signal: AbortSignal.timeout(10_000),
+    headers: { Authorization: `Bearer ${env.RUN_JOBS_TOKEN}`, Accept: "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "nichedawn" },
+  }).catch(() => null);
+  if (!r?.ok) {
+    console.error("start job:", job, r?.status, (await r?.text())?.slice(0, 200));
+    return fail(502, r?.status === 401 || r?.status === 403 || r?.status === 404 ? "GitHub refused the key." : "GitHub did not answer. Try again.");
+  }
+  await db.prepare("INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, 'run', ?)").bind(now, c.person.id, job).all();
+  return done();
+}
+
 /** A cell of a CSV file. A spreadsheet runs a cell that starts like a formula, and a name is whatever its owner typed. */
 const cell = (v: unknown) => {
   const s = String(v ?? "").replace(/^([=+\-@\t\r])/, "'$1");
@@ -73,9 +111,10 @@ const cell = (v: unknown) => {
 };
 const iso = (ms: number | null) => (ms ? new Date(ms).toISOString() : "");
 
-export async function adminApi(req: Request, url: URL, env: AuthEnv, c: Caller, now = Date.now()): Promise<Response> {
+export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller, now = Date.now()): Promise<Response> {
   const db = env.ACCOUNTS!, what = url.pathname.slice("/api/admin/".length);
   if (req.method === "GET") {
+    if (what === "pipeline") return done(await pipeline(env, now));
     if (what === "users") return done(await users(db, url, now, ADMIN.page));
     if (what === "user") {
       const u = await one(db, url.searchParams.get("id") ?? "", now);
@@ -91,7 +130,8 @@ export async function adminApi(req: Request, url: URL, env: AuthEnv, c: Caller, 
   }
   if (req.method !== "POST") return fail(405, "Use POST.");
   if (!sameSite(req, url)) return fail(403, "Not from this site.");
-  const b = (await req.json().catch(() => null)) as { id?: unknown } | null, id = typeof b?.id === "string" ? b.id : "";
+  const b = (await req.json().catch(() => null)) as { id?: unknown; job?: unknown } | null, id = typeof b?.id === "string" ? b.id : "";
+  if (what === "run") return start(env, c, b?.job, now);
   const target = (await all<{ role: string | null }>(db, "SELECT role FROM user WHERE id = ?", id))[0];
   const log = () => db.prepare("INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, ?, ?)").bind(now, c.person.id, what, id);
   const run = async (...sql: string[]) => {

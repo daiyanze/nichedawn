@@ -10,6 +10,35 @@
  */
 
 const PHRASES: Record<string, string> = {
+  // landing: the ways to use it
+  "Use it the way you work": "按你的习惯来用",
+  "A call on every new keyword": "每个新关键词都有判定",
+  "A keyword is a word or two that showed up in extension names for the first time. Each one gets a page with how old the wave is, how many extensions joined and how fast the leader grows": "关键词是第一次出现在插件名里的一两个词。每个词都有自己的页面：这一波出现了多久、有多少插件跟进、领头者涨得多快",
+  "Build now, Watch or Skip, with the reason in one sentence": "现在做、观察还是跳过，附一句话理由",
+  "A build brief to paste into a coding agent": "一份开工简报，可以直接贴给写代码的 agent",
+  "Type any keyword and get the call on the spot": "输入任何关键词，当场给出判定",
+  "Explore keywords": "探索关键词",
+  "Ask your agent": "让你的 agent 来问",
+  "Nichedawn has an MCP server. Add it to Claude Code, Codex, Cursor, VS Code, Gemini CLI, Windsurf or the Claude app, and the agent reads the same scan the pages show": "Nichedawn 自带 MCP 服务器。加到 Claude Code、Codex、Cursor、VS Code、Gemini CLI、Windsurf 或 Claude 应用里，agent 读到的就是页面上的同一份扫描",
+  "One prompt to paste, and the agent adds the server itself": "贴一段提示词，agent 自己把服务器加好",
+  "A brief comes with a prompt the agent can build a first version from": "简报里带一段提示词，agent 可以照着做出第一版",
+  "Set up your agent": "给 agent 接上",
+  "Things to ask": "可以这样问",
+  "The call beside your store search": "判定就在商店搜索旁边",
+  "A side panel for Chrome. Search the Chrome Web Store and it shows the call for the words you searched, without leaving the page": "一个 Chrome 侧边栏插件。在 Chrome 应用商店里搜索，它就显示你搜的词的判定，不用离开页面",
+  "The verdict, the days left and the biggest extensions already in": "判定、剩余天数，以及已经在做的最大几个插件",
+  "It reads no page and keeps no history, only the keyword is sent": "不读任何页面，不留浏览记录，只发送关键词",
+  "Not in the store yet, for now you load it from the source": "还没上架商店，目前要从源码加载",
+  "Get the side panel": "获取侧边栏插件",
+  "Follow without an account": "不用注册就能关注",
+  "Follow a keyword or an extension and see what changed for it in the last 30 days. Your list has its own feed address": "关注一个关键词或插件，看它最近 30 天的变化。你的关注列表有自己的订阅地址",
+  "Alerts and downloads": "提醒和下载",
+  "New calls and openings come as an Atom feed. Everything the pages show can be downloaded as CSV or JSON": "新判定和新空位通过 Atom 订阅源推送。页面上的所有数据都能下载成 CSV 或 JSON",
+  "Keyboard and desktop app": "键盘和桌面应用",
+  "One search box finds any page, keyword or extension, and every page has a shortcut. It installs as a desktop app": "一个搜索框能找到任何页面、关键词和插件，每个页面都有快捷键。还能安装成桌面应用",
+  "Search and keyboard": "搜索和键盘",
+  "Today's top keyword": "今天排第一的关键词", "First extension": "首个插件", "Extensions in": "已有插件", "Days left": "剩余天数",
+  "Biggest with this keyword": "用这个词的最大插件", "Copy build brief": "复制开工简报",
   // ---- rail and shared parts
   "Decide": "决策", "Evidence": "证据", "Data": "数据",
   // footer

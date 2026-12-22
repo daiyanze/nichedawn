@@ -45,3 +45,19 @@ test("the landing page's lines with numbers have Chinese wording", () => {
   expect(zh("See all 71 on today's page")).toBe("在“今天”页看全部 71 个");
   expect(zh("40 days ago")).not.toBeNull();
 });
+
+test("the ways to use it: the top keyword's brief is the example, and without one the words stand alone", () => {
+  const brief = { term: "a <b>", verdict: "WATCH", score: 34, reasons: "first entrant 10 days ago", host: null, category: null, matched: 1, entrants: 1, wave_days: 10, days_left: 4,
+    rivals: [{ id: "r".repeat(32), name: "Rival <1>", users: 64, age: 10, rating: 5, ratings: 1, updated_days: 10, site: null, publisher: null, publisher_id: null }], weak: [], hints: [] };
+  const html = landingHtml(tpl, t, { "2026-12-21": { ids: 1, top: "a <b>" } }, brief as never);
+  expect(html).toContain('<a href="/app/term?t=a%20%3Cb%3E" translate="no">a &lt;b&gt;</a><span class="chipst" style="--dot:var(--watch)"><i></i>Watch</span>');
+  expect(html).toContain("<dt>Days left</dt><dd>4</dd>");
+  expect(html).toContain('translate="no">Rival &lt;1&gt;</a><b>64</b>');
+  expect(html).toContain("chromewebstore.google.com/search/a &lt;b&gt;");
+  expect(html.match(/<li translate="no">Use nichedawn/g)?.length).toBe(2);
+  const bare = landingHtml(tpl, t, { "2026-12-21": { ids: 1 } });
+  expect(bare).not.toMatch(/lpterm|lpbrowser|\{\{/);
+  expect(bare).toContain("A call on every new keyword");
+  // every line of the part is in the Chinese table
+  for (const s of ["Use it the way you work", "Ask your agent", "The call beside your store search", "Not in the store yet, for now you load it from the source", "Search and keyboard"]) expect(zh(s)).not.toBeNull();
+});

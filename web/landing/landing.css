@@ -86,6 +86,45 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 .bncode{margin:auto 0 0;padding-top:20px;font:13px/1.9 var(--mono);color:var(--text-primary);white-space:pre;overflow-x:auto}
 .bncode span{color:var(--text-secondary);margin-right:8px}
 
+/* ---- the ways to use it: a part each for keywords, the agent and the side panel, words beside an example drawn
+   from the latest scan, then three smaller ones in a row */
+.lpfeat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:32px 64px;padding:48px 0;border-top:1px solid var(--line)}
+.lpfeat:not(:has(.lpdemo)){grid-template-columns:1fr}
+.lpfeat.flip .lpfeattext{order:2}
+.lpfeattext h3,.lpalso h3{margin:0 0 12px;font-size:24px;line-height:1.2;font-weight:500;letter-spacing:-.02em}
+.lpfeattext>p,.lpalso p{margin:0;max-width:52ch;color:var(--text-secondary);text-wrap:pretty}
+.lpfeattext ul{margin:20px 0 0;padding:0;list-style:none;display:grid;max-width:52ch}
+.lpfeattext li{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.lp .lpmore{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:20px;font-size:14px}
+.lpmore a{color:var(--text-primary);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--axis)}.lpmore a:hover{text-decoration-color:currentColor}
+.lpdemo{margin:0;min-width:0;padding:24px;border-radius:16px;background:var(--surface-2);font-size:14px}
+.lpdemo figcaption{margin-bottom:16px;font-size:13px;color:var(--text-secondary)}
+.lpdemo p{margin:0}
+.lpdemohead{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;font-size:22px;font-weight:500;letter-spacing:-.02em}
+.lpdemohead a{text-decoration:none}.lpdemohead a:hover{text-decoration:underline}.lpdemohead .chipst{font-size:14px;font-weight:400;letter-spacing:0}
+.lpwhy{margin-top:8px!important;color:var(--text-secondary)}
+.lpdemo dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0 0}
+.lpdemo dl div{display:grid;gap:2px}.lpdemo dt{font-size:12px;color:var(--text-secondary)}.lpdemo dd{margin:0;font:15px/1.4 var(--mono);font-variant-numeric:tabular-nums}
+.lpsub{display:flex;justify-content:space-between;margin-top:24px!important;padding-bottom:8px;font-size:12px;color:var(--text-secondary)}
+.lprivals{list-style:none;margin:0;padding:0}
+.lprivals li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line)}
+.lprivals a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}.lprivals a:hover{text-decoration:underline}
+.lprivals b{font:13px/1.6 var(--mono);font-weight:400;font-variant-numeric:tabular-nums}
+.lpask ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lpask li{padding:12px 14px;border-radius:12px 12px 12px 4px;background:var(--surface-1);box-shadow:0 0 0 1px var(--line);line-height:1.45}
+.lpdemofoot{margin-top:16px!important;font:13px/1.6 var(--mono)}.lpdemofoot span{margin-right:12px;color:var(--text-secondary)}
+.lpbrowser{padding:0;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.lpaddr{margin:12px!important;padding:6px 12px;border-radius:8px;background:var(--surface-1);font:12px/1.6 var(--mono);color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);border-top:1px solid var(--line)}
+.lpstore{display:grid;gap:12px;align-content:start;padding:16px}
+.lpstore i{display:block;height:52px;border-radius:8px;background:var(--line)}
+.lppanel{padding:16px;background:var(--surface-1);border-left:1px solid var(--line)}
+.lppanelname{margin-bottom:16px!important;font-size:12px;font-weight:500;color:var(--text-secondary)}
+.lppanel .lpdemohead{font-size:17px}.lppanel dl{grid-template-columns:1fr;gap:8px}.lppanel dl div{display:flex;justify-content:space-between;align-items:baseline}
+.lpfakebtn{margin-top:16px!important;padding:8px 12px;border-radius:8px;text-align:center;font-size:13px;font-weight:500;background:var(--accent);color:var(--on-accent)}
+.lpalso{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 40px;padding-top:48px;border-top:1px solid var(--line)}
+.lpalso h3{font-size:18px;margin-bottom:8px}.lpalso p{font-size:14px}
+
 /* ---- how a call is made: three steps on one line, then the two things that let a reader check it */
 .lpsteps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 40px;counter-reset:step}
 .lpsteps li{padding-top:20px;border-top:1px solid var(--line);counter-increment:step}
@@ -111,6 +150,7 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 .footbrand .brand,.footbrand .brand:hover{color:var(--text-primary)}
 .lp .footnote{padding-top:16px;border-top:1px solid var(--line);font-size:12px}
 @media (max-width:1000px){
+ .lpfeat{grid-template-columns:1fr}.lpfeat.flip .lpfeattext{order:0}
  .lphero{grid-template-columns:1fr}.lpart{max-width:640px;width:100%}
  .lpstats{grid-template-columns:repeat(2,minmax(0,1fr))}.lpstats>div:nth-child(odd){border-left:0}.lpstats>div:nth-child(n+3){border-top:1px solid var(--line)}
  .bento{grid-template-columns:repeat(2,minmax(0,1fr))}.bn-rise{grid-row:auto}
@@ -120,7 +160,8 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
  .lpnav{display:none}.lptop .brand{margin-right:auto}
  .lphero{padding:36px 0 48px}.lplede{font-size:16px}
  .lpsec{padding-top:72px}
- .lpsteps,.lptrust{grid-template-columns:1fr}.lpsteps{gap:28px}
+ .lpsteps,.lptrust,.lpalso{grid-template-columns:1fr}.lpsteps{gap:28px}
+ .lpfeat{padding:36px 0}.lpdemo:not(.lpbrowser){padding:20px}
  .bento{grid-template-columns:1fr}.bn,.bn-rise,.bn-terms,.bn-check,.bn-agent{grid-column:auto}.bn{padding:20px}
  .lpstats>div{padding:16px}
  .lp .foot{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
@@ -129,6 +170,6 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 @media (max-width:480px){.bn .rows :is(td,th):nth-child(3){display:none}}
 /* 中文: the strokes are dense, so headings are heavier than in English and lines a little looser */
 html[lang="zh-CN"] body.lp{line-height:1.65;line-break:strict}
-html[lang="zh-CN"] :is(.lphero h1,.lpsec>h2,.bn h3,.lpsteps h3,.lptrust strong){font-weight:600;letter-spacing:0}
+html[lang="zh-CN"] :is(.lphero h1,.lpsec>h2,.bn h3,.lpsteps h3,.lptrust strong,.lpfeattext h3,.lpalso h3,.lpdemohead){font-weight:600;letter-spacing:0}
 html[lang="zh-CN"] .lphero h1{line-height:1.2}
 .lphero>*{min-width:0}

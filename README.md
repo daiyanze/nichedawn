@@ -278,6 +278,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 │   ├── agent.ts          how an agent adds it: the /agent page's texts and /agent.md
 │   ├── limit.ts          per-visitor limits on the API paths
 │   ├── health.ts         sentinels and the day's health (is the scan to be trusted?)
+│   ├── mail.ts           every mail the site sends: the shared frame, the login code, sending through Resend
 │   ├── watch.ts          the Worker's daily check that the scan arrived
 │   ├── store.ts, csv.ts  where the files go, and CSV both ways
 │   ├── config.ts         watch terms, User-Agent, removal list and every threshold
@@ -390,7 +391,7 @@ An alert is a term that became Build now or Watch (or went from Watch to Build n
 
 - **Feed**: `/feed.xml` (Atom, last 30 days).
 - **Slack**: set the secret `SLACK_WEBHOOK_URL` to an incoming webhook.
-- **E-mail**: set `RESEND_API_KEY`, `ALERT_EMAIL_FROM` and `ALERT_EMAIL_TO` (comma-separated); mail goes through [Resend](https://resend.com), which needs a verified sender domain.
+- **E-mail**: set `RESEND_API_KEY`, `ALERT_EMAIL_FROM` and `ALERT_EMAIL_TO` (comma-separated); mail goes through [Resend](https://resend.com), which needs a verified sender domain. The templates are in [`src/mail.ts`](src/mail.ts); `bun run mails` writes each one to a folder to look at.
 
 The deploy job sends both once a day after the pages are up. Set the variable `SITE_URL` so alerts link back to the site.
 

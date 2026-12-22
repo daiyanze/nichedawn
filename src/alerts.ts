@@ -4,6 +4,7 @@
  * the e-mail are all written from this list (scripts/notify.ts sends the last two).
  */
 import { APP } from "./config";
+import { button, esc, frame, list, para, type Mail } from "./mail";
 import type { DayData, Gap } from "./types";
 
 export interface Alert {
@@ -41,8 +42,7 @@ export function feedAlerts(days: DayData[], keep = 30): Alert[] {
   return days.map((d, i) => dayAlerts(d, i ? days[i - 1] : null)).slice(-keep).reverse().flat();
 }
 
-const x = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const LABEL: Record<Alert["kind"], string> = { GO: "GO", WATCH: "WATCH", delisted: "Delisted", stale: "Stale leader", low_rating: "Low-rated leader" };
+const LABEL: Record<Alert["kind"], string> = { GO: "Build now", WATCH: "Watch", delisted: "Delisted", stale: "Stale leader", low_rating: "Low-rated leader" };
 export const alertTitle = (a: Alert) => `${LABEL[a.kind]}: ${a.term || a.text}`;
 export const alertPath = (a: Alert) => (a.term ? `/term?t=${encodeURIComponent(a.term)}` : `/day/${a.day}`);
 
@@ -50,11 +50,11 @@ export const alertPath = (a: Alert) => (a.term ? `/term?t=${encodeURIComponent(a
 export function atom(alerts: Alert[], origin: string): string {
   // the scan finishes around 07:40 JST
   const at = (day: string) => `${day}T08:00:00+09:00`;
-  const entries = alerts.map((a) => `<entry><id>tag:nichedawn,${a.day}:${x(a.kind)}:${x(a.term)}:${a.id ?? ""}</id><title>${x(alertTitle(a))}</title>
-<updated>${at(a.day)}</updated><link href="${x(origin + APP + alertPath(a))}"/><summary>${x(a.text)}${a.score !== undefined ? ` (score ${a.score})` : ""}</summary></entry>`);
+  const entries = alerts.map((a) => `<entry><id>tag:nichedawn,${a.day}:${esc(a.kind)}:${esc(a.term)}:${a.id ?? ""}</id><title>${esc(alertTitle(a))}</title>
+<updated>${at(a.day)}</updated><link href="${esc(origin + APP + alertPath(a))}"/><summary>${esc(a.text)}${a.score !== undefined ? ` (score ${a.score})` : ""}</summary></entry>`);
   return `<?xml version="1.0" encoding="utf-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom"><title>Nichedawn alerts</title><id>${x(origin)}/feed.xml</id>
-<link rel="self" href="${x(origin)}/feed.xml"/><link href="${x(origin)}/"/><author><name>Nichedawn</name></author>
+<feed xmlns="http://www.w3.org/2005/Atom"><title>Nichedawn alerts</title><id>${esc(origin)}/feed.xml</id>
+<link rel="self" href="${esc(origin)}/feed.xml"/><link href="${esc(origin)}/"/><author><name>Nichedawn</name></author>
 <updated>${alerts.length ? at(alerts[0].day) : "1970-01-01T00:00:00Z"}</updated>
 ${entries.join("\n")}
 </feed>
@@ -73,15 +73,29 @@ export function slackBody(day: string, alerts: Alert[], origin = ""): { text: st
   return { text: [`*Nichedawn ${day}*: ${alerts.length} new`, ...lines].join("\n") };
 }
 
-export function emailBody(day: string, alerts: Alert[], origin = ""): { subject: string; html: string; text: string } {
-  const top = alerts.find((a) => a.kind === "GO") ?? alerts[0];
-  const rows = alerts.map((a) => {
-    const name = x(a.term || a.text);
-    return `<tr><td style="padding:4px 12px 4px 0;white-space:nowrap"><b>${LABEL[a.kind]}</b></td><td style="padding:4px 12px 4px 0">${link(a, origin) ? `<a href="${x(link(a, origin))}">${name}</a>` : name}</td><td style="padding:4px 0;color:#555">${a.term ? x(a.text) : ""}</td></tr>`;
-  });
+/** How many alerts of one kind the mail lists; the rest are on the day's page. */
+const MAIL_ROWS = 15;
+
+/** The day's alerts as a mail: what to build first, then what to watch, then the openings. */
+export function alertMail(day: string, alerts: Alert[], origin = ""): Mail {
+  const top = alerts.find((a) => a.kind === "GO") ?? alerts.find((a) => a.kind === "WATCH") ?? alerts[0];
+  const groups = [
+    { tone: "go", title: LABEL.GO, of: alerts.filter((a) => a.kind === "GO") },
+    { tone: "watch", title: LABEL.WATCH, of: alerts.filter((a) => a.kind === "WATCH") },
+    { tone: "open", title: "New openings", of: alerts.filter((a) => a.kind !== "GO" && a.kind !== "WATCH") },
+  ] as const;
+  const shown = groups.filter((g) => g.of.length);
+  const more = (n: number) => `${n} more on the day's page`;
+  const intro = `${alerts.length} new in the Chrome Web Store since the scan before.`;
+  const page = origin ? `${origin}${APP}/day/${day}` : "";
   return {
-    subject: `Nichedawn ${day}: ${alerts.length} new${top ? ` (${alertTitle(top)})` : ""}`.slice(0, 150),
-    html: `<p>What changed in the Chrome Web Store scan of ${day}.</p><table style="border-collapse:collapse;font:14px system-ui,sans-serif">${rows.join("")}</table>${origin ? `<p><a href="${x(origin + APP)}/day/${day}">Open the day</a></p>` : ""}`,
-    text: alerts.map((a) => `${LABEL[a.kind]}: ${a.term || a.text}${a.term ? ` - ${a.text}` : ""}`).join("\n"),
+    subject: `${top ? alertTitle(top) : "Nothing new"}${alerts.length > 1 ? `, and ${alerts.length - 1} more` : ""} (${day})`.slice(0, 150),
+    html: frame({
+      title: `What changed on ${day}`, preview: intro,
+      body: para(esc(intro)) + shown.map((g) => list(g.tone, `${g.title} (${g.of.length})`, g.of.slice(0, MAIL_ROWS).map((a) => ({ name: a.term || a.text, href: link(a, origin) || undefined, note: a.term ? a.text : undefined }))) +
+        (g.of.length > MAIL_ROWS ? para(`<span class="muted" style="font-size:13px;color:#6b6b6b">${more(g.of.length - MAIL_ROWS)}</span>`) : "")).join("") + (page ? button("Open the day", page) : ""),
+      why: "You got this because this address receives Nichedawn's alerts.",
+    }),
+    text: [intro, ...shown.map((g) => [`${g.title} (${g.of.length})`, ...g.of.slice(0, MAIL_ROWS).map((a) => `- ${a.term || a.text}${a.term ? `: ${a.text}` : ""}`), ...(g.of.length > MAIL_ROWS ? [more(g.of.length - MAIL_ROWS)] : [])].join("\n")), ...(page ? [page] : [])].join("\n\n") + "\n",
   };
 }

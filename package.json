@@ -11,6 +11,7 @@
     "judge": "bun run scripts/judge.ts",
     "rescore": "bun run scripts/rescore.ts",
     "notify": "bun run scripts/notify.ts",
+    "mails": "bun run scripts/mails.ts",
     "health": "bun run scripts/health.ts",
     "extra": "bun run scripts/extra.ts",
     "d1": "bun run scripts/d1.ts",

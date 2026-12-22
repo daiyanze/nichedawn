@@ -5,6 +5,9 @@
  * and/or by e-mail when the Worker has those secrets, and to the Worker's log in any case.
  */
 import type { Db } from "./items";
+import { addresses, notice, sendMail } from "./mail";
+
+const SCAN_RUNS = "https://github.com/daiyanze/nichedawn/actions/workflows/scan.yml";
 
 export interface WatchEnv {
   DB?: Db;
@@ -17,12 +20,15 @@ export interface WatchEnv {
 /** The day in Tokyo, where the scan's days are counted. */
 export const tokyoDay = (now: number) => new Date(now + 9 * 3600_000).toISOString().slice(0, 10);
 
+export interface Note { title: string; text: string }
+const line = (n: Note) => `Nichedawn: ${n.title}. ${n.text}`;
+
 /** What to say when the newest scanned day is not today; null when all is well. */
-export function staleMessage(latest: string | null, now: number): string | null {
+export function staleMessage(latest: string | null, now: number): Note | null {
   const day = tokyoDay(now);
   if (latest && latest >= day) return null;
   const late = latest ? Math.round((Date.parse(day) - Date.parse(latest)) / 864e5) : null;
-  return `Nichedawn: no scan results for ${day}. ${latest ? `The newest day in the database is ${latest} (${late} day${late === 1 ? "" : "s"} old).` : "The database has no scanned day."} Check the scan workflow's last run.`;
+  return { title: `No scan results for ${day}`, text: `${latest ? `The newest day in the database is ${latest} (${late} day${late === 1 ? "" : "s"} old).` : "The database has no scanned day."} Check the scan workflow's last run.` };
 }
 
 export async function latestDay(db: Db): Promise<string | null> {
@@ -34,15 +40,14 @@ export async function latestDay(db: Db): Promise<string | null> {
   }
 }
 
-/** Send `text` over every channel the Worker has settings for. Returns the channels used. */
-export async function send(env: WatchEnv, text: string, post: typeof fetch = fetch): Promise<string[]> {
+/** Say it over every channel the Worker has settings for. Returns the channels used. */
+export async function send(env: WatchEnv, note: Note, post: typeof fetch = fetch): Promise<string[]> {
   const used: string[] = [];
-  const json = (body: unknown, headers: Record<string, string> = {}) => ({ method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
-  if (env.SLACK_WEBHOOK_URL && (await post(env.SLACK_WEBHOOK_URL, json({ text }))).ok) used.push("slack");
+  if (env.SLACK_WEBHOOK_URL && (await post(env.SLACK_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: line(note) }) })).ok) used.push("slack");
   if (env.RESEND_API_KEY && env.ALERT_EMAIL_FROM && env.ALERT_EMAIL_TO) {
-    const to = env.ALERT_EMAIL_TO.split(",").map((s) => s.trim()).filter(Boolean);
-    const r = await post("https://api.resend.com/emails", json({ from: env.ALERT_EMAIL_FROM, to, subject: "Nichedawn: today's scan is missing", text }, { Authorization: `Bearer ${env.RESEND_API_KEY}` }));
-    if (r.ok) used.push("email");
+    const error = await sendMail(env.RESEND_API_KEY, { from: env.ALERT_EMAIL_FROM, to: addresses(env.ALERT_EMAIL_TO), ...notice({ ...note, action: { label: "Open the scan workflow", href: SCAN_RUNS } }) }, post);
+    if (error) console.error("alert mail not sent:", error);
+    else used.push("email");
   }
   return used;
 }
@@ -53,6 +58,6 @@ export async function watch(env: WatchEnv, now = Date.now(), post: typeof fetch 
   const msg = staleMessage(await latestDay(env.DB), now);
   if (!msg) return { stale: false, sent: [] };
   const sent = await send(env, msg, post);
-  console.error(msg, sent.length ? `(sent: ${sent.join(", ")})` : "(no alert channel configured)");
+  console.error(line(msg), sent.length ? `(sent: ${sent.join(", ")})` : "(no alert channel configured)");
   return { stale: true, sent };
 }

@@ -5,7 +5,7 @@ import { ic } from "../../components/icons";
 import { bars } from "../../components/bars";
 import { FEATURE } from "../../lib/features";
 import { ago, clock } from "../../lib/when";
-import { choose, chooseNobody, chosen } from "../../lib/mailing";
+import { choose, choosingFor, chosen, setChosen } from "../../lib/mailing";
 import { app, data, fmt, load, q, send, show, title } from "../../lib/site";
 
 const LIST = "/api/admin/users", ONE = "/api/admin/user";
@@ -187,11 +187,11 @@ export default async function usersPage(ctx: PageCtx) {
         {() => more.error.value && <p class="ferr" role="alert">{more.error.value}</p>}
       </div>
     </div>,
-    <>{() => chosen.value.size > 0 && (
+    <>{() => (chosen.value.size > 0 || choosingFor.value) && (
       <div class="adlimbar">
-        <span>{`${fmt(chosen.value.size)} chosen`}</span><a class="btn primary" href="/admin/mail">Write a mail</a>
+        <span>{`${fmt(chosen.value.size)} chosen`}</span><a class="btn primary" href={choosingFor.value ? `/admin/mail/edit?id=${choosingFor.value}` : "/admin/mail/edit"}>{choosingFor.value ? "Back to the mail" : "Write a mail"}</a>
         {list.value.found > list.value.users.length && chosen.value.size < list.value.found && <button type="button" disabled={() => whole.busy.value} onClick={() => whole.run()}>{`Choose all ${fmt(list.value.found)}`}</button>}
-        <button type="button" onClick={chooseNobody}>Clear</button>
+        <button type="button" onClick={() => setChosen([], null)}>Clear</button>
         {() => whole.error.value && <p class="ferr" role="alert">{whole.error.value}</p>}
       </div>
     )}</>,

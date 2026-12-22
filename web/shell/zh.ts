@@ -121,6 +121,8 @@ const PHRASES: Record<string, string> = {
     "你关注的词和插件，只存在这个浏览器里：不用账号，网站上不存任何东西。在词或插件的页面点“关注”即可。下面的订阅源把同样的变化给到阅读器；你的列表就在订阅地址里，所以在任何阅读器里都能用。",
   "The terms and extensions you follow, kept with your account: the same on every device where you log in. Follow one with the Follow button on its page. The daily scan checks the terms you follow, from the next scan on; one that no extension uses yet has no reading until the first appears. The feed below gives the same changes to a feed reader; its address holds the list as it is now, so copy it again when you change the list.":
     "你关注的词和插件，存在你的账号里，在任何登录的设备上都一样。在词或插件的页面点“关注”即可。每天的扫描会检查你关注的词，从下一次扫描开始；还没有插件使用的词，要等第一个插件出现才有数据。下面的订阅源把同样的变化给到阅读器；地址里是当前的列表，改了列表后请重新复制。",
+  "Worth a look this week": "本周值得看", "Terms with readings": "已有数据的词", "Terms to follow": "可以关注的词", "no new extension": "没有新插件",
+  "No readings of this yet. Press Follow to follow it anyway": "这个词还没有数据，也可以点“关注”照样加上", "Use letters and digits, two at least and six words at most": "请用英文字母或数字，至少两个字符，最多六个词",
   "no reading yet": "还没有数据", "Not saved to your account. Try again": "没有存到账号，请再试一次",
   "You follow nothing yet.": "还没有关注任何东西。",
   "Open a term or an extension and press <b>Follow</b>, or type a term above. Its changes then show here: a new call, more entrants, a leader that grows, an extension that gains users or leaves the store.":
@@ -863,7 +865,9 @@ const RULES: Rule[] = [
     (m) => `来自<a href="/replay">回放</a>里过去一年的 ${m[1]} 个波次，用的是今天的用户数。上线不到 30 天的插件不计入。`],
   [/^\+([\d,]+) users a day$/, (m) => `每天 +${m[1]} 用户`],
   [/^([\d,]+) with ([\d,]+)\+ users$/, (m) => `${m[1]} 个超过 ${m[2]} 用户`],
-  [/^biggest has ([\d,]+) users$/, (m) => `最大的有 ${m[1]} 用户`],
+  [/^\+([\d,.kM]+) users$/, (m) => `+${m[1]} 用户`],
+  [/^Follow (.+)$/, (m) => `关注 ${m[1]}`],
+  [/^biggest has ([\d,.kM]+) users$/, (m) => `最大的有 ${m[1]} 用户`],
   [/^([\d,]+) days? left$/, (m) => `还剩 ${m[1]} 天`],
   [/^People are installing, the biggest one is still small, and ([\d,]+) days? are left\.$/, (m) => `有人在安装，最大的那个还很小，还剩 ${m[1]} 天。`],
   [/^\+([\d,]+) a day, ([\d,]+) users in all$/, (m) => `每天 +${m[1]}，合计 ${m[2]} 用户`],

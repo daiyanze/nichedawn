@@ -177,6 +177,8 @@ export const computed = <T>(fn: () => T): ReadSignal<T> => new Computed(fn);
 export class Owner {
   kids: (Owner | (() => void))[] | undefined;
   fails: ((e: unknown) => void) | undefined;
+  /** Set by a context (parts.ts): its value for everything below. */
+  gives: Map<unknown, unknown> | undefined;
   constructor(public up: Owner | null) {}
   add(k: Owner | (() => void)) { (this.kids ??= []).push(k); }
   stop() {

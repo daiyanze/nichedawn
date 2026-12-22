@@ -271,7 +271,9 @@ export const plan: {
   html: ((n: Node_) => string) | null;
   /** Fields the reader changed before the page was taken over: what was typed stays. */
   touched: Set<Element> | null;
-} = { make: null, html: null, touched: null };
+  /** Set by renderToStream: the place of a <Wait>, filled when its promise has its value. */
+  wait: ((p: Promise<unknown>, draw: (v: unknown) => Child, fallback: Child) => Raw) | null;
+} = { make: null, html: null, touched: null, wait: null };
 
 /** Run fn with JSX making elements, also in the middle of taking a page over. */
 export function drawing<T>(fn: () => T): T {

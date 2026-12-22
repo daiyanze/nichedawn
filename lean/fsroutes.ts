@@ -57,10 +57,17 @@ export function routesModule(files: string[], pagesImport: string, leanImport: s
   const lines = pages.map((p) => `  [${JSON.stringify(p.route)}, pageRoute(() => import(${JSON.stringify(`${pagesImport}/${p.file}`)}))],`);
   return `// Made by lean/fsroutes.ts from the files in ${pagesImport.replace(/^\.\//, "")}/: do not edit. The build writes it again.
 import { pageRoute, type RouteEntry } from "${leanImport}";
+import { hot } from "${leanImport}/hot";
 
 export const routes: [string, RouteEntry][] = [
 ${lines.join("\n")}
 ];
+
+// the dev server only (lean/hot.ts): a saved page is drawn again in place. The build drops it
+if (import.meta.hot) {
+  import.meta.hot.accept();
+  void hot(import.meta.hot.data, routes);
+}
 `;
 }
 

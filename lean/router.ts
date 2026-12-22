@@ -85,6 +85,9 @@ export const pageSignal = () => drawing;
 /** True for the error a cancelled page's read or fetch rejects with: it is not a failure, nothing to show. */
 export const isAbort = (e: unknown) => e instanceof Error && e.name === "AbortError" || e instanceof DOMException && e.name === "AbortError";
 
+/** The app's router once it runs, for the dev server (hot.ts). */
+export const running: { router?: Router } = {};
+
 export function startRouter(o: RouterOptions): Router {
   const { outlet } = o, scroller = o.scroller ?? outlet;
   const panel = o.panel ?? outlet.parentElement ?? outlet;
@@ -229,7 +232,7 @@ export function startRouter(o: RouterOptions): Router {
   });
 
   show(0);
-  return { go, here, refresh: () => show(scrollPos()) };
+  return (running.router = { go, here, refresh: () => show(scrollPos()) });
 }
 
 /** The link an event happened in: an HTML <a href> or an SVG one (a bar in a chart), its address resolved. */

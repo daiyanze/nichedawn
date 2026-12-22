@@ -18,6 +18,7 @@
     "backfill:import": "bun run scripts/backfill-import.ts",
     "replay": "bun run scripts/replay.ts",
     "dev": "bun run build && wrangler dev",
+    "dev:web": "bun run scripts/dev.ts",
     "deploy": "bun run build && wrangler deploy",
     "ext:build": "bun run extension/build.ts",
     "icons": "bun run scripts/icons.ts",

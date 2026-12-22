@@ -90,16 +90,16 @@ export function trendDays(term: string, idx: TermIndex, hist: TermHistory, scanD
   });
 }
 
-/** Users of new entrants over the days a term was checked, as a small smooth area. */
-export function spark(byDay: TermIndex[string] | undefined, ds: string[]): string {
-  const W = 90, H = 22, vals = byDay ? ds.filter((d) => byDay[d]).map((d) => byDay[d][1] as number) : [];
+/** Users of new entrants over the days a term was checked, as a small smooth area; at 2, of the biggest new entrant alone. */
+export function spark(byDay: TermIndex[string] | undefined, ds: string[], at: 1 | 2 = 1, W = 90, H = 22): string {
+  const vals = byDay ? ds.filter((d) => byDay[d]).map((d) => byDay[d][at]) : [];
   if (!vals.length) return "";
-  if (vals.length < 2) return `<svg class="spark" width="${W}" height="${H}"><circle cx="${W - 3}" cy="${H / 2}" r="2" fill="var(--series-1)"/></svg>`;
+  if (vals.length < 2) return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMid meet"><circle cx="${W - 3}" cy="${H / 2}" r="2" fill="var(--series-1)"/></svg>`;
   const mx = Math.max(...vals, 1), mn = Math.min(...vals);
   // from a little under the lowest reading, so the wash keeps some depth when the line is flat
   const lo = mn - Math.max(mx - mn, 1) * 0.15;
   const pts = vals.map((v, i) => [3 + (i * (W - 6)) / (vals.length - 1), H - 3 - ((H - 6) * (v - lo)) / Math.max(mx - lo, 1)] as const);
-  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><path class="area" d="${smoothArea(pts, H)}"/><path d="${smoothLine(pts)}"/></svg>`;
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path class="area" d="${smoothArea(pts, H)}"/><path d="${smoothLine(pts)}"/></svg>`;
 }
 
 /** Users of new entrants now, and the change over the last three checks (the first and the latest of the last four). */

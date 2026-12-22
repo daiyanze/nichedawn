@@ -43,7 +43,7 @@ async function start(names = ["ann", "bob", "cy"], over: Parameters<typeof site>
   for (const n of names.slice(1)) s.rows(`INSERT INTO user (id, name, email, "emailVerified", "createdAt", "updatedAt") VALUES (?, ?, ?, 1, '2026-12-01', '2026-12-01')`, `id-${n}`, n, `${n}@x.test`);
   const id = (n: string) => s.rows<{ id: string }>("SELECT id FROM user WHERE email = ?", `${n}@x.test`)[0].id;
   s.mails.length = 0;
-  const draft = { lang: "en", subject: "News for {name}", body: "Hello", must: false, ids: names.map(id), key: "k".repeat(20) };
+  const draft = { lang: "en", subject: "News for {name}", body: "Hello", must: false, ids: names.map(id), id: "k".repeat(20) };
   const post = <T>(what: string, body: unknown) => boss.json<T>(`${AT}-${what}`, { body });
   const run = async (m: { id: string }) => { let r: MailStep; do r = await post<MailStep>("go", { id: m.id }); while (r.mailing.wait && !r.error); return r; };
   return { s, boss, ann, id, draft, post, run, to: () => s.mails.map((m) => m.to.join()).sort() };
@@ -72,6 +72,26 @@ test("everyone chosen gets one of their own, once, however often it is pressed",
   expect(s.rows("SELECT * FROM admin_log WHERE what = 'mail-send'")).toHaveLength(1);
 });
 
+test("a draft is saved as it is written, listed, sent once, and then stays as it was sent", async () => {
+  const { s, boss, id, draft, post, run, to } = await start(), page = () => boss.json<AdminMail>(AT), one = () => boss.json<AdminMailingPage>(`${AT}-one?id=${draft.id}`);
+  await post("save", { ...draft, subject: "", ids: [id("ann")] });
+  expect((await page()).mailings).toMatchObject([{ id: draft.id, draft: true, subject: "", to: 1, wait: 0 }]);
+  await post("save", { ...draft, body: " Hel" });
+  expect(await one()).toMatchObject({ body: " Hel", people: [{ email: "ann@x.test" }, { email: "bob@x.test" }, { email: "cy@x.test" }] });
+  expect(await post<MailStep>("go", { id: draft.id })).toMatchObject({ mailing: { sent: 0 } }); // nobody waits yet
+  expect(s.mails).toEqual([]);
+  await run((await post<MailStep>("send", { ...draft, ids: draft.ids.slice(0, 2) })).mailing);
+  expect(to()).toEqual(["ann@x.test", "bob@x.test"]);
+  // a save that was still on its way
+  await post("save", { ...draft, body: "late" });
+  expect(await one()).toMatchObject({ draft: false, body: "Hello", to: 2, people: [] });
+  expect((await boss.ask(`${AT}-drop`, { body: { id: draft.id } })).status).toBe(400);
+  await post("save", { ...draft, id: "d".repeat(20) });
+  await post("drop", { id: "d".repeat(20) });
+  expect((await page()).mailings).toHaveLength(1);
+  expect(s.rows("SELECT * FROM mail_to")).toHaveLength(2);
+});
+
 test("more people than one step takes", async () => {
   const names = ["ann", ...Array.from({ length: MAILING.atOnce + 3 }, (_, i) => `p${i}`)], { draft, post, run, to, boss } = await start(names);
   const { mailing } = await post<MailStep>("send", draft);
@@ -97,7 +117,7 @@ test("over the day's share everybody else waits: the rest is for login codes", a
 
 test("a mail without an address, a subject, a text or a way to send is refused", async () => {
   const { s, boss, draft } = await start();
-  for (const over of [{ ids: [] }, { subject: " " }, { body: "" }, { key: "" }, { body: "x".repeat(MAILING.body + 1) }, { ids: Array.from({ length: MAILING.most + 1 }, (_, i) => `i${i}`) }])
+  for (const over of [{ ids: [] }, { subject: " " }, { body: "" }, { id: "" }, { body: "x".repeat(MAILING.body + 1) }, { ids: Array.from({ length: MAILING.most + 1 }, (_, i) => `i${i}`) }])
     expect((await boss.ask(`${AT}-send`, { body: { ...draft, ...over } })).status).toBe(400);
   expect(s.rows("SELECT id FROM mailings")).toEqual([]);
 });
@@ -117,12 +137,12 @@ test("the link in the mail stops the next one; what everybody has to get still c
   expect((await post<{ people: MailPerson[] }>("people", { ids: draft.ids })).people.map((p) => p.off)).toEqual([true, false, false]);
 
   s.mails.length = 0;
-  const second = (await run((await post<MailStep>("send", { ...draft, key: "l".repeat(20) })).mailing)).mailing;
+  const second = (await run((await post<MailStep>("send", { ...draft, id: "l".repeat(20) })).mailing)).mailing;
   expect([to(), second.off]).toEqual([["bob@x.test", "cy@x.test"], 1]);
   expect((await boss.json<AdminMailingPage>(`${AT}-one?id=${second.id}`)).missed).toEqual([{ email: "ann@x.test", state: "off", error: null }]);
 
   s.mails.length = 0;
-  await run((await post<MailStep>("send", { ...draft, must: true, key: "m".repeat(20) })).mailing);
+  await run((await post<MailStep>("send", { ...draft, must: true, id: "m".repeat(20) })).mailing);
   expect(to()).toHaveLength(3);
   expect(s.mails[0].text).not.toContain("mail-off");
   expect(await ann.json<{ mails: boolean }>("/api/account/mails", { body: { on: true } })).toEqual({ mails: true });
@@ -157,15 +177,15 @@ test("a test goes to the site's own address and nobody else", async () => {
 
 test("templates: some to begin with, saved, changed and deleted", async () => {
   const { boss, draft, post } = await start(), list = async () => (await boss.json<AdminMail>(AT)).templates;
-  expect((await list()).length).toBe(6);
-  const made = await post<{ id: string; templates: MailTemplate[] }>("template", { ...draft, name: "Mine" });
-  expect(made.templates.find((t) => t.id === made.id)).toEqual({ id: made.id, name: "Mine", lang: "en", subject: draft.subject, body: "Hello" });
+  expect((await list()).length).toBe(10);
+  const made = await post<{ id: string; templates: MailTemplate[] }>("template", { ...draft, id: "", name: "Mine" });
+  expect(made.templates.find((t) => t.id === made.id)).toMatchObject({ id: made.id, name: "Mine", lang: "en", subject: draft.subject, body: "Hello" });
   await post("template", { ...draft, id: made.id, name: "Mine", body: "Other" });
   expect((await list()).find((t) => t.id === made.id)!.body).toBe("Other");
-  expect((await boss.ask(`${AT}-template`, { body: { ...draft, name: " " } })).status).toBe(400);
+  expect((await boss.ask(`${AT}-template`, { body: { ...draft, id: "", name: " " } })).status).toBe(400);
   expect((await boss.ask(`${AT}-template`, { body: { ...draft, id: "gone", name: "x" } })).status).toBe(404);
   await post("template-drop", { id: made.id });
-  expect((await list()).length).toBe(6);
+  expect((await list()).length).toBe(10);
 });
 
 test("what is kept goes with the account, and after a time", async () => {

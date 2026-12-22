@@ -54,7 +54,7 @@ function startPages() {
         setQuery(to, "/terms");
       }
       const p = stripBase(location.pathname, BASE);
-      document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", stripBase((a as HTMLAnchorElement).pathname, BASE) === (p.startsWith("/day/") ? "/stats" : p.startsWith("/method/") ? "/method" : p === "/dev" ? "/devs" : p === "/item" || p === "/store" ? "/items" : p)));
+      document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", stripBase((a as HTMLAnchorElement).pathname, BASE) === (p.startsWith("/day/") ? "/stats" : p.startsWith("/method/") ? "/method" : p.startsWith("/admin/mail/") ? "/admin/mail" : p === "/dev" ? "/devs" : p === "/item" || p === "/store" ? "/items" : p)));
       rail.classList.remove("open");
       menu.setAttribute("aria-expanded", "false");
     },

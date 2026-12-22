@@ -63,6 +63,9 @@ export const ICONS = {
   agent: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M4.75 6.25 6.75 8l-2 1.75M8.5 10h2.75"/>',
   code: '<path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/>',
   mail: '<rect x="1.75" y="3.25" width="12.5" height="9.5" rx="2"/><path d="M2.25 5 8 9l5.75-4"/>',
+  bold: '<path d="M4.75 2.75h3.75a2.5 2.5 0 0 1 0 5H4.75zM4.75 7.75h4.5a2.75 2.75 0 0 1 0 5.5h-4.5z"/>',
+  heading: '<path d="M4 3v10M12 3v10M4 8h8"/>',
+  list: `<path d="M6.25 4h7.5M6.25 8h7.5M6.25 12h7.5"/>${dot(3, 4)}${dot(3, 8)}${dot(3, 12)}`,
   info: `${ring}<path d="M8 7.5v3.5"/>${dot(8, 5)}`,
   help: `${ring}<path d="M6.25 6.4a1.8 1.8 0 1 1 2.75 1.5c-.6.4-1 .8-1 1.6"/>${dot(8, 11.5, 0.85)}`,
 } as const;

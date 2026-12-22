@@ -127,14 +127,15 @@ export interface AdminRequestDone { request: AdminRequest; error: string | null 
 
 /** A mail to people with an account (mailing.ts), as it is written. must: it also goes to those who turned these mails off. */
 export interface MailDraft { lang: "en" | "zh"; subject: string; body: string; must: boolean }
-export interface MailTemplate { id: string; name: string; lang: "en" | "zh"; subject: string; body: string }
+/** at: when it was last saved, 0 for one that is as it came. */
+export interface MailTemplate { id: string; name: string; lang: "en" | "zh"; subject: string; body: string; at: number }
 /** off: they turned these mails off. */
 export interface MailPerson { id: string; email: string; name: string; off: boolean }
-/** One that was sent. How many it reached; unsure: cut off half way, it may have gone out; off: left out because they turned these mails off; wait: still to be sent. */
-export interface AdminMailing extends MailDraft { id: string; at: number; sent: number; failed: number; unsure: number; off: number; wait: number }
-/** /api/admin/mail. testTo: where a test goes; empty when no address is set. perDay: how many may go out in 24 hours, room: how many of them are left. */
+/** One that is being written (draft) or was sent. to: how many people it is for. sent: how many it reached; unsure: cut off half way, it may have gone out; off: left out because they turned these mails off; wait: still to be sent. */
+export interface AdminMailing extends MailDraft { id: string; at: number; draft: boolean; to: number; sent: number; failed: number; unsure: number; off: number; wait: number }
+/** /api/admin/mail: the drafts first, then the sent ones. testTo: where a test goes; empty when no address is set. perDay: how many may go out in 24 hours, room: how many of them are left. */
 export interface AdminMail { templates: MailTemplate[]; mailings: AdminMailing[]; testTo: string[]; most: number; perDay: number; room: number }
-/** /api/admin/mail-one: with whoever it did not reach, and why. */
-export interface AdminMailingPage extends AdminMailing { missed: { email: string; state: "failed" | "unsure" | "off"; error: string | null }[] }
+/** /api/admin/mail-one: with whoever it did not reach, and why; people: whom a draft is for. */
+export interface AdminMailingPage extends AdminMailing { missed: { email: string; state: "failed" | "unsure" | "off"; error: string | null }[]; people: MailPerson[] }
 /** The answer to one step of the sending. error: why it stopped for now. */
 export interface MailStep { mailing: AdminMailing; error: string | null }

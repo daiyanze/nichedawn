@@ -12,6 +12,7 @@ import { devIndex } from "../src/devs";
 import { nameShards } from "../src/names";
 import { record } from "../src/record";
 import { weekly } from "../src/weekly";
+import { itemIndexed, sitemap, termIndexed } from "../src/summary";
 import { today, type Today } from "../src/today";
 import { landingHtml, type ScanMeta } from "../src/landing";
 import type { Brief } from "../src/brief";
@@ -80,6 +81,13 @@ if (existsSync(join(data, "index"))) {
   const known = await knownItems(new DirStore(data), catalog);
   const listed = snap.size ? [...known.values()].filter((x) => snap.has(x.id)) : known.values();
   await Bun.write("public/data/devs.json", JSON.stringify(devIndex(listed, Date.now() / 1000)));
+  // the pages offered to search engines (/sitemap.xml): the terms whose latest scan wrote a brief, and the bigger extensions still listed
+  const briefs = new Map(await Promise.all(days.map(async (d) => [d, await read<Record<string, Brief>>(`runs/${d}/briefs.json`, {})] as const)));
+  const mapTerms = Object.entries(termIndex).map(([term, byDay]) => ({ term, day: Object.keys(byDay).sort().pop() ?? "" }))
+    .filter(({ term, day }) => { const b = briefs.get(day)?.[term]; return !!b && termIndexed(b); });
+  const mapItems = [...known.values()].filter((x) => itemIndexed(x) && (!snap.size || snap.has(x.id))).sort((a, b) => (b.users ?? 0) - (a.users ?? 0)).map((x) => x.id);
+  await Bun.write("public/data/sitemap.xml", sitemap(mapTerms, mapItems));
+  console.log(`sitemap: ${mapTerms.length} terms, ${mapItems.length} extensions`);
   // the home page: platforms, what is rising, old needs left open and what moved on the latest scan
   const last = dayData[dayData.length - 1]?.day;
   if (last) {

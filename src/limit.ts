@@ -4,18 +4,29 @@
  * which count per Cloudflare location and are approximate. Without a binding (tests, a local run with an
  * older wrangler) nothing is limited.
  */
+import { APP } from "./config";
+
 export interface Limiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
+/** The pages with a summary written by the Worker. */
+export const SUMMARY_PAGE = new RegExp(`^${APP}/(term|item)/?$`);
+
 export interface LimitEnv {
   LIMIT_CHECK?: Limiter;
   LIMIT_API?: Limiter;
+  LIMIT_PAGE?: Limiter;
 }
 
-/** Which limit a path falls under, if any. Pages and data files are static and not limited. */
+/**
+ * Which limit a path falls under, if any. The term and extension pages carry a summary the Worker writes (summary.ts):
+ * their limit is wide enough for a search engine and stops one visitor from copying them all. Other pages and data files
+ * are static and not limited.
+ */
 export function limitFor(path: string): keyof LimitEnv | null {
   if (path === "/api/check") return "LIMIT_CHECK";
   if (path.startsWith("/api/") || path === "/mcp" || path === "/follow.xml") return "LIMIT_API";
+  if (SUMMARY_PAGE.test(path)) return "LIMIT_PAGE";
   return null;
 }
 
@@ -33,5 +44,7 @@ export async function limited(req: Request, path: string, env: LimitEnv): Promis
   } catch (e) {
     console.error("rate limit:", e);
   }
-  return ok ? null : Response.json({ error: "Too many requests. Try again in a minute." }, { status: 429, headers: { "Retry-After": "60" } });
+  if (ok) return null;
+  if (name === "LIMIT_PAGE") return new Response("Too many requests. Try again in a minute.", { status: 429, headers: { "Retry-After": "60" } });
+  return Response.json({ error: "Too many requests. Try again in a minute." }, { status: 429, headers: { "Retry-After": "60" } });
 }

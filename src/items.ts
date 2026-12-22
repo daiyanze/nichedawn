@@ -310,6 +310,23 @@ async function rankOf(db: Db, x: ItemRow, users: number | null): Promise<Rank | 
   return { store: s.above + 1, storeOf: s.n, cat: c ? (c.above ?? 0) + 1 : null, catOf: c ? c.n : null };
 }
 
+/** The newest count known, from the last reading and the page. */
+const latestOf = (item: ItemRow, last: Reading | undefined): Reading | null =>
+  last && (last.day >= item.read || item.users === null) ? last : item.users === null ? null : { day: item.read, users: item.users };
+const goneOf = (item: ItemRow, gone: { day: string } | undefined) => (gone && gone.day >= item.read ? gone.day : null);
+
+/** What the public summary says about an extension (summary.ts): three lookups by id, none of the store-wide counts of itemPage. */
+export type ItemBrief = Pick<ItemPage, "item" | "latest" | "gone">;
+export async function itemBrief(db: Db, id: string): Promise<ItemBrief | null> {
+  if (!ID.test(id)) return null;
+  const [[item], [last], [gone]] = await Promise.all([
+    all<ItemRow>(db, "SELECT * FROM items WHERE id = ?1", id),
+    all<Reading>(db, "SELECT day, users FROM users WHERE id = ?1 AND users IS NOT NULL ORDER BY day DESC LIMIT 1", id),
+    all<{ day: string }>(db, "SELECT day FROM items_gone WHERE id = ?1", id),
+  ]);
+  return item ? { item, latest: latestOf(item, last), gone: goneOf(item, gone) } : null;
+}
+
 /** One extension with its readings, or null when the scan has not read it. */
 export async function itemPage(db: Db, id: string): Promise<ItemPage | null> {
   if (!ID.test(id)) throw new ItemError("Not an extension id.");
@@ -324,10 +341,9 @@ export async function itemPage(db: Db, id: string): Promise<ItemPage | null> {
     termsOf(db, item),
   ]);
   const [more, similar, keywords] = await Promise.all([moreOf(db, id), similarOf(db, item), keywordsOf(db, item)]);
-  const last = history[history.length - 1];
-  const latest = last && (last.day >= item.read || item.users === null) ? last : item.users === null ? null : { day: item.read, users: item.users };
+  const latest = latestOf(item, history[history.length - 1]);
   return {
-    item, history, latest, gone: gone[0] && gone[0].day >= item.read ? gone[0].day : null, week: change(history, 7), month: change(history, 30), siblings,
+    item, history, latest, gone: goneOf(item, gone[0]), week: change(history, 7), month: change(history, 30), siblings,
     rank: await rankOf(db, item, latest?.users ?? null), publisher: pub[0] ?? null, found: found[0]?.day ?? null, terms, ...more, similar, keywords,
   };
 }

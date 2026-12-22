@@ -3,7 +3,7 @@
  * file does not know needs a login: a new path is closed until someone opens it here on purpose.
  *
  * Open to everyone: the landing page, the app's shell (it is the same for all and holds no data), the public summaries of
- * the term and extension pages (written into that shell), the User Manual, the blog, robots.txt, the sitemap, icons, code and styles.
+ * the term and extension pages (written into that shell), the User Manual, the blog, the terms and the privacy policy, robots.txt, the sitemap, icons, code and styles.
  */
 import { APP } from "./config";
 
@@ -17,7 +17,7 @@ import { APP } from "./config";
 export type Need = "open" | "login" | "feed" | "account" | "admin";
 
 const FILES = /^\/(manifest\.webmanifest|robots\.txt|sitemap\.xml|inter\.woff2|agent\.md|landing|(app|landing|blog|chunk-[\w-]+)\.(js|css|js\.map))$/;
-const FOLDERS = /^\/(docs|icons|icon|panel|blog)\/[\w./-]*$/;
+const FOLDERS = /^\/(docs|icons|icon|panel|blog|legal)\/[\w./-]*$/;
 
 export function needs(path: string): Need {
   // The file store reads "%2f" and "%64ata" as the letters they stand for, and none of our addresses has a "%":

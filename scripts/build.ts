@@ -20,6 +20,7 @@ import { SAMPLE_DAY, samples } from "../src/sample";
 import { readings } from "../src/readings";
 import { readDocs, writeDocs } from "../lean/docs";
 import { blogFiles, blogUrls, toPosts, type Posts } from "../src/blog";
+import { legalFiles, legalUrls, type Legal } from "../src/legal";
 import { writeRoutes } from "../lean/fsroutes";
 import { docVars } from "../web/lib/docvars";
 import { withIcons } from "../web/components/icons";
@@ -55,9 +56,13 @@ console.log(`docs: ${Object.entries(docs).map(([l, d]) => `${d.length} ${l}`).jo
 // the blog: docs/blog/<lang>/*.md made into HTML (src/blog.ts), in the landing page's bar and footer
 const landingTpl = withIcons(await Bun.file("web/landing/index.html").text());
 const posts: Posts = { en: toPosts(await readDocs("docs/blog/en", docVars())), zh: toPosts(await readDocs("docs/blog/zh", docVars())) };
-for (const [f, text] of Object.entries(blogFiles(await Bun.file("web/blog/index.html").text(), landingTpl, posts))) await Bun.write(`public/blog/${f}`, text);
+const plainTpl = await Bun.file("web/blog/index.html").text();
+for (const [f, text] of Object.entries(blogFiles(plainTpl, landingTpl, posts))) await Bun.write(`public/blog/${f}`, text);
 if (existsSync("docs/blog/img")) await cp("docs/blog/img", "public/blog/img", { recursive: true });
 console.log(`blog: ${posts.en.length} en, ${posts.zh.length} zh`);
+// the terms and the privacy policy: docs/legal/<lang>/*.md in the same frame (src/legal.ts)
+const legal: Legal = { en: await readDocs("docs/legal/en", docVars()), zh: await readDocs("docs/legal/zh", docVars()) };
+for (const [f, text] of Object.entries(legalFiles(plainTpl, landingTpl, legal))) await Bun.write(`public/legal/${f}`, text);
 // Inter, the one typeface of the site, served from here so no page waits on another host
 await cp("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", "public/inter.woff2");
 for (const o of [...worker.outputs, ...web.outputs]) console.log(o.path.replace(process.cwd() + "/", ""), `${(o.size / 1024).toFixed(1)} KB`);
@@ -96,7 +101,7 @@ if (existsSync(join(data, "index"))) {
   const mapTerms = Object.entries(termIndex).map(([term, byDay]) => ({ term, day: Object.keys(byDay).sort().pop() ?? "" }))
     .filter(({ term, day }) => { const b = briefs.get(day)?.[term]; return !!b && termIndexed(b); });
   const mapItems = [...known.values()].filter((x) => itemIndexed(x) && (!snap.size || snap.has(x.id))).sort((a, b) => (b.users ?? 0) - (a.users ?? 0)).map((x) => x.id);
-  await Bun.write("public/data/sitemap.xml", sitemap(mapTerms, mapItems, blogUrls(posts)));
+  await Bun.write("public/data/sitemap.xml", sitemap(mapTerms, mapItems, [...blogUrls(posts), ...legalUrls(legal)]));
   console.log(`sitemap: ${mapTerms.length} terms, ${mapItems.length} extensions`);
   // the home page: platforms, what is rising, old needs left open and what moved on the latest scan
   const last = dayData[dayData.length - 1]?.day;

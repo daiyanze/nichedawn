@@ -60,19 +60,20 @@ export function frame(landing: string, lang: BlogLang): { header: string; footer
     return lang === "en" ? m[0] : m[0]
       .replace(/>([^<>]*\p{L}[^<>]*)</gu, (all, t: string) => { const to = zh(t.trim()); return to === null ? all : `>${to}<`; })
       .replace(/ (aria-label|title)="([^"]+)"/g, (all, a: string, t: string) => { const to = zh(t); return to === null ? all : ` ${a}="${to}"`; })
-      .replaceAll(`href="${BLOG}"`, `href="${blogPath(lang)}"`);
+      .replaceAll(`href="${BLOG}"`, `href="${blogPath(lang)}"`)
+      .replaceAll('href="/legal/', `href="/legal/${lang}/`);
   };
   return { header: cut(/<header class="lptop">[\s\S]*?<\/header>/, "header"), footer: cut(/<footer class="foot">[\s\S]*?<\/footer>/, "footer").replace("{{lookouts}}", lookoutsSvg) };
 }
 
 interface Page { lang: BlogLang; path: string; title: string; description: string; main: Raw; head: Raw; alternates: Partial<Record<BlogLang, string>> }
 
-/** One page: the template (web/blog/index.html) with everything filled in. ORIGIN stands for the site's address, which the Worker knows. */
-function page(tpl: string, landing: string, p: Page): string {
+/** One page, of the blog or of legal.ts: the template (web/blog/index.html) with everything filled in. ORIGIN stands for the site's address, which the Worker knows. */
+export function page(tpl: string, landing: string, p: Page): string {
   const other = BLOG_LANGS.filter((l) => p.alternates[l]);
   const { header, footer } = frame(landing, p.lang);
   const fill: Record<string, string> = {
-    lang: TAG[p.lang], header: header.replace(`<a href="${blogPath(p.lang)}">`, (a) => a.replace(">", ` aria-current="${p.path === blogPath(p.lang) ? "page" : "true"}">`)), footer, main: p.main.value,
+    lang: TAG[p.lang], header: !p.path.startsWith(BLOG) ? header : header.replace(`<a href="${blogPath(p.lang)}">`, (a) => a.replace(">", ` aria-current="${p.path === blogPath(p.lang) ? "page" : "true"}">`)), footer, main: p.main.value,
     // where the language menu leads: this page in the other language, or that language's list
     goto: JSON.stringify(Object.fromEntries(BLOG_LANGS.map((l) => [l, p.alternates[l] ?? blogPath(l)]))).replace(/"/g, "&quot;"),
     head: html`<title>${p.title}</title>
@@ -82,13 +83,13 @@ function page(tpl: string, landing: string, p: Page): string {
 <meta property="og:url" content="${ORIGIN + p.path}">
 <link rel="canonical" href="${ORIGIN + p.path}">
 ${other.length > 1 ? other.map((l) => html`<link rel="alternate" hreflang="${TAG[l]}" href="${ORIGIN + p.alternates[l]!}">
-`) : null}<link rel="alternate" type="application/atom+xml" title="Nichedawn ${WORDS[p.lang].blog}" href="${blogPath(p.lang)}/feed.xml">
-${p.head}`.value,
+`) : null}${p.path.startsWith(BLOG) ? html`<link rel="alternate" type="application/atom+xml" title="Nichedawn ${WORDS[p.lang].blog}" href="${blogPath(p.lang)}/feed.xml">
+` : null}${p.head}`.value,
   };
   return tpl.replace(/\{\{(\w+)\}\}/g, (all, k: string) => fill[k] ?? all);
 }
 
-const time = (day: string) => html`<time datetime="${day}">${day}</time>`;
+export const time = (day: string) => html`<time datetime="${day}">${day}</time>`;
 
 function listPage(tpl: string, landing: string, posts: Posts, lang: BlogLang): string {
   const w = WORDS[lang];

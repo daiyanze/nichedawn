@@ -60,8 +60,8 @@ export function conclusion(r: Reading, L: Lang): string {
   return g ? `${s}${zhs ? "" : " "}${g}` : s;
 }
 
-export const termUrl = (term: string) => `${SITE}/term?t=${encodeURIComponent(term)}`;
-export const itemUrl = (id: string) => `${SITE}/item?id=${encodeURIComponent(id)}`;
+export const termUrl = (term: string) => `${SITE}/app/term?t=${encodeURIComponent(term)}`;
+export const itemUrl = (id: string) => `${SITE}/app/item?id=${encodeURIComponent(id)}`;
 
 /** The build brief: term, reading, numbers, rivals and openings as Markdown, ending with the instruction. */
 export function buildBrief(r: Reading, L: Lang): string {

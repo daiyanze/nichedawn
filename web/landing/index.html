@@ -33,10 +33,10 @@
 <div class="lpwrap">
 <header class="lptop">
 <a class="brand" href="/"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#0b0b0b" rx="14"/><g><circle cx="20" cy="27" r="3.2" fill="#c9540a"/><circle cx="44" cy="27" r="3.2" fill="#c9540a"/><path d="M19.5 47V29a12.5 12.5 0 0 1 25 0v18z" fill="#ff7a1a"/><ellipse cx="26.8" cy="29" rx="4" ry="4.8" fill="#0b0b0b"/><ellipse cx="37.2" cy="29" rx="4" ry="4.8" fill="#0b0b0b"/><circle cx="27.6" cy="28" r="1.5" fill="#fff"/><circle cx="38" cy="28" r="1.5" fill="#fff"/><ellipse cx="32" cy="37" rx="4.6" ry="3.6" fill="#fff"/><ellipse cx="32" cy="35.6" rx="1.8" ry="1.3" fill="#0b0b0b"/><path d="M9 50.5h46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="19" y="44" width="8" height="9" rx="4" fill="#ff7a1a" stroke="#0b0b0b" stroke-width="1.5"/><rect x="37" y="44" width="8" height="9" rx="4" fill="#ff7a1a" stroke="#0b0b0b" stroke-width="1.5"/></g></svg>Nichedawn</a>
-<nav class="lpnav" aria-label="Site"><a href="/method">User Manual</a><a href="/agent">Agent</a><a href="https://github.com/daiyanze/nichedawn">GitHub</a></nav>
+<nav class="lpnav" aria-label="Site"><a href="/app/method">User Manual</a><a href="/app/agent">Agent</a><a href="https://github.com/daiyanze/nichedawn">GitHub</a></nav>
 <div class="dd" id="langbox"><button type="button" id="lang"></button></div>
 <button type="button" id="theme" aria-label="Switch to dark theme" title="Switch theme"><!--ic:moon--><!--ic:sun--></button>
-<a class="btn cta" href="/today">Open Nichedawn</a>
+<a class="btn cta" href="/app">Open Nichedawn</a>
 </header>
 
 <main>
@@ -44,13 +44,13 @@
 <div class="lpherotext">
 <h1>See what is taking off in the Chrome Web Store before you build</h1>
 <p class="lplede">Nichedawn reads the whole store every day. It shows which new extensions are gaining users, which keywords just appeared, and which old needs were left open</p>
-<p class="lpact"><a class="btn cta big" href="/today">See today's store</a><a class="btn big" href="/check">Check an idea</a></p>
+<p class="lpact"><a class="btn cta big" href="/app">See today's store</a><a class="btn big" href="/app/check">Check an idea</a></p>
 </div>
 <!--proof-->
 <div class="lpart">
 <figure class="lpdawn">
 {{dawn}}
-<figcaption><span>Every tile is an extension, orange ones are taking off</span><a href="/day/{{day}}">Scan of {{day}}</a></figcaption>
+<figcaption><span>Every tile is an extension, orange ones are taking off</span><a href="/app/day/{{day}}">Scan of {{day}}</a></figcaption>
 </figure>
 </div>
 <!--/proof-->
@@ -70,7 +70,7 @@
 <div class="bento">
 
 <article class="bn bn-rise home">
-<h3><a href="/today?view=rising">Taking off</a></h3>
+<h3><a href="/app?view=rising">Taking off</a></h3>
 <p>New extensions that passed 1,000 users within 90 days of launch, with who made each one</p>
 <!--proof-->
 <table class="rows">
@@ -79,12 +79,12 @@
 {{rows}}
 </tbody>
 </table>
-<p class="bnmore"><a href="/today?view=rising">See all {{rising}} on today's page</a></p>
+<p class="bnmore"><a href="/app?view=rising">See all {{rising}} on today's page</a></p>
 <!--/proof-->
 </article>
 
 <article class="bn bn-terms">
-<h3><a href="/terms">New keywords</a></h3>
+<h3><a href="/app/terms">New keywords</a></h3>
 <p>Words that showed up in extension names for the first time, each one called Build now, Watch or Skip</p>
 <!--proof-->
 <div class="bncalls"><span><b>{{go}}</b><span class="chipst" style="--dot:var(--go)"><i></i>Build now</span></span><span><b>{{watch}}</b><span class="chipst" style="--dot:var(--watch)"><i></i>Watch</span></span><span><b>{{skip}}</b><span class="chipst" style="--dot:var(--dorm)"><i></i>Skip</span></span></div>
@@ -92,13 +92,13 @@
 </article>
 
 <article class="bn bn-open">
-<h3><a href="/today?view=open">Left open</a></h3>
+<h3><a href="/app?view=open">Left open</a></h3>
 <!--proof--><p class="bnbig"><b data-count>{{open}}</b></p><!--/proof-->
 <p>Extensions with 10,000 or more users that got no update for a year, are rated under 3.5, or just left the store</p>
 </article>
 
 <article class="bn bn-plat">
-<h3><a href="/today?view=platforms">By platform</a></h3>
+<h3><a href="/app?view=platforms">By platform</a></h3>
 <p>How many of the new launches on each platform made it</p>
 <!--proof--><ul class="bnlist">
 {{platforms}}
@@ -106,13 +106,13 @@
 </article>
 
 <article class="bn bn-check">
-<h3><a href="/check">Check an idea</a></h3>
+<h3><a href="/app/check">Check an idea</a></h3>
 <p>Type a keyword and get the call, with the biggest extensions that already use it</p>
-<form class="bnform" action="/check" method="get" role="search"><input type="search" name="t" maxlength="60" required placeholder="claude export" aria-label="A keyword to check" autocomplete="off" spellcheck="false"><button type="submit" class="primary">Check</button></form>
+<form class="bnform" action="/app/check" method="get" role="search"><input type="search" name="t" maxlength="60" required placeholder="claude export" aria-label="A keyword to check" autocomplete="off" spellcheck="false"><button type="submit" class="primary">Check</button></form>
 </article>
 
 <article class="bn bn-agent">
-<h3><a href="/agent">For your agent</a></h3>
+<h3><a href="/app/agent">For your agent</a></h3>
 <p>Claude or a script can read the same data</p>
 <pre class="bncode"><span>MCP </span> /mcp
 <span>Atom</span> /feed.xml
@@ -130,8 +130,8 @@
 <li><h3>Call</h3><p>Each new keyword is scored on demand, room and timing, then called Build now, Watch or Skip</p></li>
 </ol>
 <div class="lptrust">
-<p><strong>Every call is kept</strong><span>The <a href="/record">Track record</a> page shows how past calls turned out</span></p>
-<p><strong>The rules are open</strong><span>They are written down in the <a href="/method">User Manual</a>, and the code is on <a href="https://github.com/daiyanze/nichedawn">GitHub</a> under the MIT license</span></p>
+<p><strong>Every call is kept</strong><span>The <a href="/app/record">Track record</a> page shows how past calls turned out</span></p>
+<p><strong>The rules are open</strong><span>They are written down in the <a href="/app/method">User Manual</a>, and the code is on <a href="https://github.com/daiyanze/nichedawn">GitHub</a> under the MIT license</span></p>
 </div>
 </section>
 
@@ -143,10 +143,10 @@
 <p>Reads the Chrome Web Store every day and shows what is taking off, what is new and what was left open</p>
 <p>Data from public Chrome Web Store pages, read once a day</p>
 <p>Free, no account, open source</p></div>
-<div class="footcol"><h2 id="ft-decide">Decide</h2><ul aria-labelledby="ft-decide"><li><a href="/today">Today</a></li><li><a href="/terms">Explore</a></li><li><a href="/week">This week</a></li><li><a href="/ports">Port gaps</a></li><li><a href="/check">Check an idea</a></li><li><a href="/following">Following</a></li></ul></div>
-<div class="footcol"><h2 id="ft-proof">Evidence</h2><ul aria-labelledby="ft-proof"><li><a href="/items">Extensions</a></li><li><a href="/store">Store activity</a></li><li><a href="/devs">Publishers</a></li><li><a href="/signals">Warning signs</a></li><li><a href="/record">Track record</a></li><li><a href="/replay">Replay</a></li><li><a href="/wins">Wins</a></li></ul></div>
-<div class="footcol"><h2 id="ft-data">Data</h2><ul aria-labelledby="ft-data"><li><a href="/agent">Agent</a></li><li><a href="/export">Alerts and data</a></li><li><a href="/feed.xml">Atom feed</a></li><li><a href="/stats">Scan log</a></li><li><a href="/method">User Manual</a></li></ul></div>
-<div class="footcol"><h2 id="ft-project">Project</h2><ul aria-labelledby="ft-project"><li><a href="https://github.com/daiyanze/nichedawn">Source on GitHub</a></li><li><a href="https://github.com/daiyanze/nichedawn/issues/new">Report a problem</a></li><li><a href="/method#removal">Corrections and removal</a></li><li><a href="https://github.com/daiyanze/nichedawn/blob/main/LICENSE">MIT License</a></li></ul></div>
+<div class="footcol"><h2 id="ft-decide">Decide</h2><ul aria-labelledby="ft-decide"><li><a href="/app">Today</a></li><li><a href="/app/terms">Explore</a></li><li><a href="/app/week">This week</a></li><li><a href="/app/ports">Port gaps</a></li><li><a href="/app/check">Check an idea</a></li><li><a href="/app/following">Following</a></li></ul></div>
+<div class="footcol"><h2 id="ft-proof">Evidence</h2><ul aria-labelledby="ft-proof"><li><a href="/app/items">Extensions</a></li><li><a href="/app/store">Store activity</a></li><li><a href="/app/devs">Publishers</a></li><li><a href="/app/signals">Warning signs</a></li><li><a href="/app/record">Track record</a></li><li><a href="/app/replay">Replay</a></li><li><a href="/app/wins">Wins</a></li></ul></div>
+<div class="footcol"><h2 id="ft-data">Data</h2><ul aria-labelledby="ft-data"><li><a href="/app/agent">Agent</a></li><li><a href="/app/export">Alerts and data</a></li><li><a href="/feed.xml">Atom feed</a></li><li><a href="/app/stats">Scan log</a></li><li><a href="/app/method">User Manual</a></li></ul></div>
+<div class="footcol"><h2 id="ft-project">Project</h2><ul aria-labelledby="ft-project"><li><a href="https://github.com/daiyanze/nichedawn">Source on GitHub</a></li><li><a href="https://github.com/daiyanze/nichedawn/issues/new">Report a problem</a></li><li><a href="/app/method#removal">Corrections and removal</a></li><li><a href="https://github.com/daiyanze/nichedawn/blob/main/LICENSE">MIT License</a></li></ul></div>
 </div>
 <p class="footnote"><span>&copy; 2026 Nichedawn</span><span>Not affiliated with Google or the Chrome Web Store</span><span>The calls are for reference, not advice</span></p>
 </footer>

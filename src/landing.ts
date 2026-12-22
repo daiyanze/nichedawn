@@ -15,7 +15,7 @@ const PROOF = /<!--proof-->[\s\S]*?<!--\/proof-->/g;
 
 /** One extension that took off: its name, users, age and how many extensions its publisher has. */
 const row = (x: Today["rising"][number]) =>
-  `<tr><td><a class="nm" href="/item?id=${esc(x.id)}"><img class="ico" src="/icon/${esc(x.id)}?s=64" width="18" height="18" alt="" loading="lazy"><span translate="no">${esc(x.name)}</span></a></td>` +
+  `<tr><td><a class="nm" href="/app/item?id=${esc(x.id)}"><img class="ico" src="/icon/${esc(x.id)}?s=64" width="18" height="18" alt="" loading="lazy"><span translate="no">${esc(x.name)}</span></a></td>` +
   `<td class="n">${num(x.users)}</td><td class="n">${x.age === null ? "" : `${num(x.age)} ${x.age === 1 ? "day" : "days"} ago`}</td>` +
   `<td class="meta hide-s">${x.pubN > 1 ? `${num(x.pubN)} extensions` : "first extension"}</td></tr>`;
 
@@ -34,7 +34,7 @@ interface Kat { body: string; ear: string; belly: string; turn: number; tilt: nu
 const KATS: [number, number, boolean, Kat][] = [
   [46, 1.9, false, { body: "#f2cf9c", ear: "#c99a5b", belly: "#fff3e0", turn: 1.2, tilt: -7, pose: "sit" }],
   [118, 2.35, false, { body: "#d99a5b", ear: "#a36a33", belly: "#f3d2a8", turn: 1.6, tilt: -4, pose: "point" }],
-  [528, 2.9, true, { body: "#ff7a1a", ear: "#c9540a", belly: "#ffc089", turn: 1.4, tilt: 3, pose: "stand" }],
+  [582, 2.9, true, { body: "#ff7a1a", ear: "#c9540a", belly: "#ffc089", turn: 1.4, tilt: 3, pose: "stand" }],
 ];
 const r1 = (n: number) => Math.round(n * 10) / 10;
 function kat(x: number, y: number, k: number, flip: boolean, o: Kat): string {
@@ -58,7 +58,8 @@ function kat(x: number, y: number, k: number, flip: boolean, o: Kat): string {
 
 /**
  * The hero's picture: a sun rising over the horizon, built of small tiles, an extension each, with the extensions
- * taking off today floating above it in the accent (each a link to its page), and three meerkats watching.
+ * taking off today floating above it in the accent (each named, and a link to its page), an acacia far off on the
+ * horizon, and three meerkats watching.
  * It is drawn in the page's own text colour on the page's own background. A third of the tiles twinkle and the
  * floating ones bob, each at its own pace. The shades and paces come from a fixed sequence, so the same build
  * draws the same picture.
@@ -76,18 +77,26 @@ export function dawnSvg(rising: Today["rising"]): string {
     tiles += `<g transform="translate(${r1(x)} ${r1(y)})"><g${tw}><rect x="${-z / 2}" y="${-z / 2}" width="${z}" height="${z}" rx="2.9" opacity="${op}"/>${g ? `<g class="gl">${g}</g>` : ""}</g></g>`;
   }
   const spots: [number, number, number][] = [[-70, -16, -12], [6, -32, 8], [84, -12, 20], [-140, 40, -20], [144, 46, 14]];
+  // each floating tile carries its extension's name and users, set on the side away from the sun
+  const short = (s: string) => (s.length > 18 ? s.slice(0, 17).trimEnd() + "…" : s);
   const sparks = rising.slice(0, LANDING_SPARKS).map((x, i) => {
-    const [dx, dy, rot] = spots[i];
-    return `<a href="/item?id=${esc(x.id)}" style="--i:${i};--d:${r1(3 + rnd() * 2)}s"><title>${esc(x.name)}, ${num(x.users)} users</title><g transform="translate(${cx + dx} ${cy - R + dy}) rotate(${rot})"><rect x="-8" y="-8" width="16" height="16" rx="3.5" fill="#ff7a1a"/></g></a>`;
+    const [dx, dy, rot] = spots[i], sx = cx + dx, sy = cy - R + dy, side = dx < -40 ? -1 : dx > 40 ? 1 : 0;
+    const tx = sx + side * 14, ty = side ? sy - 1 : sy - 26, anchor = side < 0 ? "end" : side > 0 ? "start" : "middle";
+    return `<a href="/app/item?id=${esc(x.id)}" style="--i:${i};--d:${r1(3 + rnd() * 2)}s"><title>${esc(x.name)}, ${num(x.users)} users</title><g transform="translate(${sx} ${sy}) rotate(${rot})"><rect x="-8" y="-8" width="16" height="16" rx="3.5" fill="#ff7a1a"/></g>` +
+      `<text x="${tx}" y="${ty}" text-anchor="${anchor}"><tspan class="nm" translate="no">${esc(short(x.name))}</tspan><tspan class="us" x="${tx}" dy="13">${num(x.users)} users</tspan></text></a>`;
   }).join("");
+  // an acacia far off on the horizon, its crown made of the same tiles
+  const crown = [[-27, 0], [-18, 0], [-9, 0], [0, 0], [9, 0], [18, 0], [27, 0], [-13.5, -9], [-4.5, -9], [4.5, -9], [13.5, -9], [36, 0]]
+    .map(([ax, ay]) => `<rect x="${506 + ax - 3.5}" y="${gy - 62 + ay - 3.5}" width="7" height="7" rx="1.6" opacity="${r1(0.35 + rnd() * 0.45)}"/>`).join("");
+  const tree = `<g class="lptree"><path d="M506 ${gy}V${gy - 40}M506 ${gy - 30}L486 ${gy - 54}M506 ${gy - 38}L528 ${gy - 55}M506 ${gy - 40}V${gy - 56}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".6"/><g fill="currentColor">${crown}</g></g>`;
   let grass = "";
   for (let i = 0; i < 40; i++) {
-    const x = r1(6 + rnd() * 570), h = r1(4 + rnd() * 9), lean = r1((rnd() - 0.5) * 5);
-    if (x < 160 || (x > 480 && x < 570)) continue;
+    const x = r1(6 + rnd() * 640), h = r1(4 + rnd() * 9), lean = r1((rnd() - 0.5) * 5);
+    if (x < 160 || (x > 496 && x < 516) || x > 550) continue;
     grass += `<path d="M${x} ${gy}l${lean} ${-h}"/>`;
   }
-  return `<svg viewBox="0 86 584 256" role="img" aria-label="A sun built of small tiles rises over the horizon while three meerkats watch">` +
-    `<g class="lpsun">${tiles}</g><g class="lpsparks">${sparks}</g><path d="M0 ${gy}H584" stroke="currentColor" stroke-width="1.5"/>` +
+  return `<svg viewBox="0 56 652 286" role="img" aria-label="A sun built of small tiles rises over the horizon while three meerkats watch">` +
+    `<g class="lpsun">${tiles}</g><g class="lpsparks">${sparks}</g><path d="M0 ${gy}H652" stroke="currentColor" stroke-width="1.5"/>${tree}` +
     `<g stroke="currentColor" stroke-opacity=".45">${grass}</g>${[KATS[1], KATS[0], KATS[2]].map(([x, k, flip, o]) => kat(x, gy, k, flip, o)).join("")}</svg>`;
 }
 

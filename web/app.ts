@@ -4,10 +4,10 @@
  * lean/fsroutes.ts); its code is downloaded the first time it is opened. Pages are drawn in the browser from small JSON files the scan wrote in advance, so the
  * server only hands out files. Moving between pages, reading files and the shared widgets come from lean/.
  */
-import { hideTip, startRouter, type RouteDef, startSelectMenus, themeButton, watchExternal } from "../lean";
+import { hideTip, startRouter, stripBase, type RouteDef, startSelectMenus, themeButton, watchExternal } from "../lean";
 import type { DayMeta } from "../src/types";
 import { routes } from "./routes.gen";
-import { app, bindTips, data, esc, fmt, go, kept, load, q, useRouter } from "./lib/site";
+import { app, BASE, bindTips, data, esc, fmt, go, kept, load, q, useRouter } from "./lib/site";
 import { EXTERNAL_REL } from "./lib/links";
 import { bindLangButton, startI18n } from "./shell/i18n";
 import { ic } from "./components/icons";
@@ -20,7 +20,7 @@ const rail = document.querySelector<HTMLElement>(".rail")!, menu = document.getE
 // ---------------------------------------------------------------- pages by address
 
 /** Drawn for an address no page claims: Today. */
-const home = routes.find(([p]) => p === "/today")![1] as RouteDef;
+const home = routes.find(([p]) => p === "/")![1] as RouteDef;
 
 function startPages() {
   useRouter(startRouter({
@@ -34,20 +34,22 @@ function startPages() {
     onError: (e) => {
       app.innerHTML = `<p class="err">Could not load the data: ${esc(e instanceof Error ? e.message : e)}</p><p><a href="${esc(location.pathname + location.search)}">Try again</a></p>`;
     },
-    before: () => {
+    before: (ctx) => {
       hideTip();
-      if (location.pathname === "/trends") {
+      if (ctx.path.split("?")[0] === "/trends") {
         // Keyword trends lives on in Explore: its Compare view, over all terms
         const to = new URLSearchParams([["scope", "all"], ["view", "compare"], ...new URLSearchParams(location.search).getAll("t").map((t) => ["t", t] as [string, string])]);
         history.replaceState(null, "", "/terms?" + to.toString());
       }
-      const p = location.pathname;
-      document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", (a as HTMLAnchorElement).pathname === (p.startsWith("/day/") ? "/stats" : p.startsWith("/method/") ? "/method" : p === "/dev" ? "/devs" : p === "/item" || p === "/store" ? "/items" : p)));
+      const p = stripBase(location.pathname, BASE);
+      document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", stripBase((a as HTMLAnchorElement).pathname, BASE) === (p.startsWith("/day/") ? "/stats" : p.startsWith("/method/") ? "/method" : p === "/dev" ? "/devs" : p === "/item" || p === "/store" ? "/items" : p)));
       rail.classList.remove("open");
       menu.setAttribute("aria-expanded", "false");
     },
-    // Every page is drawn here; only the landing page (/), files, the data API, the MCP endpoint and the icons go to the server.
-    serverPaths: /^\/($|(api|data|mcp|icon)(\/|$))/,
+    // The app lives under /app: pages write their addresses from its root ("/terms") and the router puts /app in front.
+    base: BASE,
+    // Every page is drawn here; only files, the data API, the MCP endpoint and the icons go to the server.
+    serverPaths: /^\/(api|data|mcp|icon)(\/|$)/,
     // the files a page reads come from its own reads(), fetched with its code when a link to it is pointed at
     load: (url) => data.load(url, { signal: null }),
   }));

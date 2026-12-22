@@ -2,6 +2,7 @@
 import { pageRoute, type RouteEntry } from "../lean";
 
 export const routes: [string, RouteEntry][] = [
+  ["/", pageRoute(() => import("./pages/index"))],
   ["/agent", pageRoute(() => import("./pages/agent"))],
   ["/check", pageRoute(() => import("./pages/check"))],
   ["/day/:day", pageRoute(() => import("./pages/day/[day]"))],
@@ -21,7 +22,6 @@ export const routes: [string, RouteEntry][] = [
   ["/store", pageRoute(() => import("./pages/store"))],
   ["/term", pageRoute(() => import("./pages/term"))],
   ["/terms", pageRoute(() => import("./pages/terms"))],
-  ["/today", pageRoute(() => import("./pages/today"))],
   ["/week", pageRoute(() => import("./pages/week"))],
   ["/wins", pageRoute(() => import("./pages/wins"))],
 ];

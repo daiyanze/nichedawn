@@ -2,6 +2,7 @@
  * What every page of the site shares, in one place: the outlet, the data loader, number formatting, the
  * tab title and moving to another page. Pages import these directly instead of being handed them.
  */
+import { APP } from "../../src/config";
 import { bindTips, createLoader, esc, Fragment, kept, pageSignal, type Child, type Router } from "../../lean";
 
 export { bindTips, esc, kept };
@@ -33,6 +34,9 @@ export const q = encodeURIComponent;
 
 /** The tab's title: "<page> | Nichedawn", the name alone with none, or exactly t when whole. */
 export const title = (t?: string, whole = false) => (document.title = whole && t ? t : t ? `${t} | Nichedawn` : "Nichedawn");
+
+/** The folder of the site the app lives under: the landing page is at /, every page of the app under /app. Pages write their links from the app's root ("/terms"); the router puts this in front (lean/router.ts). */
+export const BASE = APP;
 
 let router: Router | null = null;
 /** app.ts hands the router over once it is started. */

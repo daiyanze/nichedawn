@@ -73,9 +73,9 @@ describe("alerts", () => {
     const alerts = dayAlerts(d2, d1);
     const xml = atom(alerts, "https://n.example");
     expect(xml).toContain("<title>Delisted: x &lt;tool&gt;</title>");
-    expect(xml).toContain('href="https://n.example/term?t=d"');
+    expect(xml).toContain('href="https://n.example/app/term?t=d"');
     expect(xml).not.toContain("X & Tool");
-    expect(slackBody("2026-12-19", alerts, "https://n.example").text).toContain("<https://n.example/term?t=a|a>");
+    expect(slackBody("2026-12-19", alerts, "https://n.example").text).toContain("<https://n.example/app/term?t=a|a>");
     const m = emailBody("2026-12-19", alerts);
     expect(m.subject).toBe("Nichedawn 2026-12-19: 3 new (GO: a)");
     expect(m.html).toContain("X &amp; Tool");

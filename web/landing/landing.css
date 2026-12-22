@@ -36,11 +36,15 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 :root:not([data-theme="dark"]) .lpsun{opacity:.82}
 .lpdawn figcaption{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin-top:16px;font-size:13px;line-height:1.4;color:var(--text-secondary)}
 .lpdawn figcaption a{color:var(--text-primary);text-decoration:none;white-space:nowrap}.lpdawn figcaption a:hover{text-decoration:underline}
+.lpsparks text{font-size:12px;fill:currentColor}.lpsparks .nm{font-weight:500}.lpsparks .us{fill:var(--text-secondary);font-size:10.5px;font-variant-numeric:tabular-nums}
+.lpsparks a:is(:hover,:focus-visible) .nm{text-decoration:underline}
 .lpsun{animation:lp-rise .7s cubic-bezier(.2,.8,.2,1) both}
 .lpsun .tw{animation:lp-tw var(--d) ease-in-out var(--o) infinite alternate}
 .lpsparks a{animation:lp-pop .3s ease-out both;animation-delay:calc(.5s + var(--i)*70ms)}
 .lpsparks a>g>rect{animation:lp-bob var(--d) ease-in-out calc(var(--i)*-.9s) infinite alternate}
 .lpsparks a:is(:hover,:focus-visible) rect{fill:#ffa45c}.lpsparks a:focus-visible{outline:none}.lpsparks a:focus-visible rect{stroke:currentColor;stroke-width:2}
+/* on a phone the picture is too small for the names: the tiles stay, and say their names when pointed at */
+@media (max-width:760px){.lpsparks text{display:none}}
 @keyframes lp-rise{from{translate:0 48px;opacity:0}}
 @keyframes lp-tw{to{opacity:.25}}
 @keyframes lp-bob{from{translate:0 -3px}to{translate:0 4px}}

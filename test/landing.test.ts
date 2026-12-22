@@ -10,9 +10,9 @@ const t: Today = { day: "2026-12-21", n90: 74890, hit: 382, platforms: [{ key: "
 test("the latest scan's numbers and extensions are written into the page", () => {
   const html = landingHtml(tpl, t, { "2026-12-20": { new: 509 }, "2026-12-21": { ids: 416750, new: 1018, gone: 143, top: "a <b>", checked: 424 } });
   // the hero's picture: the five biggest risers float over the sun, each a link to its page
-  expect(html.match(/<a href="\/item\?id=a+\d" style="--i:\d;--d:[\d.]+s">/g)?.length).toBe(LANDING_SPARKS);
-  expect(html).toContain("<title>Ext &lt;0&gt;, 2,000 users</title>");
-  expect(html).toContain('<a href="/day/2026-12-21">Scan of 2026-12-21</a>');
+  expect(html.match(/<a href="\/app\/item\?id=a+\d" style="--i:\d;--d:[\d.]+s">/g)?.length).toBe(LANDING_SPARKS);
+  expect(html).toContain('<tspan class="nm" translate="no">Ext &lt;0&gt;</tspan><tspan class="us" x="208" dy="13">2,000 users</tspan>');
+  expect(html).toContain('<a href="/app/day/2026-12-21">Scan of 2026-12-21</a>');
   expect(html).toContain("<b data-count>416,750</b>");
   expect(html).toContain("<b data-count>382</b><span>of 74,890 launches in 90 days reached 1,000 users</span>");
   expect(html).toContain("See all 9 on today's page");
@@ -36,7 +36,7 @@ test("with no scan, the part that shows extensions is left out and nothing is le
 });
 
 test("the page's links lead into the app, never back to itself for Today", () => {
-  expect(tpl).toContain('href="/today"');
+  expect(tpl).toContain('href="/app"');
   expect(tpl).not.toMatch(/<li><a href="\/">/);
 });
 

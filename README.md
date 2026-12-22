@@ -34,10 +34,12 @@ A weekly look sees a wave too late. Nichedawn looks every morning and tells you 
 
 ## Features
 
+The landing page is at `/`; every page of the app lives under `/app`, with Today at `/app` itself.
+
 - **Daily new-term detection.** Diffs the whole store sitemap against yesterday's (about 400,000 extensions), reads every new listing, and finds words and phrases that suddenly cluster in fresh launches.
 - **Polite by design.** Reads only the sitemap and public extension detail pages, names itself with its own User-Agent, keeps 4 requests in flight and backs off on errors. A full run takes about 8 minutes.
 - **A verdict for every term.** Each term is judged **Build now**, **Watch** (look by hand) or **Skip**, with the reasons written out, plus a status, a 0–100 early score and tags. In the data files the three verdicts are stored as `GO`, `WATCH` and `SKIP`.
-- **Terms explorer** at `/terms`. One filter bar shared by five views:
+- **Terms explorer** at `/app/terms`. One filter bar shared by five views:
   - **Table**: sortable list, best score first; tags under each leader, and the parts of the score on hover.
   - **Opportunity map**: age against leader growth; drag a box to select, or jump to the sweet spot.
   - **Lanes**: terms grouped by lifecycle status, with today's moves marked.
@@ -45,22 +47,22 @@ A weekly look sees a wave too late. Nichedawn looks every morning and tells you 
   - **More like this**: pick a term and find others that look the same at the same age.
 - **A home page that says what to build today.** The three best openings of the latest scans, each in plain words (what is there, how many days are left), with one button that copies the prototype prompt.
 - **Scan log, day pages and keyword trends**: new extensions per day, by category, and every checked term day by day, with user counts drawn as smooth area charts. Trends live in Explore: **All terms** lists every term of the last 30 days with its users sparkline and 3-check change, and **Compare** puts up to three terms on one chart; each term's own page shows its trend with a band of its status day by day. (/trends now opens Compare.) One date picker on every page, where only days with a scan can be picked.
-- **Instant check** at `/check`. Type any term and get the scan's verdict for it now: the extensions with the term in their name, how new they are and how fast they grow.
-- **Term page** at `/term?t=<term>`. One page per term: timing, who is there, what they leave open, the words rivals use, all read off the store data. A trend chart shows one measure day by day (users of new entrants, new entrants, leader users or early score) over a band with the term's status on each scanned day, and lists the days the status changed. Term names across the site lead here.
+- **Instant check** at `/app/check`. Type any term and get the scan's verdict for it now: the extensions with the term in their name, how new they are and how fast they grow.
+- **Term page** at `/app/term?t=<term>`. One page per term: timing, who is there, what they leave open, the words rivals use, all read off the store data. A trend chart shows one measure day by day (users of new entrants, new entrants, leader users or early score) over a band with the term's status on each scanned day, and lists the days the status changed. Term names across the site lead here.
 - **Prototype prompt.** One button on every brief copies a prompt for a coding agent (Claude Code, Cursor, …) with the term, the rivals and the limits that keep a new extension reviewable.
-- **Wins** at `/wins`. Extensions built from a term found here, with their users day by day.
+- **Wins** at `/app/wins`. Extensions built from a term found here, with their users day by day.
 - **Openings.** A term is flagged when its biggest extension left the store, has had no update for a year, or is rated under 3.5.
-- **Track record** at `/record`. Every term the scan flagged, with its leader's users 7, 30 and 90 days later, hits and misses alike, and a table of what entrants got by how late they launched. Nothing on it is picked by hand.
-- **This week** at `/week`. The last seven days on one page: new Build now and Watch terms, the leaders that grew most, the openings.
-- **Extensions** at `/items`. Every extension on four tabs: all of them, new listings, ones that left, and ones gaining users (the old `/store` address lands on the matching tab). Look up any extension the scan has read by name, id or store address, and see its user counts over time. Extension lists show each one's icon and the day its user count was read.
-- **Publishers** at `/devs`. Who is behind the new extensions, and who launches in bulk.
+- **Track record** at `/app/record`. Every term the scan flagged, with its leader's users 7, 30 and 90 days later, hits and misses alike, and a table of what entrants got by how late they launched. Nothing on it is picked by hand.
+- **This week** at `/app/week`. The last seven days on one page: new Build now and Watch terms, the leaders that grew most, the openings.
+- **Extensions** at `/app/items`. Every extension on four tabs: all of them, new listings, ones that left, and ones gaining users (the old `/app/store` address lands on the matching tab). Look up any extension the scan has read by name, id or store address, and see its user counts over time. Extension lists show each one's icon and the day its user count was read.
+- **Publishers** at `/app/devs`. Who is behind the new extensions, and who launches in bulk.
 - **Alerts.** An Atom feed at `/feed.xml`, plus an optional daily Slack message and e-mail, for terms that became Build now or Watch and for new openings.
-- **MCP endpoint and downloads.** `/mcp` lets an AI assistant read the scan and run the instant check; `/export` lists every file (CSV and JSON) you can download.
+- **MCP endpoint and downloads.** `/mcp` lets an AI assistant read the scan and run the instant check; `/app/export` lists every file (CSV and JSON) you can download.
 - **Shareable filters.** Every filter lives in the URL.
 - **Works like a desktop app.** A fixed window with a rail that folds to icons and can be resized, a command palette (Cmd/Ctrl+K), keyboard shortcuts for every page, and no blank screen between pages. It can be installed as an app from Chrome, Edge or Safari; see [Using the site](#using-the-site).
 - **English and 中文**, picked from the language menu in the rail and kept on the device.
 - **Light and dark themes**, following the system setting.
-- **User Manual** at `/method`: how to use each page, and how every status, score and verdict is worked out, in several pages written as Markdown in [`docs/guide/`](docs/guide), with the thresholds read from the code.
+- **User Manual** at `/app/method`: how to use each page, and how every status, score and verdict is worked out, in several pages written as Markdown in [`docs/guide/`](docs/guide), with the thresholds read from the code.
 - **Two copies of every result**: committed to a data repository and written to Cloudflare D1.
 - **Pluggable evidence.** An optional extra data source can add extensions to any term; with nothing plugged in, nothing changes.
 
@@ -155,7 +157,7 @@ Next to the verdict, the scan gives every term a status, a 0–100 early score a
 
 Tags state facts: `restricted`, `needs-device`, `single-publisher`, `no-follower`, `followers-growing`, `followers-stuck`.
 
-The site explains all of this to visitors in its User Manual (`/method`, written in [`docs/guide/`](docs/guide), one Markdown file per page and language), with the thresholds filled in from the code at build time ([`web/lib/docvars.ts`](web/lib/docvars.ts)). Only the theme of a term is still worked out in the browser ([`web/lib/model.ts`](web/lib/model.ts)).
+The site explains all of this to visitors in its User Manual (`/app/method`, written in [`docs/guide/`](docs/guide), one Markdown file per page and language), with the thresholds filled in from the code at build time ([`web/lib/docvars.ts`](web/lib/docvars.ts)). Only the theme of a term is still worked out in the browser ([`web/lib/model.ts`](web/lib/model.ts)).
 
 ## Using the site
 
@@ -329,17 +331,17 @@ Anything that knows which extensions belong to a term can add them. Write rows t
 
 ### Instant check
 
-`GET /api/check?term=<term>` judges any term with the rules of the daily scan, and the `/check` page shows the answer. The build writes the store's name list (every id with the words of its name, from the latest snapshot and the catalog) to `/data/names/`; the Worker finds the extensions with every word of the term in their name (the newest `SCAN.matchCap`, 60), takes the scan's reading from the catalog when it is recent enough (3 days for an extension launched in the last 30 days, 35 days for any other, which the rolling re-read keeps), and reads the store page of the rest itself, at most `CHECK.maxLive` (15) pages per check, 4 at a time, as `USER_AGENT`. If the store answers 429 or 503, or a page with no data (a block or captcha page), it stops reading, answers from the catalog, and reads no store pages for `CHECK.busyMinutes` (30) in that Cloudflare location; the page says so. An answer is cached for a day per term, or for an hour when it is a first look or the store was throttling. Set the Worker variable `LIVE_CHECK` to `off` to answer from the catalog only. `/api/check` has its own per-visitor limit (`LIMIT_CHECK`, 10 a minute).
+`GET /api/check?term=<term>` judges any term with the rules of the daily scan, and the `/app/check` page shows the answer. The build writes the store's name list (every id with the words of its name, from the latest snapshot and the catalog) to `/data/names/`; the Worker finds the extensions with every word of the term in their name (the newest `SCAN.matchCap`, 60), takes the scan's reading from the catalog when it is recent enough (3 days for an extension launched in the last 30 days, 35 days for any other, which the rolling re-read keeps), and reads the store page of the rest itself, at most `CHECK.maxLive` (15) pages per check, 4 at a time, as `USER_AGENT`. If the store answers 429 or 503, or a page with no data (a block or captcha page), it stops reading, answers from the catalog, and reads no store pages for `CHECK.busyMinutes` (30) in that Cloudflare location; the page says so. An answer is cached for a day per term, or for an hour when it is a first look or the store was throttling. Set the Worker variable `LIVE_CHECK` to `off` to answer from the catalog only. `/api/check` has its own per-visitor limit (`LIMIT_CHECK`, 10 a minute).
 
 ### Term brief and prototype prompt
 
-`report` writes `runs/<day>/briefs.json`, one brief per checked term ([`src/brief.ts`](src/brief.ts)): the product the term is about, days since the first entrant and days left before the rules call it late, the five biggest extensions with users, age, rating, last update and publisher, the leader's visible weak points, and the words rivals put next to the term. `/term?t=` shows it; for a term no scan has checked, the page falls back to the instant check. Nothing calls a language model: the brief says what the store shows, not what reviews say.
+`report` writes `runs/<day>/briefs.json`, one brief per checked term ([`src/brief.ts`](src/brief.ts)): the product the term is about, days since the first entrant and days left before the rules call it late, the five biggest extensions with users, age, rating, last update and publisher, the leader's visible weak points, and the words rivals put next to the term. `/app/term?t=` shows it; for a term no scan has checked, the page falls back to the instant check. Nothing calls a language model: the brief says what the store shows, not what reviews say.
 
 The prototype prompt is the same data in a fixed template, with the limits spelled out (Manifest V3, fewest permissions, no data leaves the browser) and an empty "what makes mine different" section to fill in before running it. The MCP tool `get_brief` returns the brief and the prompt.
 
 ### Wins
 
-List the extensions built from a term in `BUILT` in [`src/config.ts`](src/config.ts) (`{ id, term, note? }`). The scan reads each one's page daily and keeps its user count in `index/wins.json`; `/wins` shows when the term was first seen, when the extension launched and how its users moved.
+List the extensions built from a term in `BUILT` in [`src/config.ts`](src/config.ts) (`{ id, term, note? }`). The scan reads each one's page daily and keeps its user count in `index/wins.json`; `/app/wins` shows when the term was first seen, when the extension launched and how its users moved.
 
 ### Openings
 
@@ -351,7 +353,7 @@ Three signals, written to `runs/<day>/gaps.json` and shown on the day page:
 
 ### Extensions
 
-`/items` lists every extension the scan has read as one table, the biggest first: every column sorts, and the boxes under the column names filter it (words of a name, a range of users, rating or ratings, a category, ranges of the launch, update and missing-since days). The view lives in the address, so a filtered list can be shared. It is the fourth board of [`src/boards.ts`](src/boards.ts) (`GET /api/board?kind=all`, and the MCP tool `list_extensions`). The box above the table finds extensions by the words of their name, by id or by store address, and `/item?id=` shows one: its listing facts, the user counts kept for it as a chart and a table, the change over a week and a month, whether it left the store, and the publisher's other extensions. These two pages are the only ones the Worker answers from D1 ([`src/items.ts`](src/items.ts): `GET /api/items?q=` and `GET /api/item?id=`, each cached for an hour); `wrangler.jsonc` binds the database by name.
+`/app/items` lists every extension the scan has read as one table, the biggest first: every column sorts, and the boxes under the column names filter it (words of a name, a range of users, rating or ratings, a category, ranges of the launch, update and missing-since days). The view lives in the address, so a filtered list can be shared. It is the fourth board of [`src/boards.ts`](src/boards.ts) (`GET /api/board?kind=all`, and the MCP tool `list_extensions`). The box above the table finds extensions by the words of their name, by id or by store address, and `/app/item?id=` shows one: its listing facts, the user counts kept for it as a chart and a table, the change over a week and a month, whether it left the store, and the publisher's other extensions. These two pages are the only ones the Worker answers from D1 ([`src/items.ts`](src/items.ts): `GET /api/items?q=` and `GET /api/item?id=`, each cached for an hour); `wrangler.jsonc` binds the database by name.
 
 The scan does not read every extension every day. One launched in the last 30 days is read every day, one launched in the last 90 days about every 3 days (`REFRESH.tiers`), any other about every `REFRESH.cycleDays` (14), and a count is kept only when it changed, so the chart has a point per change seen, not per day. A name search walks the `items` table from the biggest extension down until it has 30 matches, which for a rare word is the whole table (about 415,000 rows read); `/api/items` is limited per visitor (`LIMIT_API`, 60 a minute).
 
@@ -359,7 +361,7 @@ To try it locally: `bun run d1 <DATA_DIR> --day <day> --local` fills the local d
 
 ### Store changes (tabs of Extensions)
 
-The New listings, Left the store and Rising tabs of `/items` (`?b=new|gone|rising`; `/store` redirects there) show three boards of the whole store from `GET /api/board?kind=new|gone|rising` ([`src/boards.ts`](src/boards.ts), D1, cached for an hour). Each board is a table that pages, sorts by any column and filters under each column head; the database does the work, so every row of the window can be reached. The query takes `order`, `dir` (`asc` or `desc`), `page` (from 0), `size` (at most `BOARD.rows`, 100, also the default) and a filter per column as `f.<column>`: words for a name, `min..max` for a number or a day (either end can be left out, and a day can be `2026` or `2026-12`), or one value for the category. The answer gives `matched` (rows that pass the filters) and `facets` (each category with its count). The table itself is [`web/components/datatable.ts`](web/components/datatable.ts), with its rules in [`web/lib/tableview.ts`](web/lib/tableview.ts); it keeps the order, page and filters in the address.
+The New listings, Left the store and Rising tabs of `/app/items` (`?b=new|gone|rising`; `/app/store` redirects there) show three boards of the whole store from `GET /api/board?kind=new|gone|rising` ([`src/boards.ts`](src/boards.ts), D1, cached for an hour). Each board is a table that pages, sorts by any column and filters under each column head; the database does the work, so every row of the window can be reached. The query takes `order`, `dir` (`asc` or `desc`), `page` (from 0), `size` (at most `BOARD.rows`, 100, also the default) and a filter per column as `f.<column>`: words for a name, `min..max` for a number or a day (either end can be left out, and a day can be `2026` or `2026-12`), or one value for the category. The answer gives `matched` (rows that pass the filters) and `facets` (each category with its count). The table itself is [`web/components/datatable.ts`](web/components/datatable.ts), with its rules in [`web/lib/tableview.ts`](web/lib/tableview.ts); it keeps the order, page and filters in the address.
 
 - **New listings**: extensions that joined the store's public list in the latest scan, the last 7 or the last 30 scan days, the ones with most users first. Some were made long before they were listed, so the launch date is next to the listing day.
 - **Left the store**: extensions missing from the list since a day in the window, biggest first. Only extensions the scan had read have a name to show; the count covers all of them. One the scan has read again since is not listed.
@@ -369,9 +371,9 @@ The New listings, Left the store and Rising tabs of `/items` (`?b=new|gone|risin
 
 The build writes two more files from the data directory:
 
-- `data/record.json` and `data/index/payoff.json` ([`src/record.ts`](src/record.ts)): the track record. A term is listed from the first day it was Build now or Watch; the scan checks it again once it is 7, 30 and 90 days past that day (at most 60 such terms a day), and the record keeps the leader's users at each point. The payoff table groups the entrants of today's waves by how many days after the first one they launched. The same file works out the days left on a term page: until the first launch is 14 days old, or until the leader reaches 1,000 users at its current pace, whichever is sooner. `/record` shows it; the MCP tool `get_record` returns it.
-- `data/weekly.json` ([`src/weekly.ts`](src/weekly.ts)): over the seven days up to the latest scan, the terms that became Build now or Watch (one line per term), the 15 terms whose leader gained most users (terms held by a 10,000+ extension are left out), and the openings. `/week` shows it; the MCP tool `get_week` returns it.
-- `data/devs.json` ([`src/devs.ts`](src/devs.ts)): publishers with two or more extensions in the catalog. A publisher with `DEVS.bulkLaunches` (5) or more launches in `DEVS.days` (30) and a median under `DEVS.bulkMedianUsers` (20) users is marked as launching in bulk. Only the publisher's id and display name are kept. `/devs` lists them in the same kind of table, sorted, filtered and paged in the page, and `/dev?id=` shows one; the brief links each rival's publisher.
+- `data/record.json` and `data/index/payoff.json` ([`src/record.ts`](src/record.ts)): the track record. A term is listed from the first day it was Build now or Watch; the scan checks it again once it is 7, 30 and 90 days past that day (at most 60 such terms a day), and the record keeps the leader's users at each point. The payoff table groups the entrants of today's waves by how many days after the first one they launched. The same file works out the days left on a term page: until the first launch is 14 days old, or until the leader reaches 1,000 users at its current pace, whichever is sooner. `/app/record` shows it; the MCP tool `get_record` returns it.
+- `data/weekly.json` ([`src/weekly.ts`](src/weekly.ts)): over the seven days up to the latest scan, the terms that became Build now or Watch (one line per term), the 15 terms whose leader gained most users (terms held by a 10,000+ extension are left out), and the openings. `/app/week` shows it; the MCP tool `get_week` returns it.
+- `data/devs.json` ([`src/devs.ts`](src/devs.ts)): publishers with two or more extensions in the catalog. A publisher with `DEVS.bulkLaunches` (5) or more launches in `DEVS.days` (30) and a median under `DEVS.bulkMedianUsers` (20) users is marked as launching in bulk. Only the publisher's id and display name are kept. `/app/devs` lists them in the same kind of table, sorted, filtered and paged in the page, and `/app/dev?id=` shows one; the brief links each rival's publisher.
 
 ### Alerts
 
@@ -391,7 +393,7 @@ The deploy job sends both once a day after the pages are up. Set the variable `S
 claude mcp add --transport http nichedawn https://<your-worker>/mcp
 ```
 
-The `/agent` page hands it to people: one prompt to paste into any coding agent (it works out which app it runs in, adds the server and calls `list_days` to prove it), the same per app by hand (Claude Code, Codex, Cursor, VS Code, Gemini CLI, Windsurf, the Claude app), things to ask, and the tools as the server lists them. `GET /agent.md` is the same guide as Markdown, for an agent given only a link. The texts live in [`src/agent.ts`](src/agent.ts).
+The `/app/agent` page hands it to people: one prompt to paste into any coding agent (it works out which app it runs in, adds the server and calls `list_days` to prove it), the same per app by hand (Claude Code, Codex, Cursor, VS Code, Gemini CLI, Windsurf, the Claude app), things to ask, and the tools as the server lists them. `GET /agent.md` is the same guide as Markdown, for an agent given only a link. The texts live in [`src/agent.ts`](src/agent.ts).
 
 ## Configuration
 

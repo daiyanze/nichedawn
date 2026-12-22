@@ -5,6 +5,7 @@
  * call, entrants or leader on a scan day (index/terms.json), an extension's user count or its leaving the
  * store. The list travels in the address, so a feed reader can poll it with nothing kept on the server.
  */
+import { APP } from "./config";
 import { toks } from "./check";
 import type { Db } from "./items";
 import type { TermIndex } from "./types";
@@ -140,10 +141,10 @@ const x = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&a
 export function followAtom(entries: FollowEntry[], origin: string, self: string): string {
   const at = (day: string) => `${day}T08:00:00+09:00`;
   const items = entries.map((e) => `<entry><id>tag:nichedawn,${e.day}:follow:${x(e.kind)}:${x(e.key)}:${x(e.title)}</id><title>${x(e.title)}</title>
-<updated>${at(e.day)}</updated><link href="${x(origin + e.path)}"/><summary>${x(e.text)}</summary></entry>`);
+<updated>${at(e.day)}</updated><link href="${x(origin + APP + e.path)}"/><summary>${x(e.text)}</summary></entry>`);
   return `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom"><title>Nichedawn: what I follow</title><id>${x(self)}</id>
-<link rel="self" href="${x(self)}"/><link href="${x(origin)}/following"/><author><name>Nichedawn</name></author>
+<link rel="self" href="${x(self)}"/><link href="${x(origin + APP)}/following"/><author><name>Nichedawn</name></author>
 <updated>${entries.length ? at(entries[0].day) : "1970-01-01T00:00:00Z"}</updated>
 ${items.join("\n")}
 </feed>

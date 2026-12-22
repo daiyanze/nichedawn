@@ -122,7 +122,7 @@ const PHRASES: Record<string, string> = {
   "You follow nothing yet.": "还没有关注任何东西。",
   "Open a term or an extension and press <b>Follow</b>, or type a term above. Its changes then show here: a new call, more entrants, a leader that grows, an extension that gains users or leaves the store.":
     "打开一个词或插件，点<b>关注</b>，或在上面输入一个词。之后它的变化会显示在这里：判定变了、进场的多了、领头在涨、插件用户数变化或下架。",
-  "Copy feed address": "复制订阅地址", "Open the feed": "打开订阅源", "Feed address copied": "订阅地址已复制", "Could not copy": "复制失败",
+  "Copy feed address": "复制订阅地址", "Open the feed": "打开订阅源", "Feed address copied": "订阅地址已复制",
   "Changes in 30 days": "30 天内的变化", "Nothing changed in 30 days.": "30 天内没有变化。",
   "biggest": "最大", "since the scan before": "比上次扫描", "not in the daily scan": "每日扫描没有查过", "last change": "最近变化",
  "Other stores": "其他商店", "Nobody yet": "还没有人做", "Open here": "这里有空位",

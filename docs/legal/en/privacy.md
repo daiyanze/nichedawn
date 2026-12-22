@@ -28,17 +28,18 @@ This part applies once you have an account. We keep:
 - **Personal tokens**: a fingerprint of each token and its last four characters, the name you gave it and when it was last used. The token itself is not kept.
 - **How much you read**: the number of requests per day, how many of them were over the limit, and the time of the last one. Also how often a day you use each feature, such as instant checks or extension pages, but not what you looked up. This is kept for up to {{usesDays}} days.
 - **What you follow**: the terms and extensions on your list and when you added them, so that it is the same on every device. A list this browser had before joins your account when you log in. The daily scan reads the terms people follow, without whose they are, and checks them. A term that at least one extension uses then appears in the site's public results like any other, without saying that somebody follows it, so please do not follow words that are private to you.
+- **Notices we write to you**: which news about the service was sent to you, when, and whether it went out, for {{mailDays}} days; and whether you turned such mails off. You can do that on the [account page](/app/account) or with the link in the mail. Mails that concern your account, its security or our terms still reach you.
 - **Login codes sent**: when a code was mailed and whether it went out, with a fingerprint of the e-mail address and of the IP address. This is deleted after about two days.
 
 ## What it is used for
 
-To log you in, to show you your account and what changed for what you follow, to choose terms for the daily scan, to keep the site up, to set and keep daily limits and to stop abuse. What we get from Google and GitHub is used for the login and your account only. None of it is sold, used for advertising or used to train AI models.
+To log you in, to send you news about the service, to show you your account and what changed for what you follow, to choose terms for the daily scan, to keep the site up, to set and keep daily limits and to stop abuse. What we get from Google and GitHub is used for the login and your account only. None of it is sold, used for advertising or used to train AI models.
 
 Whoever runs the site can see your account details, your list and these counts in order to do this work.
 
 ## Who else handles it
 
-- **Cloudflare** runs the site, stores its database, counts its visitors and delivers our e-mails, such as login codes and answers to requests, so it also receives your address and the mail.
+- **Cloudflare** runs the site, stores its database, counts its visitors and delivers our e-mails, such as login codes, news about the service and answers to requests, so it also receives your address and the mail.
 - **Google** or **GitHub**, when you log in with one of them, learns that you logged in here.
 
 These companies may handle the data in countries other than yours. Beyond them, data is passed on only when the law requires it.
@@ -59,7 +60,7 @@ Only fingerprints of tokens and login codes are stored, not the tokens and codes
 
 ## How to delete it
 
-A login ends after {{sessionDays}} days without use. When you delete your account on the [account page](/app/account), your details, logins, tokens, the list of what you follow and counts of what you used are deleted at once. Results the scan has published about a term stay; they never held your name. Recovery copies of the database are gone after 30 days. If an administrator ever acted on your account, a note of that stays, with an internal number and without your name or address.
+A login ends after {{sessionDays}} days without use. When you delete your account on the [account page](/app/account), your details, logins, tokens, the list of what you follow, the record of mails and counts of what you used are deleted at once. Results the scan has published about a term stay; they never held your name. Recovery copies of the database are gone after 30 days. If an administrator ever acted on your account, a note of that stays, with an internal number and without your name or address.
 
 You can also ask what is kept about you, or have it corrected.
 

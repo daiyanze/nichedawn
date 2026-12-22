@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { alertMail, dayAlerts } from "../src/alerts";
 import { REQUESTS } from "../src/config";
 import { HOME } from "../src/home";
-import { loginCode, notice, requestAnswer, requestReceived, type Mail } from "../src/mail";
+import { letter, loginCode, notice, requestAnswer, requestReceived, type Mail } from "../src/mail";
 import type { DayData, Gap, Verdict } from "../src/types";
 import { SCAN_RUNS, staleMessage } from "../src/watch";
 
@@ -38,6 +38,7 @@ const mails: Record<string, Mail> = {
   "request-received-en": requestReceived("en", { kind: "remove", name: "Sample Tab Saver", days: REQUESTS.days, href: `${HOME}/app/removal?confirm=sample` }),
   "request-received-zh": requestReceived("zh", { kind: "correct", name: "Sample Tab Saver", days: REQUESTS.days, href: `${HOME}/app/removal?confirm=sample` }),
   "request-answer-en": requestAnswer("en", { name: "Sample Tab Saver", text: "Hello,\n\nSample Tab Saver is no longer on Nichedawn, and the daily scan leaves it out from now on." }),
+  "letter-en": letter({ lang: "en", subject: "Nichedawn will be down for a short while on 5 January", body: "Hello {name},\n\nNichedawn will be down on **5 January** from 02:00 to 02:30 (UTC).\n\n# What stays\n\n- Your account\n- The list you follow\n\nMore on the [blog](https://nichedawn.com/blog)." }, { name: "Dana", email: "dana@example.com" }, { page: `${HOME}/app/mail-off?k=sample`, press: `${HOME}/api/mail-off?k=sample` }),
   alerts: alertMail(day, dayAlerts(day, await read(before)), HOME),
   "scan-missing": notice({ ...staleMessage("2026-12-20", Date.parse("2026-12-22T00:30:00Z"))!, action: { label: "See the scan's runs on GitHub", href: SCAN_RUNS } }),
 };

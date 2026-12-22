@@ -9,6 +9,7 @@ import { changeList, cleanList, listOf } from "./follows";
 import type { Need } from "./gate";
 import { visitor } from "./limit";
 import { loginCode, sendMail } from "./mail";
+import { setMails } from "./mailing";
 import { closedTo, limitOf, rulesOf, usesToday } from "./rules";
 import type { AccountPage, Me } from "./me";
 import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
@@ -150,14 +151,15 @@ const all = async <T>(db: AccountsDb, sql: string, ...v: unknown[]) => (await db
 export async function accountApi(req: Request, url: URL, env: AuthEnv, c: Caller): Promise<Response> {
   const db = env.ACCOUNTS!, id = c.person.id, what = url.pathname.slice("/api/account/".length);
   if (req.method === "GET" && url.pathname === "/api/account") {
-    const [[u], linked, tokens, feed, sessions] = await Promise.all([
+    const [[u], linked, tokens, feed, sessions, off] = await Promise.all([
       all<{ createdAt: string }>(db, 'SELECT "createdAt" FROM user WHERE id = ?', id),
       all<{ providerId: string }>(db, 'SELECT DISTINCT "providerId" FROM account WHERE "userId" = ?', id),
       listTokens(db, id), feedOf(db, env.AUTH_SECRET!, id),
       all<{ id: string; userAgent: string | null; updatedAt: string }>(db, 'SELECT id, "userAgent", "updatedAt" FROM session WHERE "userId" = ? AND "expiresAt" > ? ORDER BY "updatedAt" DESC LIMIT 20', id, new Date().toISOString()),
+      all(db, "SELECT 1 FROM mail_off WHERE user_id = ?", id),
     ]);
     const page: AccountPage = {
-      name: c.person.name, email: c.person.email, created: u?.createdAt ?? "", ways: ways(env), linked: linked.map((x) => x.providerId), tokens, feed,
+      name: c.person.name, email: c.person.email, created: u?.createdAt ?? "", ways: ways(env), linked: linked.map((x) => x.providerId), tokens, feed, mails: !off.length,
       sessions: sessions.map((s) => ({ id: s.id, agent: s.userAgent ?? "", seen: s.updatedAt, here: s.id === c.session })),
     };
     return done(page, c.cookies);
@@ -175,6 +177,9 @@ export async function accountApi(req: Request, url: URL, env: AuthEnv, c: Caller
     }
     case "follow":
       return done(await changeList(db, id, cleanList(b.add), cleanList(b.drop)));
+    case "mails":
+      await setMails(db, id, b.on === true);
+      return done({ mails: b.on === true });
     case "token":
       try {
         return done(await makeToken(db, id, str(b.name)));

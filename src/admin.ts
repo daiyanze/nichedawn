@@ -15,6 +15,7 @@ import { monitor, rangeOf } from "./traffic";
 import { countOpen, handle, listRequests, reread, RequestError } from "./requests";
 import { limitsPage, nextDay, readRules, rulesOf, saveRules, setFor, setUses } from "./rules";
 import { testMail } from "./digest";
+import { mailApi, MailError } from "./mailing";
 import { tokyoDay } from "./watch";
 import { usage, type UsageEnv } from "./usage";
 import { filterOf, visits, type VisitsEnv } from "./visits";
@@ -54,11 +55,16 @@ const SHOW: Record<string, string> = {
   admin: "u.role = 'admin'",
 };
 
-async function users(db: AccountsDb, url: URL, now: number, limit: number): Promise<AdminUsers> {
-  const q = (url.searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 100), show = url.searchParams.get("show") ?? "all", from = Math.max(0, Number(url.searchParams.get("from")) || 0);
+/** Which people a search and a filter of the list mean. */
+async function matching(db: AccountsDb, url: URL, now: number) {
+  const q = (url.searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 100), show = url.searchParams.get("show") ?? "all";
   const { odd } = await measure(db, now), day = dayOf(now);
   const where = `${SHOW[show] ?? "1"}${q ? " AND (instr(lower(u.email), ?) > 0 OR instr(lower(u.name), ?) > 0)" : ""}`;
-  const args = [...(show === "odd" ? [day, odd] : []), ...(q ? [q, q] : [])];
+  return { odd, day, where, args: [...(show === "odd" ? [day, odd] : []), ...(q ? [q, q] : [])] };
+}
+
+async function users(db: AccountsDb, url: URL, now: number, limit: number): Promise<AdminUsers> {
+  const from = Math.max(0, Number(url.searchParams.get("from")) || 0), { odd, day, where, args } = await matching(db, url, now);
   const [rows, [n], [all_], [odds]] = await Promise.all([
     all<Row>(db, `SELECT ${COLS} FROM user u WHERE ${where} ORDER BY u."createdAt" DESC, u.id LIMIT ? OFFSET ?`, day, ...args, limit, from),
     all<{ n: number }>(db, `SELECT count(*) AS n FROM user u WHERE ${where}`, ...args),
@@ -141,6 +147,15 @@ const cell = (v: unknown) => {
 };
 const iso = (ms: number | null) => (ms ? new Date(ms).toISOString() : "");
 
+async function mailed(env: AdminEnv, c: Caller, what: string, b: Record<string, unknown>, now: number) {
+  try {
+    return done(await mailApi(env, c.person, what, b, now));
+  } catch (e) {
+    if (e instanceof MailError) return fail(e.status, e.message);
+    throw e;
+  }
+}
+
 export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller, now = Date.now()): Promise<Response> {
   const db = env.ACCOUNTS!, what = url.pathname.slice("/api/admin/".length);
   if (req.method === "GET") {
@@ -152,6 +167,11 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (what === "limits") return done(await limitsPage(env, now));
     if (what === "requests") return done(await listRequests(db, now));
     if (what === "users") return done(await users(db, url, now, ADMIN.page));
+    if (what === "user-ids") {
+      const { where, args } = await matching(db, url, now);
+      return done({ ids: (await all<{ id: string }>(db, `SELECT u.id FROM user u WHERE ${where} ORDER BY u."createdAt" DESC, u.id`, ...args)).map((r) => r.id) });
+    }
+    if (what === "mail" || what === "mail-one") return mailed(env, c, what, Object.fromEntries(url.searchParams), now);
     if (what === "user") {
       const u = await one(env, url.searchParams.get("id") ?? "", now);
       return u ? done(u) : fail(404, "No such user.");
@@ -171,6 +191,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     const r = await testMail(env);
     return "error" in r ? fail(502, r.error) : done(r);
   }
+  if (what.startsWith("mail-")) return mailed(env, c, what, (b ?? {}) as Record<string, unknown>, now);
   if (what === "limits") {
     const rules = readRules(b);
     if (typeof rules === "string") return fail(400, rules);

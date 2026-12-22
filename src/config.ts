@@ -182,6 +182,15 @@ export const ADMIN = {
 };
 
 /** Corrections and removals asked for by publishers (requests.ts). */
+export const MAILING = {
+  most: 1000, // people one mail goes to
+  atOnce: 25, // sent by one request of the page, which asks again until nobody waits
+  stuckMinutes: 3, // a mail being sent for longer than this was cut off half way
+  subject: 150, // letters
+  body: 10_000, // letters
+  templates: 50,
+  keepDays: 180, // who got what is deleted after this
+};
 export const REQUESTS = {
   days: 7, // the promise: handled within this many days
   remindDays: 4, // an open one this old is mentioned to whoever runs the site, once a day

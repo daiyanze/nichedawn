@@ -22,6 +22,9 @@ export function clock(at: number, now = Date.now()): string {
   return s.slice(0, 10) === t(now).slice(0, 10) ? s.slice(11, 16) : `${s.slice(5, 10)} ${s.slice(11, 16)}`;
 }
 
+/** The time a bar of a chart stands for: when it began, and when it ended if that is more than an hour. */
+export const spell = (at: number, step: number, now: number): string => (step <= 3600_000 ? clock(at, now) : `${clock(at, now)} – ${clock(Math.min(at + step, now), now)}`);
+
 /** How long something took: "Under 1 s", "38 s", "23 min 43 s", "2 h 5 min". */
 export function took(ms: number): string {
   const s = Math.round(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60);

@@ -11,7 +11,8 @@ export function bindTips(root: ParentNode) {
   const tip = single("tip", "tooltip");
   const hide = () => (tip.style.display = "none");
   root.querySelectorAll<SVGElement | HTMLElement>("[data-v]").forEach((t) => {
-    t.setAttribute("tabindex", "0");
+    // a mark that already says how it takes the focus keeps it: tabindex="-1" for many small bars whose numbers stand beside them
+    if (!t.hasAttribute("tabindex")) t.setAttribute("tabindex", "0");
     const show = (e: Event) => {
       tip.replaceChildren(el("b", {}, t.dataset.v ?? ""), el("span", {}, t.dataset.l ?? ""));
       tip.style.display = "block";

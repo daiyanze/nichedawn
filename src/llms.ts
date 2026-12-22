@@ -1,0 +1,28 @@
+/**
+ * /llms.txt: what the site is and where its plain pages are, for agents that look for it (llmstxt.org). Google Search
+ * does not read it. The build writes it, with ORIGIN for the site's address.
+ */
+import type { DocFile } from "../lean/docs";
+import type { Post } from "./blog";
+import { manualPath } from "./manual";
+import { span, weeklyPath, type Report } from "./report";
+import { ORIGIN } from "./summary";
+
+export function llmsText(manual: DocFile[], posts: Post[], reports: Report[]): string {
+  const line = (path: string, name: string, about = "") => `- [${name}](${ORIGIN}${path})${about && `: ${about}`}`;
+  const part = (title: string, lines: string[]) => (lines.length ? [`## ${title}\n\n${lines.join("\n")}`] : []);
+  return [
+    "# Nichedawn",
+    "> Nichedawn reads the whole Chrome Web Store once a day, finds keywords that keep turning up in the names of new extensions, and calls each one Build now, Watch or Skip.",
+    "The pages below read without a login. The full data (trends, rivals, lists, downloads and the MCP server) needs a free account. The user counts are the store's own rounded numbers.",
+    ...part("Results", [
+      line("/record", "Track record", "what became of the keywords that were called Build now or Watch, and what launching late costs"),
+      line("/weekly", "Weekly report", "the ten new keywords that moved most, week by week"),
+      ...reports.slice(0, 4).map((r) => line(weeklyPath("en", r.to), `Week of ${span(r.from, r.to, "en")}`)),
+    ]),
+    ...part("User Manual", manual.map((d) => line(manualPath("en", d.slug), d.title, d.description))),
+    ...part("Blog", posts.slice(0, 20).map((p) => line(`/blog/${p.slug}`, p.title, p.description))),
+    ...part("For agents", [line("/agent.md", "agent.md", "how to add the MCP server")]),
+    ...part("Optional", [line("/manual/zh", "User Manual in Chinese"), line("/legal/terms", "Terms of use"), line("/legal/privacy", "Privacy policy")]),
+  ].join("\n\n") + "\n";
+}

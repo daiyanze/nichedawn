@@ -8,7 +8,8 @@
  * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/stores?term= and /api/ports (what Firefox has under a term, and the terms open there, from D1: stores.ts), /feed.xml (alerts, alerts.ts), /api/signals (warning signs on big extensions, signals.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
  * /app/term and /app/item come with a public summary written in (summary.ts), and /sitemap.xml lists them.
  * /blog is plain HTML and an Atom feed the build made from Markdown (blog.ts).
- * /legal/terms and /legal/privacy are made the same way (legal.ts).
+ * /legal/terms and /legal/privacy are made the same way (legal.ts), and so are the pages for readers from a search engine or an AI answer:
+ * /manual (manual.ts), /record (recordpage.ts), /weekly (report.ts) and /llms.txt (llms.ts).
  * /api/request takes a publisher's request to have an entry corrected or removed (requests.ts).
  * Accounts: /api/me, /api/auth/* and /api/account* (account.ts), and /api/admin/* for administrators (admin.ts). rules.ts says who may use which feature
  * of the data and how often a day, as set on /app/admin/limits; gate.ts says which addresses are open to all whatever is set there.
@@ -30,6 +31,9 @@ import { itemSummary, ORIGIN, termSummary, withSummary, type Summary } from "./s
 import { agentMarkdown, TOKEN } from "./agent";
 import { blogFile } from "./blog";
 import { legalFile } from "./legal";
+import { manualFile, MANUAL } from "./manual";
+import { recordFile, RECORD_PAGE } from "./recordpage";
+import { weeklyFile } from "./report";
 import { signals } from "./signals";
 import { storePage } from "./storepage";
 import { mailOff, sweepMailings } from "./mailing";
@@ -392,6 +396,21 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
 /** Counts one use of a feature by an MCP call, or says why not. */
 type Spend = (feature: Feature, tool?: string) => Promise<void>;
 
+/** The plain page that says the same as a page of the app, if there is one: the address search engines should keep. */
+function publicTwin(path: string): string | null {
+  if (path === `${APP}/record`) return RECORD_PAGE;
+  const m = path.match(new RegExp(`^${APP}/method(/[\\w-]+)?$`));
+  return m && MANUAL + (m[1] ?? "");
+}
+
+/** The app shell. It holds no words until its script has run, and the same nothing at every address: search engines are led to the plain page, or told to leave it. */
+async function appShell(req: Request, url: URL, env: Env): Promise<Response> {
+  const r = await env.ASSETS.fetch(req), res = new Response(r.body, r), twin = publicTwin(url.pathname.replace(/\/$/, ""));
+  if (twin) res.headers.set("Link", `<${url.origin + twin}>; rel="canonical"`);
+  else res.headers.set("X-Robots-Tag", "noindex");
+  return res;
+}
+
 /** The answer to a request that was let in. */
 async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null, spend: Spend): Promise<Response> {
   if (url.pathname === "/api/me") return me(req, url, env);
@@ -426,9 +445,10 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname.startsWith("/data/")) return (await file(env, url.origin, url.pathname)) ?? new Response("Not found", { status: 404 });
   // the landing page: plain HTML the build wrote (src/landing.ts)
   if (url.pathname === "/") return env.ASSETS.fetch(new Request(url.origin + "/landing", { headers: req.headers }));
-  // the blog, the terms and the privacy policy: pages and a feed the build wrote (blog.ts, legal.ts), with a stand-in for the site's own address in them
-  if (url.pathname.startsWith("/blog/") && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\/+$/, "") + url.search, 301);
-  const legal = legalFile(url.pathname), post = legal ? { file: legal, type: "text/html; charset=utf-8" } : blogFile(url.pathname);
+  // the blog, the manual, the track record, the weekly report, the terms and the privacy policy: pages and a feed the build wrote, with a stand-in for the site's own address in them
+  if (/^\/(blog|manual|record|weekly)\//.test(url.pathname) && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\/+$/, "") + url.search, 301);
+  const plain = legalFile(url.pathname) ?? manualFile(url.pathname) ?? recordFile(url.pathname) ?? weeklyFile(url.pathname);
+  const post = plain ? { file: plain, type: "text/html; charset=utf-8" } : url.pathname === "/llms.txt" ? { file: "/llms.txt", type: "text/plain; charset=utf-8" } : blogFile(url.pathname);
   if (post) {
     const page = await file(env, url.origin, post.file);
     if (!page) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
@@ -436,7 +456,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   }
   if (SUMMARY_PAGE.test(url.pathname)) return summaryPage(url, env, ctx);
   // the app lives under /app: every address there is the app shell, which draws the page in the browser
-  if (url.pathname === APP || url.pathname.startsWith(APP + "/")) return env.ASSETS.fetch(req);
+  if (url.pathname === APP || url.pathname.startsWith(APP + "/")) return appShell(req, url, env);
   // the extension's side panel as a page (scripts/build.ts), shown in a frame by the landing page. The asset store keeps
   // an HTML file under its name without ".html" and answers the full name with a redirect, which would land on nothing
   if (url.pathname === PANEL_PAGE) return env.ASSETS.fetch(new Request(url.origin + PANEL_PAGE.replace(/\.html$/, ""), { headers: req.headers }));

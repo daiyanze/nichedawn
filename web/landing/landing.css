@@ -16,6 +16,7 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 .lp .btn.cta,.lp .btn.cta:hover{background:var(--accent);color:var(--on-accent)}
 .lp .btn.cta:hover{opacity:.86}
 .lp a.btn{cursor:pointer}
+.lplogin{margin-left:12px;font-size:14px;color:var(--text-primary);text-decoration:none}.lplogin[hidden]{display:none}
 .lptop .cta{margin-left:8px;line-height:26px;font-size:13px}
 .lp .btn.big{min-height:44px;padding:0 20px;font-size:15px;font-weight:500;border-radius:11px;line-height:42px}
 

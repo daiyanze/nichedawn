@@ -7,6 +7,7 @@
 import { docHref, markdown, notFound, onCleanup, rewrite, type DocEntry, type MdDoc } from "../../lean";
 import { lang } from "../shell/i18n";
 import { OLD_ANCHORS } from "../lib/docvars";
+import { me } from "../lib/me";
 import { app, esc, load, request, title } from "../lib/site";
 
 export const BASE = "/method";
@@ -32,13 +33,16 @@ const textOf = (url: string) => {
 /** The guide's page list in the visitor's language. */
 export const docList = () => load<DocEntry[]>(`/docs/${lang}/index.json`);
 
+/** The pages about accounts: listed once the site has a login, though their addresses always work. */
+const ACCOUNT_PAGES = ["terms", "privacy"];
+
 /** The list a link to the guide will read, fetched when the link is pointed at (the page's text is read on the click). */
 export const docReads = () => [`/docs/${lang}/index.json`];
 
 /** Draws one page of the guide; with no slug, the first one (or where an old #anchor now lives). */
 export async function docPage(slug?: string) {
   const w = WORDS[lang === "zh" ? "zh" : "en"];
-  const list = await docList();
+  const all = await docList(), list = me.peek().login === "off" && !ACCOUNT_PAGES.includes(slug ?? "") ? all.filter((d) => !ACCOUNT_PAGES.includes(d.slug)) : all;
   if (!slug) {
     const old = OLD_ANCHORS[decodeURIComponent(location.hash.slice(1))];
     const to = old ?? list[0]?.slug;

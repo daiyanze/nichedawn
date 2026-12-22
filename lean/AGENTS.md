@@ -145,6 +145,25 @@ n.peek();                                                       // read without 
 - `createLoader({ maxAge })` reads a file again once its answer is older than that; the site's `load()` uses ten minutes.
 - A page that finds its address names nothing calls `notFound()`.
 
+## Sending and saving
+
+```tsx
+const rename = action((name: string) => send("/api/account/name", { name }, { clears: ["/api/account"] }), { done: () => toast("Saved") });
+
+<form ref={(f) => handleSubmit(f, (v) => rename.run(String(v.name)))}>
+  <label for="name">Name</label><input id="name" name="name" required maxlength="60" />
+  <button class="primary" disabled={() => rename.busy.value}>Save</button>
+  {() => rename.error.value && <p class="ferr" role="alert">{rename.error.value}</p>}
+</form>
+```
+
+- Every change on the server is an `action()` (send.ts) around the app's `send()`: no `fetch` with a method, no hand-kept `busy`
+  or error variable, no try around `run`. It never throws: a failure is in `error`, and `run()` gives undefined.
+- `clears` names the addresses whose kept answers the change made old. Then `load()` them again, or set the signal the page draws from.
+- A failed answer is an `HttpError` with `status` and `body`, from `load()` too: `e instanceof HttpError && e.status === 404`.
+- The server says what went wrong as `{ "error": "words a person can read" }`; that text is what `error` holds.
+- A form's own checks (required, type=email, rules) are handleSubmit's; what the server says goes in `error`.
+
 ## While developing
 
 `bun run dev:web` serves the app with your changes shown as you save (scripts/dev.ts). When something redraws too often or not at

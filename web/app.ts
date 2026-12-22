@@ -13,6 +13,9 @@ import { bindLangButton, startI18n } from "./shell/i18n";
 import { ic } from "./components/icons";
 import { startKeyboard } from "./shell/palette";
 import { startInstall } from "./shell/install";
+import { startAccount } from "./shell/account";
+import { loginInstead } from "./components/login";
+import { needsLogin, ready } from "./lib/me";
 
 type Days = Record<string, DayMeta>;
 
@@ -51,7 +54,9 @@ function startPages() {
     // Every page is drawn here; only files, the data API, the MCP endpoint, the icons and the blog go to the server.
     serverPaths: /^\/(api|data|mcp|icon|blog)(\/|$)/,
     // the files a page reads come from its own reads(), fetched with its code when a link to it is pointed at
-    load: (url) => data.load(url, { signal: null }),
+    load: (url) => (needsLogin() ? Promise.resolve() : data.load(url, { signal: null })),
+    // no login yet: the login where the page would be, on every page but the open ones
+    guard: async (ctx) => { await ready; return needsLogin() ? loginInstead(ctx) : undefined; },
   }));
 }
 
@@ -139,7 +144,7 @@ document.addEventListener("keydown", (e) => {
 menu.onclick = () => menu.setAttribute("aria-expanded", String(rail.classList.toggle("open")));
 
 /** The number of terms of the latest scan, next to Explore in the rail. (The foot of the rail is kept for a sponsor: #railad.) */
-load<Days>("/data/index/days.json", { signal: null }).then((days) => {
+ready.then(() => (needsLogin() ? ({} as Days) : load<Days>("/data/index/days.json", { signal: null }))).then((days) => {
   const latest = Object.keys(days).sort().pop();
   if (latest) document.getElementById("nterms")!.textContent = days[latest].checked ? String(days[latest].checked) : "";
 }).catch(() => { /* the page itself reports a data error */ });
@@ -157,4 +162,5 @@ startKeyboard({
   ] : []),
 });
 startInstall();
+startAccount(document.getElementById("acct")!);
 startPages();

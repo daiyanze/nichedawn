@@ -150,5 +150,6 @@ export const LOGIN = {
   codesPerHour: 5, // to one address
   codesPerDayPerVisitor: 20,
   codesPerDay: 90, // to everyone
+  keepUsesDays: 400, // counts of requests per person and day
   tokens: 10, // personal tokens a person can have
 };

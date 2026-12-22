@@ -2,8 +2,9 @@
 // Google and GitHub are answered by the test.
 import { afterEach, describe, expect, test } from "bun:test";
 import { getMigrations } from "better-auth/db/migration";
+import { sweep } from "../src/account";
 import { auth } from "../src/auth";
-import type { AccountPage } from "../src/account";
+import type { AccountPage, Me } from "../src/me";
 import { LOGIN } from "../src/config";
 import worker, { type Env } from "../src/index";
 import { random } from "../src/tokens";
@@ -19,7 +20,7 @@ function site(over: Partial<Env> = {}) {
   const env = {
     LOGIN: "on", ACCOUNTS: a.db, AUTH_SECRET: "s".repeat(40), RESEND_API_KEY: "re_x", LOGIN_EMAIL_FROM: "login@x.test", ADMIN_EMAILS: "Boss@x.test",
     LOGIN_GOOGLE_ID: "g", LOGIN_GOOGLE_SECRET: "gs", LOGIN_GITHUB_ID: "h", LOGIN_GITHUB_SECRET: "hs",
-    ASSETS: { fetch: async (r: Request) => (r.url.endsWith("/feed.json") ? Response.json([]) : new URL(r.url).pathname.startsWith("/data/") ? Response.json({ path: new URL(r.url).pathname }) : new Response("<html>shell</html>", { headers: { "Content-Type": "text/html" } })) } as unknown as Fetcher,
+    ASSETS: { fetch: async (r: Request) => (r.url.endsWith("/feed.json") ? Response.json([]) : r.url.endsWith("/days.json") ? Response.json({ "2026-12-22": { new: 9, gone: 2, checked: 30, go: 1, ids: 400 } }) : new URL(r.url).pathname.startsWith("/data/") ? Response.json({ path: new URL(r.url).pathname }) : new Response("<html>shell</html>", { headers: { "Content-Type": "text/html" } })) } as unknown as Fetcher,
     ...over,
   } as Env;
   let mailStatus = 200;
@@ -59,7 +60,6 @@ function site(over: Partial<Env> = {}) {
   }
   return { env, ...a, mails, browser, settle: () => Promise.all(waits), failMail: () => { mailStatus = 500; } };
 }
-type Me = { login: string; ways: string[]; user: { name: string; email: string; admin: boolean } | null };
 
 test("the migrations are the tables the installed Better Auth wants", async () => {
   const { db } = accountsDb();
@@ -91,7 +91,7 @@ describe("the switch", () => {
     expect(r.status).toBe(401);
     expect(await r.json()).toMatchObject({ login: true });
     expect((await b.ask("/app/terms")).status).toBe(200);
-    expect(await b.json<Me>("/api/me")).toEqual({ login: "on", ways: ["google", "github", "email"], user: null });
+    expect(await b.json<Me>("/api/me")).toEqual({ login: "on", ways: ["google", "github", "email"], user: null, scan: { day: "2026-12-22", new: 9, gone: 2, checked: 30, go: 1, ids: 400 } });
   });
   test("only the ways that have their keys are offered", async () => {
     expect((await site({ LOGIN_GOOGLE_SECRET: undefined, RESEND_API_KEY: undefined }).browser().json<Me>("/api/me")).ways).toEqual(["github"]);
@@ -187,6 +187,18 @@ describe("administrators and bans", () => {
   });
 });
 
+test("the daily sweep drops old codes, dead logins and old counts, and leaves the rest", async () => {
+  const s = site(), b = s.browser();
+  await b.byCode("a@x.test");
+  await b.ask("/data/today.json");
+  await s.settle();
+  await sweep(s.db);
+  expect(["codes", "session", "uses"].map((t) => s.rows(`SELECT * FROM ${t}`).length)).toEqual([1, 1, 1]);
+  await sweep(s.db, Date.now() + 500 * 86400_000);
+  expect(["codes", "session", "uses", "verification"].map((t) => s.rows(`SELECT * FROM ${t}`).length)).toEqual([0, 0, 0, 0]);
+  expect(s.rows("SELECT * FROM user")).toHaveLength(1);
+});
+
 describe("tokens and the account page", () => {
   test("a token reads the data and MCP, not the account; it is kept as a hash, and stops when revoked", async () => {
     const s = site(), b = s.browser(), out = s.browser();
@@ -196,6 +208,9 @@ describe("tokens and the account page", () => {
     expect((await out.ask("/data/today.json", { headers: h })).status).toBe(200);
     expect((await out.ask("/mcp", { body: { jsonrpc: "2.0", id: 1, method: "ping" }, headers: h })).status).toBe(200);
     expect((await out.ask("/mcp", { body: { jsonrpc: "2.0", id: 1, method: "ping" } })).status).toBe(401);
+    // an app that takes an address only; the data does not take a token this way
+    expect((await out.ask(`/mcp?k=${token}`, { body: { jsonrpc: "2.0", id: 1, method: "ping" } })).status).toBe(200);
+    expect((await out.ask(`/data/today.json?k=${token}`)).status).toBe(401);
     expect((await out.ask("/api/account", { headers: h })).status).toBe(401);
     expect(JSON.stringify(s.rows("SELECT * FROM token"))).not.toContain(token);
     const page = await b.json<AccountPage>("/api/account");
@@ -206,7 +221,7 @@ describe("tokens and the account page", () => {
     // a dead token is not made up for by a good cookie
     expect((await b.ask("/data/today.json", { headers: h })).status).toBe(401);
     await s.settle();
-    expect(s.rows("SELECT token FROM uses")).toEqual([{ token: 2 }]);
+    expect(s.rows("SELECT token FROM uses")).toEqual([{ token: 3 }]);
   });
   test("so many tokens at most, and a token needs a name", async () => {
     const b = site().browser();

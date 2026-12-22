@@ -92,3 +92,12 @@ test("the home page's lines", () => {
   expect(zh("Called Build now or Watch in the last 7 scans")).toBe("最近 7 次扫描判为“现在做”或“观察”的词");
   expect(zh("Share of 90-day launches at 1,000+ users, 0.5% store-wide")).toBe("90 天新插件过 1,000 用户的比例，全店 0.5%");
 });
+
+test("logging in and the account page", () => {
+  expect(zh("Continue with Google")).toBe("用 Google 继续");
+  expect(zh("Send again in 42 s")).toBe("42 秒后可重新发送");
+  expect(zh("Used 3 minutes ago")).toBe("3 分钟前用过");
+  expect(zh("Used on 2026-12-01")).toBe("2026-12-01用过");
+  expect(zh("Chrome on Mac")).toBe("Mac 上的 Chrome");
+  expect(zh("You have 10 tokens already. Revoke one first.")).toBe("已有 10 个令牌，请先撤销一个。");
+});

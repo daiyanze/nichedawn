@@ -122,6 +122,7 @@ export default async function mailPage(ctx: PageCtx) {
     for (let last = Infinity; m.wait && here; ) {
       now.value = m;
       const r = await send<MailStep>(`${AT}-go`, { id: m.id });
+      page.value = { ...page.peek(), room: Math.max(0, page.peek().room - (r.mailing.sent - m.sent)) };
       put(m = r.mailing);
       if (r.error) { now.value = null; throw new Error(r.error); }
       // another tab is sending the rest
@@ -151,6 +152,7 @@ export default async function mailPage(ctx: PageCtx) {
         if (sure.value) return (
           <>
             {gap && <p><span class="chipst u-odd"><i></i>The template still has a gap to fill in:</span> <b translate="no">{gap}</b></p>}
+            {n > page.value.room && <p class="meta">{`${fmt(page.value.room)} of them today: ${fmt(page.value.perDay)} mails go out in 24 hours, the rest is kept for login codes. Go on with the others tomorrow`}</p>}
             <p class="mlline"><span>{`It goes out at once and cannot be called back. Send it to ${people(n)}?`}</span><button type="button" class="primary" disabled={busy} onClick={() => start.run()}>Yes, send it</button><button type="button" disabled={busy} onClick={() => { sure.value = false; }}>Cancel</button></p>
           </>
         );

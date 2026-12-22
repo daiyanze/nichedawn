@@ -81,6 +81,20 @@ test("more people than one step takes", async () => {
   expect((await boss.json<{ ids: string[] }>("/api/admin/user-ids?show=all&q=p1")).ids).toContain("id-p1");
 });
 
+test("over the day's share everybody else waits: the rest is for login codes", async () => {
+  const { s, boss, draft, post, run } = await start(), was = MAILING.perDay;
+  MAILING.perDay = 2;
+  try {
+    const { mailing } = await post<MailStep>("send", draft);
+    const r = await run(mailing);
+    expect([r.mailing.sent, r.mailing.wait, s.mails.length]).toEqual([2, 1, 2]);
+    expect(r.error).toStartWith("2 mails went out in the last 24 hours.");
+    expect(await boss.json<AdminMail>(AT)).toMatchObject({ perDay: 2, room: 0 });
+    s.rows("UPDATE mail_to SET at = at - 86400001 WHERE state = 'sent'");
+    expect(await run(mailing)).toMatchObject({ mailing: { sent: 3, wait: 0 }, error: null });
+  } finally { MAILING.perDay = was; }
+});
+
 test("a mail without an address, a subject, a text or a way to send is refused", async () => {
   const { s, boss, draft } = await start();
   for (const over of [{ ids: [] }, { subject: " " }, { body: "" }, { key: "" }, { body: "x".repeat(MAILING.body + 1) }, { ids: Array.from({ length: MAILING.most + 1 }, (_, i) => `i${i}`) }])

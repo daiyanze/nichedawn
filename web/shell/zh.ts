@@ -790,6 +790,8 @@ const RULES: Rule[] = [
   [/^One mail goes to ([\d,.k]+) people at most\.$/, (m) => `一封邮件最多发给 ${m[1]} 人。`],
   [/^Leave out (.+)$/, (m) => `移除 ${m[1]}`],
   [/^Choose (\S+@\S+)$/, (m) => `选中 ${m[1]}`],
+  [/^([\d,.k]+) of them today: ([\d,.k]+) mails go out in 24 hours, the rest is kept for login codes\. Go on with the others tomorrow$/, (m) => `今天只能发其中 ${m[1]} 人：24 小时内最多群发 ${m[2]} 封，剩下的额度留给登录验证码。其他人明天再继续发`],
+  [/^([\d,.k]+) mails went out in the last 24 hours\. The rest of the day's mail is kept for login codes\. Go on tomorrow\.$/, (m) => `最近 24 小时已群发 ${m[1]} 封，剩下的额度留给登录验证码，请明天再点“继续发送”。`],
   [/^Cloudflare takes no more mail for now: (.+)$/, (m) => `Cloudflare 暂时不再接收邮件，请晚些再点“继续发送”：${m[1]}`],
   // the data pipeline
   [/^no new extensions: the sitemap was still the previous day's/, () => "新增为 0，商店清单还是前一天的"],

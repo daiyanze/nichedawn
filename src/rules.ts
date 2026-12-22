@@ -128,6 +128,22 @@ export async function usesToday(env: AuthEnv, c: Caller, now = Date.now()): Prom
   return { features, inForce: rules.on, admin: c.person.role === "admin", resets: nextDay(now) };
 }
 
+/**
+ * An administrator sets how often one person has used a feature today, or takes all of today's uses back to 0. Only today's
+ * count changes: the limit stays what it is for everyone. Gives what is written down in admin_log, or what is wrong.
+ */
+export async function setUses(env: AuthEnv, user: string, feature: unknown, n: unknown, now = Date.now()): Promise<{ log: string } | string> {
+  const db = env.ACCOUNTS!, day = dayOf(now);
+  if (feature === "all" && n === 0) {
+    await all(db, "UPDATE feature_uses SET n = 0 WHERE user_id = ? AND day = ?", user, day);
+    return { log: "user-uses:all:0" };
+  }
+  if (!FEATURES.includes(feature as Feature)) return "No such feature.";
+  if (!Number.isInteger(n) || (n as number) < 0 || (n as number) > LIMITS.most) return `Give a whole number from 0 to ${LIMITS.most}.`;
+  await all(db, "INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, day, feature) DO UPDATE SET n = excluded.n", user, day, feature, n);
+  return { log: `user-uses:${feature}:${n}` };
+}
+
 /** /api/admin/limits: the settings, and what one person used in a day, for the days the counts of visitors are kept. */
 export async function limitsPage(env: AuthEnv, now = Date.now()): Promise<AdminLimits> {
   const db = env.ACCOUNTS!, from = dayOf(now - (LIMITS.keepVisitorDays - 1) * DAY);

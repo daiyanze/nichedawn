@@ -13,7 +13,7 @@ import { freshOf, isBehind, isJob, JOBS, runOf, RUNS_SQL, scansOf, type RunRow }
 import { isBanned } from "./tokens";
 import { monitor, rangeOf } from "./traffic";
 import { countOpen, handle, listRequests, reread, RequestError } from "./requests";
-import { limitsPage, nextDay, readRules, rulesOf, saveRules, setFor } from "./rules";
+import { limitsPage, nextDay, readRules, rulesOf, saveRules, setFor, setUses } from "./rules";
 import { testMail } from "./digest";
 import { tokyoDay } from "./watch";
 import { usage, type UsageEnv } from "./usage";
@@ -166,7 +166,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
   }
   if (req.method !== "POST") return fail(405, "Use POST.");
   if (!sameSite(req, url)) return fail(403, "Not from this site.");
-  const b = (await req.json().catch(() => null)) as { id?: unknown; job?: unknown; reply?: unknown } | null, id = typeof b?.id === "string" ? b.id : "";
+  const b = (await req.json().catch(() => null)) as { id?: unknown; job?: unknown; reply?: unknown; feature?: unknown; n?: unknown } | null, id = typeof b?.id === "string" ? b.id : "";
   if (what === "test-mail") {
     const r = await testMail(env);
     return "error" in r ? fail(502, r.error) : done(r);
@@ -188,7 +188,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     }
   }
   const target = (await all<{ role: string | null }>(db, "SELECT role FROM user WHERE id = ?", id))[0];
-  const log = () => db.prepare("INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, ?, ?)").bind(now, c.person.id, what, id);
+  const log = (did = what) => db.prepare("INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, ?, ?)").bind(now, c.person.id, did, id);
   const run = async (...sql: string[]) => {
     await db.batch([...sql.map((s) => db.prepare(s).bind(id)), log()] as unknown as D1PreparedStatement[]);
     return done((await one(env, id, now))!);
@@ -196,6 +196,12 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
   const OUT = 'DELETE FROM session WHERE "userId" = ?';
   if (!target) return fail(404, "No such user.");
   switch (what) {
+    case "user-uses": {
+      const r = await setUses(env, id, b?.feature, b?.n, now);
+      if (typeof r === "string") return fail(400, r);
+      await log(r.log).all();
+      return done((await one(env, id, now))!);
+    }
     case "user-logout":
       return run(OUT);
     case "user-tokens":

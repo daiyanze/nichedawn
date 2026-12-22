@@ -606,6 +606,7 @@ const PHRASES: Record<string, string> = {
   "Recent errors": "最近的报错", "Error": "报错", "Times": "次数", "Last": "最近一次", "No errors": "没有报错", "Unknown error": "未知错误",
   "This month's allowance": "这个月的额度", "Item": "项目", "Used": "用了", "Included": "包含", "Share": "占", "Database storage": "数据库大小", "Mails": "邮件", "Database rows read": "读的数据行",
   "Checked once a day. A mail goes out when more than 1% of a day's requests fail, or when 80% of an allowance is used": "每天检查一次。一天里报错超过 1%，或额度用到 80%，就发邮件",
+  "Send a test mail": "发测试邮件", "The secret ALERT_EMAIL_TO is not set.": "还没有设置 ALERT_EMAIL_TO", "This copy of the site cannot send mail.": "这个网站没有发信功能",
   // usage
   "Usage": "使用情况", "Instant checks": "即时查词", "Term pages": "关键词页", "Extension pages": "插件页", "Extension searches": "搜索插件", "Extension lists": "插件列表", "Publisher pages": "发布者页",
   "Feed reads": "读取订阅源", "Files downloaded": "下载文件", "MCP calls": "MCP 调用", "MCP calls by tool": "各工具的 MCP 调用次数", "Tool": "工具", "Visitors in Cloudflare": "去 Cloudflare 看访客统计",
@@ -652,6 +653,8 @@ const RULES: Rule[] = [
   [/^(E-mail|Google|GitHub|Google, GitHub|GitHub, Google), joined (\S+)$/, (m) => `用${m[1] === "E-mail" ? "邮箱" : m[1].replace(", ", " 和 ")}登录，${m[2]} 注册`],
   [/^(\d+) times what people usually read in a day$/, (m) => `是大家平常一天读取量的 ${m[1]} 倍`],
   [/^Show more, ([\d,.k]+) left$/, (m) => `显示更多，还有 ${m[1]} 个`],
+  [/^(\S+) is not set up yet under Email Sending in Cloudflare\.$/, (m) => `${m[1]} 还没有在 Cloudflare 的 Email Sending 里接好`],
+  [/^Cloudflare did not take the mail: (.+)$/, (m) => `Cloudflare 没有收下这封邮件：${m[1]}`],
   // the overview
   [/^(\d\d:\d\d), (.+)$/, (m) => `${m[1]}，${zh(m[2]) ?? m[2]}`],
   [/^(Today's data is up|Today's data is not up yet|Today's scan is still to come), (\d+) things? to look at$/, (m) => `${{ "Today's data is up": "今天的数据已上线", "Today's data is not up yet": "今天的数据还没上线", "Today's scan is still to come": "今天的扫描还没到时间" }[m[1]]}，有 ${m[2]} 件事要处理`],

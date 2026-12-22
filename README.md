@@ -103,7 +103,7 @@ For each term the scan looks up the extensions whose name contains it (from the 
 | right after | results committed to the private data repository | `daiyanze/nichedawn-data` |
 | right after | the same day written to Cloudflare D1 | database `nichedawn` |
 | 08:00 | extra data taken in (if any), pages rebuilt and deployed | Worker `nichedawn`, [`deploy.yml`](.github/workflows/deploy.yml) |
-| 09:30 | the Worker checks that today's results are in D1 | cron trigger, [`src/watch.ts`](src/watch.ts) |
+| 09:30 | the Worker checks that today's results are in D1, and sends the day's alerts | cron trigger, [`src/watch.ts`](src/watch.ts), [`src/digest.ts`](src/digest.ts) |
 
 Both workflows can also be started by hand from the Actions tab. The Worker only serves the pages, which are public; it never scans.
 
@@ -211,9 +211,6 @@ bun run judge [DATA_DIR] [--day YYYY-MM-DD]
 # give days judged before 2026-12-19 the status, early score and tags (verdicts are not judged again)
 bun run rescore data
 
-# send the day's alerts to Slack and/or by e-mail (--dry prints them instead)
-bun run notify [DATA_DIR] [--day YYYY-MM-DD] [--dry]
-
 # exit 1 when a day's scan is missing or had problems (see Health checks)
 bun run health [DATA_DIR] [--day YYYY-MM-DD]
 ```
@@ -283,6 +280,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 │   ├── requests.ts       corrections and removals asked for by publishers: the form and its admin page
 │   ├── removed.ts        taking an extension off the site, and putting it back
 │   ├── watch.ts          the Worker's daily check that the scan arrived
+│   ├── digest.ts         sends the day's alerts to Slack and by mail
 │   ├── store.ts, csv.ts  where the files go, and CSV both ways
 │   ├── config.ts         watch terms, User-Agent and every threshold
 │   └── index.ts          Worker: password check, then pages, /data/, /api/*, /icon/<id>, /feed.xml and /mcp
@@ -308,7 +306,6 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 │   ├── judge.ts          bun run judge
 │   ├── rescore.ts        bun run rescore
 │   ├── extra.ts          bun run extra
-│   ├── notify.ts         bun run notify
 │   ├── health.ts         bun run health
 │   ├── backfill.ts       bun run backfill
 │   ├── backfill-import.ts  bun run backfill:import
@@ -395,9 +392,9 @@ An alert is a term that became Build now or Watch (or went from Watch to Build n
 
 - **Feed**: `/feed.xml` (Atom, last 30 days).
 - **Slack**: set the secret `SLACK_WEBHOOK_URL` to an incoming webhook.
-- **E-mail**: set `ALERT_EMAIL_TO` (comma-separated); mail goes through [Cloudflare Email Service](https://developers.cloudflare.com/email-service/). Set up the sender domain once in the Cloudflare dashboard (Email Sending, Onboard Domain) and give `CLOUDFLARE_API_TOKEN` the permission Email Sending Edit, which only the deploy job's daily alerts need. The sender is `FROM` in [`src/mail.ts`](src/mail.ts). The templates are there too; `bun run mails` writes each one to a folder to look at.
+- **E-mail**: set `ALERT_EMAIL_TO` (comma-separated); mail goes through [Cloudflare Email Service](https://developers.cloudflare.com/email-service/). Set up the sender domain once in the Cloudflare dashboard (Email Sending, Onboard Domain). The sender is `FROM` in [`src/mail.ts`](src/mail.ts). The templates are there too; `bun run mails` writes each one to a folder to look at.
 
-The deploy job sends both once a day after the pages are up. Set the variable `SITE_URL` so alerts link back to the site.
+The Worker sends both once a day at 09:30 JST ([`src/digest.ts`](src/digest.ts)). A button on the admin's monitoring page sends a test mail and says what is missing when it cannot.
 
 ### MCP
 
@@ -451,14 +448,13 @@ Set under repository **Settings → Secrets and variables → Actions** (needed 
 | Name | Needed for |
 | --- | --- |
 | `DATA_REPO_TOKEN` | fine-grained token with Contents read/write on the data repository only; the scan fails without it |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Workers Scripts Edit and D1 Edit (plus Workers R2 Storage Edit for the weekly backup and Email Sending Edit for the daily alerts by e-mail); without them D1 and deploy are skipped |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Workers Scripts Edit and D1 Edit (plus Workers R2 Storage Edit for the weekly backup); without them D1 and deploy are skipped |
 | `VIEW_PASSWORD` + variable `KEEP_PASSWORD=true` (optional) | keeps a copy private: every page and answer then needs the password (HTTP Basic with any user name, or `Authorization: Bearer <password>`). Without `KEEP_PASSWORD` the deploy removes any password and the site is public |
 | `SLACK_WEBHOOK_URL` (optional) | daily alerts to Slack |
 | `ALERT_EMAIL_TO` (optional) | daily alerts by e-mail (see [Alerts](#alerts)) |
 | `LOGIN_GOOGLE_ID`, `LOGIN_GOOGLE_SECRET`, `LOGIN_GITHUB_ID`, `LOGIN_GITHUB_SECRET` (optional) | logging in with Google and GitHub (see [Accounts](#accounts)) |
 | `ADMIN_EMAILS` (optional) | who becomes an administrator, separated by commas |
 | `RUN_JOBS_TOKEN` (optional) | a fine-grained GitHub token for this repository with Actions read and write: the admin pages can then start a scan, the Firefox comparison, a site update or a backup |
-| `SITE_URL` (variable, optional) | the site's address, used for links in alerts (default `https://nichedawn.com`) |
 | `DATA_REPO` (variable, optional) | the data repository as `owner/name` (default `daiyanze/nichedawn-data`) |
 
 ## Roadmap

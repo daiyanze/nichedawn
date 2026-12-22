@@ -12,6 +12,7 @@ import { freshOf, isBehind, isJob, JOBS, runOf, RUNS_SQL, scansOf, type RunRow }
 import { isBanned } from "./tokens";
 import { monitor, rangeOf } from "./traffic";
 import { countOpen, handle, listRequests, reread, RequestError } from "./requests";
+import { testMail } from "./digest";
 import { tokyoDay } from "./watch";
 import { usage, type UsageEnv } from "./usage";
 
@@ -157,6 +158,10 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
   if (req.method !== "POST") return fail(405, "Use POST.");
   if (!sameSite(req, url)) return fail(403, "Not from this site.");
   const b = (await req.json().catch(() => null)) as { id?: unknown; job?: unknown; reply?: unknown } | null, id = typeof b?.id === "string" ? b.id : "";
+  if (what === "test-mail") {
+    const r = await testMail(env);
+    return "error" in r ? fail(502, r.error) : done(r);
+  }
   if (what === "run") return start(env, c, b?.job, now);
   if (what.startsWith("request-")) {
     try {

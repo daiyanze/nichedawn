@@ -628,7 +628,7 @@ ul.changes .mono{margin-right:.5rem}
 .set>div:last-child>:first-child{margin-top:-13px}.setrow small{display:block;font-size:12px;color:var(--text-secondary)}
 form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{display:flex;gap:8px}
 .setpage button{min-height:32px}.setway{display:flex;align-items:center;gap:10px}
-.setpage button.quiet{align-self:center;margin:0;background:none;padding:0;color:var(--text-secondary)}.setpage button.quiet:hover{color:var(--text-primary);text-decoration:underline}.setpage button.red{color:var(--spam)}
+.setpage button.quiet{align-items:center;margin:0;background:none;padding:0;color:var(--text-secondary)}.setpage button.quiet:hover{color:var(--text-primary);text-decoration:underline}.setpage button.red{color:var(--spam)}
 .setpage button.danger,.setpage button.danger:hover{background:var(--spam);color:var(--surface-1)}
 .setadd{margin-top:8px}.setcode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.setcode code{flex:1 1 260px;min-width:0;padding:8px 12px;border-radius:var(--r-ctl);background:var(--surface-2);overflow-wrap:anywhere}
 .setnew{margin-bottom:12px}.setnew p{margin:0 0 8px;font-weight:500}.setpage .set>div:last-child>.setcode:first-child{margin-top:-4px}

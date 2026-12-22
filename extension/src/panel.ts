@@ -6,6 +6,7 @@
  * Opened as a normal page with ?url=<address> (sidepanel.html?url=...), it shows what the panel would
  * show for that address and does not follow tabs: for previews and screenshots.
  */
+import * as api from "./api";
 import { ApiError } from "./api";
 import { DayCache, type Area } from "./cache";
 import { INSTALLED, SITE } from "./config";
@@ -13,6 +14,7 @@ import { Data } from "./data";
 import { SampleData } from "./sample";
 import { days, langOf, termCount, windowLeft, num, pct, siteText, statusLabel, users, verdictLabel, WORDS, type Lang } from "./i18n";
 import type { NewTerm, Reading } from "./model";
+import { tokenIn, TokenStore } from "./token";
 import { cleanWords, placeOf, type Place } from "./url";
 import { buildBrief, conclusion, itemUrl, termUrl } from "./words";
 import type { Status } from "../../src/score";
@@ -41,6 +43,8 @@ const cache = new DayCache(area);
 /** On the site's landing page (?sample): made-up keywords, said to be, and no links to pages they do not have. */
 const SAMPLE = !INSTALLED && new URLSearchParams(location.search).has("sample");
 const data: Pick<Data, "lookup" | "live" | "trend" | "today"> = SAMPLE ? new SampleData("sample.json") : new Data(cache);
+const mine = new TokenStore(area);
+api.useToken(() => mine.get());
 const root = document.getElementById("app")!;
 
 type Kid = Node | string | false | null | undefined;
@@ -76,6 +80,45 @@ function header(back: boolean): HTMLElement {
   return h("header", {},
     h("span", { class: "brand" }, svg(MARK), W.brand, SAMPLE && h("span", { class: "sample sub" }, W.sample)),
     back && h("button", { class: "back", type: "button", click: () => show({ screen: "today" }) }, icon("left"), W.back));
+}
+
+/** Shown where the data needs a login: how to get a token, and the box to paste it in. */
+function connectView(again: () => void): HTMLElement {
+  const input = h("input", { type: "password", id: "token", autocomplete: "off", spellcheck: "false", placeholder: "nd_…", required: true }) as HTMLInputElement;
+  const said = h("p", { class: "bad", role: "alert" }), btn = h("button", { class: "btn", type: "submit" }, W.connectBtn);
+  const form = h("form", { class: "paste" }, input, btn);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const token = tokenIn(input.value);
+    if (!token) { said.textContent = W.connectShape; return; }
+    btn.setAttribute("disabled", "");
+    said.textContent = "";
+    await mine.set(token);
+    api.forget();
+    try {
+      await api.days();
+      again();
+    } catch (err) {
+      const f = failure(err);
+      if (f.kind === "login") await mine.drop();
+      said.textContent = f.kind === "login" ? W.connectBad : f.kind === "offline" ? W.offline : W.error;
+      btn.removeAttribute("disabled");
+    }
+  });
+  return h("section", { class: "connect" },
+    h("div", { class: "head" }, h("h1", {}, W.connect), h("p", { class: "sub" }, W.connectWhy)),
+    h("ol", {},
+      h("li", {}, h("span", {}, W.connectOpen), out(`${SITE}/app/account`, W.connectGo, icon("external"))),
+      h("li", {}, h("label", { for: "token" }, W.connectPaste), form, said)),
+    h("p", { class: "sub" }, W.connectKept));
+}
+
+/** Under today's list, once a token is kept: a way to take it out again. */
+function connectedLine(): HTMLElement {
+  const line = h("p", { class: "facts sub", hidden: true }, h("span", {}, W.connected),
+    h("button", { class: "link", type: "button", click: async () => { await mine.drop(); await area.remove(Object.keys(await area.get(null)).filter((k) => k.startsWith("c:"))); api.forget(); void show({ screen: "today" }); } }, W.disconnect));
+  void mine.get().then((t) => { line.hidden = !t; });
+  return line;
 }
 
 function state(kind: "loading" | ApiError["kind"], retry?: () => void, detail = ""): HTMLElement {
@@ -170,7 +213,8 @@ function noneView(term: string, n: number, err?: ApiError): HTMLElement {
       const reading = await data.live(term);
       if (n === seq) paint(view.screen === "term" && view.typed, readingView(reading));
     } catch (e) {
-      if (n === seq) paint(view.screen === "term" && view.typed, noneView(term, n, failure(e)));
+      if (n === seq && failure(e).kind === "login") paint(false, connectView(() => show(view)));
+      else if (n === seq) paint(view.screen === "term" && view.typed, noneView(term, n, failure(e)));
     }
   });
   return h("article", { class: "reading" },
@@ -222,9 +266,9 @@ async function show(v: View): Promise<void> {
     paint(false, box, state("loading"));
     try {
       const list = await data.today();
-      if (n === seq) paint(false, box, todayView(list));
+      if (n === seq) paint(false, box, todayView(list), connectedLine());
     } catch (e) {
-      if (n === seq) { const f = failure(e); paint(false, box, state(f.kind, () => show(v), detailOf(f))); }
+      if (n === seq) { const f = failure(e); paint(false, ...(f.kind === "login" ? [connectView(() => show(v))] : [box, state(f.kind, () => show(v), detailOf(f))])); }
     }
     return;
   }
@@ -234,7 +278,8 @@ async function show(v: View): Promise<void> {
     if (n !== seq) return;
     paint(back, found.kind === "reading" ? readingView(found.reading) : noneView(v.term, n));
   } catch (e) {
-    if (n === seq) { const f = failure(e); paint(back, h("div", { class: "head" }, h("h1", { translate: "no" }, v.term)), state(f.kind, () => show(v), detailOf(f))); }
+    if (n === seq && failure(e).kind === "login") paint(back, connectView(() => show(v)));
+    else if (n === seq) { const f = failure(e); paint(back, h("div", { class: "head" }, h("h1", { translate: "no" }, v.term)), state(f.kind, () => show(v), detailOf(f))); }
   }
 }
 

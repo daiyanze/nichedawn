@@ -6,8 +6,11 @@ import * as api from "./api";
 import { nextRefresh } from "./cache";
 import { REFRESH_UTC } from "./config";
 import { latestDay, newTerms } from "./model";
+import { TokenStore } from "./token";
 
 const ALARM = "badge";
+const mine = new TokenStore(chrome.storage.local);
+api.useToken(() => mine.get());
 
 async function refreshBadge(): Promise<void> {
   try {
@@ -19,7 +22,7 @@ async function refreshBadge(): Promise<void> {
     await chrome.action.setBadgeText({ text: n > 0 ? String(n) : "" });
     await chrome.action.setTitle({ title: day ? `Nichedawn: ${n} new ${n === 1 ? "term" : "terms"} (${day})` : "Nichedawn" });
   } catch {
-    // offline or the site is down: keep yesterday's badge, the next alarm tries again
+    // offline, the site is down or no account is connected: keep yesterday's badge, the next alarm tries again
   }
 }
 

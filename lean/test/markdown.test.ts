@@ -57,6 +57,7 @@ describe("markdown", () => {
   test("links to other pages of a docs folder", () => {
     expect(docHref("./02-terms.md#x", "/method")).toBe("/method/terms#x");
     expect(docHref("verdict.md", "/method")).toBe("/method/verdict");
+    expect(docHref("./2026-12-22-verdict.md", "/blog")).toBe("/blog/verdict");
     expect(docHref("/terms", "/method")).toBe("/terms");
     expect(markdown("[t](./03-x.md)", { link: (h) => docHref(h, "/g") }).html).toBe('<p><a href="/g/x">t</a></p>');
   });
@@ -65,6 +66,7 @@ describe("markdown", () => {
 describe("docs folder", () => {
   test("names, values and what the build writes", async () => {
     expect(slugOf("01-start.md")).toBe("start");
+    expect(slugOf("2026-12-22-start.md")).toBe("start");
     expect(slugOf("_draft.md")).toBeNull();
     expect(slugOf("x.txt")).toBeNull();
     expect(fillVars("{{a}} and \\{{b}}", { a: 1 })).toBe("1 and {{b}}");

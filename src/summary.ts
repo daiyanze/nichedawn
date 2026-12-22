@@ -99,9 +99,9 @@ export const ORIGIN = "{origin}";
 /** Most addresses a sitemap may hold (sitemaps.org). */
 export const SITEMAP_MAX = 50_000;
 
-/** The sitemap: the landing page, every term with something to show, then the extensions, biggest first. */
-export function sitemap(terms: { term: string; day: string }[], ids: string[]): string {
+/** The sitemap: the landing page, the blog, every term with something to show, then the extensions, biggest first. */
+export function sitemap(terms: { term: string; day: string }[], ids: string[], blog: { path: string; day?: string }[] = []): string {
   const url = (path: string, day?: string) => html`<url><loc>${ORIGIN + path}</loc>${day && html`<lastmod>${day}</lastmod>`}</url>`.value;
-  const all = [url("/"), ...terms.map((t) => url(termPath(t.term), t.day)), ...ids.map((id) => url(itemPath(id)))].slice(0, SITEMAP_MAX);
+  const all = [url("/"), ...blog.map((b) => url(b.path, b.day)), ...terms.map((t) => url(termPath(t.term), t.day)), ...ids.map((id) => url(itemPath(id)))].slice(0, SITEMAP_MAX);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.join("\n")}\n</urlset>\n`;
 }

@@ -96,7 +96,8 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 .lpfeattext ul{margin:20px 0 0;padding:0;list-style:none;display:grid;max-width:52ch}
 .lpfeattext li{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
 .lp .lpmore{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:20px;font-size:14px}
-.lpmore a{color:var(--text-primary);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--axis)}.lpmore a:hover{text-decoration-color:currentColor}
+.lpmore .btn{text-decoration:none}
+.lpmore a:not(.btn){color:var(--text-primary);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--axis)}.lpmore a:not(.btn):hover{text-decoration-color:currentColor}
 .lpdemo{margin:0;min-width:0;padding:24px;border-radius:16px;background:var(--surface-2);font-size:14px}
 .lpdemo figcaption{margin-bottom:16px;font-size:13px;color:var(--text-secondary)}
 .lpdemo p{margin:0}

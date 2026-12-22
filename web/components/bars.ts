@@ -19,10 +19,3 @@ export function updown(days: { at: string; up: number; down: number }[], w = 560
     return `<rect class="${i === days.length - 1 ? "adb on" : "adb"}" x="${x}" y="${(zero - up).toFixed(1)}" width="${bw.toFixed(1)}" height="${up.toFixed(1)}" rx="2"/><rect class="adb gone" x="${x}" y="${(zero + 2).toFixed(1)}" width="${bw.toFixed(1)}" height="${down.toFixed(1)}" rx="2"/>${t(zero - up - 5, n(d.up))}${t(zero + down + 16, n(d.down))}${t(h - 3, d.at)}`;
   }).join("")}</svg>`;
 }
-
-/** A line over time from zero, in the text colour; `main` adds a rule at half the height and stretches less. */
-export function trend(points: number[], w: number, h: number, main = false): string {
-  const max = Math.max(1, ...points), foot = h - 1, step = w / Math.max(1, points.length - 1);
-  const line = points.map((n, i) => `${i ? "L" : "M"}${(i * step).toFixed(1)},${(foot - (n / max) * (h - 6)).toFixed(1)}`).join("");
-  return `<svg class="trend" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${main ? `<line class="half" x1="0" x2="${w}" y1="${h / 2}" y2="${h / 2}"/>` : ""}<line x1="0" x2="${w}" y1="${foot}" y2="${foot}"/><path d="${line}"/></svg>`;
-}

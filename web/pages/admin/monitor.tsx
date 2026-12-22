@@ -1,8 +1,8 @@
 /** /admin/monitor: how much the site answers, what fails, and how much of the month's allowance is used. ?range= is the state of the page. */
 import type { AdminMonitor, MonitorRange } from "../../../src/me";
 import { nearlyFull, tooManyErrors } from "../../../src/alarm";
-import { action, Html, setQuery, signal, type PageCtx } from "../../../lean";
-import { trend } from "../../components/bars";
+import { action, setQuery, signal, type PageCtx } from "../../../lean";
+import { Cols } from "../../components/cols";
 import { RANGE, RangePick, rangeFrom } from "../../components/range";
 import { clock } from "../../lib/when";
 import { BASE, load, q, send, show, title } from "../../lib/site";
@@ -35,7 +35,7 @@ const TestMail = () => {
 };
 
 const Body = ({ m }: { m: AdminMonitor }) => {
-  const [head, line] = verdict(m), now = m.now, step = RANGE.find((r) => r[0] === m.range)![2], many = m.oneLimited > m.limited / 2 && m.oneLimited > 1;
+  const [head, line] = verdict(m), now = m.now, step = RANGE.find((r) => r[0] === m.range)![2], many = m.oneLimited > m.limited / 2 && m.oneLimited > 1, time = { from: m.points[0].at, step: m.step, now };
   const rows: [name: string, value: string, points: number[], note: string, on: boolean][] = [
     ["Errors", n(m.errors), m.points.map((p) => p.errors), m.errors ? `${((m.errors / Math.max(1, m.requests)) * 100).toFixed(2)}% of requests` : "", false],
     ["Rate limited", n(m.limited), m.points.map((p) => p.limited), many ? `${n(m.oneLimited)} of them from one person` : "", many],
@@ -45,9 +45,9 @@ const Body = ({ m }: { m: AdminMonitor }) => {
     <>
       <p class="adline"><b>{head}</b>{line && <span class="meta">{line}</span>}</p>
       <p class="adbig"><span>Requests</span><b>{n(m.requests)}</b>{m.requests > 0 && <span class="meta">{`at most ${n(Math.max(...m.points.map((p) => p.requests)))} in ${step}`}</span>}</p>
-      <figure class="admain" role="img" aria-label={`Requests: ${m.points.map((p) => p.requests).join(", ")}`}><Html html={`<div>${trend(m.points.map((p) => p.requests), 1000, 150, true)}</div>`} /><figcaption><span>{clock(m.points[0].at, now)}</span>{m.since && m.since > m.points[0].at && <span>{`Counting began ${clock(m.since, now)}`}</span>}<span>Now</span></figcaption></figure>
+      <figure class="admain" role="img" aria-label={`Requests: ${m.points.map((p) => p.requests).join(", ")}`}><Cols main points={m.points.map((p) => p.requests)} {...time} /><figcaption><span>{clock(m.points[0].at, now)}</span>{m.since && m.since > m.points[0].at && <span>{`Counting began ${clock(m.since, now)}`}</span>}<span>Now</span></figcaption></figure>
       <ul class="adsmall">{rows.map(([name, value, points, note, on]) => (
-        <li><span>{name}</span><b>{value}</b><Html html={`<i class="${on ? "on" : ""}">${trend(points, 480, 32)}</i>`} /><span class="meta">{on ? <a href={`${BASE}/admin/users?show=odd`}>{note}</a> : note}</span></li>
+        <li><span>{name}</span><b>{value}</b><Cols points={points} {...time} on={on} unit={name === "Database queries" ? "ms" : ""} /><span class="meta">{on ? <a href={`${BASE}/admin/users?show=odd`}>{note}</a> : note}</span></li>
       ))}</ul>
       <section class="adsec"><h2>Recent errors</h2>
         {m.faults.length ? <div class="adlist"><table class="adfaults">

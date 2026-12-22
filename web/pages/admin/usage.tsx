@@ -1,7 +1,7 @@
 /** /admin/usage: which features people use, and how often. ?range= is the state of the page. */
 import type { AdminUsage, Feature, MonitorRange } from "../../../src/me";
-import { action, Html, setQuery, signal, type PageCtx } from "../../../lean";
-import { trend } from "../../components/bars";
+import { action, setQuery, signal, type PageCtx } from "../../../lean";
+import { Cols } from "../../components/cols";
 import { RangePick, rangeFrom } from "../../components/range";
 import { clock } from "../../lib/when";
 import { load, q, show, title } from "../../lib/site";
@@ -18,7 +18,7 @@ const Body = ({ u }: { u: AdminUsage }) => {
   return (
     <>
       <ul class="adsmall aduse">{u.features.map((f) => (
-        <li><span>{NAME[f.id]}</span><b>{n(f.n)}</b><Html html={`<i>${trend(f.points, 480, 32)}</i>`} /></li>
+        <li><span>{NAME[f.id]}</span><b>{n(f.n)}</b><Cols points={f.points} from={u.from} step={u.step} now={u.now} /></li>
       ))}</ul>
       <p class="meta aduses"><span>{clock(u.from, u.now)}</span><span>Now</span></p>
       {u.tools.length > 0 && <section class="adsec"><h2>MCP calls by tool</h2>

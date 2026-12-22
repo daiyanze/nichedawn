@@ -587,7 +587,7 @@ const PHRASES: Record<string, string> = {
   "Logged out everywhere": "已退出所有设备",
   "Tokens revoked": "已撤销令牌",
   "Ban lifted": "已解封",
-  "Everyone": "全部用户",
+  "Close": "关闭",
   // access and limits (/admin/limits), and what people see once a day's uses are used up
   "Access and limits": "开放和限制", "Not saved yet: these are first guesses": "还没保存过，这些是建议的初始值", "What the settings do": "设置是否生效", "Only count": "只记数", "In force": "生效",
   "Everything is open to everybody and nobody is stopped. Uses are counted, to help you choose the numbers": "现在所有功能对所有人开放，不拦任何人，只统计次数，帮你定数字",

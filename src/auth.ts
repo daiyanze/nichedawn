@@ -42,7 +42,10 @@ export const ways = (env: AuthEnv): Way[] => [
   ...(env.EMAIL ? (["email"] as const) : []),
 ];
 
-const isAdmin = (env: AuthEnv, email: string) => (env.ADMIN_EMAILS ?? "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean).includes(email.toLowerCase());
+/** Is this address on the list of administrators? The list is typed by hand: commas, semicolons, spaces, new lines and quotes around it all do. */
+export const isAdmin = (env: AuthEnv, email: string) => (env.ADMIN_EMAILS ?? "").toLowerCase().split(/[\s,;，；、"'<>]+/).includes(email.toLowerCase());
+/** Writes it down, so the list of people shows it too. */
+export const makeAdmin = (db: AccountsDb, id: string) => db.prepare("UPDATE user SET role = 'admin' WHERE id = ?").bind(id).all();
 
 function make(env: AuthEnv, origin: string) {
   const db = env.ACCOUNTS!;
@@ -89,7 +92,7 @@ function make(env: AuthEnv, origin: string) {
         create: {
           after: async (s) => {
             const u = (await db.prepare("SELECT email, role FROM user WHERE id = ?").bind(s.userId).all<{ email: string; role: string | null }>()).results[0];
-            if (u && u.role !== "admin" && isAdmin(env, u.email)) await db.prepare("UPDATE user SET role = 'admin' WHERE id = ?").bind(s.userId).all();
+            if (u && u.role !== "admin" && isAdmin(env, u.email)) await makeAdmin(db, s.userId);
           },
         },
       },

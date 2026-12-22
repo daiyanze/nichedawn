@@ -3,7 +3,7 @@
  * /api/auth/* (logging in and out) and /api/account* (the account page). Better Auth's own addresses stay closed except
  * for the few in OPEN: whatever else a later version adds is not reachable until it is listed here.
  */
-import { auth, loginMode, ways, type AccountsDb, type AuthEnv } from "./auth";
+import { auth, isAdmin, loginMode, makeAdmin, ways, type AccountsDb, type AuthEnv } from "./auth";
 import { LOGIN } from "./config";
 import type { Need } from "./gate";
 import { visitor } from "./limit";
@@ -56,6 +56,8 @@ export async function identify(req: Request, url: URL, env: AuthEnv, need: Need,
   const { response, headers } = await auth(env, url.origin).api.getSession({ headers: req.headers, query: { disableCookieCache: strict }, returnHeaders: true });
   if (!response) return null;
   const u = response.user as Person;
+  // put on the list while logged in: it counts at once, not from the next login
+  if (u.role !== "admin" && isAdmin(env, u.email)) { await makeAdmin(db, u.id); u.role = "admin"; }
   return { person: { id: u.id, name: u.name, email: u.email, role: u.role ?? null }, via: "session", session: response.session.id, cookies: headers.getSetCookie() };
 }
 

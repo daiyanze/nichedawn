@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { getMigrations } from "better-auth/db/migration";
 import { sweep } from "../src/account";
-import { auth } from "../src/auth";
+import { auth, isAdmin } from "../src/auth";
 import type { AccountPage, Me } from "../src/me";
 import { LOGIN } from "../src/config";
 import type { Env } from "../src/index";
@@ -111,17 +111,21 @@ describe("GitHub", () => {
 });
 
 describe("administrators and bans", () => {
-  test("an address in ADMIN_EMAILS is one from its first login, or from the next when it was added later", async () => {
+  test("an address in ADMIN_EMAILS is one from its first login, or at once when it is added while logged in", async () => {
     const s = site(), b = s.browser();
     await b.byCode("boss@x.test");
     expect((await b.json<Me>("/api/me")).user?.admin).toBe(true);
     const c = s.browser();
     await c.byCode("later@x.test");
     expect((await c.ask("/api/admin/users")).status).toBe(403);
-    s.env.ADMIN_EMAILS = "later@x.test";
-    const t = site({ ACCOUNTS: s.env.ACCOUNTS, ADMIN_EMAILS: "later@x.test" });
-    await t.browser().byCode("later@x.test");
+    s.env.ADMIN_EMAILS = "boss@x.test， Later@x.test\n";
+    expect((await c.json<Me>("/api/me")).user?.admin).toBe(true);
+    expect((await c.ask("/api/admin/users")).status).toBe(200);
     expect(s.rows("SELECT role FROM user WHERE email = 'later@x.test'")).toEqual([{ role: "admin" }]);
+  });
+  test("the list may be typed any way, and part of an address is not enough", () => {
+    for (const list of ["a@x.test,b@x.test", "b@x.test; a@x.test", '"A@x.test"', "Ann <a@x.test>", "b@x.test，a@x.test", "b@x.test\na@x.test"]) expect(isAdmin({ ADMIN_EMAILS: list }, "a@X.test")).toBe(true);
+    for (const list of [undefined, "", " , ", "aa@x.test", "a@x.test.example"]) expect([isAdmin({ ADMIN_EMAILS: list }, "a@x.test"), isAdmin({ ADMIN_EMAILS: list }, "x.test")]).toEqual([false, false]);
   });
   test("a banned person cannot log in, and their token stops", async () => {
     const s = site(), b = s.browser();

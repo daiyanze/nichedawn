@@ -22,7 +22,8 @@ test("only an administrator, logged in in the browser", async () => {
   expect((await ann.ask("/api/admin/user-ban", { body: { id: id("boss@x.test") } })).status).toBe(403);
   const { token } = await boss.json<{ token: string }>("/api/account/token", { body: { name: "t" } });
   expect((await s.browser().ask("/api/admin/users", { headers: { Authorization: `Bearer ${token}` } })).status).toBe(401);
-  // the right is gone the moment the database says so, whatever the cookie still says
+  // off the list, the right is gone the moment the database says so, whatever the cookie still says
+  s.env.ADMIN_EMAILS = "";
   s.rows("UPDATE user SET role = 'user' WHERE email = 'boss@x.test'");
   expect((await boss.ask("/api/admin/users")).status).toBe(403);
 });

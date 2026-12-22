@@ -7,7 +7,8 @@
  * show for that address and does not follow tabs: for previews and screenshots.
  */
 import { ApiError } from "./api";
-import { DayCache } from "./cache";
+import { DayCache, type Area } from "./cache";
+import { INSTALLED } from "./config";
 import { Data } from "./data";
 import { days, langOf, termCount, windowLeft, num, pct, siteText, statusLabel, users, verdictLabel, WORDS, type Lang } from "./i18n";
 import type { NewTerm, Reading } from "./model";
@@ -18,11 +19,23 @@ import type { VerdictKind } from "../../src/types";
 import { ic, type IconName } from "../../web/components/icons";
 import { statusCls, termChart } from "../../web/components/termchart";
 
-const L: Lang = langOf(globalThis.chrome?.i18n?.getUILanguage?.() ?? navigator.language);
+/** Shown by the site as a page (not installed): the site's own language and theme choices apply, kept in its localStorage. */
+const kept = (k: string) => { if (INSTALLED) return null; try { return localStorage.getItem(k); } catch { return null; } };
+const L: Lang = kept("lang") === "zh" ? "zh" : kept("lang") ? "en" : langOf(globalThis.chrome?.i18n?.getUILanguage?.() ?? navigator.language);
+{ const t = kept("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; }
 const W = WORDS[L];
 document.documentElement.lang = L === "zh" ? "zh-Hans" : "en";
 
-const area = chrome.storage.local;
+/** As a page there is no chrome.storage: answers are kept for as long as the page is open. */
+function memory(): Area {
+  const m = new Map<string, unknown>();
+  return {
+    get: async (keys) => Object.fromEntries((keys ?? [...m.keys()]).filter((k) => m.has(k)).map((k) => [k, m.get(k)])),
+    set: async (items) => { for (const [k, v] of Object.entries(items)) m.set(k, v); },
+    remove: async (keys) => { for (const k of keys) m.delete(k); },
+  };
+}
+const area: Area = INSTALLED ? chrome.storage.local : memory();
 const cache = new DayCache(area);
 const data = new Data(cache);
 const root = document.getElementById("app")!;

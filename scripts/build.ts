@@ -111,6 +111,13 @@ if (existsSync(join(data, "index"))) {
 // the landing page (/): its template with the latest scan's numbers written in (src/landing.ts)
 const latest = JSON.parse(await Bun.file("public/data/today.json").text()) as Today | null;
 const scans = JSON.parse(await Bun.file("public/data/index/days.json").text()) as Record<string, ScanMeta>;
+// the extension's side panel as a page of the site (/panel/sidepanel.html?url=<address>): the landing page shows it in a frame,
+// so what a visitor sees there is the panel's own code and style, not a picture of it
+const panel = await Bun.build({ entrypoints: ["extension/src/panel.ts"], outdir: "public/panel", target: "browser", format: "esm", minify: true });
+if (!panel.success) { for (const l of panel.logs) console.error(l); process.exit(1); }
+for (const f of ["sidepanel.html", "panel.css"]) await Bun.write(`public/panel/${f}`, Bun.file(`extension/${f}`));
+await Bun.write("public/panel/inter.woff2", Bun.file("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"));
+
 // the keyword the latest scan put first, as its page shows it: the example in the landing page's keyword part
 const lastDay = Object.keys(scans).sort().pop() ?? "", topTerm = scans[lastDay]?.top ?? "";
 const briefsFile = Bun.file(`public/data/runs/${lastDay}/briefs.json`);

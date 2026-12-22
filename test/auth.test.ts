@@ -1,11 +1,13 @@
 // Logging in, sessions, tokens and the account page, through the Worker's own fetch, on an in-memory database. No network:
 // Google and GitHub are answered by the test.
 import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
 import { getMigrations } from "better-auth/db/migration";
 import { sweep } from "../src/account";
 import { auth, isAdmin } from "../src/auth";
 import type { AccountPage, Me } from "../src/me";
 import { LOGIN } from "../src/config";
+import { mailboxOf } from "../src/mailbox";
 import { FEATURES } from "../src/features";
 import type { Env } from "../src/index";
 import { accountsDb } from "./help/accounts";
@@ -84,6 +86,44 @@ describe("a code by mail", () => {
     s.failMail();
     expect((await b.ask("/api/auth/code", { body: { email: "c@x.test" } })).status).toBe(502);
     expect(JSON.stringify(s.rows("SELECT * FROM codes"))).not.toContain("a@x.test");
+  });
+});
+
+describe("one mailbox, one account", () => {
+  test("which addresses are the same mailbox", () => {
+    for (const [a, b] of [["My.Name+1@Gmail.com", "myname@gmail.com"], ["myname@googlemail.com", "myname@gmail.com"], ["a+b+c@x.test", "a@x.test"], ["m.e@x.test", "m.e@x.test"], ["+a@x.test", "+a@x.test"]]) expect(mailboxOf(a)).toBe(b);
+  });
+  test("another spelling makes no second account, by code or by GitHub; the first one goes on logging in", async () => {
+    const s = site(), taken = async (email: string) => {
+      const r = await s.browser().byCode(email);
+      expect([r.status, ((await r.json()) as { code: string }).code]).toEqual([409, "MAILBOX_TAKEN"]);
+    };
+    expect((await s.browser().byCode("my.name+shop@gmail.com")).status).toBe(200);
+    // the code goes to the address as it was typed
+    expect(s.mails[0].to).toEqual(["my.name+shop@gmail.com"]);
+    await taken("myname+1@gmail.com");
+    await taken("myname@googlemail.com");
+    const g = s.browser(), r = await g.byGithub({ id: "9", email: "myname@gmail.com", verified: true });
+    expect(r.headers.get("Location")).toMatch(/\/app\/login\?error=mailbox_taken/i);
+    expect((await g.json<Me>("/api/me")).user).toBeNull();
+    expect((await s.browser().byCode("my.name+shop@gmail.com")).status).toBe(200);
+    expect(s.rows("SELECT email, mailbox FROM user")).toEqual([{ email: "my.name+shop@gmail.com", mailbox: "myname@gmail.com" }]);
+    // elsewhere a dot can be another person
+    expect((await s.browser().byCode("m.e@x.test")).status).toBe(200);
+    expect((await s.browser().byCode("me@x.test")).status).toBe(200);
+  });
+  test("codes to one mailbox are limited together", async () => {
+    const s = site();
+    for (let i = 0; i < LOGIN.codesPerHour; i++) expect((await s.browser().ask("/api/auth/code", { body: { email: `a+${i}@x.test` } })).status).toBe(200);
+    expect((await s.browser().ask("/api/auth/code", { body: { email: "a@x.test" } })).status).toBe(429);
+  });
+  test("accounts from before keep working: the migration writes the same key, and the oldest holds a shared one", async () => {
+    const { raw, rows } = accountsDb(false), files = readdirSync("migrations/accounts").sort(), run = (f: string) => raw.exec(readFileSync(`migrations/accounts/${f}`, "utf8"));
+    files.filter((f) => f < "0009").forEach(run);
+    const emails = ["my.name+2@gmail.com", "myname@googlemail.com", "a+b+c@x.test", "m.e@x.test", "+a@x.test", "x@agmail.com"];
+    emails.forEach((e, i) => raw.query(`INSERT INTO user (id, name, email, "emailVerified", "createdAt", "updatedAt") VALUES (?, '', ?, 1, ?, '')`).run(`u${9 - i}`, e, `2026-12-0${i + 1}`));
+    run("0009_mailbox.sql");
+    expect(rows<{ mailbox: string | null }>('SELECT mailbox FROM user ORDER BY "createdAt"').map((r) => r.mailbox)).toEqual(emails.map((e, i) => (i === 1 ? null : mailboxOf(e))));
   });
 });
 

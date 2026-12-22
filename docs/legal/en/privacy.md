@@ -22,7 +22,7 @@ The theme and the language are stored in your browser, not in our database. So i
 
 This part applies once you have an account. We keep:
 
-- **Your account**: your e-mail address, your name, when it was made, and which logins you connected.
+- **Your account**: your e-mail address, your name, when it was made, and which logins you connected. Next to the address we keep its plain form, without a part after “+”, so that one mailbox has one account.
 - **From Google or GitHub**, when you log in with one of them: your name, your confirmed e-mail address, your account number there, and the access keys they hand over at login, which are stored encrypted. Your profile picture is not kept.
 - **Where you are logged in**: what the browser calls itself and when it was last used. No IP address is stored with it.
 - **Personal tokens**: a fingerprint of each token and its last four characters, the name you gave it and when it was last used. The token itself is not kept.

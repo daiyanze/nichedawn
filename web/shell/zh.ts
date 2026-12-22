@@ -508,6 +508,11 @@ const PHRASES: Record<string, string> = {
   "An administrator cannot be banned.": "不能封管理员。",
   "No such user.": "没有这个用户。",
   "Show": "显示",
+  // the overview
+  "Overview": "概况", "Nothing to do": "没有要处理的事", "See the pipeline": "看数据管道", "See monitoring": "看监控", "See who": "看是谁",
+  "With problems": "有问题", "What ran today": "今天跑了什么", "No run yet today": "今天还没有运行", "All people": "全部用户", "New accounts a day": "最近 14 天每天的新注册",
+  "Accounts": "注册总数", "Used in 7 days": "7 天内用过", "Connected with a token in 7 days": "7 天内用令牌连接",
+  "Today's data is up, nothing to do": "今天的数据已上线，没有要处理的事", "Today's scan is still to come, nothing to do": "今天的扫描还没到时间，没有要处理的事",
   // monitoring
   "Monitoring": "监控", "The site is fine": "网站正常", "The site is fine, the Chrome store is slow": "网站正常，Chrome 商店读得慢", "Many requests fail": "很多请求失败了", "A plan's limit is close": "快到额度上限了", "Nothing has been counted yet": "还没有记录",
   "The store asked us to wait, so the instant check answers from the last scan for a while. This passes by itself": "商店让我们稍后再试，即时查询先用上次扫描的数据回答，会自己恢复",
@@ -547,6 +552,15 @@ const RULES: Rule[] = [
   [/^(E-mail|Google|GitHub|Google, GitHub|GitHub, Google), joined (\S+)$/, (m) => `用${m[1] === "E-mail" ? "邮箱" : m[1].replace(", ", " 和 ")}登录，${m[2]} 注册`],
   [/^(\d+) times what people usually read in a day$/, (m) => `是大家平常一天读取量的 ${m[1]} 倍`],
   [/^Show more, ([\d,.k]+) left$/, (m) => `显示更多，还有 ${m[1]} 个`],
+  // the overview
+  [/^(\d\d:\d\d), (.+)$/, (m) => `${m[1]}，${zh(m[2]) ?? m[2]}`],
+  [/^(Today's data is up|Today's data is not up yet|Today's scan is still to come), (\d+) things? to look at$/, (m) => `${{ "Today's data is up": "今天的数据已上线", "Today's data is not up yet": "今天的数据还没上线", "Today's scan is still to come": "今天的扫描还没到时间" }[m[1]]}，有 ${m[2]} 件事要处理`],
+  [/^(Store list|Extension details|Firefox comparison|Website|Backup) is (\d+) days? old$/, (m) => `${zh(m[1])}旧了 ${m[2]} 天`],
+  [/^(Store list|Extension details|Firefox comparison|Website|Backup): none yet$/, (m) => `还没有${zh(m[1])}`],
+  [/^(\d+) (person stands|people stand) out$/, (m) => `${m[1]} 个可疑用户`],
+  [/^Far more requests than usual today$/, () => "今天的请求量远超平常"],
+  [/^([\d,]+) of ([\d,]+) requests failed in 24 hours$/, (m) => `24 小时内 ${m[2]} 次请求失败了 ${m[1]} 次`],
+  [/^(Database storage|Mails|Database rows read|Requests) at (\d+)% of this month's allowance$/, (m) => `${zh(m[1])}用到这个月额度的 ${m[2]}%`],
   // monitoring
   [/^at most ([\d,]+) in (an hour|6 hours|a day)$/, (m) => `最多${{ "an hour": "一小时", "6 hours": "6 小时", "a day": "一天" }[m[2]]} ${m[1]}`],
   [/^([\d.]+)% of requests$/, (m) => `占 ${m[1]}%`],

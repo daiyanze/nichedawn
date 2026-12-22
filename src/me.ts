@@ -61,3 +61,11 @@ export interface AdminMonitor {
   faults: { path: string; message: string; n: number; last: number }[];
   quotas: { id: "size" | "mail" | "rows" | "requests"; used: number; of: number }[];
 }
+
+/** /api/admin/home. today: the runs since midnight in Tokyo. waiting: how many things each page has to look at. people.week, people.token: who used the site, or a token, in the last 7 days. */
+export interface AdminHome {
+  now: number; day: string; fresh: AdminFresh[]; today: AdminRun[];
+  site: { requests: number; errors: number; failing: boolean; full: AdminMonitor["quotas"] };
+  people: { all: number; odd: number; week: number; token: number; days: { day: string; n: number }[] };
+  waiting: { pipeline: number; monitor: number; users: number };
+}

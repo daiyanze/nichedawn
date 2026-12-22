@@ -1,17 +1,15 @@
 /** /admin/pipeline: how old each kind of data is, what each step of a scan took, and every run of the jobs. */
 import { HEALTH } from "../../../src/health";
-import type { AdminFresh, AdminPipeline, AdminRun, AdminScan, AdminStep, JobName } from "../../../src/me";
+import type { AdminPipeline, AdminRun, AdminScan, AdminStep, JobName } from "../../../src/me";
+import { isBehind } from "../../../src/runs";
 import { action, Html, signal, toast } from "../../../lean";
 import { updown } from "../../components/bars";
 import { ic } from "../../components/icons";
+import { count as n, FRESH, freshNote, JOB, result } from "../../components/jobs";
 import { clock, took } from "../../lib/when";
 import { load, send, show, title } from "../../lib/site";
 
 const GITHUB = "https://github.com/daiyanze/nichedawn/actions";
-const JOB: Record<JobName, string> = { scan: "Chrome scan", firefox: "Firefox comparison", deploy: "Site update", backup: "Backup" };
-const FRESH: Record<AdminFresh["id"], [name: string, button: string | null]> = {
-  list: ["Store list", null], details: ["Extension details", null], firefox: ["Firefox comparison", "Compare now"], site: ["Website", "Update now"], backup: ["Backup", "Back up now"],
-};
 const STEP: Record<AdminStep["id"], string> = {
   check: "Check the store's pages", list: "Read the store list", details: "Read new extensions", terms: "Find keywords and rivals", judge: "Judge, replay a year",
   reread: "Read old extensions again", repo: "Save to the data repository", d1: "Write to the database", health: "Check the result",
@@ -19,20 +17,8 @@ const STEP: Record<AdminStep["id"], string> = {
 const HOW: Record<string, string> = { schedule: "Scheduled", workflow_dispatch: "By hand", push: "New code" };
 const FIRST = 8;
 
-const n = (v: number | undefined) => (v ?? 0).toLocaleString("en-US");
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const Dot = ({ bad, children }: { bad?: boolean; children?: string }) => <span class={`chipst ${bad ? "u-banned" : "u-odd"}`}><i></i>{children}</span>;
-
-function freshNote(f: AdminFresh, now: number): string {
-  if (f.failed !== null) return f.failed ? `The last run failed: ${f.failed}` : "The last run failed";
-  switch (f.id) {
-    case "list": return f.day ? `${n(f.facts.ids)} extensions, ${n(f.facts.new)} new, ${n(f.facts.gone)} gone` : "";
-    case "details": return f.facts.reread === undefined ? "" : `${n(f.facts.reread)} read again`;
-    case "firefox": return f.facts.open === undefined ? "" : `${n(f.facts.open)} gaps open`;
-    case "site": return f.newer ? "A newer scan is waiting" : f.at ? `Updated ${clock(f.at, now)}` : "";
-    case "backup": return f.facts.bytes ? `${(f.facts.bytes / 1e6).toFixed(0)} MB` : "Every Sunday 04:00";
-  }
-}
 
 /** What a step dealt with, from what the scan said of itself. */
 function handled(id: AdminStep["id"], { facts: f, ok }: AdminRun): string {
@@ -45,15 +31,6 @@ function handled(id: AdminStep["id"], { facts: f, ok }: AdminRun): string {
     case "reread": return `${n(f.reread)} extensions`;
     case "health": return f.problems?.length ? `${f.problems.length} ${f.problems.length === 1 ? "problem" : "problems"}` : ok ? "No problems" : "";
     default: return "";
-  }
-}
-
-function result(r: AdminRun): string {
-  switch (r.job) {
-    case "scan": return `${n(r.facts.new)} new`;
-    case "firefox": return `${n(r.facts.read)} extensions read`;
-    case "deploy": return r.facts.day ? `Data of ${r.facts.day.slice(5)}` : "Done";
-    case "backup": return r.facts.bytes ? `${(r.facts.bytes / 1e6).toFixed(0)} MB` : "Done";
   }
 }
 
@@ -93,7 +70,7 @@ export default async function pipelinePage() {
     <>{() => run.error.value && <p class="ferr" role="alert">{run.error.value}</p>}</>,
     <section class="adsec"><h2>How fresh the data is</h2>
       <ul class="adrows">{p.fresh.map((f) => {
-        const old = f.behind === null || f.behind > 0 || f.newer, [name, button] = FRESH[f.id];
+        const old = isBehind(f), [name, button] = FRESH[f.id];
         return <li><b>{name}</b><span>{f.day === null ? <Dot>None yet</Dot> : f.behind ? <Dot>{`${f.behind} ${f.behind === 1 ? "day" : "days"} old`}</Dot> : f.day.slice(5)}</span><span class="meta">{freshNote(f, now)}</span>{old && button && p.canRun ? <Ask job={f.job} label={button} /> : null}</li>;
       })}</ul>
     </section>,

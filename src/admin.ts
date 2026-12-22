@@ -5,11 +5,13 @@
 import { sameSite, type Caller } from "./account";
 import type { AccountsDb, AuthEnv } from "./auth";
 import { ADMIN } from "./config";
+import { nearlyFull, tooManyErrors } from "./alarm";
 import { missingTable, type Db } from "./items";
-import type { AdminPipeline, AdminUser, AdminUserPage, AdminUsers, UserState } from "./me";
-import { freshOf, isJob, JOBS, runOf, RUNS_SQL, scansOf, type RunRow } from "./runs";
+import type { AdminHome, AdminPipeline, AdminUser, AdminUserPage, AdminUsers, UserState } from "./me";
+import { freshOf, isBehind, isJob, JOBS, runOf, RUNS_SQL, scansOf, type RunRow } from "./runs";
 import { isBanned } from "./tokens";
 import { monitor, rangeOf } from "./traffic";
+import { tokyoDay } from "./watch";
 
 /** DB: the scan's database. RUN_JOBS_TOKEN: a GitHub token that may start this repository's workflows; without it there are no buttons. */
 export interface AdminEnv extends AuthEnv { DB?: Db; RUN_JOBS_TOKEN?: string }
@@ -87,6 +89,22 @@ async function pipeline(env: AdminEnv, now: number): Promise<AdminPipeline> {
   return { now, fresh: freshOf(rows, days, fox?.day ?? null, now), scans: scansOf(rows), days: days.map((d) => ({ day: d.day, new: d.new, gone: d.gone })).reverse(), runs: rows.map(runOf), canRun: !!env.RUN_JOBS_TOKEN };
 }
 
+async function home(env: AdminEnv, now: number): Promise<AdminHome> {
+  const db = env.ACCOUNTS!, day = tokyoDay(now), week = dayOf(now - 6 * 86400_000), from = dayOf(now - (ADMIN.userDays - 1) * 86400_000);
+  const [p, m, { odd }, [n], joined] = await Promise.all([
+    pipeline(env, now), monitor(env, "24h", now), measure(db, now),
+    all<{ all: number; week: number; token: number }>(db, 'SELECT (SELECT count(*) FROM user) AS "all", (SELECT count(DISTINCT user_id) FROM uses WHERE day >= ? AND web + token > 0) AS week, (SELECT count(DISTINCT user_id) FROM uses WHERE day >= ? AND token > 0) AS token', week, week),
+    all<{ day: string; n: number }>(db, 'SELECT substr("createdAt", 1, 10) AS day, count(*) AS n FROM user WHERE "createdAt" >= ? GROUP BY 1', from),
+  ]);
+  const [odds] = await all<{ n: number }>(db, `SELECT count(*) AS n FROM user u WHERE ${SHOW.odd}`, dayOf(now), odd), failing = tooManyErrors(m), full = m.quotas.filter(nearlyFull);
+  return {
+    now, day, fresh: p.fresh, today: p.runs.filter((r) => tokyoDay(r.started) === day).reverse(),
+    site: { requests: m.requests, errors: m.errors, failing, full },
+    people: { ...n, odd: odds.n, days: Array.from({ length: ADMIN.userDays }, (_, i) => dayOf(now - (ADMIN.userDays - 1 - i) * 86400_000)).map((d) => ({ day: d, n: joined.find((j) => j.day === d)?.n ?? 0 })) },
+    waiting: { pipeline: p.fresh.filter(isBehind).length, monitor: (failing ? 1 : 0) + full.length, users: odds.n },
+  };
+}
+
 /** Starts a job on GitHub, once in a while. */
 async function start(env: AdminEnv, c: Caller, job: unknown, now: number): Promise<Response> {
   const db = env.ACCOUNTS!;
@@ -115,6 +133,7 @@ const iso = (ms: number | null) => (ms ? new Date(ms).toISOString() : "");
 export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller, now = Date.now()): Promise<Response> {
   const db = env.ACCOUNTS!, what = url.pathname.slice("/api/admin/".length);
   if (req.method === "GET") {
+    if (what === "home") return done(await home(env, now));
     if (what === "pipeline") return done(await pipeline(env, now));
     if (what === "monitor") return done(await monitor(env, rangeOf(url.searchParams.get("range")), now));
     if (what === "users") return done(await users(db, url, now, ADMIN.page));

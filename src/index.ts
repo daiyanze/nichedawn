@@ -103,6 +103,8 @@ async function icon(req: Request, url: URL, env: Env, ctx: ExecutionContext): Pr
   return res;
 }
 
+/** The side panel's page, as the landing page's frame asks for it. */
+export const PANEL_PAGE = "/panel/sidepanel.html";
 /** The files anyone may read even when the site has a password: the install manifest, the app icons and robots.txt. */
 export const OPEN_FILE = /^\/(manifest\.webmanifest|robots\.txt|icons\/[a-z0-9-]+\.(png|svg))$/;
 
@@ -298,6 +300,9 @@ export default {
     if (url.pathname === "/") return env.ASSETS.fetch(new Request(url.origin + "/landing", { headers: req.headers }));
     // the app lives under /app: every address there is the app shell, which draws the page in the browser
     if (url.pathname === APP || url.pathname.startsWith(APP + "/")) return env.ASSETS.fetch(req);
+    // the extension's side panel as a page (scripts/build.ts), shown in a frame by the landing page. The asset store keeps
+    // an HTML file under its name without ".html" and answers the full name with a redirect, which would land on nothing
+    if (url.pathname === PANEL_PAGE) return env.ASSETS.fetch(new Request(url.origin + PANEL_PAGE.replace(/\.html$/, ""), { headers: req.headers }));
     // a file (app.js, an icon, a guide page's Markdown) is itself; any other address is nothing, not the app shell
     if (/\.[a-z0-9]+$/i.test(url.pathname)) return env.ASSETS.fetch(req);
     return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });

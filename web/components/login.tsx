@@ -3,9 +3,10 @@
  * and what the public summary of a term or an extension carries below it.
  */
 import type { Way } from "../../src/me";
-import { action, handleSubmit, Html, HttpError, onCleanup, onMount, signal, stripBase, type PageCtx } from "../../lean";
+import { action, handleSubmit, Html, HttpError, onCleanup, onMount, signal, stripBase, type Child, type PageCtx } from "../../lean";
 import { me, over } from "../lib/me";
 import { FEATURE } from "../lib/features";
+import { greeting, isNight, skyArt } from "../lib/sky";
 import { app, BASE, fmt, send, show, summaryOf, title } from "../lib/site";
 import { lang } from "../shell/i18n";
 import { underSummary } from "./summary";
@@ -83,7 +84,7 @@ export function LoginForm({ heading, lede, next }: { heading: string; lede: stri
     onMount(() => box.focus());
     return (
       <>
-        <div class="lghead"><h1>Enter the 6-digit code</h1><p><span>Sent to</span> <b translate="no">{mailed.peek()}</b></p></div>
+        <div class="lghead"><h1>Enter the 6‑digit code</h1><p><span>Sent to</span> <b translate="no">{mailed.peek()}</b></p></div>
         <form ref={(f: HTMLFormElement) => handleSubmit(f, (v) => enter.run(String(v.otp)))}>
           <label for="lgcode">Code</label>
           {box}
@@ -103,20 +104,15 @@ export function LoginForm({ heading, lede, next }: { heading: string; lede: stri
   return <div class="lgcard">{() => (mailed.value ? <Code /> : <Start />)}</div>;
 }
 
-/** Beside the form: what the newest scan found. */
-const ScanNumbers = () => {
-  const s = me.peek().scan;
-  if (!s) return null;
-  const rows: [number, string][] = [
-    [s.new, "extensions that were not there the day before"], [s.gone, "extensions gone from the store"],
-    [s.checked, s.go ? "keywords judged" : "keywords judged, none worth building today"], [s.ids, "extensions in the store"],
-  ];
-  return <div class="lgside"><h2>{`Scan of ${s.day}`}</h2><dl>{rows.map(([n, what]) => <div><dt>{fmt(n)}</dt><dd>{what}</dd></div>)}</dl></div>;
+/** The sky of the hour behind a login (lib/sky.ts): it fills the panel, and what is in it is set on it. */
+const Sky = ({ children }: { children?: Child }) => {
+  const night = isNight(new Date().getHours());
+  return <div class={{ lgsky: true, night }}><Html html={skyArt(night)} /><div class="lgin">{children}</div></div>;
 };
 
 /** The login page itself, and what stands in for a closed page. */
 export const LoginPage = ({ next }: { next?: string }) => (
-  <div class="lgpage"><LoginForm heading="Log in to see today's store" lede="Which new extensions gain users, which keywords just appeared, and what is worth building" next={next} /><ScanNumbers /></div>
+  <Sky><LoginForm heading={greeting(new Date().getHours())} lede="Which new extensions gain users, which keywords just appeared, and what is worth building" next={next} /></Sky>
 );
 
 const MORE = {
@@ -171,5 +167,5 @@ export function overNote() {
   );
   const first = app.querySelector<HTMLElement>(".summary");
   if (first) underSummary(first, note);
-  else app.replaceChildren(note);
+  else app.replaceChildren(<Sky>{note}</Sky>);
 }

@@ -35,7 +35,7 @@ import { storePage } from "./storepage";
 import { overdue, requestApi, sweepRequests } from "./requests";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
 import { featuresOf, useAt } from "./features";
-import type { Feature, Rules, ScanFacts } from "./me";
+import type { Feature, Rules } from "./me";
 import { dayOver, limitOf, mcpNeedsToken, overText, rulesOf, sweepVisitors, Use } from "./rules";
 import { digest } from "./digest";
 import { HOME, moved } from "./home";
@@ -173,13 +173,6 @@ async function file(env: Env, origin: string, path: string): Promise<Response | 
   return r.ok && !(r.headers.get("Content-Type") ?? "").startsWith("text/html") ? r : null;
 }
 const json = async <T>(env: Env, origin: string, path: string, fallback: T): Promise<T> => ((await (await file(env, origin, path))?.json()) as T) ?? fallback;
-
-/** The numbers of the newest scan, for the login page (/api/me). */
-async function lastScan(env: Env, origin: string): Promise<ScanFacts | null> {
-  const days = await json<Record<string, DayMeta>>(env, origin, "/data/index/days.json", {});
-  const day = Object.keys(days).sort().pop(), d = day && days[day];
-  return d ? { day, new: d.new, gone: d.gone, checked: d.checked, go: d.go, ids: d.ids } : null;
-}
 
 /** /follow.xml?t=&i=: the Atom feed of one visitor's list (follow.ts), kept an hour per address like the API answers. */
 async function followFeed(req: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -400,7 +393,7 @@ type Spend = (feature: Feature, tool?: string) => Promise<void>;
 
 /** The answer to a request that was let in. */
 async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null, spend: Spend): Promise<Response> {
-  if (url.pathname === "/api/me") return me(req, url, env, () => lastScan(env, url.origin));
+  if (url.pathname === "/api/me") return me(req, url, env);
   if (url.pathname.startsWith("/api/auth/")) return authApi(req, url, env);
   if (url.pathname === "/api/request" || url.pathname === "/api/request/confirm") return requestApi(req, url, env, (p) => ctx.waitUntil(p));
   if (caller && (url.pathname === "/api/account" || url.pathname.startsWith("/api/account/"))) return accountApi(req, url, env, caller);

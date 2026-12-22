@@ -38,7 +38,9 @@ import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
-import { watch, type WatchEnv } from "./watch";
+import { alarm } from "./alarm";
+import { counted, monitor, sweepTraffic, tally } from "./traffic";
+import { send, watch, type WatchEnv } from "./watch";
 
 export interface Env extends WatchEnv, LimitEnv, AuthEnv, AdminEnv {
   ASSETS: Fetcher;
@@ -226,6 +228,7 @@ async function check(raw: string, env: Env, origin: string, ctx?: ExecutionConte
   if (cooling) out.busy = true;
   const saves = [caches.default.put(key, Response.json(out, { headers: { "Cache-Control": `max-age=${out.partial || out.busy ? CHECK.partialCacheSeconds : CHECK.cacheSeconds}` } }))];
   if (out.busy && !cooling) {
+    tally(env)?.add("store");
     console.warn(`store throttled the instant check for "${term}"; no store reads for ${CHECK.busyMinutes} minutes`);
     saves.push(caches.default.put(busyKey(origin), new Response("1", { headers: { "Cache-Control": `max-age=${CHECK.busyMinutes * 60}` } })));
   }
@@ -307,42 +310,47 @@ function tools(env: Env, origin: string, ctx?: ExecutionContext): Tool[] {
 }
 
 export default {
-  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    const away = moved(req);
-    if (away) return away;
-    // On a copy with a password: the install manifest and the app icons say nothing about the data, and a browser
-    // fetches them without the password when it installs the site as an app, so they are served before it is asked for.
-    if (req.method === "GET" && OPEN_FILE.test(new URL(req.url).pathname)) {
-      const { origin, pathname } = new URL(req.url);
-      if (pathname !== "/robots.txt" || env.VIEW_PASSWORD) return env.ASSETS.fetch(req);
-      // a sitemap is named by its full address, which only the request knows
-      const rules = await (await env.ASSETS.fetch(new Request(origin + pathname))).text();
-      return new Response(`${rules.trimEnd()}\n\nSitemap: ${origin}/sitemap.xml\n`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
-    }
-    if (!authorized(req, env))
-      return new Response("Password required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="nichedawn"' } });
-    const url = new URL(req.url);
-    const over = await limited(req, url.pathname, env);
-    if (over) {
-      ctx.waitUntil(countLimited(req, url, env, needs(url.pathname)).catch((e) => console.error("count:", e)));
-      return over;
-    }
-    // who may read this (gate.ts). The account's own addresses ask at any setting, the data only once LOGIN is "on"
-    const need = needs(url.pathname), mode = loginMode(env);
-    let caller: Caller | null = null;
-    if (need === "account" || need === "admin" || (mode === "on" && need !== "open")) {
-      caller = await identify(req, url, env, need);
-      if (!allowed(need, caller)) return refusal(need, url.pathname, url.origin, !!caller);
-      if (caller && need !== "account" && need !== "admin") ctx.waitUntil(count(env.ACCOUNTS!, caller).catch((e) => console.error("count:", e)));
-    }
-    return withCookies(await answer(req, url, env, ctx, caller), caller?.cookies ?? []);
-  },
-  /** The cron trigger (wrangler.jsonc): is today's scan in the database? (watch.ts) */
+  fetch: (req: Request, env: Env, ctx: ExecutionContext): Promise<Response> => counted(req, env, ctx, (e) => respond(req, e, ctx)),
+  /** The cron trigger (wrangler.jsonc): is today's scan in the database (watch.ts), and did the site do well since yesterday (traffic.ts)? */
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(watch(env));
-    if (env.ACCOUNTS) ctx.waitUntil(sweep(env.ACCOUNTS));
+    if (!env.ACCOUNTS) return;
+    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS)]));
+    ctx.waitUntil(monitor(env, "24h").then((m) => alarm(m)).then((note) => note && send(env, note)));
   },
 } satisfies ExportedHandler<Env>;
+
+/** Who may ask, how often, and then the answer. */
+async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const away = moved(req);
+  if (away) return away;
+  // On a copy with a password: the install manifest and the app icons say nothing about the data, and a browser
+  // fetches them without the password when it installs the site as an app, so they are served before it is asked for.
+  if (req.method === "GET" && OPEN_FILE.test(new URL(req.url).pathname)) {
+    const { origin, pathname } = new URL(req.url);
+    if (pathname !== "/robots.txt" || env.VIEW_PASSWORD) return env.ASSETS.fetch(req);
+    // a sitemap is named by its full address, which only the request knows
+    const rules = await (await env.ASSETS.fetch(new Request(origin + pathname))).text();
+    return new Response(`${rules.trimEnd()}\n\nSitemap: ${origin}/sitemap.xml\n`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  }
+  if (!authorized(req, env))
+    return new Response("Password required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="nichedawn"' } });
+  const url = new URL(req.url);
+  const over = await limited(req, url.pathname, env);
+  if (over) {
+    ctx.waitUntil(countLimited(req, url, env, needs(url.pathname)).catch((e) => console.error("count:", e)));
+    return over;
+  }
+  // who may read this (gate.ts). The account's own addresses ask at any setting, the data only once LOGIN is "on"
+  const need = needs(url.pathname), mode = loginMode(env);
+  let caller: Caller | null = null;
+  if (need === "account" || need === "admin" || (mode === "on" && need !== "open")) {
+    caller = await identify(req, url, env, need);
+    if (!allowed(need, caller)) return refusal(need, url.pathname, url.origin, !!caller);
+    if (caller && need !== "account" && need !== "admin") ctx.waitUntil(count(env.ACCOUNTS!, caller).catch((e) => console.error("count:", e)));
+  }
+  return withCookies(await answer(req, url, env, ctx, caller), caller?.cookies ?? []);
+}
 
 /** The answer to a request that was let in. */
 async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null): Promise<Response> {

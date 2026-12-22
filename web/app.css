@@ -667,12 +667,18 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
 .adrows.two li{grid-template-columns:minmax(0,300px) minmax(0,1fr);min-height:36px}.adrows .acts{margin:0}
 .adsteps .gt{width:38%;min-width:160px;position:relative}.adsteps th.gt span+span{float:right}.adsteps .gt i{position:absolute;top:50%;height:8px;margin-top:-4px;min-width:2px;border-radius:2px;background:var(--text-primary)}
 .adlist .adsteps td{height:32px;border-bottom:0}.adchart{margin:0;max-width:560px}.adb.gone{fill:var(--text-secondary)}
+.trend{display:block;width:100%;height:100%;overflow:visible}.trend path{fill:none;stroke:var(--text-primary);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}.trend line{stroke:var(--axis);vector-effect:non-scaling-stroke}.trend .half{stroke:var(--grid)}
+.adline{display:flex;flex-wrap:wrap;gap:2px 12px;margin:0 0 24px}.adline b{font-weight:600}.adsec .adrule{margin:12px 0 0}
+.adbig{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin:0 0 12px}.adbig b{font-size:24px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.admain{margin:0 0 24px}.admain>div{height:150px}.admain figcaption{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--text-secondary)}
+.adsmall{list-style:none;margin:0 0 40px;padding:0}.adsmall li{display:grid;grid-template-columns:140px 88px minmax(0,1fr) minmax(0,220px);gap:4px 24px;align-items:center;min-height:56px;border-top:1px solid var(--grid)}.adsmall b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.adsmall li>i{height:32px}.adsmall path{stroke:var(--text-secondary)}.adsmall .on path{stroke:#ff7a1a}
 .adclose{display:none}.adlog{list-style:none;margin:16px 0 0;padding:12px 0 0;border-top:1px solid var(--grid)}.adlog li{display:flex;justify-content:space-between;padding:4px 0}
 @media (max-width:860px){
  :root[data-admin] #anav{display:none}:root[data-admin] .rail.open #anav{display:flex}
  :root[data-admin] .railrow{display:none}.adusers .adlist :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(6)){display:none}
  .adusers.on{grid-template-columns:minmax(0,1fr)}.adusers.on .adlist{display:none}.adclose{display:inline;padding:0;margin-bottom:16px}
  .adrows li,.adrows.two li{grid-template-columns:minmax(0,1fr) auto;padding:8px 0}.adrows li .meta{grid-column:1/-1}.adrows li>:is(button,.acts):last-child{grid-column:1/-1;justify-self:start}.adrows li button,.adgo{min-height:44px}
+ .adsmall li{grid-template-columns:minmax(0,1fr) auto;padding:10px 0}.adsmall li>:is(i,.meta){grid-column:1/-1}.adfaults :is(th,td):nth-child(4){display:none}.adlist .adfaults td:first-child{white-space:normal}
  .adsteps .gt,.adruns :is(th,td):nth-child(3){display:none}.adsteps :is(th,td):is(:nth-child(4),:nth-child(5)){display:none}.adruns :is(th,td):nth-child(4){display:none}.adlist .adruns td:last-child,.adruns .chipst{white-space:normal}
  .adfind input{width:100%}.adseg button,.adone .acts button{min-height:44px}
 }

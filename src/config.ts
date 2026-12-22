@@ -164,3 +164,16 @@ export const ADMIN = {
   oddTimes: 20, // a person stands out from this many times a usual day's requests
   oddAtLeast: 2000, // and never under this many
 };
+
+/** Counting the site's own answers (traffic.ts). */
+export const TRAFFIC = {
+  flushMs: 5000, // counts are written together this long after the first of them
+  faultsPerWrite: 20,
+  keepDays: 90,
+  steps: [5, 10, 25, 50, 100, 250, 500, 1000, 3000], // ms a database query took, in steps
+  alarmShare: 0.01, // of a day's requests failing raises the alarm,
+  alarmErrors: 20, // from this many on
+  alarmFull: 0.8, // of what a plan includes
+  // Workers Paid (developers.cloudflare.com/workers/platform/pricing) and Resend's free plan (resend.com/docs/knowledge-base/account-quotas-and-limits), read 2026-12-22
+  included: { size: 5e9, mail: 3000, rows: 25e9, requests: 10e6 },
+};

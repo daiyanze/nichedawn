@@ -38,5 +38,5 @@ export function toggleFollow(kind: keyof Followed, key: string): boolean {
 export const followQuery = (f = followed()) =>
   [f.t.length ? `t=${f.t.map(encodeURIComponent).join(",")}` : "", f.i.length ? `i=${f.i.join(",")}` : ""].filter(Boolean).join("&");
 
-/** The feed of the list, as a feed reader needs it: a whole address. */
-export const feedUrl = (f = followed()) => `${location.origin}/follow.xml?${followQuery(f)}`;
+/** The feed of the list, as a feed reader needs it: a whole address. `key`: the person's feed key, where the site asks for one. */
+export const feedUrl = (f = followed(), key = "") => `${location.origin}/follow.xml?${followQuery(f)}${key ? `&k=${key}` : ""}`;

@@ -8,28 +8,34 @@
  * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/stores?term= and /api/ports (what Firefox has under a term, and the terms open there, from D1: stores.ts), /feed.xml (alerts, alerts.ts), /api/signals (warning signs on big extensions, signals.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
  * /app/term and /app/item come with a public summary written in (summary.ts), and /sitemap.xml lists them.
  * /blog is plain HTML and an Atom feed the build made from Markdown (blog.ts).
+ * Accounts: /api/me, /api/auth/* and /api/account* (account.ts). With LOGIN "on" the data needs a login or a personal token, and gate.ts
+ * says which addresses do not.
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
+import { accountApi, allowed, authApi, count, identify, me, sweep, withCookies, type Caller } from "./account";
 import { atom, type Alert } from "./alerts";
+import { loginMode, type AuthEnv } from "./auth";
 import { prototypePrompt, type Brief } from "./brief";
 import { APP, CHECK, SCAN, USER_AGENT } from "./config";
 import { blobs, parseItems } from "./cws";
 import { allBoard, board, boardQuery } from "./boards";
 import { devItems, ensureTables, iconUrl, itemBrief, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
+import { authorized, needs, OPEN_FILE, PANEL_PAGE, refusal } from "./gate";
 import { checkTerm, CheckError, cleanTerm, StoreBusy, type CheckDeps, type CheckResult } from "./live";
 import { limited, SUMMARY_PAGE, type LimitEnv } from "./limit";
 import { itemSummary, ORIGIN, termSummary, withSummary, type Summary } from "./summary";
-import { agentMarkdown } from "./agent";
+import { agentMarkdown, TOKEN } from "./agent";
 import { blogFile } from "./blog";
 import { signals } from "./signals";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
+import type { ScanFacts } from "./me";
 import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { watch, type WatchEnv } from "./watch";
 
-export interface Env extends WatchEnv, LimitEnv {
+export interface Env extends WatchEnv, LimitEnv, AuthEnv {
   ASSETS: Fetcher;
   /** optional: when set, every page and answer needs it (a private copy); the public site has none */
   VIEW_PASSWORD?: string;
@@ -148,37 +154,19 @@ async function summaryPage(url: URL, env: Env, ctx: ExecutionContext): Promise<R
   }
 }
 
-/** The side panel's page, as the landing page's frame asks for it. */
-export const PANEL_PAGE = "/panel/sidepanel.html";
-/** The files anyone may read even when the site has a password: the install manifest, the app icons and robots.txt. */
-export const OPEN_FILE = /^\/(manifest\.webmanifest|robots\.txt|icons\/[a-z0-9-]+\.(png|svg))$/;
-
-/** True when the site has no password, or the request carries it. */
-export function authorized(req: Request, env: Pick<Env, "VIEW_PASSWORD">) {
-  if (!env.VIEW_PASSWORD) return true;
-  const h = req.headers.get("Authorization") ?? "";
-  let given = "";
-  if (h.startsWith("Bearer ")) given = h.slice(7).trim();
-  else if (h.startsWith("Basic ")) {
-    try {
-      given = atob(h.slice(6)).split(":").slice(1).join(":");
-    } catch {
-      return false;
-    }
-  } else return false;
-  const a = new TextEncoder().encode(given), b = new TextEncoder().encode(env.VIEW_PASSWORD);
-  if (a.length !== b.length) return false;
-  let d = 0;
-  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
-  return d === 0;
-}
-
 /** A data file the build wrote, or null when it is not there (the assets answer a missing file with the app shell). */
 async function file(env: Env, origin: string, path: string): Promise<Response | null> {
   const r = await env.ASSETS.fetch(new Request(origin + path));
   return r.ok && !(r.headers.get("Content-Type") ?? "").startsWith("text/html") ? r : null;
 }
 const json = async <T>(env: Env, origin: string, path: string, fallback: T): Promise<T> => ((await (await file(env, origin, path))?.json()) as T) ?? fallback;
+
+/** The numbers of the newest scan, for the login page (/api/me). */
+async function lastScan(env: Env, origin: string): Promise<ScanFacts | null> {
+  const days = await json<Record<string, DayMeta>>(env, origin, "/data/index/days.json", {});
+  const day = Object.keys(days).sort().pop(), d = day && days[day];
+  return d ? { day, new: d.new, gone: d.gone, checked: d.checked, go: d.go, ids: d.ids } : null;
+}
 
 /** /follow.xml?t=&i=: the Atom feed of one visitor's list (follow.ts), kept an hour per address like the API answers. */
 async function followFeed(req: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -329,52 +317,69 @@ export default {
     const url = new URL(req.url);
     const over = await limited(req, url.pathname, env);
     if (over) return over;
-    if (url.pathname === "/api/check") {
-      try {
-        return Response.json(await check(url.searchParams.get("term") ?? "", env, url.origin, ctx));
-      } catch (e) {
-        if (e instanceof CheckError) return Response.json({ error: e.message }, { status: 400 });
-        throw e;
-      }
+    // who may read this (gate.ts). The account's own addresses ask at any setting, the data only once LOGIN is "on"
+    const need = needs(url.pathname), mode = loginMode(env);
+    let caller: Caller | null = null;
+    if (need === "account" || need === "admin" || (mode === "on" && need !== "open")) {
+      caller = await identify(req, url, env, need);
+      if (!allowed(need, caller)) return refusal(need, url.pathname, url.origin, !!caller);
+      if (caller && need !== "account" && need !== "admin") ctx.waitUntil(count(env.ACCOUNTS!, caller).catch((e) => console.error("count:", e)));
     }
-    if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
-    if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
-    if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
-    if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx));
-    if (url.pathname === "/agent.md")
-      return new Response(agentMarkdown(url.origin, tools(env, url.origin, ctx)), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
-    if (url.pathname === "/feed.xml")
-      return new Response(atom(await json<Alert[]>(env, url.origin, "/data/feed.json", []), url.origin), { headers: { "Content-Type": "application/atom+xml; charset=utf-8" } });
-    // the addresses for search engines, written by the build (scripts/build.ts) with a stand-in for the site's own address
-    if (url.pathname === "/sitemap.xml") {
-      const map = await file(env, url.origin, "/data/sitemap.xml");
-      if (!map) return new Response("Not found", { status: 404 });
-      return new Response((await map.text()).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "max-age=3600" } });
-    }
-    // a missing data file is a 404, not the app shell
-    if (url.pathname.startsWith("/data/")) return (await file(env, url.origin, url.pathname)) ?? new Response("Not found", { status: 404 });
-    // the landing page: plain HTML the build wrote (src/landing.ts)
-    if (url.pathname === "/") return env.ASSETS.fetch(new Request(url.origin + "/landing", { headers: req.headers }));
-    // the blog: pages and a feed the build wrote (blog.ts), with a stand-in for the site's own address in them
-    if (url.pathname.startsWith("/blog/") && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\/+$/, "") + url.search, 301);
-    const post = blogFile(url.pathname);
-    if (post) {
-      const page = await file(env, url.origin, post.file);
-      if (!page) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
-      return new Response((await page.text()).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": post.type, "Cache-Control": "public, max-age=0, must-revalidate" } });
-    }
-    if (SUMMARY_PAGE.test(url.pathname)) return summaryPage(url, env, ctx);
-    // the app lives under /app: every address there is the app shell, which draws the page in the browser
-    if (url.pathname === APP || url.pathname.startsWith(APP + "/")) return env.ASSETS.fetch(req);
-    // the extension's side panel as a page (scripts/build.ts), shown in a frame by the landing page. The asset store keeps
-    // an HTML file under its name without ".html" and answers the full name with a redirect, which would land on nothing
-    if (url.pathname === PANEL_PAGE) return env.ASSETS.fetch(new Request(url.origin + PANEL_PAGE.replace(/\.html$/, ""), { headers: req.headers }));
-    // a file (app.js, an icon, a guide page's Markdown) is itself; any other address is nothing, not the app shell
-    if (/\.[a-z0-9]+$/i.test(url.pathname)) return env.ASSETS.fetch(req);
-    return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    return withCookies(await answer(req, url, env, ctx, caller), caller?.cookies ?? []);
   },
   /** The cron trigger (wrangler.jsonc): is today's scan in the database? (watch.ts) */
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(watch(env));
+    if (env.ACCOUNTS) ctx.waitUntil(sweep(env.ACCOUNTS));
   },
 } satisfies ExportedHandler<Env>;
+
+/** The answer to a request that was let in. */
+async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null): Promise<Response> {
+  if (url.pathname === "/api/me") return me(req, url, env, () => lastScan(env, url.origin));
+  if (url.pathname.startsWith("/api/auth/")) return authApi(req, url, env);
+  if (caller && (url.pathname === "/api/account" || url.pathname.startsWith("/api/account/"))) return accountApi(req, url, env, caller);
+  if (url.pathname === "/api/check") {
+    try {
+      return Response.json(await check(url.searchParams.get("term") ?? "", env, url.origin, ctx));
+    } catch (e) {
+      if (e instanceof CheckError) return Response.json({ error: e.message }, { status: 400 });
+      throw e;
+    }
+  }
+  if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
+  if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
+  if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
+  if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx));
+  if (url.pathname === "/agent.md")
+    return new Response(agentMarkdown(url.origin, tools(env, url.origin, ctx), loginMode(env) === "on" ? TOKEN : ""), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
+  if (url.pathname === "/feed.xml")
+    return new Response(atom(await json<Alert[]>(env, url.origin, "/data/feed.json", []), url.origin), { headers: { "Content-Type": "application/atom+xml; charset=utf-8" } });
+  // the addresses for search engines, written by the build (scripts/build.ts) with a stand-in for the site's own address
+  if (url.pathname === "/sitemap.xml") {
+    const map = await file(env, url.origin, "/data/sitemap.xml");
+    if (!map) return new Response("Not found", { status: 404 });
+    return new Response((await map.text()).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "max-age=3600" } });
+  }
+  // a missing data file is a 404, not the app shell
+  if (url.pathname.startsWith("/data/")) return (await file(env, url.origin, url.pathname)) ?? new Response("Not found", { status: 404 });
+  // the landing page: plain HTML the build wrote (src/landing.ts)
+  if (url.pathname === "/") return env.ASSETS.fetch(new Request(url.origin + "/landing", { headers: req.headers }));
+  // the blog: pages and a feed the build wrote (blog.ts), with a stand-in for the site's own address in them
+  if (url.pathname.startsWith("/blog/") && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\/+$/, "") + url.search, 301);
+  const post = blogFile(url.pathname);
+  if (post) {
+    const page = await file(env, url.origin, post.file);
+    if (!page) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    return new Response((await page.text()).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": post.type, "Cache-Control": "public, max-age=0, must-revalidate" } });
+  }
+  if (SUMMARY_PAGE.test(url.pathname)) return summaryPage(url, env, ctx);
+  // the app lives under /app: every address there is the app shell, which draws the page in the browser
+  if (url.pathname === APP || url.pathname.startsWith(APP + "/")) return env.ASSETS.fetch(req);
+  // the extension's side panel as a page (scripts/build.ts), shown in a frame by the landing page. The asset store keeps
+  // an HTML file under its name without ".html" and answers the full name with a redirect, which would land on nothing
+  if (url.pathname === PANEL_PAGE) return env.ASSETS.fetch(new Request(url.origin + PANEL_PAGE.replace(/\.html$/, ""), { headers: req.headers }));
+  // a file (app.js, an icon, a guide page's Markdown) is itself; any other address is nothing, not the app shell
+  if (/\.[a-z0-9]+$/i.test(url.pathname)) return env.ASSETS.fetch(req);
+  return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+}

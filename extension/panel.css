@@ -33,7 +33,7 @@ p{margin:0}
 
 /* header: the mark and the name, a way back when there is one */
 header{display:flex;align-items:center;justify-content:space-between;gap:8px;height:32px}
-.brand{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.brand{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px}.brand .sample{font-weight:400;font-size:12px}
 .mark{width:20px;height:20px;flex:none}
 .back{display:inline-flex;align-items:center;gap:4px;border:0;background:none;height:28px;padding:0 8px 0 4px;border-radius:var(--r);cursor:pointer;color:var(--muted);transition:background-color .12s var(--ease),color .12s var(--ease)}
 .back:hover{background:var(--ctl);color:var(--text)}

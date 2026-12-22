@@ -24,6 +24,17 @@ test("the paste names every app it knows and ends with a check the person can se
   expect(p).toContain("tools/list");
 });
 
+test("where the site needs a login, every way carries the token", () => {
+  const list = clients(O, "nd_abc");
+  for (const c of list) expect(c.text, c.id).toContain(c.id === "claude-app" ? `${O}/mcp?k=nd_abc` : "Bearer nd_abc");
+  for (const c of list.filter((c) => c.text.startsWith("{"))) expect(() => JSON.parse(c.text), c.id).not.toThrow();
+  expect(Bun.TOML.parse(list.find((c) => c.id === "codex")!.text)).toEqual({ mcp_servers: { nichedawn: { url: `${O}/mcp`, http_headers: { Authorization: "Bearer nd_abc" } } } });
+  expect(installPrompt(O, "nd_abc")).toContain("-H 'Authorization: Bearer nd_abc'");
+  expect(installPrompt(O, "nd_abc")).not.toContain("No sign-in");
+  expect(agentMarkdown(O, [], "YOUR_TOKEN")).toContain("/app/account");
+  for (const c of clients(O)) expect(c.text, c.id).not.toContain("Bearer");
+});
+
 test("agent.md has the prompt, every app, the tools and the asks", () => {
   const md = agentMarkdown(O, [{ name: "list_days", description: "The scanned days." }]);
   expect(md).toContain(installPrompt(O));

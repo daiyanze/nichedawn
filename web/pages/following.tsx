@@ -4,9 +4,9 @@ import { itemEntries, sortEntries, termEntries, type FollowEntry, type FollowIte
 import { Html, toast } from "../../lean";
 import { ic } from "../components/icons";
 import { Help, Icon, VerdictChip } from "../components/ui";
-import { feedUrl, followed, followQuery, toggleFollow, type Followed } from "../lib/follow";
+import { feedUrl, followed, toggleFollow, type Followed } from "../lib/follow";
 import { TERMS, DAYS } from "../lib/files";
-import { fmt, load, q, request, show, title } from "../lib/site";
+import { feedKey, fmt, load, q, request, show, title } from "../lib/site";
 
 /** Read with the page's code when a link to it is pointed at. */
 export const reads = () => [TERMS, DAYS];
@@ -51,7 +51,7 @@ export default async function followingPage() {
     return show(head, <div class="card"><p>You follow nothing yet.</p><p class="meta">Open a term or an extension and press <b>Follow</b>, or type a term above. Its changes then show here: a new call, more entrants, a leader that grows, an extension that gains users or leaves the store.</p></div>);
   }
 
-  const feed = feedUrl();
+  const feed = feedUrl(f, await feedKey());
   const copy = async () => { try { await navigator.clipboard.writeText(feed); toast("Feed address copied"); } catch { toast("Could not copy"); } };
   const changes = sortEntries([...termEntries(idx, f.t, today), ...itemEntries(items, today)]).slice(0, 60);
 
@@ -94,7 +94,7 @@ export default async function followingPage() {
     <div class="fbar">
       <span class="meta">{fmt(f.t.length)} terms, {fmt(f.i.length)} extensions</span>
       <button type="button" class="btn" onClick={copy}><Html html={ic("feed")} />Copy feed address</button>
-      <a class="btn" href={`/follow.xml?${followQuery()}`}>Open the feed</a>
+      <a class="btn" href={feed}>Open the feed</a>
     </div>,
     <h2>Changes in 30 days</h2>,
     changes.length ? <div class="card"><ul class="changes">{changes.map((e) => <Change e={e} />)}</ul></div> : <p class="meta">Nothing changed in 30 days.</p>,

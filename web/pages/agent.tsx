@@ -3,10 +3,11 @@
  * itself and checks it), the same per app by hand, things to ask, and the server's tools as it lists them now.
  * The texts come from src/agent.ts, which the Worker also serves as /agent.md.
  */
-import { ASKS, clients, installPrompt, mcpUrl } from "../../src/agent";
-import { Html, isAbort, signal, toast } from "../../lean";
+import { ASKS, clients, installPrompt, mcpUrl, TOKEN } from "../../src/agent";
+import { action, Html, isAbort, signal, toast } from "../../lean";
+import { me } from "../lib/me";
 import { ic } from "../components/icons";
-import { kept, request, show, title } from "../lib/site";
+import { kept, request, send, show, title } from "../lib/site";
 import { Facts } from "../components/ui";
 
 /** Copy the text of an element, and say so; where the browser gives no clipboard, select the text instead. */
@@ -23,11 +24,15 @@ async function copy(from: HTMLElement) {
 const Copy = () => <Html html={ic("copy")} />;
 
 export default function agentPage() {
-  const o = location.origin, list = clients(o);
+  const o = location.origin, closed = me.peek().login === "on";
+  // where the site asks for a login, the texts carry a token: a word in its place until one is made here
+  const token = signal(closed ? TOKEN : "");
+  const make = action(() => send<{ token: string }>("/api/account/token", { name: "AI agent" }, { clears: ["/api/account"] }), { done: (r) => { token.value = r.token; } });
+  const list = clients(o, token.peek());
   const pick = signal(list.some((c) => c.id === kept.get("agentapp")) ? kept.get("agentapp")! : list[0]!.id);
-  const chosen = () => list.find((x) => x.id === pick.value)!;
+  const chosen = () => clients(o, token.value).find((x) => x.id === pick.value)!;
   title("Agent");
-  const install = <pre class="code" id="ainstall" translate="no">{installPrompt(o)}</pre> as HTMLElement;
+  const install = <pre class="code" id="ainstall" translate="no">{() => installPrompt(o, token.value)}</pre> as HTMLElement;
   const conf = <pre class="code" id="aconf" translate="no">{() => chosen().text}</pre> as HTMLElement;
   const tools = signal<Tool[] | null | "failed">(null);
   show(
@@ -35,6 +40,14 @@ export default function agentPage() {
     <h2>Set up with one paste</h2>,
     <div class="card">
       <p>Paste this into Claude Code, Codex, Cursor or another agent. It adds the Nichedawn MCP server to itself and checks that it works.</p>
+      {closed && (
+        <p class="acts">
+          {() => (token.value === TOKEN
+            ? <><button type="button" class="primary" disabled={() => make.busy.value} onClick={() => make.run()}>Make a token</button><span class="meta small">It goes into the texts below. You can revoke it on your <a href="/account">account page</a></span></>
+            : <span class="meta small">The texts below carry your new token. It is shown on this page only, until you leave it</span>)}
+          {() => make.error.value && <span class="ferr" role="alert">{make.error.value}</span>}
+        </p>
+      )}
       {install}
       <p class="acts"><button type="button" class="primary" onClick={() => copy(install)}><Copy />Copy prompt</button><a class="btn" href="/agent.md" target="_blank">agent.md</a></p>
     </div>,
@@ -51,7 +64,7 @@ export default function agentPage() {
       {conf}
       <p class="acts">
         <button type="button" onClick={() => copy(conf)}><Copy />Copy</button>
-        <span class="meta small"><Facts>{[<>Server <code translate="no">{mcpUrl(o)}</code></>, "No sign-in or key"]}</Facts></span>
+        <span class="meta small"><Facts>{[<>Server <code translate="no">{mcpUrl(o)}</code></>, closed ? "Needs your token" : "No sign-in or key"]}</Facts></span>
       </p>
     </div>,
     <h2>What to ask</h2>,

@@ -4,6 +4,7 @@ import { hot } from "../lean/hot";
 
 export const routes: [string, RouteEntry][] = [
   ["/", pageRoute(() => import("./pages/index"))],
+  ["/account", pageRoute(() => import("./pages/account"))],
   ["/agent", pageRoute(() => import("./pages/agent"))],
   ["/check", pageRoute(() => import("./pages/check"))],
   ["/day/:day", pageRoute(() => import("./pages/day/[day]"))],
@@ -13,6 +14,7 @@ export const routes: [string, RouteEntry][] = [
   ["/following", pageRoute(() => import("./pages/following"))],
   ["/item", pageRoute(() => import("./pages/item"))],
   ["/items", pageRoute(() => import("./pages/items"))],
+  ["/login", pageRoute(() => import("./pages/login"))],
   ["/method", pageRoute(() => import("./pages/method/index"))],
   ["/method/:page", pageRoute(() => import("./pages/method/[page]"))],
   ["/ports", pageRoute(() => import("./pages/ports"))],

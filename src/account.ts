@@ -1,0 +1,208 @@
+/**
+ * The Worker's answers about accounts: who is asking (identify), /api/me (what the pages need to know at the start),
+ * /api/auth/* (logging in and out) and /api/account* (the account page). Better Auth's own addresses stay closed except
+ * for the few in OPEN: whatever else a later version adds is not reachable until it is listed here.
+ */
+import { auth, loginMode, mailFrom, ways, type AccountsDb, type AuthEnv } from "./auth";
+import { LOGIN } from "./config";
+import type { Need } from "./gate";
+import { visitor } from "./limit";
+import type { AccountPage, Me, ScanFacts } from "./me";
+import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
+
+export interface Person { id: string; name: string; email: string; role?: string | null }
+export interface Caller {
+  person: Person;
+  via: "session" | "token";
+  /** the id of the session, for a login in the browser */
+  session?: string;
+  /** Set-Cookie lines that keep the login going, to be put on the answer */
+  cookies: string[];
+}
+
+const OPEN = new Set(["GET /callback/google", "GET /callback/github", "POST /sign-in/social", "POST /link-social", "POST /sign-in/email-otp", "POST /sign-out"]);
+
+const fail = (status: number, error: string, more: object = {}) => Response.json({ error, ...more }, { status, headers: { "Cache-Control": "no-store" } });
+const done = (body: object = { ok: true }, cookies: string[] = []) => withCookies(Response.json(body, { headers: { "Cache-Control": "no-store" } }), cookies);
+
+/** Adds the cookies to an answer. One the answer already sets is newer (a changed name, a logout) and stays. */
+export function withCookies(res: Response, cookies: string[]): Response {
+  const name = (c: string) => c.slice(0, c.indexOf("=")), had = new Set(res.headers.getSetCookie().map(name));
+  const add = cookies.filter((c) => !had.has(name(c)));
+  if (!add.length) return res;
+  const out = new Response(res.body, res);
+  for (const c of add) out.headers.append("Set-Cookie", c);
+  return out;
+}
+
+/** Who sent this request, when it says so in a way `need` takes: a token in the header, a feed key in the address, or the login cookie. */
+export async function identify(req: Request, url: URL, env: AuthEnv, need: Need, now = Date.now()): Promise<Caller | null> {
+  if (loginMode(env) === "off") return null;
+  const db = env.ACCOUNTS!;
+  if (need === "login" || need === "feed") {
+    const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.get("Authorization") ?? "")?.[1];
+    // a feed reader and some AI apps can be given an address and nothing else: there the key is part of it
+    const given = bearer ?? (need === "feed" || url.pathname === "/mcp" ? url.searchParams.get("k") : null);
+    // a token that is no good is not made up for by a cookie: the caller should hear that it stopped working
+    if (given) {
+      const person = await ownerOf(db, given, need === "feed", now);
+      return person && { person, via: "token", cookies: [] };
+    }
+  }
+  if (!(req.headers.get("Cookie") ?? "").includes("session_token=")) return null;
+  // what an administrator or the account page does asks D1 every time, never the minute-old cookie
+  const strict = need === "admin" || need === "account";
+  const { response, headers } = await auth(env, url.origin).api.getSession({ headers: req.headers, query: { disableCookieCache: strict }, returnHeaders: true });
+  if (!response) return null;
+  const u = response.user as Person;
+  return { person: { id: u.id, name: u.name, email: u.email, role: u.role ?? null }, via: "session", session: response.session.id, cookies: headers.getSetCookie() };
+}
+
+export const allowed = (need: Need, c: Caller | null) => need === "open" || (!!c && (need === "login" || need === "feed" || (c.via === "session" && (need === "account" || c.person.role === "admin"))));
+
+/** Counts one request for data (uses): how much each person reads a day, which the admin pages show. */
+export async function count(db: AccountsDb, c: Caller, now = Date.now()) {
+  const web = c.via === "session" ? 1 : 0;
+  await db.prepare("INSERT INTO uses (user_id, day, web, token) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, day) DO UPDATE SET web = web + excluded.web, token = token + excluded.token")
+    .bind(c.person.id, new Date(now).toISOString().slice(0, 10), web, 1 - web).all();
+}
+
+/** A change must come from a page of this site: the browser says where from, and a page elsewhere cannot lie about it. */
+export const sameSite = (req: Request, url: URL) => req.headers.get("Origin") === url.origin;
+
+const body = async (req: Request): Promise<Record<string, unknown>> => {
+  try {
+    const b: unknown = await req.json();
+    return b && typeof b === "object" ? (b as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+};
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+/** Once a day (the cron trigger): what is no longer needed goes. */
+export async function sweep(db: AccountsDb, now = Date.now()) {
+  const iso = new Date(now).toISOString();
+  await db.batch([
+    db.prepare("DELETE FROM codes WHERE at < ?").bind(now - 2 * 86400_000),
+    db.prepare('DELETE FROM verification WHERE "expiresAt" < ?').bind(iso),
+    db.prepare('DELETE FROM session WHERE "expiresAt" < ?').bind(iso),
+    db.prepare("DELETE FROM uses WHERE day < ?").bind(new Date(now - LOGIN.keepUsesDays * 86400_000).toISOString().slice(0, 10)),
+  ] as unknown as D1PreparedStatement[]);
+}
+
+// ---------------------------------------------------------------- /api/me and /api/auth/*
+
+export async function me(req: Request, url: URL, env: AuthEnv, scan: () => Promise<ScanFacts | null>): Promise<Response> {
+  const mode = loginMode(env);
+  if (mode === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
+  const c = await identify(req, url, env, "open");
+  const out: Me = { login: mode, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin" } };
+  if (!c) out.scan = await scan().catch(() => null);
+  return done(out, c?.cookies);
+}
+
+export async function authApi(req: Request, url: URL, env: AuthEnv, post: typeof fetch = fetch): Promise<Response> {
+  if (loginMode(env) === "off") return fail(404, "Login is not on.");
+  const path = url.pathname.slice("/api/auth".length);
+  if (req.method === "POST" && path === "/code") return sameSite(req, url) ? sendCode(req, url, env, post) : fail(403, "Not from this site.");
+  if (!OPEN.has(`${req.method} ${path}`)) return fail(404, "Not found.");
+  return auth(env, url.origin).handler(req);
+}
+
+const ADDRESS = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/;
+
+const MAIL = {
+  en: (code: string) => ({ subject: `${code} is your Nichedawn code`, text: `Your code is ${code}\n\nIt works for ${LOGIN.codeMinutes} minutes. If you did not ask for it, ignore this mail: nobody can log in without the code.\n` }),
+  zh: (code: string) => ({ subject: `${code} 是你的 Nichedawn 验证码`, text: `你的验证码是 ${code}\n\n${LOGIN.codeMinutes} 分钟内有效。如果不是你要的，忽略这封邮件就好：没有验证码谁也登录不了。\n` }),
+};
+
+/** POST /api/auth/code { email, lang }: makes a code and mails it. How many go out is limited by address, by visitor and in all. */
+async function sendCode(req: Request, url: URL, env: AuthEnv, post: typeof fetch, now = Date.now()): Promise<Response> {
+  if (!ways(env).includes("email")) return fail(404, "Codes by mail are not set up.");
+  const b = await body(req), email = str(b.email).toLowerCase(), lang = b.lang === "zh" ? "zh" : "en";
+  if (email.length > 254 || !ADDRESS.test(email)) return fail(400, "That is not an e-mail address.");
+  const db = env.ACCOUNTS!, address = await sha256(`${env.AUTH_SECRET}:${email}`), from = await sha256(`${env.AUTH_SECRET}:${visitor(req)}`);
+  const [n] = (await db.prepare("SELECT count(*) AS day, coalesce(sum(address = ? AND at > ?), 0) AS address, coalesce(sum(visitor = ?), 0) AS visitor FROM codes WHERE at > ?")
+    .bind(address, now - 3600_000, from, now - 86400_000).all<{ day: number; address: number; visitor: number }>()).results;
+  if (n.address >= LOGIN.codesPerHour) return fail(429, "Too many codes to this address. Try again in an hour.");
+  if (n.visitor >= LOGIN.codesPerDayPerVisitor || n.day >= LOGIN.codesPerDay) return fail(429, "Too many codes today. Log in another way, or try tomorrow.");
+  const code = await auth(env, url.origin).api.createVerificationOTP({ body: { email, type: "sign-in" } });
+  let error: string | null = null;
+  try {
+    const r = await post("https://api.resend.com/emails", {
+      method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: mailFrom(env), to: [email], ...MAIL[lang](code) }), signal: AbortSignal.timeout(10_000),
+    });
+    if (!r.ok) error = `HTTP ${r.status} ${(await r.text()).slice(0, 200)}`;
+  } catch (e) {
+    error = String((e as Error)?.message ?? e).slice(0, 200);
+  }
+  await db.prepare("INSERT INTO codes (at, address, visitor, ok, error) VALUES (?, ?, ?, ?, ?)").bind(now, address, from, error ? 0 : 1, error).all();
+  if (!error) return done();
+  console.error("login code not sent:", error);
+  return fail(502, "The mail could not be sent. Try again, or log in another way.");
+}
+
+// ---------------------------------------------------------------- /api/account
+
+const all = async <T>(db: AccountsDb, sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
+
+/** GET /api/account is the whole account page in one answer; POST /api/account/<what> changes one thing. */
+export async function accountApi(req: Request, url: URL, env: AuthEnv, c: Caller): Promise<Response> {
+  const db = env.ACCOUNTS!, id = c.person.id, what = url.pathname.slice("/api/account/".length);
+  if (req.method === "GET" && url.pathname === "/api/account") {
+    const [[u], linked, tokens, feed, sessions] = await Promise.all([
+      all<{ createdAt: string }>(db, 'SELECT "createdAt" FROM user WHERE id = ?', id),
+      all<{ providerId: string }>(db, 'SELECT DISTINCT "providerId" FROM account WHERE "userId" = ?', id),
+      listTokens(db, id), feedOf(db, env.AUTH_SECRET!, id),
+      all<{ id: string; userAgent: string | null; updatedAt: string }>(db, 'SELECT id, "userAgent", "updatedAt" FROM session WHERE "userId" = ? AND "expiresAt" > ? ORDER BY "updatedAt" DESC LIMIT 20', id, new Date().toISOString()),
+    ]);
+    const page: AccountPage = {
+      name: c.person.name, email: c.person.email, created: u?.createdAt ?? "", ways: ways(env), linked: linked.map((x) => x.providerId), tokens, feed,
+      sessions: sessions.map((s) => ({ id: s.id, agent: s.userAgent ?? "", seen: s.updatedAt, here: s.id === c.session })),
+    };
+    return done(page, c.cookies);
+  }
+  if (req.method !== "POST") return fail(405, "Use POST.");
+  if (!sameSite(req, url)) return fail(403, "Not from this site.");
+  const b = await body(req);
+  switch (what) {
+    case "name": {
+      const name = str(b.name).replace(/\s+/g, " ").slice(0, 60);
+      if (!name) return fail(400, "Give a name.");
+      const { headers } = await auth(env, url.origin).api.updateUser({ headers: req.headers, body: { name }, returnHeaders: true });
+      return done({ name }, headers.getSetCookie());
+    }
+    case "token":
+      try {
+        return done(await makeToken(db, id, str(b.name)));
+      } catch (e) {
+        if (e instanceof TokenError) return fail(400, e.message);
+        throw e;
+      }
+    case "token-revoke":
+      await dropToken(db, id, str(b.id));
+      return done();
+    case "feed":
+      return done({ feed: await feedOf(db, env.AUTH_SECRET!, id, true) });
+    case "session-end":
+      await all(db, 'DELETE FROM session WHERE id = ? AND "userId" = ?', str(b.id), id);
+      return done();
+    case "unlink":
+      if (b.way !== "google" && b.way !== "github") return fail(400, "No such login.");
+      // without mail a person with no other login could never get back in
+      if (!ways(env).includes("email") && (await all(db, 'SELECT 1 FROM account WHERE "userId" = ? AND "providerId" <> ?', id, b.way)).length === 0) return fail(400, "This is your only way to log in.");
+      await all(db, 'DELETE FROM account WHERE "userId" = ? AND "providerId" = ?', id, b.way);
+      return done();
+    case "delete":
+      try {
+        const { headers } = await auth(env, url.origin).api.deleteUser({ headers: req.headers, body: {}, returnHeaders: true });
+        return done({ ok: true }, headers.getSetCookie());
+      } catch (e) {
+        if ((e as { body?: { code?: string } }).body?.code === "SESSION_EXPIRED" || (e as { body?: { code?: string } }).body?.code === "SESSION_NOT_FRESH") return fail(403, "For this, log in again first.", { again: true });
+        throw e;
+      }
+  }
+  return fail(404, "Not found.");
+}

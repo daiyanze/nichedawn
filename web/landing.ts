@@ -3,6 +3,7 @@
  * theme button and language menu work, and puts it through the Chinese phrase table when 中文 is the choice.
  */
 import { themeButton, watchExternal } from "../lean";
+import type { Me } from "../src/me";
 import { EXTERNAL_REL } from "./lib/links";
 import { bindLangButton, startI18n } from "./shell/i18n";
 
@@ -21,6 +22,10 @@ const blank = (img: unknown) => { if (img instanceof HTMLImageElement && img.cla
 document.addEventListener("error", (e) => blank(e.target), true);
 // one that failed before this script ran
 document.querySelectorAll<HTMLImageElement>("img.ico").forEach((img) => { if (img.complete && !img.naturalWidth) blank(img); });
+
+// "Log in" for a visitor who is not, once the site has accounts
+const login = document.getElementById("login");
+if (login) void fetch("/api/me").then((r) => r.json() as Promise<Me>).then((m) => { login.hidden = m.login === "off" || !!m.user; }).catch(() => { /* it stays out of sight */ });
 
 bindLangButton(document.getElementById("lang")!);
 startI18n();

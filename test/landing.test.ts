@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { LANDING_ROWS, LANDING_SPARKS, landingHtml } from "../src/landing";
+import { LANDING_ROWS, LANDING_SPARKS, PANEL_TERM, landingHtml } from "../src/landing";
 import type { Today } from "../src/today";
 import { judge } from "../src/judge";
 import { samples, statOf } from "../src/sample";
@@ -49,13 +49,12 @@ test("the landing page's lines with numbers have Chinese wording", () => {
   expect(zh("40 days ago")).not.toBeNull();
 });
 
-test("the ways to use it: the side panel is the extension's own page, for the top keyword or its other screen", () => {
-  const brief = { term: "a <b>", verdict: "WATCH", score: 34, reasons: "first entrant 10 days ago", host: null, category: null, matched: 1, entrants: 1, wave_days: 10, days_left: 4, rivals: [], weak: [], hints: [] };
-  const html = landingHtml(tpl, t, { "2026-12-21": { ids: 1, top: "a <b>" } }, brief as never);
-  expect(html).toContain('<iframe class="lppanel" src="/panel/sidepanel.html?url=https%3A%2F%2Fchromewebstore.google.com%2Fsearch%2Fa%20%3Cb%3E"');
-  const bare = landingHtml(tpl, t, { "2026-12-21": { ids: 1 } });
-  expect(bare).toContain('src="/panel/sidepanel.html?url=https%3A%2F%2Fchromewebstore.google.com"');
-  expect(bare).not.toMatch(/\{\{/);
+test("the ways to use it: the side panel is the extension's own page, on a made-up keyword", () => {
+  const html = landingHtml(tpl, t, { "2026-12-21": { ids: 1, top: "a <b>" } });
+  expect(html).toContain('<iframe class="lppanel" src="/panel/sidepanel.html?sample&amp;url=https%3A%2F%2Fchromewebstore.google.com%2Fsearch%2Flumen%20chat%20export"');
+  // the keyword it is shown for is one of the samples, so the panel has a reading for it
+  expect(samples().map((x) => x.term)).toContain(PANEL_TERM);
+  expect(html).not.toMatch(/\{\{/);
   for (const s of ["Use it the way you work", "Ask your agent", "Chrome side panel: the call beside your store search", "Not in the store yet, for now you load it from the source", "Search and keyboard"]) expect(zh(s)).not.toBeNull();
 });
 

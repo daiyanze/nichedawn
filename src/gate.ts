@@ -1,0 +1,70 @@
+/**
+ * The one place that says who may read what. Every request passes here before anything answers it, and an address this
+ * file does not know needs a login: a new path is closed until someone opens it here on purpose.
+ *
+ * Open to everyone: the landing page, the app's shell (it is the same for all and holds no data), the public summaries of
+ * the term and extension pages (written into that shell), the User Manual, the blog, robots.txt, the sitemap, icons, code and styles.
+ */
+import { APP } from "./config";
+
+/**
+ *   open     anyone
+ *   login    a person who is logged in, or a personal token
+ *   feed     the same, or the read-only key of a feed address
+ *   account  a person who is logged in, in the browser: a token cannot change the account it belongs to
+ *   admin    an administrator, in the browser
+ */
+export type Need = "open" | "login" | "feed" | "account" | "admin";
+
+const FILES = /^\/(manifest\.webmanifest|robots\.txt|sitemap\.xml|inter\.woff2|agent\.md|landing|(app|landing|blog|chunk-[\w-]+)\.(js|css|js\.map))$/;
+const FOLDERS = /^\/(docs|icons|icon|panel|blog)\/[\w./-]*$/;
+
+export function needs(path: string): Need {
+  // The file store reads "%2f" and "%64ata" as the letters they stand for, and none of our addresses has a "%":
+  // such a path is never taken for an open one.
+  if (path.includes("%") || path.includes("\\") || path.includes("//")) return "login";
+  if (path.startsWith("/api/admin/")) return "admin";
+  if (path === "/api/account" || path.startsWith("/api/account/")) return "account";
+  if (path === "/api/me" || path.startsWith("/api/auth/")) return "open";
+  if (path === "/feed.xml" || path === "/follow.xml") return "feed";
+  if (path === "/" || path === "/blog" || path === APP || path.startsWith(`${APP}/`) || FILES.test(path) || FOLDERS.test(path)) return "open";
+  return "login";
+}
+
+/** What a caller without the right to `path` is told. JSON for the data, plain text for a feed reader. */
+export function refusal(need: Need, path: string, origin: string, known: boolean): Response {
+  if (known) return Response.json({ error: "This account cannot open that." }, { status: 403 });
+  const how = `Make a personal token on ${origin}${APP}/account and send it as "Authorization: Bearer <token>".`;
+  if (path === "/mcp") return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: `Nichedawn needs a personal token. ${how}` } }, { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="nichedawn"' } });
+  if (need === "feed") return new Response(`This feed needs your own address. Copy it from ${origin}${APP}/account`, { status: 401, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  // an address of nothing is a 404 as it always was, and says no more than that
+  if (!path.startsWith("/api/") && !path.startsWith("/data/")) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  return Response.json({ error: `Log in to read this. ${how}`, login: true }, { status: 401, headers: { "Cache-Control": "no-store" } });
+}
+
+// ---------------------------------------------------------------- a private copy: one password for everything
+
+/** The side panel's page, as the landing page's frame asks for it. */
+export const PANEL_PAGE = "/panel/sidepanel.html";
+/** The files anyone may read even when the site has a password: the install manifest, the app icons and robots.txt. */
+export const OPEN_FILE = /^\/(manifest\.webmanifest|robots\.txt|icons\/[a-z0-9-]+\.(png|svg))$/;
+
+/** True when the site has no password, or the request carries it. */
+export function authorized(req: Request, env: { VIEW_PASSWORD?: string }) {
+  if (!env.VIEW_PASSWORD) return true;
+  const h = req.headers.get("Authorization") ?? "";
+  let given = "";
+  if (h.startsWith("Bearer ")) given = h.slice(7).trim();
+  else if (h.startsWith("Basic ")) {
+    try {
+      given = atob(h.slice(6)).split(":").slice(1).join(":");
+    } catch {
+      return false;
+    }
+  } else return false;
+  const a = new TextEncoder().encode(given), b = new TextEncoder().encode(env.VIEW_PASSWORD);
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+  return d === 0;
+}

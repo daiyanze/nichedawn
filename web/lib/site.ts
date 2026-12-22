@@ -3,7 +3,9 @@
  * tab title and moving to another page. Pages import these directly instead of being handed them.
  */
 import { APP } from "../../src/config";
-import { bindTips, createLoader, esc, Fragment, kept, pageSignal, type Child, type Router } from "../../lean";
+import { bindTips, createLoader, createSender, esc, Fragment, kept, pageSignal, type Child, type Router } from "../../lean";
+import type { AccountPage } from "../../src/me";
+import { me, seen } from "./me";
 
 export { bindTips, esc, kept };
 
@@ -26,11 +28,13 @@ export const summaryOf = (id: string) => [...app.querySelectorAll<HTMLElement>("
  */
 // Ten minutes: a tab left open shows a new day's scan at the next page it opens (an unchanged file comes back as a
 // short "not modified").
-export const data = createLoader({ signal: pageSignal, maxAge: 10 * 60_000 });
+export const data = createLoader({ fetch: (url) => fetch(url).then(seen), signal: pageSignal, maxAge: 10 * 60_000 });
 export const load = data.load;
+/** Changes something on the server: always inside an action() (lean/send.ts). */
+export const send = createSender({ loader: data, fetch: ((url: string, init?: RequestInit) => fetch(url, init).then(seen)) as typeof fetch });
 
 /** fetch(), tied the same way to the page drawing when it is called (the data API, a CSV). */
-export const request = (url: string, init: RequestInit = {}) => fetch(url, { signal: pageSignal(), ...init });
+export const request = (url: string, init: RequestInit = {}) => fetch(url, { signal: pageSignal(), ...init }).then(seen);
 
 /** 1,234 below ten thousand, 12.3k above. */
 export const fmt = (n: number | null | undefined) => {
@@ -38,6 +42,9 @@ export const fmt = (n: number | null | undefined) => {
   if (v >= 1e6) return `${(v / 1e6).toFixed(1).replace(".0", "")}M`;
   return v >= 10000 ? `${(v / 1000).toFixed(1).replace(".0", "")}k` : v.toLocaleString("en-US");
 };
+
+/** The key that goes in the address of a feed; "" where the feeds are open to all. */
+export const feedKey = async () => (me.peek().login === "on" && me.peek().user ? (await load<AccountPage>("/api/account")).feed : "");
 
 export const q = encodeURIComponent;
 
@@ -52,3 +59,5 @@ let router: Router | null = null;
 export const useRouter = (r: Router) => { router = r; };
 /** Move to another page of the site, as a link would. */
 export const go = (href: string) => router?.go(href);
+/** Draw the page on screen again, after something it shows changed. */
+export const redraw = () => router?.refresh();

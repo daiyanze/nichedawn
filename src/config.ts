@@ -139,3 +139,17 @@ export const AMO = {
 export const PORT_EDGE_WORDS = ["a", "an", "the", "for", "to", "from", "of", "in", "on", "at", "by", "as", "and", "or", "with", "that", "it", "any", "no", "vs", "before", "you", "your", "my", "is"];
 
 export const PORT = { minChromeUsers: 1000, low: { firefox: 100 } as Record<string, number>, termsPerQuery: 25, itemsPerPage: 20_000, listMax: 500 };
+
+/** Login (auth.ts). Resend's free plan sends 100 mails a day, and the scan's alerts share it. */
+export const LOGIN = {
+  sessionDays: 30,
+  freshMinutes: 30, // how recent a login must be to delete the account
+  cacheSeconds: 60, // how long a session is read from its cookie alone
+  codeMinutes: 10,
+  codeTries: 5,
+  codesPerHour: 5, // to one address
+  codesPerDayPerVisitor: 20,
+  codesPerDay: 90, // to everyone
+  keepUsesDays: 400, // counts of requests per person and day
+  tokens: 10, // personal tokens a person can have
+};

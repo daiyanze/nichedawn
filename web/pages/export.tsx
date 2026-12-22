@@ -2,7 +2,7 @@
 import type { Alert } from "../../src/alerts";
 import type { DayMeta } from "../../src/types";
 import { Facts } from "../components/ui";
-import { load, q, show, title } from "../lib/site";
+import { feedKey, load, q, show, title } from "../lib/site";
 import { ALERT_CHIP, AlertChip } from "../components/alerts";
 import { dataTable, localRows, type Col } from "../components/datatable";
 import { DAYS } from "../lib/files";
@@ -13,8 +13,8 @@ export const reads = () => ["/data/feed.json", DAYS];
 /** /export: how to follow the scan (feed, Slack, e-mail) and every file that can be downloaded. */
 export default async function exportPage() {
   const [alerts, days] = await Promise.all([load<Alert[]>("/data/feed.json"), load<Record<string, DayMeta>>("/data/index/days.json")]);
+  const key = await feedKey(), feed = `${location.origin}/feed.xml${key ? `?k=${key}` : ""}`;
   const ds = Object.keys(days).sort().reverse();
-  const o = location.origin;
   title("Alerts and data");
   const files = (d: string) => ["day.json", "judged.csv", "report.csv", "new.csv", "gaps.json", "summary.md"].map((f) => <a href={`/data/runs/${d}/${f}`}>{f}</a>);
   const table = <div id="alerts"></div> as HTMLElement;
@@ -23,7 +23,7 @@ export default async function exportPage() {
     <h2>Alerts</h2>,
     <div class="card">
       <p>An alert is a term the scan newly called Build now or Watch, or a new opening (a leader delisted or gone stale), compared with the day before.</p>
-      <p><b>Feed</b>: <a href="/feed.xml" target="_blank">{o}/feed.xml</a> (Atom, last 30 days).</p>
+      <p><b>Feed</b>: <a href={feed} target="_blank">{feed}</a> (Atom, last 30 days).</p>
       <p><b>Slack and e-mail</b>: sent once a day after the scan when the repository has the secrets <code>SLACK_WEBHOOK_URL</code>, or <code>RESEND_API_KEY</code> with <code>ALERT_EMAIL_FROM</code> and <code>ALERT_EMAIL_TO</code>.</p>
     </div>,
     <h2>Latest alerts</h2>,

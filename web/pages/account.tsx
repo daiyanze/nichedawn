@@ -1,6 +1,7 @@
 /** /account: the person's name, their logins, personal tokens, the feed address and the devices logged in. One answer of /api/account draws it all. */
 import type { AccountPage, Way } from "../../src/me";
 import { action, For, handleSubmit, Html, onMount, signal, toast, type Action } from "../../lean";
+import { CopyButton } from "../components/copy";
 import { ic } from "../components/icons";
 import { WAY, whyNot } from "../components/login";
 import { ago, device } from "../lib/when";
@@ -8,10 +9,6 @@ import { me, readMe } from "../lib/me";
 import { BASE, data, go, load, send, show, title } from "../lib/site";
 
 const PAGE = "/api/account";
-
-async function copy(text: string, said: string) {
-  try { await navigator.clipboard.writeText(text); toast(said); } catch { toast("Copy blocked: select the text and copy it"); }
-}
 
 /** What went wrong with the action above it, if something did. */
 const Failed = ({ of }: { of: Action<never[], unknown> | Action<[string], unknown> }) => <>{() => of.error.value && <p class="ferr" role="alert">{of.error.value}</p>}</>;
@@ -114,7 +111,7 @@ export default async function accountPage() {
           {() => made.value && (
             <div class="setnew">
               <p>This token is shown once. Copy it now</p>
-              <div class="setcode"><code translate="no">{made.value}</code><button type="button" class="primary" onClick={() => copy(made.peek()!, "Token copied")}><Html html={ic("copy")} />Copy</button><button type="button" onClick={() => { made.value = null; }}>Done</button></div>
+              <div class="setcode"><code translate="no">{made.value}</code><CopyButton primary text={() => made.peek()!} label="Copy" said="Token copied" /><button type="button" onClick={() => { made.value = null; }}>Done</button></div>
             </div>
           )}
           <For each={() => p.value.tokens} key={(t) => t.id}>
@@ -134,7 +131,7 @@ export default async function accountPage() {
       <section class="set">
         <div class="setname"><h2>Feed</h2><p>For a feed reader. The address reads the alerts and nothing else. Reset it if it gets out</p></div>
         <div>
-          <div class="setcode"><code translate="no">{() => feedUrl().replace(/^https?:\/\//, "")}</code><button type="button" onClick={() => copy(feedUrl(), "Feed address copied")}><Html html={ic("copy")} />Copy</button><button type="button" disabled={() => reset.busy.value} onClick={() => reset.run()}>Reset</button></div>
+          <div class="setcode"><code translate="no">{() => feedUrl().replace(/^https?:\/\//, "")}</code><CopyButton text={feedUrl} label="Copy" said="Feed address copied" /><button type="button" disabled={() => reset.busy.value} onClick={() => reset.run()}>Reset</button></div>
           <Failed of={reset} />
         </div>
       </section>

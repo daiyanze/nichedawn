@@ -1,8 +1,8 @@
 /** /following: the terms and extensions this visitor follows, what changed for them, and the feed of it. No account: the list is kept in this browser. */
 import type { TermIndex } from "../../src/types";
 import { itemEntries, sortEntries, termEntries, type FollowEntry, type FollowItem } from "../../src/follow";
-import { Html, toast } from "../../lean";
-import { ic } from "../components/icons";
+import { toast } from "../../lean";
+import { CopyButton } from "../components/copy";
 import { Help, Icon, VerdictChip } from "../components/ui";
 import { feedUrl, followed, toggleFollow, type Followed } from "../lib/follow";
 import { TERMS, DAYS } from "../lib/files";
@@ -52,7 +52,6 @@ export default async function followingPage() {
   }
 
   const feed = feedUrl(f, await feedKey());
-  const copy = async () => { try { await navigator.clipboard.writeText(feed); toast("Feed address copied"); } catch { toast("Could not copy"); } };
   const changes = sortEntries([...termEntries(idx, f.t, today), ...itemEntries(items, today)]).slice(0, 60);
 
   const termRows = f.t.map((t) => {
@@ -93,7 +92,7 @@ export default async function followingPage() {
     head,
     <div class="fbar">
       <span class="meta">{fmt(f.t.length)} terms, {fmt(f.i.length)} extensions</span>
-      <button type="button" class="btn" onClick={copy}><Html html={ic("feed")} />Copy feed address</button>
+      <CopyButton text={() => feed} label="Copy feed address" said="Feed address copied" />
       <a class="btn" href={feed}>Open the feed</a>
     </div>,
     <h2>Changes in 30 days</h2>,

@@ -596,6 +596,10 @@ a.tile.link:hover{background:var(--surface-3,var(--line))}a.tile.link:hover .l{c
 /* following (web/pages/following.tsx, components/follow.tsx) */
 .btn.follow[aria-pressed=true]{background:var(--pill-h);color:var(--text-primary)}
 .btn.follow[aria-pressed=true] svg{fill:currentColor}
+/* a copy button (components/copy.tsx): both labels lie on the same spot, so its width never changes */
+.copybtn{display:inline-grid;align-items:center;justify-items:center}
+.copybtn>span{grid-area:1/1;display:inline-flex;align-items:center;gap:.3rem}
+.copybtn .copydone,.copybtn.done .copyask{visibility:hidden}.copybtn.done .copydone{visibility:visible}
 ul.changes{list-style:none;margin:0;padding:0}
 ul.changes li{padding:.3rem 0;border-bottom:1px solid var(--line)}
 ul.changes li:last-child{border-bottom:0}

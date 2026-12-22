@@ -20,24 +20,30 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 .lp .btn.big{min-height:44px;padding:0 20px;font-size:15px;font-weight:500;border-radius:11px;line-height:42px}
 
 /* ---- hero */
-.lphero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:32px 56px;padding:64px 0 72px}
+.lphero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:center;gap:32px 40px;padding:64px 0 72px}
 .lphero:not(:has(.lpart)){grid-template-columns:1fr}
 .lphero h1{margin:0;font-size:clamp(34px,4.6vw,54px);line-height:1.06;font-weight:500;letter-spacing:-.03em;text-wrap:balance}
 .lplede{margin:24px 0 0;max-width:600px;font-size:18px;line-height:1.5;color:var(--text-secondary);text-wrap:pretty}
 .lpact{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0 0}
 
 /* ---- the hero's picture: a sun built of tiles, an extension each, rising over the horizon while three meerkats
-   watch; the extensions taking off today float above it in the accent. The panel is dark in both themes, like the
-   app icon. The sun rises once when the page opens; nothing else moves. */
+   watch; the extensions taking off today float above it in the accent. It sits straight on the page, in the page's
+   text colour. The sun rises once when the page opens, then some of its tiles twinkle and the floating ones bob. */
 .lpart{position:relative}
-.lpdawn{margin:0;padding:28px 28px 20px;border-radius:16px;background:#0b0b0b;color:#e9e9e6;box-shadow:0 0 0 1px var(--line)}
+.lpdawn{margin:0;color:var(--text-primary)}
 .lpdawn svg{display:block;width:100%;height:auto;overflow:visible}
-.lpdawn figcaption{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin-top:16px;font-size:13px;line-height:1.4;color:#9a9a95}
-.lpdawn figcaption a{color:#e9e9e6;text-decoration:none;white-space:nowrap}.lpdawn figcaption a:hover{text-decoration:underline}
+.lpsun rect{fill:currentColor}.lpsun .gl{fill:var(--surface-1);opacity:.55}
+:root:not([data-theme="dark"]) .lpsun{opacity:.82}
+.lpdawn figcaption{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin-top:16px;font-size:13px;line-height:1.4;color:var(--text-secondary)}
+.lpdawn figcaption a{color:var(--text-primary);text-decoration:none;white-space:nowrap}.lpdawn figcaption a:hover{text-decoration:underline}
 .lpsun{animation:lp-rise .7s cubic-bezier(.2,.8,.2,1) both}
+.lpsun .tw{animation:lp-tw var(--d) ease-in-out var(--o) infinite alternate}
 .lpsparks a{animation:lp-pop .3s ease-out both;animation-delay:calc(.5s + var(--i)*70ms)}
-.lpsparks a:is(:hover,:focus-visible) rect{fill:#ffa45c}.lpsparks a:focus-visible{outline:none}.lpsparks a:focus-visible rect{stroke:#fff;stroke-width:2}
-@keyframes lp-rise{from{translate:0 48px;opacity:0}to{translate:0 0;opacity:1}}
+.lpsparks a>g>rect{animation:lp-bob var(--d) ease-in-out calc(var(--i)*-.9s) infinite alternate}
+.lpsparks a:is(:hover,:focus-visible) rect{fill:#ffa45c}.lpsparks a:focus-visible{outline:none}.lpsparks a:focus-visible rect{stroke:currentColor;stroke-width:2}
+@keyframes lp-rise{from{translate:0 48px;opacity:0}}
+@keyframes lp-tw{to{opacity:.25}}
+@keyframes lp-bob{from{translate:0 -3px}to{translate:0 4px}}
 @keyframes lp-pop{from{opacity:0}to{opacity:1}}
 
 /* ---- the latest scan in four numbers, one band */
@@ -87,7 +93,7 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 .lptrust strong{font-size:15px;font-weight:500;color:var(--text-primary)}.lptrust a{text-decoration-line:underline}
 
 
-@media (prefers-reduced-motion:reduce){.lpsun,.lpsparks a{animation:none}}
+@media (prefers-reduced-motion:reduce){.lpsun,.lpsun .tw,.lpsparks a,.lpsparks a>g>rect{animation:none}}
 :is(.lp a,.lp button,.lp input):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* ---- the footer in columns: the brand, then the pages by group, then the small print */
@@ -101,7 +107,7 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 .footbrand .brand,.footbrand .brand:hover{color:var(--text-primary)}
 .lp .footnote{padding-top:16px;border-top:1px solid var(--line);font-size:12px}
 @media (max-width:1000px){
- .lphero{grid-template-columns:1fr}.lpart{max-width:560px;width:100%}
+ .lphero{grid-template-columns:1fr}.lpart{max-width:640px;width:100%}
  .lpstats{grid-template-columns:repeat(2,minmax(0,1fr))}.lpstats>div:nth-child(odd){border-left:0}.lpstats>div:nth-child(n+3){border-top:1px solid var(--line)}
  .bento{grid-template-columns:repeat(2,minmax(0,1fr))}.bn-rise{grid-row:auto}
  .footgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.footbrand{grid-column:1/-1}
@@ -122,4 +128,3 @@ html[lang="zh-CN"] body.lp{line-height:1.65;line-break:strict}
 html[lang="zh-CN"] :is(.lphero h1,.lpsec>h2,.bn h3,.lpsteps h3,.lptrust strong){font-weight:600;letter-spacing:0}
 html[lang="zh-CN"] .lphero h1{line-height:1.2}
 .lphero>*{min-width:0}
-@media (max-width:760px){.lpdawn{padding:16px 16px 14px}}

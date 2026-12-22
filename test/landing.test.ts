@@ -10,7 +10,7 @@ const t: Today = { day: "2026-12-21", n90: 74890, hit: 382, platforms: [{ key: "
 test("the latest scan's numbers and extensions are written into the page", () => {
   const html = landingHtml(tpl, t, { "2026-12-20": { new: 509 }, "2026-12-21": { ids: 416750, new: 1018, gone: 143, top: "a <b>", checked: 424 } });
   // the hero's picture: the five biggest risers float over the sun, each a link to its page
-  expect(html.match(/<a href="\/item\?id=a+\d" style="--i:\d">/g)?.length).toBe(LANDING_SPARKS);
+  expect(html.match(/<a href="\/item\?id=a+\d" style="--i:\d;--d:[\d.]+s">/g)?.length).toBe(LANDING_SPARKS);
   expect(html).toContain("<title>Ext &lt;0&gt;, 2,000 users</title>");
   expect(html).toContain('<a href="/day/2026-12-21">Scan of 2026-12-21</a>');
   expect(html).toContain("<b data-count>416,750</b>");

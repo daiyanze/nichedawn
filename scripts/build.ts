@@ -16,6 +16,7 @@ import { itemIndexed, sitemap, termIndexed } from "../src/summary";
 import { today, type Today } from "../src/today";
 import { landingHtml, type ScanMeta } from "../src/landing";
 import type { Brief } from "../src/brief";
+import { SAMPLE_DAY, samples } from "../src/sample";
 import { readings } from "../src/readings";
 import { writeDocs } from "../lean/docs";
 import { writeRoutes } from "../lean/fsroutes";
@@ -124,10 +125,13 @@ const scans = JSON.parse(await Bun.file("public/data/index/days.json").text()) a
 const panel = await Bun.build({ entrypoints: ["extension/src/panel.ts"], outdir: "public/panel", target: "browser", format: "esm", minify: true });
 if (!panel.success) { for (const l of panel.logs) console.error(l); process.exit(1); }
 for (const f of ["sidepanel.html", "panel.css"]) await Bun.write(`public/panel/${f}`, Bun.file(`extension/${f}`));
+// the keywords that panel shows there: the landing page's made-up ones (src/sample.ts), as instant checks would answer
+{
+  const all = samples();
+  const checks = all.map((x) => ({ term: x.term, day: SAMPLE_DAY, verdict: x.v, matched: x.brief.matched, counted: x.brief.matched, read: 0, failed: 0, partial: false, busy: false, brief: x.brief, gap: x.brief.gap }));
+  const trend = Object.fromEntries(all.map((x) => [x.term, x.days.map((d) => ({ ...d, status: x.v.status }))]));
+  await Bun.write("public/panel/sample.json", JSON.stringify({ day: SAMPLE_DAY, checks, trend }));
+}
 await Bun.write("public/panel/inter.woff2", Bun.file("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"));
 
-// the keyword the latest scan put first, as its page shows it: the example in the landing page's keyword part
-const lastDay = Object.keys(scans).sort().pop() ?? "", topTerm = scans[lastDay]?.top ?? "";
-const briefsFile = Bun.file(`public/data/runs/${lastDay}/briefs.json`);
-const topBrief = topTerm && (await briefsFile.exists()) ? ((JSON.parse(await briefsFile.text()) as Record<string, Brief>)[topTerm] ?? null) : null;
-await Bun.write("public/landing.html", landingHtml(withIcons(await Bun.file("web/landing/index.html").text()), latest, scans, topBrief));
+await Bun.write("public/landing.html", landingHtml(withIcons(await Bun.file("web/landing/index.html").text()), latest, scans));

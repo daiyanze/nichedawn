@@ -174,24 +174,26 @@ function agentDemo(all: Sample[]): string {
     qa.map(([, tool, a], i) => `<div class="lpans" data-panel="${i}" translate="no"${i ? " hidden" : ""}><p class="lptool"><span>MCP</span>${tool}</p>${a}</div>`).join("") + `</figure>`;
 }
 
+/** The keyword the side panel on the page is shown for: one of the made-up ones (sample.ts). */
+export const PANEL_TERM = "lumen chat export";
 /**
  * The side panel part's example: a store search with the panel beside it. The panel is the extension's own page
- * (built into /panel/, see scripts/build.ts) in a frame, showing what it shows for that search; with no keyword
- * to search for it shows its other screen, today's new keywords.
+ * (built into /panel/, see scripts/build.ts) in a frame, showing what it shows for that search, on the page's
+ * made-up keywords and not the scan's (?sample).
  */
-function panelDemo(term: string): string {
-  const addr = term ? `chromewebstore.google.com/search/${term}` : "chromewebstore.google.com";
+function panelDemo(): string {
+  const addr = `chromewebstore.google.com/search/${PANEL_TERM}`;
   return `<figure class="lpdemo lpbrowser">` +
     `<p class="lpaddr" translate="no">${esc(addr)}</p>` +
     `<div class="lpsplit"><div class="lpstore" aria-hidden="true"><i></i><i></i><i></i><i></i></div>` +
-    `<iframe class="lppanel" src="/panel/sidepanel.html?url=${encodeURIComponent("https://" + addr)}" title="The Nichedawn side panel" loading="lazy"></iframe></div></figure>`;
+    `<iframe class="lppanel" src="/panel/sidepanel.html?sample&amp;url=${encodeURIComponent("https://" + addr)}" title="The Nichedawn side panel" loading="lazy"></iframe></div></figure>`;
 }
 
-/** t is /data/today.json; scans is days.json: every scan by its day; top is the brief of the latest scan's top keyword. */
-export function landingHtml(tpl: string, t: Today | null, scans: Record<string, ScanMeta> = {}, top: Brief | null = null): string {
+/** t is /data/today.json; scans is days.json: every scan by its day. */
+export function landingHtml(tpl: string, t: Today | null, scans: Record<string, ScanMeta> = {}): string {
   const tried = samples();
   const always: Record<string, string> = {
-    checkdemo: checkDemo(tried), termdemo: tableDemo(tried), agentdemo: agentDemo(tried), paneldemo: panelDemo(top?.term ?? ""),
+    checkdemo: checkDemo(tried), termdemo: tableDemo(tried), agentdemo: agentDemo(tried), paneldemo: panelDemo(),
   };
   tpl = tpl.replace(/\{\{(checkdemo|termdemo|agentdemo|paneldemo)\}\}/g, (_, k: string) => always[k]!);
   if (!t || !t.rising.length || !t.n90) return tpl.replace(PROOF, "");

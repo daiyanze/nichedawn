@@ -8,8 +8,9 @@
  */
 import { ApiError } from "./api";
 import { DayCache, type Area } from "./cache";
-import { INSTALLED } from "./config";
+import { INSTALLED, SITE } from "./config";
 import { Data } from "./data";
+import { SampleData } from "./sample";
 import { days, langOf, termCount, windowLeft, num, pct, siteText, statusLabel, users, verdictLabel, WORDS, type Lang } from "./i18n";
 import type { NewTerm, Reading } from "./model";
 import { cleanWords, placeOf, type Place } from "./url";
@@ -37,7 +38,9 @@ function memory(): Area {
 }
 const area: Area = INSTALLED ? chrome.storage.local : memory();
 const cache = new DayCache(area);
-const data = new Data(cache);
+/** On the site's landing page (?sample): made-up keywords, said to be, and no links to pages they do not have. */
+const SAMPLE = !INSTALLED && new URLSearchParams(location.search).has("sample");
+const data: Pick<Data, "lookup" | "live" | "trend" | "today"> = SAMPLE ? new SampleData("sample.json") : new Data(cache);
 const root = document.getElementById("app")!;
 
 type Kid = Node | string | false | null | undefined;
@@ -71,7 +74,7 @@ let seq = 0;
 
 function header(back: boolean): HTMLElement {
   return h("header", {},
-    h("span", { class: "brand" }, svg(MARK), W.brand),
+    h("span", { class: "brand" }, svg(MARK), W.brand, SAMPLE && h("span", { class: "sample sub" }, W.sample)),
     back && h("button", { class: "back", type: "button", click: () => show({ screen: "today" }) }, icon("left"), W.back));
 }
 
@@ -149,10 +152,10 @@ function readingView(r: Reading): HTMLElement {
     r.rivals.length ? h("section", {},
       h("h2", {}, W.rivals),
       h("ul", { class: "rivals" }, ...r.rivals.map((x) => h("li", {},
-        out(itemUrl(x.id), h("span", { class: "nm", translate: "no", title: x.name }, x.name)),
+        SAMPLE ? h("span", { class: "nm", translate: "no", title: x.name }, x.name) : out(itemUrl(x.id), h("span", { class: "nm", translate: "no", title: x.name }, x.name)),
         h("span", { class: "n" }, num(x.users, L)),
         x.launched ? h("span", { class: "sub" }, `${W.launched} ${x.launched}`) : null)))) : null,
-    h("div", { class: "acts" }, copy, out(termUrl(r.term), W.fullTrend, icon("external"))),
+    h("div", { class: "acts" }, copy, out(SAMPLE ? `${SITE}/app/terms` : termUrl(r.term), W.fullTrend, icon("external"))),
     h("div", { class: "foot" },
       r.weak.length ? h("p", {}, siteText(r.weak[0], L)) : null,
       h("p", {}, `${r.source === "scan" ? W.fromScan : W.fromLive} ${r.day}`)));

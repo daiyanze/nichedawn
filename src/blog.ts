@@ -10,6 +10,7 @@
  * a post was changed later. A post may exist in one language only. A file whose name starts with "_" is a draft.
  */
 import { html, raw, type Raw } from "../lean/html";
+import { lookoutsSvg } from "./landing";
 import { docHref, frontMatter, markdown } from "../lean/markdown";
 import type { DocFile } from "../lean/docs";
 import { ORIGIN } from "./summary";
@@ -61,7 +62,7 @@ export function frame(landing: string, lang: BlogLang): { header: string; footer
       .replace(/ (aria-label|title)="([^"]+)"/g, (all, a: string, t: string) => { const to = zh(t); return to === null ? all : ` ${a}="${to}"`; })
       .replaceAll(`href="${BLOG}"`, `href="${blogPath(lang)}"`);
   };
-  return { header: cut(/<header class="lptop">[\s\S]*?<\/header>/, "header"), footer: cut(/<footer class="foot">[\s\S]*?<\/footer>/, "footer") };
+  return { header: cut(/<header class="lptop">[\s\S]*?<\/header>/, "header"), footer: cut(/<footer class="foot">[\s\S]*?<\/footer>/, "footer").replace("{{lookouts}}", lookoutsSvg) };
 }
 
 interface Page { lang: BlogLang; path: string; title: string; description: string; main: Raw; head: Raw; alternates: Partial<Record<BlogLang, string>> }

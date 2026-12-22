@@ -34,6 +34,7 @@ test("with no scan, the part that shows extensions is left out and nothing is le
     expect(html).toContain("bn-rise");
     expect(html).not.toMatch(/\{\{|proof-->/);
     expect(html).toContain('class="footgrid"');
+    expect(html).toContain('<svg class="footart"');
   }
 });
 

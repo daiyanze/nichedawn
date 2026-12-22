@@ -35,6 +35,10 @@ export const SCAN = {
   maxNew: 6000, // details read per day at most
   maxTerms: 400, // detected terms checked per day at most
   shardsPerBatch: 4,
+  // The store rebuilds its sitemap once a day, on 2026-12-21 between 06:09 and 07:04 JST. A scan that finds the
+  // previous day's list reads it again every staleEveryMinutes, for staleMaxMinutes at most.
+  staleEveryMinutes: 10,
+  staleMaxMinutes: 60,
   detailsPerBatch: 100,
   matchCap: 60, // extensions counted per term at most: the matchBig biggest, then the newest
   matchBig: 10,

@@ -8,7 +8,7 @@ concurrency: scan
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150 # up to 60 waiting for the store's new sitemap (SCAN.staleMaxMinutes), up to 55 re-reading
     env:
       DATA_REPO: ${{ vars.DATA_REPO || 'daiyanze/nichedawn-data' }}
       DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}

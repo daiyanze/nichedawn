@@ -134,11 +134,11 @@ export async function sentinels(c: Ctx, list: Sentinel[] = SENTINELS) {
 }
 
 /** Write runs/<day>/health.json: the day's problems, if any (health.ts). The workflow fails on them after saving. */
-export async function health(c: Ctx, counts: Omit<DayCounts, "ids" | "prevIds">) {
+export async function health(c: Ctx, counts: Omit<DayCounts, "ids" | "prevIds" | "new">) {
   const days = await getJson<Record<string, DayMeta>>(c.store, "index/days.json", {});
   const meta = days[c.day];
   if (!meta) throw new Error(`no results for ${c.day}`);
-  const h = dayHealth(c.day, { ids: meta.ids, prevIds: days[meta.prev]?.ids ?? 0, ...counts });
+  const h = dayHealth(c.day, { ids: meta.ids, new: meta.new, prevIds: days[meta.prev]?.ids ?? 0, ...counts });
   await putJson(c.store, `runs/${c.day}/health.json`, h);
   return { ok: h.ok, problems: h.problems, notes: h.notes };
 }

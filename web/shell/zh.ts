@@ -630,7 +630,8 @@ const PHRASES: Record<string, string> = {
   "Feed reads": "读取订阅源", "Files downloaded": "下载文件", "MCP calls": "MCP 调用", "MCP calls by tool": "各工具的 MCP 调用次数", "Tool": "工具",
   "Visitors": "访客", "Visits": "访问", "Views": "浏览", "See more in Cloudflare": "去 Cloudflare 看更多", "Page": "页面", "Country": "国家", "Direct or unknown": "直接打开或未知",
   "Views per visit": "每次访问看几页", "Sources": "来源", "Top pages": "热门页面", "Entry pages": "进入页面", "Countries": "国家", "Devices": "设备", "Browsers": "浏览器", "Systems": "系统", "Device": "设备", "Browser": "浏览器", "System": "系统", "Source": "来源",
-  "Desktop": "电脑", "Mobile": "手机", "Tablet": "平板", "Not known": "未知", "Features used in 14 days": "14 天内用过的功能", "Tor network": "Tor 网络", "Nothing in this period": "这段时间没有数据", "Show the first 8": "只看前 8 个", "Filters": "筛选",
+  "Desktop": "电脑", "Mobile": "手机", "Tablet": "平板", "Not known": "未知", "Use of each feature": "各功能使用状况", "14 days": "14 天", "Nothing used in 14 days": "14 天内没有用过", "Only what was used": "只看用过的",
+  "Administrators have no limits": "管理员不受限制", "No feature has a limit": "目前没有功能限制次数", "The number after the slash is the limit a day. Uses are only counted for now, nobody is stopped": "斜杠后是每天的上限。目前只记数，还不会拦人", "Tor network": "Tor 网络", "Nothing in this period": "这段时间没有数据", "Show the first 8": "只看前 8 个", "Filters": "筛选",
   "Compared with the 24 hours before": "和之前的 24 小时比较", "Compared with the 7 days before": "和之前的 7 天比较", "Compared with the 30 days before": "和之前的 30 天比较",
   "Only the first page of a visit says where it came from, so with a source chosen the views are those first pages": "只有一次访问的第一页带有来源，所以选了来源后，浏览只算这些第一页",
   "Numbers older than a few days are estimated from a sample": "几天以前的数字是按抽样估算的",
@@ -701,6 +702,7 @@ const RULES: Rule[] = [
   [/^Counting began (.+)$/, (m) => `从 ${m[1]} 开始记录`],
   // usage
   [/^(About [\d,]+|Nobody) in the last 5 minutes$/, (m) => (m[1] === "Nobody" ? "最近 5 分钟没有人" : `最近 5 分钟约 ${m[1].slice(6)} 人`)],
+  [/^The number after the slash is the limit a day\. It starts again at ([\d:]+)$/, (m) => `斜杠后是每天的上限，每天 ${m[1]} 重新计算`],
   [/^(Up|Down) ([\d,]+)%$/, (m) => `${m[1] === "Up" ? "增加" : "减少"} ${m[2]}%`],
   [/^Show all ([\d,]+)$/, (m) => `显示全部 ${m[1]} 个`],
   // the data pipeline

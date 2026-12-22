@@ -107,7 +107,7 @@ test("what a person uses is counted for them by the feature's name, through a lo
     if (LOGIN === "try") expect((await s.browser().ask("/feed.xml")).status).toBe(200); // nobody's: only in the site's own counts
     await s.settle();
     const id = String(s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'ann@x.test'")[0].id), page = await boss.json<AdminUserPage>(`/api/admin/user?id=${id}`);
-    expect([LOGIN, page.features, page.days.map((d) => [d.web, d.token])]).toEqual([LOGIN, [{ id: "feed", n: 1 }, { id: "mcp", n: 1 }], [[1, 1]]]);
+    expect([LOGIN, page.features.filter((f) => f.n).map(({ id, n, today }) => ({ id, n, today })), page.days.map((d) => [d.web, d.token])]).toEqual([LOGIN, [{ id: "feed", n: 1, today: 1 }, { id: "mcp", n: 1, today: 1 }], [[1, 1]]]);
     expect(s.rows("SELECT user_id, day, feature, n FROM feature_uses")).toHaveLength(2);
     expect(JSON.stringify(s.rows("SELECT * FROM feature_uses"))).not.toContain("secret");
   }

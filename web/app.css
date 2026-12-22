@@ -678,6 +678,7 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
 .adone h2{margin:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}.adone>.meta{margin:4px 0 16px}
 .adfacts{margin:0 0 16px}.adfacts div{display:flex;justify-content:space-between;gap:16px;padding:6px 0}.adfacts dt{color:var(--text-secondary)}.adfacts dd{margin:0;font-weight:500;font-variant-numeric:tabular-nums}
 .adbars{margin:0 0 16px}.adbars figcaption{font-size:12px}.adb{fill:var(--axis)}.adb.on{fill:#ff7a1a}
+.adperf{margin:0 0 20px}.adone .adperf table{width:100%}.adperf :is(th,td):first-child{padding-left:0}.adperf :is(th,td):last-child{padding-right:0}.adperf td{height:32px;box-sizing:border-box;white-space:nowrap}.adperf tbody tr{cursor:default}.adperf .full td:nth-child(2){color:var(--watch);font-weight:600}.adperf>.meta{margin:8px 0 0;line-height:1.5}
 .adone .plainred{background:none;color:var(--spam)}.adone .danger,.adone .danger:hover{background:var(--spam);color:var(--surface-1)}
 .adgo,.adgo:hover{background:var(--text-primary);color:var(--surface-1)}
 .phead+.ferr{margin:0}.phead~.adsec:first-of-type{margin-top:16px}.adsec{margin:0 0 40px}.adsec :is(th,td):first-child{padding-left:0}.adsec h2{margin:0 0 8px;font-size:15px;font-weight:600}.adsec>.meta{margin:0 0 8px}.adtop{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}

@@ -43,8 +43,12 @@ export interface AdminUserPage extends AdminUser {
   tokenList: { name: string; tail: string; used: number | null }[];
   sessions: number;
   days: { day: string; web: number; token: number; limited: number }[];
-  /** how often each feature was used in the same days, the most used first */
-  features: { id: Feature; n: number }[];
+  /** every feature: how often it was used in the same days and today, and how often a day this person may (0: closed to them, null: no limit), the most used first */
+  features: { id: Feature; n: number; today: number; limit: Limit }[];
+  /** the limits stop people; false while uses are only counted */
+  inForce: boolean;
+  /** when the next day of counting begins */
+  resets: number;
   log: { at: number; what: string; admin: string | null }[];
 }
 

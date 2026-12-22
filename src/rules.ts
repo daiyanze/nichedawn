@@ -71,6 +71,8 @@ export async function saveRules(env: AuthEnv, admin: string, rules: Rules, now =
 
 /** 0: closed. null: as often as they like, which an administrator always may. */
 export const limitOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (!rules.on || c?.person.role === "admin" ? null : rules.features[f][c ? "member" : "visitor"]);
+/** What is set for this person, also while the rules only count. */
+export const setFor = (rules: Rules, f: Feature, admin: boolean): Limit => (admin ? null : rules.features[f].member);
 export const closedTo = (rules: Rules, c: Caller | null): Feature[] => FEATURES.filter((f) => limitOf(rules, f, c) === 0);
 
 /** The MCP server is closed to whoever brings no token. */

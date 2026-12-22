@@ -9,6 +9,7 @@ import { missingTable, type Db } from "./items";
 import type { AdminPipeline, AdminUser, AdminUserPage, AdminUsers, UserState } from "./me";
 import { freshOf, isJob, JOBS, runOf, RUNS_SQL, scansOf, type RunRow } from "./runs";
 import { isBanned } from "./tokens";
+import { monitor, rangeOf } from "./traffic";
 
 /** DB: the scan's database. RUN_JOBS_TOKEN: a GitHub token that may start this repository's workflows; without it there are no buttons. */
 export interface AdminEnv extends AuthEnv { DB?: Db; RUN_JOBS_TOKEN?: string }
@@ -115,6 +116,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
   const db = env.ACCOUNTS!, what = url.pathname.slice("/api/admin/".length);
   if (req.method === "GET") {
     if (what === "pipeline") return done(await pipeline(env, now));
+    if (what === "monitor") return done(await monitor(env, rangeOf(url.searchParams.get("range")), now));
     if (what === "users") return done(await users(db, url, now, ADMIN.page));
     if (what === "user") {
       const u = await one(db, url.searchParams.get("id") ?? "", now);

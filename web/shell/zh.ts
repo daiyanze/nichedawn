@@ -508,6 +508,14 @@ const PHRASES: Record<string, string> = {
   "An administrator cannot be banned.": "不能封管理员。",
   "No such user.": "没有这个用户。",
   "Show": "显示",
+  // monitoring
+  "Monitoring": "监控", "The site is fine": "网站正常", "The site is fine, the Chrome store is slow": "网站正常，Chrome 商店读得慢", "Many requests fail": "很多请求失败了", "A plan's limit is close": "快到额度上限了", "Nothing has been counted yet": "还没有记录",
+  "The store asked us to wait, so the instant check answers from the last scan for a while. This passes by itself": "商店让我们稍后再试，即时查询先用上次扫描的数据回答，会自己恢复",
+  "24 hours": "24 小时", "Range": "时间范围", "Requests": "请求", "Now": "现在",
+  "Errors": "报错", "Rate limited": "被限流", "Path": "地址", "Database queries": "数据库查询用时", "No queries": "没有查询",
+  "Recent errors": "最近的报错", "Error": "报错", "Times": "次数", "Last": "最近一次", "No errors": "没有报错", "Unknown error": "未知错误",
+  "This month's allowance": "这个月的额度", "Item": "项目", "Used": "用了", "Included": "包含", "Share": "占", "Database storage": "数据库大小", "Mails": "邮件", "Database rows read": "读的数据行",
+  "Checked once a day. A mail goes out when more than 1% of a day's requests fail, or when 80% of an allowance is used": "每天检查一次。一天里报错超过 1%，或额度用到 80%，就发邮件",
   // the data pipeline
   "Data pipeline": "数据管道", "Scan again today": "重跑今天的扫描", "Yes, start it": "确认开始", "Open on GitHub": "在 GitHub 查看",
   "Started. It shows here once it is done": "已开始，跑完会显示在这里",
@@ -539,6 +547,14 @@ const RULES: Rule[] = [
   [/^(E-mail|Google|GitHub|Google, GitHub|GitHub, Google), joined (\S+)$/, (m) => `用${m[1] === "E-mail" ? "邮箱" : m[1].replace(", ", " 和 ")}登录，${m[2]} 注册`],
   [/^(\d+) times what people usually read in a day$/, (m) => `是大家平常一天读取量的 ${m[1]} 倍`],
   [/^Show more, ([\d,.k]+) left$/, (m) => `显示更多，还有 ${m[1]} 个`],
+  // monitoring
+  [/^at most ([\d,]+) in (an hour|6 hours|a day)$/, (m) => `最多${{ "an hour": "一小时", "6 hours": "6 小时", "a day": "一天" }[m[2]]} ${m[1]}`],
+  [/^([\d.]+)% of requests$/, (m) => `占 ${m[1]}%`],
+  [/^([\d,]+) of them from one person$/, (m) => `其中 ${m[1]} 次来自一个用户`],
+  [/^99 in 100 take under ([\d,]+) ms$/, (m) => `99% 在 ${m[1]} 毫秒内`],
+  [/^([\d,.]+) ms$/, (m) => `${m[1]} 毫秒`],
+  [/^([\d.]+) billion$/, (m) => `${Number((Number(m[1]) * 10).toFixed(1))} 亿`],
+  [/^Counting began (.+)$/, (m) => `从 ${m[1]} 开始记录`],
   // the data pipeline
   [/^no new extensions: the sitemap was still the previous day's/, () => "新增为 0，商店清单还是前一天的"],
   [/^the sitemap grew from (\d+) to (\d+) extensions in one step$/, (m) => `商店清单一次从 ${m[1]} 个涨到 ${m[2]} 个`],

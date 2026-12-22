@@ -2,10 +2,13 @@
 // are answered here.
 import { afterEach } from "bun:test";
 import worker, { type Env } from "../../src/index";
+import { TRAFFIC } from "../../src/config";
 import { random } from "../../src/tokens";
 import { accountsDb } from "./accounts";
 
 export const SITE = "https://x.test";
+// the counts of a request are written at once, not some seconds later
+TRAFFIC.flushMs = 0;
 const real = globalThis.fetch;
 afterEach(() => { globalThis.fetch = real; });
 

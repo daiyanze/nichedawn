@@ -48,3 +48,16 @@ export interface AdminScan { run: AdminRun; steps: AdminStep[] }
 export interface AdminFresh { id: "list" | "details" | "firefox" | "site" | "backup"; job: JobName; day: string | null; at: number | null; behind: number | null; facts: import("./runs").RunFacts; failed: string | null; newer?: boolean }
 /** /api/admin/pipeline. canRun: the Worker has a key to start jobs. */
 export interface AdminPipeline { now: number; fresh: AdminFresh[]; scans: AdminScan[]; days: { day: string; new: number; gone: number }[]; runs: AdminRun[]; canRun: boolean }
+
+export type MonitorRange = "24h" | "7d" | "30d";
+/**
+ * /api/admin/monitor. step: ms between two points. since: when counting began. oneLimited: how many of the limited requests came from
+ * one person. db: the mean query and what 99 in 100 stay under, in ms. store: how often the store asked us to wait in the last hours.
+ */
+export interface AdminMonitor {
+  now: number; range: MonitorRange; step: number; since: number | null;
+  points: { at: number; requests: number; errors: number; limited: number; db: number }[];
+  requests: number; errors: number; limited: number; oneLimited: number; db: { ms: number; slow: number | null } | null; store: number;
+  faults: { path: string; message: string; n: number; last: number }[];
+  quotas: { id: "size" | "mail" | "rows" | "requests"; used: number; of: number }[];
+}

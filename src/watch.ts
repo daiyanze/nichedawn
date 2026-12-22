@@ -20,7 +20,8 @@ export interface WatchEnv {
 /** The day in Tokyo, where the scan's days are counted. */
 export const tokyoDay = (now: number) => new Date(now + 9 * 3600_000).toISOString().slice(0, 10);
 
-export interface Note { title: string; text: string }
+/** action: the button of the mail, the scan workflow when left out. */
+export interface Note { title: string; text: string; action?: { label: string; href: string } }
 const line = (n: Note) => `Nichedawn: ${n.title}. ${n.text}`;
 
 /** What to say when the newest scanned day is not today; null when all is well. */
@@ -45,7 +46,7 @@ export async function send(env: WatchEnv, note: Note, post: typeof fetch = fetch
   const used: string[] = [];
   if (env.SLACK_WEBHOOK_URL && (await post(env.SLACK_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: line(note) }) })).ok) used.push("slack");
   if (env.RESEND_API_KEY && env.ALERT_EMAIL_FROM && env.ALERT_EMAIL_TO) {
-    const error = await sendMail(env.RESEND_API_KEY, { from: env.ALERT_EMAIL_FROM, to: addresses(env.ALERT_EMAIL_TO), ...notice({ ...note, action: { label: "Open the scan workflow", href: SCAN_RUNS } }) }, post);
+    const error = await sendMail(env.RESEND_API_KEY, { from: env.ALERT_EMAIL_FROM, to: addresses(env.ALERT_EMAIL_TO), ...notice({ action: { label: "Open the scan workflow", href: SCAN_RUNS }, ...note }) }, post);
     if (error) console.error("alert mail not sent:", error);
     else used.push("email");
   }

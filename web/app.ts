@@ -41,6 +41,8 @@ function startPages() {
     notFound: home.page,
     // the message where the page would be, with a way to try again; a page file can export its own error()
     onError: (e) => {
+      // a read refused because the day's uses are used up: the note that says so is on screen and stays
+      if (over.peek()) return;
       app.innerHTML = `<p class="err">Could not load the data: ${esc(e instanceof Error ? e.message : e)}</p><p><a href="${esc(location.pathname + location.search)}">Try again</a></p>`;
     },
     before: (ctx) => {

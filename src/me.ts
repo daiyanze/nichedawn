@@ -4,8 +4,6 @@
 export type LoginMode = "off" | "try" | "on";
 export type Way = "google" | "github" | "email";
 
-/** What the last scan found, in numbers: the login page shows them to a visitor. */
-export interface ScanFacts { day: string; new: number; gone: number; checked: number; go: number; ids: number }
 /** What a person follows: terms (t) and extensions by their id (i), the newest first. */
 export interface Followed { t: string[]; i: string[] }
 /** How often a day a feature may be used. 0: not at all, null: as often as they like. */
@@ -15,7 +13,7 @@ export interface Rules { on: boolean; features: Record<Feature, { visitor: Limit
 /** The 429 of somebody who used up a day's uses. resets: when the next day begins, in ms. member: what a login gives, for somebody without one. */
 export interface DayOver { error: string; feature: Feature; limit: number; resets: number; member: { limit: Limit } | null }
 /** The answer of /api/me. closed: the features this person may not use now. mcpToken: the MCP server wants a personal token. */
-export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; follows: Followed } | null; scan?: ScanFacts | null; closed?: Feature[]; mcpToken?: boolean }
+export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; follows: Followed } | null; closed?: Feature[]; mcpToken?: boolean }
 
 /** The answer of /api/account. */
 export interface AccountPage {

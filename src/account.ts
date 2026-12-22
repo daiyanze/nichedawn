@@ -10,7 +10,7 @@ import type { Need } from "./gate";
 import { visitor } from "./limit";
 import { loginCode, sendMail } from "./mail";
 import { closedTo, limitOf, rulesOf } from "./rules";
-import type { AccountPage, Me, ScanFacts } from "./me";
+import type { AccountPage, Me } from "./me";
 import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
 
 export interface Person { id: string; name: string; email: string; role?: string | null }
@@ -107,11 +107,10 @@ export async function sweep(db: AccountsDb, now = Date.now()) {
 
 // ---------------------------------------------------------------- /api/me and /api/auth/*
 
-export async function me(req: Request, url: URL, env: AuthEnv, scan: () => Promise<ScanFacts | null>): Promise<Response> {
+export async function me(req: Request, url: URL, env: AuthEnv): Promise<Response> {
   if (loginMode(env) === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
   const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]);
   const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", follows: await listOf(env.ACCOUNTS!, c.person.id) } };
-  if (!c) out.scan = await scan().catch(() => null);
   return done(out, c?.cookies);
 }
 

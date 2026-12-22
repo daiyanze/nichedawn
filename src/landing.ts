@@ -7,6 +7,7 @@ import { TODAY, type Today } from "./today";
 import { prototypePrompt, type Brief } from "./brief";
 import { samples, type Sample } from "./sample";
 import { statusCls, termChart } from "../web/components/termchart";
+import { COATS, place, point, r1, sit, stand } from "./meerkat";
 import { zh } from "../web/shell/zh";
 
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -28,37 +29,7 @@ export interface ScanMeta { ids?: number; new?: number; gone?: number; checked?:
 /** Extensions that float above the sun in the hero, in the accent. */
 export const LANDING_SPARKS = 5;
 
-/**
- * A meerkat standing with its feet at x,y, drawn the way the logo draws its face: a domed head, round ears in a
- * darker shade, black oval eyes with a highlight, a white muzzle and rounded paws. Head and body are about the same
- * size. The three differ in coat, size and pose only.
- */
-interface Kat { body: string; ear: string; belly: string; turn: number; tilt: number; pose: "stand" | "point" | "sit" }
-/** Where each stands (x, size, mirrored or not) and how it looks: two left of the sun, the tall one right of it. */
-const KATS: [number, number, boolean, Kat][] = [
-  [46, 1.9, false, { body: "#f2cf9c", ear: "#c99a5b", belly: "#fff3e0", turn: 1.2, tilt: -7, pose: "sit" }],
-  [118, 2.35, false, { body: "#d99a5b", ear: "#a36a33", belly: "#f3d2a8", turn: 1.6, tilt: -4, pose: "point" }],
-  [582, 2.9, true, { body: "#ff7a1a", ear: "#c9540a", belly: "#ffc089", turn: 1.4, tilt: 3, pose: "stand" }],
-];
-const r1 = (n: number) => Math.round(n * 10) / 10;
-function kat(x: number, y: number, k: number, flip: boolean, o: Kat): string {
-  const { body: B, ear: E, belly: L, turn: t } = o, sit = o.pose === "sit", H = sit ? 14 : 23, w = sit ? 10.5 : 8.6;
-  // paws are the logo's: rounded, in the coat's colour, edged in the page's colour so they read against the body
-  const paw = (px: number, py: number, rot = 0) => `<rect x="${px - 3.6}" y="${py - 4.2}" width="7.2" height="8.4" rx="3.6" fill="${B}" stroke="var(--surface-1)" stroke-width=".9"${rot ? ` transform="rotate(${rot} ${px} ${py})"` : ""}/>`;
-  const tail = `<path d="M${sit ? 9 : -8} -3q${sit ? 16 : -16} 3 ${sit ? 22 : -22} -8" fill="none" stroke="${B}" stroke-width="3.4" stroke-linecap="round"/>`;
-  const held = sit ? `<rect x="-5.2" y="-14.6" width="10.4" height="10.4" rx="2.3" fill="#ff7a1a" stroke="var(--surface-1)" stroke-width=".8" transform="rotate(8 0 -9.4)"/>` : "";
-  const arms = sit ? held + paw(-5.6, -8) + paw(5.6, -8)
-    : o.pose === "point" ? paw(-4.6, -H + 10) + `<path d="M${w - 2} ${-H + 5}L${w + 9} ${-H - 3}" stroke="var(--surface-1)" stroke-width="7.4" stroke-linecap="round"/><path d="M${w - 2} ${-H + 5}L${w + 9} ${-H - 3}" stroke="${B}" stroke-width="5.6" stroke-linecap="round"/>`
-    : paw(-4.6, -H + 10) + paw(4.6, -H + 10);
-  return `<g transform="translate(${x} ${y}) scale(${flip ? -k : k} ${k})">${tail}<ellipse cx="-5.5" cy="-1.4" rx="5" ry="2.6" fill="${B}"/><ellipse cx="5.5" cy="-1.4" rx="5" ry="2.6" fill="${B}"/>` +
-    `<path d="M${-w} -2V${-H - 4}H${w}V-2a${w} 3 0 0 1 ${-2 * w} 0z" fill="${B}"/><ellipse cx="0" cy="${r1(-H * 0.45)}" rx="${r1(w * 0.58)}" ry="${r1(H * 0.4)}" fill="${L}"/>` +
-    `<g transform="translate(0 ${-H}) rotate(${o.tilt})"><circle cx="-12" cy="-16" r="3.2" fill="${E}"/><circle cx="12" cy="-16" r="3.2" fill="${E}"/>` +
-    `<path d="M-12.5 -5V-14a12.5 12.5 0 0 1 25 0V-5a12.5 8 0 0 1 -25 0z" fill="${B}"/>` +
-    `<ellipse cx="${r1(-5.2 + t)}" cy="-14" rx="4" ry="4.8" fill="#0b0b0b"/><ellipse cx="${r1(5.2 + t)}" cy="-14" rx="4" ry="4.8" fill="#0b0b0b"/>` +
-    `<circle cx="${r1(-4.4 + t * 1.3)}" cy="-15" r="1.5" fill="#fff"/><circle cx="${r1(6 + t * 1.3)}" cy="-15" r="1.5" fill="#fff"/>` +
-    `<ellipse cx="${r1(t * 1.5)}" cy="-6" rx="4.6" ry="3.6" fill="#fff"/><ellipse cx="${r1(t * 1.8)}" cy="-7.4" rx="1.8" ry="1.3" fill="#0b0b0b"/></g>` +
-    arms + `</g>`;
-}
+const { cream, brown, orange } = COATS;
 
 /**
  * The footer's picture: the ground with a row of burrows, a meerkat on watch in most of them, each as far out as it
@@ -69,11 +40,11 @@ export function lookoutsSvg(): string {
   let seed = 97;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const W = 1120, H = 150, gy = 112;
-  const cream = KATS[0][3], brown = KATS[1][3], orange = KATS[2][3], up = (o: Kat): Kat => ({ ...o, pose: "stand" });
+  const small = stand(cream, { tilt: -7, x: 1.2 }), middle = stand(brown, { tilt: -4, x: 1.6 }), big = stand(orange, { tilt: 3, x: 1.4 });
   // where the burrow is, how wide, who is in it, how far below the ground its feet are, and how far it moves (down is more)
-  const holes: [number, number, Kat | null, number, number, boolean][] = [
-    [112, 1.5, up(cream), 26, 16, false], [325, 1.7, up(brown), 40, -18, false], [560, 1.9, up(orange), 12, 22, false],
-    [795, 1.5, null, 0, 0, false], [1000, 1.4, up(brown), 24, 14, true],
+  const holes: [number, number, string | null, number, number, boolean][] = [
+    [112, 1.5, small, 26, 16, false], [325, 1.7, middle, 40, -18, false], [560, 1.9, big, 12, 22, false],
+    [795, 1.5, null, 0, 0, false], [1000, 1.4, middle, 24, 14, true],
   ];
   let grass = "", stones = "";
   for (let i = 0; i < 64; i++) {
@@ -88,7 +59,7 @@ export function lookoutsSvg(): string {
   const clips = holes.map(([x, k], i) => `<clipPath id="lk${i}"><path d="M${x - 44} 0H${x + 44}V${gy}a${r1(22 * k)} ${r1(4.6 * k)} 0 0 1 -88 0z"/></clipPath>`).join("");
   const burrows = holes.map(([x, k, o, deep, move, flip], i) =>
     `<ellipse cx="${x}" cy="${gy}" rx="${r1(22 * k)}" ry="${r1(4.6 * k)}" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2"/>` +
-    (o ? `<g clip-path="url(#lk${i})"><g class="peek" style="--h:${move}px;--d:${r1(7 + rnd() * 5)}s;--o:${r1(-rnd() * 9)}s">${kat(x, gy + r1(deep * k), k, flip, o)}</g></g>` : "")).join("");
+    (o ? `<g clip-path="url(#lk${i})"><g class="peek" style="--h:${move}px;--d:${r1(7 + rnd() * 5)}s;--o:${r1(-rnd() * 9)}s">${place(x, gy + r1(deep * k), k, flip, o)}</g></g>` : "")).join("");
   const loot = [[0, 0, -8], [15, 2, 10], [8, -12, 4]].map(([dx, dy, rot]) => `<rect x="${838 + dx! - 6}" y="${gy - 8 + dy! - 6}" width="12" height="12" rx="2.6" fill="#ff7a1a" transform="rotate(${rot} ${838 + dx!} ${gy - 8 + dy!})"/>`).join("");
   return `<svg class="footart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>${clips}</defs>` +
     `<g stroke="currentColor" stroke-opacity=".4" stroke-width="1.2" stroke-linecap="round">${grass}</g><path d="M0 ${gy}H${W}" stroke="currentColor" stroke-width="1.5"/>` +
@@ -124,6 +95,8 @@ export function dawnSvg(rising: Today["rising"]): string {
     return `<a href="/app/item?id=${esc(x.id)}" style="--i:${i};--d:${r1(3 + rnd() * 2)}s"><title>${esc(x.name)}, ${num(x.users)} users</title><g transform="translate(${sx} ${sy}) rotate(${rot})"><rect x="-8" y="-8" width="16" height="16" rx="3.5" fill="#ff7a1a"/></g>` +
       `<text x="${tx}" y="${ty}" text-anchor="${anchor}"><tspan class="nm" translate="no">${esc(short(x.name))}</tspan><tspan class="us" x="${tx}" dy="13">${num(x.users)} users</tspan></text></a>`;
   }).join("");
+  // two left of the sun, the small one with a tile it found; the tall one right of it
+  const cats = place(118, gy, 2.35, false, point(brown, { tilt: -4, x: 1.6 })) + place(46, gy, 1.9, false, sit(cream, { tilt: -7, x: 1.2 })) + place(582, gy, 2.9, true, stand(orange, { tilt: 3, x: 1.4 }));
   // an acacia far off on the horizon, its crown made of the same tiles
   const crown = [[-27, 0], [-18, 0], [-9, 0], [0, 0], [9, 0], [18, 0], [27, 0], [-13.5, -9], [-4.5, -9], [4.5, -9], [13.5, -9], [36, 0]]
     .map(([ax, ay]) => `<rect x="${506 + ax - 3.5}" y="${gy - 62 + ay - 3.5}" width="7" height="7" rx="1.6" opacity="${r1(0.35 + rnd() * 0.45)}"/>`).join("");
@@ -136,7 +109,7 @@ export function dawnSvg(rising: Today["rising"]): string {
   }
   return `<svg viewBox="0 56 652 286" role="img" aria-label="A sun built of small tiles rises over the horizon while three meerkats watch">` +
     `<g class="lpsun">${tiles}</g><g class="lpsparks">${sparks}</g><path d="M0 ${gy}H652" stroke="currentColor" stroke-width="1.5"/>${tree}` +
-    `<g stroke="currentColor" stroke-opacity=".45">${grass}</g>${[KATS[1], KATS[0], KATS[2]].map(([x, k, flip, o]) => kat(x, gy, k, flip, o)).join("")}</svg>`;
+    `<g stroke="currentColor" stroke-opacity=".45">${grass}</g>${cats}</svg>`;
 }
 
 const CALL: Record<string, [string, string]> = { GO: ["Build now", "go"], WATCH: ["Watch", "watch"], SKIP: ["Skip", "dorm"] };

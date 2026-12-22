@@ -9,6 +9,7 @@ mistake and its fix.
 
 - `npm run -s typecheck`: four TypeScript projects (root without DOM, web, lean, extension).
 - `bun test`: every test; `bun test lean/test/x.test.ts` for one file.
+- `bun lean/test/chrome.ts`: lean's DOM tests in a real Chrome (focus, input methods); run it after changing lean's drawing.
 - `DATA_DIR=<a clone of the data repository> bun run build`: the site into public/ (an empty folder works too).
 - `bun run routes`: write web/routes.gen.ts again after adding or renaming a page in web/pages/.
 

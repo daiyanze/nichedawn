@@ -12,5 +12,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun test
+      # lean's DOM tests again, in the Chrome the runner has: focus, input methods, the real HTML parser
+      - run: bun lean/test/chrome.ts
       - run: bun run build
       - run: bun run ext:build

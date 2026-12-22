@@ -1,4 +1,4 @@
-// A site with accounts for tests, through the Worker's own fetch, on an in-memory database. No network: Google, GitHub and Resend
+// A site with accounts for tests, through the Worker's own fetch, on an in-memory database. No network: Google, GitHub and the mail binding
 // are answered here.
 import { afterEach } from "bun:test";
 import worker, { type Env } from "../../src/index";
@@ -14,18 +14,17 @@ afterEach(() => { globalThis.fetch = real; });
 
 /** A site with accounts, the mails it sent, and a way to ask it things as one browser. */
 export function site(over: Partial<Env> = {}) {
-  const a = accountsDb(), mails: { to: string[]; subject: string; text: string }[] = [];
+  const a = accountsDb(), mails: { from: { email: string }; to: string[]; subject: string; text: string }[] = [];
+  let mailDown = false;
   const env = {
-    LOGIN: "on", ACCOUNTS: a.db, AUTH_SECRET: "s".repeat(40), RESEND_API_KEY: "re_x", LOGIN_EMAIL_FROM: "login@x.test", ADMIN_EMAILS: "Boss@x.test",
+    LOGIN: "on", ACCOUNTS: a.db, AUTH_SECRET: "s".repeat(40), EMAIL: { send: async (m: (typeof mails)[number]) => { if (mailDown) throw Object.assign(new Error("try later"), { code: "E_INTERNAL_SERVER_ERROR" }); mails.push(m); } }, ADMIN_EMAILS: "Boss@x.test",
     LOGIN_GOOGLE_ID: "g", LOGIN_GOOGLE_SECRET: "gs", LOGIN_GITHUB_ID: "h", LOGIN_GITHUB_SECRET: "hs",
     ASSETS: { fetch: async (r: Request) => (r.url.endsWith("/feed.json") ? Response.json([]) : r.url.endsWith("/days.json") ? Response.json({ "2026-12-22": { new: 9, gone: 2, checked: 30, go: 1, ids: 400 } }) : new URL(r.url).pathname.startsWith("/data/") ? Response.json({ path: new URL(r.url).pathname }) : new Response("<html>shell</html>", { headers: { "Content-Type": "text/html" } })) } as unknown as Fetcher,
     ...over,
   } as Env;
-  let mailStatus = 200;
   const people = new Map<string, { id: string; email: string; verified: boolean }>();
   globalThis.fetch = (async (i: RequestInfo | URL, init?: RequestInit) => {
     const url = i instanceof Request ? i.url : String(i), h = new Headers(init?.headers ?? (i instanceof Request ? i.headers : undefined));
-    if (url === "https://api.resend.com/emails") { mails.push(JSON.parse(String(init!.body))); return Response.json({}, { status: mailStatus }); }
     const who = people.get((h.get("Authorization") ?? "").replace(/^Bearer /i, ""));
     if (url.includes("login/oauth/access_token")) return Response.json({ access_token: new URLSearchParams(String(init?.body ?? (await (i as Request).text()))).get("code"), token_type: "bearer", scope: "user:email" });
     if (url.includes("api.github.com/user/emails")) return Response.json([{ email: who!.email, primary: true, verified: who!.verified }]);
@@ -56,5 +55,5 @@ export function site(over: Partial<Env> = {}) {
     };
     return { ask, json, byCode, byGithub, jar };
   }
-  return { env, ...a, mails, browser, settle: () => Promise.all(waits), failMail: () => { mailStatus = 500; } };
+  return { env, ...a, mails, browser, settle: () => Promise.all(waits), failMail: () => { mailDown = true; } };
 }

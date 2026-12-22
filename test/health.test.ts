@@ -64,9 +64,9 @@ describe("watchdog", () => {
     expect(staleMessage("2026-12-18", at)?.text).toContain("2 days old");
     const calls: string[] = [];
     const post = (async (url: string | URL | Request) => { calls.push(String(url)); return new Response("ok"); }) as typeof fetch;
-    const r = await watch({ DB: db("2026-12-19"), SLACK_WEBHOOK_URL: "https://hooks.example/x", RESEND_API_KEY: "k", ALERT_EMAIL_FROM: "a@example.com", ALERT_EMAIL_TO: "b@example.com" }, at, post);
+    const r = await watch({ DB: db("2026-12-19"), SLACK_WEBHOOK_URL: "https://hooks.example/x", EMAIL: { send: async (m: { to: string[] }) => { calls.push(m.to.join()); } }, ALERT_EMAIL_TO: "b@example.com" }, at, post);
     expect(r).toEqual({ stale: true, sent: ["slack", "email"] });
-    expect(calls).toEqual(["https://hooks.example/x", "https://api.resend.com/emails"]);
+    expect(calls).toEqual(["https://hooks.example/x", "b@example.com"]);
     expect((await watch({ DB: db(null, true) }, at, post)).stale).toBe(true);
     expect(await send({}, { title: "x", text: "y" }, post)).toEqual([]);
   });

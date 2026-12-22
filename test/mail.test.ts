@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { alertMail, dayAlerts } from "../src/alerts";
-import { addresses, loginCode, notice, sendMail } from "../src/mail";
+import { addresses, loginCode, notice, postMail, sendMail } from "../src/mail";
 import type { DayData, Gap, Verdict } from "../src/types";
 
 describe("mails", () => {
@@ -44,12 +44,15 @@ describe("mails", () => {
     expect(m.text).toContain("- Reviews: 3,000 users, 3.5 from 1,200 ratings, leads “video review” and “store reviews”");
   });
   test("sending says what went wrong, and never throws", async () => {
-    const mail = { from: "a@x.test", to: addresses(" b@x.test, ,c@x.test "), ...loginCode("en", "012345", "n.example") };
-    const bodies: { to: string[]; html: string }[] = [];
+    const to = addresses(" b@x.test, ,c@x.test "), mail = loginCode("en", "012345", "n.example"), taken: unknown[] = [], bodies: unknown[] = [];
+    const binding = (send: (m: unknown) => Promise<unknown>) => ({ send });
+    expect(await sendMail(binding(async (m) => { taken.push(m); }), to, mail)).toBeNull();
+    expect(taken[0]).toEqual({ from: { name: "Nichedawn", email: "mail@nichedawn.com" }, to: ["b@x.test", "c@x.test"], ...mail });
+    expect(await sendMail(binding(async () => { throw Object.assign(new Error("not set up"), { code: "E_SENDER_DOMAIN_NOT_AVAILABLE" }); }), to, mail)).toBe("E_SENDER_DOMAIN_NOT_AVAILABLE not set up");
     const ok = (async (_: unknown, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return new Response("{}"); }) as unknown as typeof fetch;
-    expect(await sendMail("k", mail, ok)).toBeNull();
-    expect(bodies[0]).toMatchObject({ to: ["b@x.test", "c@x.test"], html: mail.html });
-    expect(await sendMail("k", mail, (async () => new Response("no", { status: 403 })) as unknown as typeof fetch)).toBe("HTTP 403 no");
-    expect(await sendMail("k", mail, (async () => { throw new Error("down"); }) as unknown as typeof fetch)).toBe("down");
+    expect(await postMail("acc", "k", to, mail, ok)).toBeNull();
+    expect(bodies[0]).toEqual({ from: { name: "Nichedawn", address: "mail@nichedawn.com" }, to: ["b@x.test", "c@x.test"], ...mail });
+    expect(await postMail("acc", "k", to, mail, (async () => new Response("no", { status: 403 })) as unknown as typeof fetch)).toBe("HTTP 403 no");
+    expect(await postMail("acc", "k", to, mail, (async () => { throw new Error("down"); }) as unknown as typeof fetch)).toBe("down");
   });
 });

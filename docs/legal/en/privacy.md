@@ -36,8 +36,7 @@ Whoever runs the site can see your account details and request counts in order t
 
 ## Who else handles it
 
-- **Cloudflare** runs the site, stores its database and counts its visitors.
-- **Resend** delivers login codes by e-mail, so it receives your address and the mail.
+- **Cloudflare** runs the site, stores its database, counts its visitors and delivers login codes by e-mail, so it also receives your address and the mail.
 - **Google** or **GitHub**, when you log in with one of them, learns that you logged in here.
 
 These companies may handle the data in countries other than yours. Beyond them, data is passed on only when the law requires it.

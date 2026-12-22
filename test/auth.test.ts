@@ -43,7 +43,7 @@ describe("the switch", () => {
     expect(await b.json<Me>("/api/me")).toEqual({ login: "on", ways: ["google", "github", "email"], user: null, scan: { day: "2026-12-22", new: 9, gone: 2, checked: 30, go: 1, ids: 400 } });
   });
   test("only the ways that have their keys are offered", async () => {
-    expect((await site({ LOGIN_GOOGLE_SECRET: undefined, RESEND_API_KEY: undefined }).browser().json<Me>("/api/me")).ways).toEqual(["github"]);
+    expect((await site({ LOGIN_GOOGLE_SECRET: undefined, EMAIL: undefined }).browser().json<Me>("/api/me")).ways).toEqual(["github"]);
   });
 });
 
@@ -51,7 +51,7 @@ describe("a code by mail", () => {
   test("logs in, makes the account, and opens the data; each request is counted", async () => {
     const s = site(), b = s.browser();
     expect((await b.byCode("Dana@x.test")).status).toBe(200);
-    expect(s.mails[0]).toMatchObject({ to: ["dana@x.test"], from: "login@x.test" } as object);
+    expect(s.mails[0]).toMatchObject({ to: ["dana@x.test"], from: { name: "Nichedawn", email: "mail@nichedawn.com" } } as object);
     expect((await b.json<Me>("/api/me")).user).toMatchObject({ email: "dana@x.test", admin: false });
     expect((await b.ask("/data/today.json")).status).toBe(200);
     await b.ask("/data/index/days.json");

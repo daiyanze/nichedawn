@@ -140,7 +140,7 @@ export const PORT_EDGE_WORDS = ["a", "an", "the", "for", "to", "from", "of", "in
 
 export const PORT = { minChromeUsers: 1000, low: { firefox: 100 } as Record<string, number>, termsPerQuery: 25, itemsPerPage: 20_000, listMax: 500 };
 
-/** Login (auth.ts). Resend's free plan sends 100 mails a day, and the scan's alerts share it. */
+/** Login (auth.ts). The Workers plan includes 3,000 mails a month, about 100 a day. */
 export const LOGIN = {
   sessionDays: 30,
   freshMinutes: 30, // how recent a login must be to delete the account
@@ -174,6 +174,6 @@ export const TRAFFIC = {
   alarmShare: 0.01, // of a day's requests failing raises the alarm,
   alarmErrors: 20, // from this many on
   alarmFull: 0.8, // of what a plan includes
-  // Workers Paid (developers.cloudflare.com/workers/platform/pricing) and Resend's free plan (resend.com/docs/knowledge-base/account-quotas-and-limits), read 2026-12-22
+  // Workers Paid (developers.cloudflare.com/workers/platform/pricing and /email-service/platform/pricing), read 2026-12-22
   included: { size: 5e9, mail: 3000, rows: 25e9, requests: 10e6 },
 };

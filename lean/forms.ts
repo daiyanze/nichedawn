@@ -81,7 +81,7 @@ export function checkForm(form: HTMLFormElement, rules: Rules = {}, opts: { focu
     if (custom) f.setCustomValidity(custom);
     const bad = !f.validity.valid, box = messageBox(form, f.name, bad);
     if (box) box.textContent = bad ? f.validationMessage : "";
-    f.toggleAttribute("aria-invalid", bad);
+    if (bad) f.setAttribute("aria-invalid", "true"); else f.removeAttribute("aria-invalid");
     if (bad) f.setAttribute("aria-describedby", box!.id);
     if (bad) first ??= f;
   }

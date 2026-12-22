@@ -3,13 +3,14 @@
  * /api/auth/* (logging in and out) and /api/account* (the account page). Better Auth's own addresses stay closed except
  * for the few in OPEN: whatever else a later version adds is not reachable until it is listed here.
  */
-import { auth, loginMode, mailFrom, ways, type AccountsDb, type AuthEnv, type Way } from "./auth";
+import { auth, loginMode, mailFrom, ways, type AccountsDb, type AuthEnv } from "./auth";
 import { LOGIN } from "./config";
 import type { Need } from "./gate";
 import { visitor } from "./limit";
+import type { AccountPage, Me, ScanFacts } from "./me";
 import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
 
-export interface Person { id: string; name: string; email: string; image?: string | null; role?: string | null }
+export interface Person { id: string; name: string; email: string; role?: string | null }
 export interface Caller {
   person: Person;
   via: "session" | "token";
@@ -40,7 +41,8 @@ export async function identify(req: Request, url: URL, env: AuthEnv, need: Need,
   const db = env.ACCOUNTS!;
   if (need === "login" || need === "feed") {
     const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.get("Authorization") ?? "")?.[1];
-    const given = bearer ?? (need === "feed" ? url.searchParams.get("k") : null);
+    // a feed reader and some AI apps can be given an address and nothing else: there the key is part of it
+    const given = bearer ?? (need === "feed" || url.pathname === "/mcp" ? url.searchParams.get("k") : null);
     // a token that is no good is not made up for by a cookie: the caller should hear that it stopped working
     if (given) {
       const person = await ownerOf(db, given, need === "feed", now);
@@ -53,7 +55,7 @@ export async function identify(req: Request, url: URL, env: AuthEnv, need: Need,
   const { response, headers } = await auth(env, url.origin).api.getSession({ headers: req.headers, query: { disableCookieCache: strict }, returnHeaders: true });
   if (!response) return null;
   const u = response.user as Person;
-  return { person: { id: u.id, name: u.name, email: u.email, image: u.image ?? null, role: u.role ?? null }, via: "session", session: response.session.id, cookies: headers.getSetCookie() };
+  return { person: { id: u.id, name: u.name, email: u.email, role: u.role ?? null }, via: "session", session: response.session.id, cookies: headers.getSetCookie() };
 }
 
 export const allowed = (need: Need, c: Caller | null) => need === "open" || (!!c && (need === "login" || need === "feed" || (c.via === "session" && (need === "account" || c.person.role === "admin"))));
@@ -78,13 +80,26 @@ const body = async (req: Request): Promise<Record<string, unknown>> => {
 };
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
+/** Once a day (the cron trigger): what is no longer needed goes. */
+export async function sweep(db: AccountsDb, now = Date.now()) {
+  const iso = new Date(now).toISOString();
+  await db.batch([
+    db.prepare("DELETE FROM codes WHERE at < ?").bind(now - 2 * 86400_000),
+    db.prepare('DELETE FROM verification WHERE "expiresAt" < ?').bind(iso),
+    db.prepare('DELETE FROM session WHERE "expiresAt" < ?').bind(iso),
+    db.prepare("DELETE FROM uses WHERE day < ?").bind(new Date(now - LOGIN.keepUsesDays * 86400_000).toISOString().slice(0, 10)),
+  ] as unknown as D1PreparedStatement[]);
+}
+
 // ---------------------------------------------------------------- /api/me and /api/auth/*
 
-export async function me(req: Request, url: URL, env: AuthEnv): Promise<Response> {
+export async function me(req: Request, url: URL, env: AuthEnv, scan: () => Promise<ScanFacts | null>): Promise<Response> {
   const mode = loginMode(env);
-  if (mode === "off") return done({ login: "off", ways: [], user: null });
+  if (mode === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
   const c = await identify(req, url, env, "open");
-  return done({ login: mode, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, image: c.person.image, admin: c.person.role === "admin" } }, c?.cookies);
+  const out: Me = { login: mode, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin" } };
+  if (!c) out.scan = await scan().catch(() => null);
+  return done(out, c?.cookies);
 }
 
 export async function authApi(req: Request, url: URL, env: AuthEnv, post: typeof fetch = fetch): Promise<Response> {
@@ -132,17 +147,6 @@ async function sendCode(req: Request, url: URL, env: AuthEnv, post: typeof fetch
 // ---------------------------------------------------------------- /api/account
 
 const all = async <T>(db: AccountsDb, sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
-
-export interface AccountPage {
-  name: string;
-  email: string;
-  created: string;
-  ways: Way[];
-  linked: string[];
-  tokens: { id: string; name: string; tail: string; created: number; used: number | null }[];
-  feed: string;
-  sessions: { id: string; agent: string; seen: string; here: boolean }[];
-}
 
 /** GET /api/account is the whole account page in one answer; POST /api/account/<what> changes one thing. */
 export async function accountApi(req: Request, url: URL, env: AuthEnv, c: Caller): Promise<Response> {

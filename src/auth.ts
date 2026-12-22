@@ -12,6 +12,7 @@ import { betterAuth } from "better-auth";
 import { admin, emailOTP } from "better-auth/plugins";
 import { APP, LOGIN } from "./config";
 import type { Db } from "./items";
+import type { LoginMode, Way } from "./me";
 
 /** The part of D1 used for accounts. */
 export type AccountsDb = Db & Pick<D1Database, "batch">;
@@ -32,9 +33,6 @@ export interface AuthEnv {
   /** comma-separated addresses that become administrators when they log in */
   ADMIN_EMAILS?: string;
 }
-
-export type LoginMode = "off" | "try" | "on";
-export type Way = "google" | "github" | "email";
 
 export const loginMode = (env: AuthEnv): LoginMode => (env.ACCOUNTS && env.AUTH_SECRET && (env.LOGIN === "on" || env.LOGIN === "try") ? env.LOGIN : "off");
 
@@ -77,7 +75,8 @@ function make(env: AuthEnv, origin: string) {
     },
     account: {
       // the code by mail always works, so the last of the others may be taken off
-      accountLinking: { enabled: true, allowUnlinkingAll: true },
+      // a person who is logged in may connect a GitHub or Google account with another address
+      accountLinking: { enabled: true, allowUnlinkingAll: true, allowDifferentEmails: true },
       // the keys Google and GitHub give are not used after the login
       encryptOAuthTokens: true,
     },
@@ -86,7 +85,7 @@ function make(env: AuthEnv, origin: string) {
       user: {
         create: {
           // An address nobody proved is not let in: its real owner would later log in by code and share the account with whoever claimed it first.
-          before: async (u) => (u.emailVerified ? { data: { ...u, role: isAdmin(env, u.email) ? "admin" : "user" } } : false),
+          before: async (u) => (u.emailVerified ? { data: { ...u, image: null, role: isAdmin(env, u.email) ? "admin" : "user" } } : false),
         },
       },
       session: {

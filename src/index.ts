@@ -12,7 +12,7 @@
  * says which addresses do not.
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
-import { accountApi, allowed, authApi, count, identify, me, withCookies, type Caller } from "./account";
+import { accountApi, allowed, authApi, count, identify, me, sweep, withCookies, type Caller } from "./account";
 import { atom, type Alert } from "./alerts";
 import { loginMode, type AuthEnv } from "./auth";
 import { prototypePrompt, type Brief } from "./brief";
@@ -24,10 +24,11 @@ import { authorized, needs, OPEN_FILE, PANEL_PAGE, refusal } from "./gate";
 import { checkTerm, CheckError, cleanTerm, StoreBusy, type CheckDeps, type CheckResult } from "./live";
 import { limited, SUMMARY_PAGE, type LimitEnv } from "./limit";
 import { itemSummary, ORIGIN, termSummary, withSummary, type Summary } from "./summary";
-import { agentMarkdown } from "./agent";
+import { agentMarkdown, TOKEN } from "./agent";
 import { blogFile } from "./blog";
 import { signals } from "./signals";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
+import type { ScanFacts } from "./me";
 import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
@@ -159,6 +160,13 @@ async function file(env: Env, origin: string, path: string): Promise<Response | 
   return r.ok && !(r.headers.get("Content-Type") ?? "").startsWith("text/html") ? r : null;
 }
 const json = async <T>(env: Env, origin: string, path: string, fallback: T): Promise<T> => ((await (await file(env, origin, path))?.json()) as T) ?? fallback;
+
+/** The numbers of the newest scan, for the login page (/api/me). */
+async function lastScan(env: Env, origin: string): Promise<ScanFacts | null> {
+  const days = await json<Record<string, DayMeta>>(env, origin, "/data/index/days.json", {});
+  const day = Object.keys(days).sort().pop(), d = day && days[day];
+  return d ? { day, new: d.new, gone: d.gone, checked: d.checked, go: d.go, ids: d.ids } : null;
+}
 
 /** /follow.xml?t=&i=: the Atom feed of one visitor's list (follow.ts), kept an hour per address like the API answers. */
 async function followFeed(req: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -322,12 +330,13 @@ export default {
   /** The cron trigger (wrangler.jsonc): is today's scan in the database? (watch.ts) */
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(watch(env));
+    if (env.ACCOUNTS) ctx.waitUntil(sweep(env.ACCOUNTS));
   },
 } satisfies ExportedHandler<Env>;
 
 /** The answer to a request that was let in. */
 async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null): Promise<Response> {
-  if (url.pathname === "/api/me") return me(req, url, env);
+  if (url.pathname === "/api/me") return me(req, url, env, () => lastScan(env, url.origin));
   if (url.pathname.startsWith("/api/auth/")) return authApi(req, url, env);
   if (caller && (url.pathname === "/api/account" || url.pathname.startsWith("/api/account/"))) return accountApi(req, url, env, caller);
   if (url.pathname === "/api/check") {
@@ -343,7 +352,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
   if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx));
   if (url.pathname === "/agent.md")
-    return new Response(agentMarkdown(url.origin, tools(env, url.origin, ctx)), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
+    return new Response(agentMarkdown(url.origin, tools(env, url.origin, ctx), loginMode(env) === "on" ? TOKEN : ""), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
   if (url.pathname === "/feed.xml")
     return new Response(atom(await json<Alert[]>(env, url.origin, "/data/feed.json", []), url.origin), { headers: { "Content-Type": "application/atom+xml; charset=utf-8" } });
   // the addresses for search engines, written by the build (scripts/build.ts) with a stand-in for the site's own address

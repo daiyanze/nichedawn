@@ -11,7 +11,11 @@
  * maxAge (ms): an answer older than this is read again at the next ask, so a page left open overnight shows the
  * next day's data once it moves to another page. The server's own caching still applies (an unchanged file is a
  * short "not modified"). Without maxAge an answer is kept until clear().
+ *
+ * An answer that is not 2xx rejects with an HttpError (send.ts), whose status tells a 401 from a 404.
  */
+import { answerOf } from "./send";
+
 export interface Loader {
   /** The parsed JSON at url, fetched once and shared. signal: give up waiting when it aborts (null: never). */
   load<T>(url: string, opts?: { signal?: AbortSignal | null }): Promise<T>;
@@ -55,10 +59,7 @@ export function createLoader(opts: LoaderOptions = {}): Loader {
     if (had && now() - had.at < maxAge) return had.p as Promise<T>;
     const entry = {
       at: now(),
-      p: get(url).then((r) => {
-        if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-        return r.json();
-      }).catch((e) => {
+      p: get(url).then((r) => answerOf<unknown>(r, url)).catch((e) => {
         if (cache.get(url) === entry) cache.delete(url);
         throw e;
       }),

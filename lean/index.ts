@@ -18,6 +18,7 @@ export { THEME_BOOT, themeButton } from "./ui/theme";
 export { el, kept, listen, single, stepKey } from "./ui/dom";
 export { batch, bindValue, computed, untrack, effect, mount, onCleanup, onMount, openScope, scope, selector, signal, type ReadSignal, type Signal } from "./reactive";
 export { checkForm, fillForm, fromQuery, handleSubmit, readForm, syncQuery, toQuery, type Rules, type Values } from "./forms";
+export { action, answerOf, createSender, HttpError, type Action, type ActionOptions, type Send, type SendOptions } from "./send";
 export { ChunkError, combine, defineFeature, lazy, type Feature, type LazyPage, type RouteDef, type RouteEntry } from "./feature";
 export { isNotFound, notFound, NotFound, pageRoute, type PageModule, type ReadsCtx } from "./pages";
 export { For, type ForProps } from "./list";

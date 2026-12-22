@@ -53,6 +53,8 @@ export interface RouterOptions {
   onError?: (err: unknown, ctx: PageCtx) => void;
   /** Runs before every page is drawn: mark the current nav link, close menus, rewrite an old address. */
   before?: (ctx: PageCtx) => void;
+  /** Asked before a page is drawn (it may wait): gives another page to draw in its place, e.g. a login, or nothing. */
+  guard?: (ctx: PageCtx) => Page | undefined | Promise<Page | undefined>;
   /** The folder of the site the app lives under, e.g. "/app". Default: the site's root. */
   base?: string;
   /** Addresses the server answers, never the router, e.g. /^\/(api|data)(\/|$)/. Files (.ext) always are. */
@@ -141,6 +143,9 @@ export function startRouter(o: RouterOptions): Router {
       const m = matchRoute(routes, stripBase(location.pathname, base));
       route = m?.page ?? (o.notFound ? { page: o.notFound } : undefined);
       ctx.params = m?.params ?? {};
+      const instead = await o.guard?.(ctx);
+      if (left()) return;
+      if (instead) route = { page: instead };
       const [stop, close] = openScope();
       const r = route;
       // read when it fires: a page file's loading is known once its code is in

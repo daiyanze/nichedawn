@@ -19,7 +19,7 @@ Poor fit: real-time collaboration, large editors, apps where most of the screen 
 Svelte or similar there. lean has small signals (`reactive.ts`) and form helpers (`forms.ts`) for the parts of
 a page that change in place, but a page is still a function that writes HTML.
 
-Size (minified and gzipped): router and loader 1.7 KB; everything, reactivity and forms included, about 9 KB.
+Size (minified and gzipped): router and loader 1.7 KB; signals, JSX, `<For>` and `<Catch>` 6.5 KB, `hydrate` 1.3 KB more.
 A bundler only keeps the parts a project imports.
 
 ## Parts
@@ -30,10 +30,12 @@ A bundler only keeps the parts a project imports.
 | `routes.ts` | `matchRoute()`: patterns like `/day/:day` or `/day/:day(\\d{4}-\\d\\d-\\d\\d)`; pure, tested |
 | `links.ts` | `isAppLink()` (which clicks the router takes; pure, tested), `markExternal()` / `watchExternal()` (outside links get a new tab and `rel`) |
 | `data.ts` | `createLoader()`: `load(url)` fetches JSON once and shares it; failures are not cached; `prefetch(urls)`; `createLoader({ signal: pageSignal })` ties each read to the page that asked, `{ signal: null }` for code that is not a page |
-| `reactive.ts` | `signal()`, `computed()`, `effect()`, `batch()`; `mount(el, render)` redraws a block when what it read changes; `bindValue()` ties a control to a signal; `onCleanup()` runs when the page is left. Effects made by a page stop on their own when it is left |
+| `reactive.ts` | `signal()`, `computed()`, `effect()`, `batch()`; `mount(el, render)` redraws a block when what it read changes; `bindValue()` ties a control to a signal; `selector()` for one picked out of many; `onMount()`, and `onCleanup()` when the page or part is left. A change runs each effect once, never on half of it. Effects made by a page stop on their own when it is left |
 | `forms.ts` | `readForm()` / `fillForm()`, `checkForm()` (the browser's own checks plus your rules, messages under each field), `handleSubmit()` (checks, runs, disables the button meanwhile), `syncQuery()` (fields live in the address bar) |
 | `markdown.ts`, `docs.ts` | `markdown(text)` gives `{ meta, title, html, toc }`: front matter, headings with ids, lists, tables, code, quotes and GitHub alerts (`> [!TIP]`), everything else escaped. `docs.ts` (build time) turns a folder like `docs/guide/<lang>/01-start.md` into served `.md` files and an `index.json` of pages, with `{{name}}` filled in from the code (an unknown name fails the build); `docHref()` turns `./02-x.md` links into page addresses |
-| `jsx-runtime.ts` | JSX into real DOM nodes, no diffing: `class` as a string, object or list, `onClick`-style listeners, `ref`, typed attributes (a typo is a type error); a function or signal as an attribute or child redraws only that part; `<Html html>` / `raw()` for trusted HTML strings |
+| `jsx-runtime.ts` | JSX into real DOM nodes, no diffing: `class` as a string, object or list, `onClick`-style listeners, `ref`, typed attributes (a typo is a type error); a function or signal as an attribute or child redraws only that part; SVG and MathML; `<Catch>` keeps an error to its part; `<Html html>` / `raw()` for trusted HTML strings |
+| `list.ts` | `<For each key>`: only rows that are new, gone or out of order are touched, the rest keep elements, focus and text being typed |
+| `server.ts`, `render.ts` | `renderToString()` writes the same components as HTML in a Worker or a build; `hydrate()` takes that HTML over in the browser, with what was typed meanwhile; `render()` draws from scratch; `dataTag()` / `readData()` carry the data |
 | `pages.ts`, `fsroutes.ts` | pages by file: `pages/day/[day].tsx` is `/day/:day`; `fsroutes.ts` writes the routes module from the folder at build time, `pageRoute()` loads each file when first opened, a page file can export `reads`, `loading`, `error`; `notFound()` from a page draws the app's notFound page |
 | `feature.ts` | `lazy(() => import("./page"), "pageFn")` (a page's code is downloaded when first opened or pointed at), `defineFeature({ name, routes, prefetch, palette, go })` and `combine()` (each block of the app registers itself; a route or key claimed twice fails at start-up), per-route `{ page, loading, error }`, `ChunkError` |
 | `html.ts` | `esc()`, and `html\`...\`` which escapes every value unless it is `raw()` or another `html` result |
@@ -128,6 +130,32 @@ table for another language, sees whole phrases. And a `<table>` built in JSX get
 write it, as the HTML parser would have added it. A `<select value>` is set after its options are in, so it
 picks among them.
 
+## Next to Preact
+
+js-framework-benchmark, 2026-12-22, Preact 11.0, headless Chrome 159 with that benchmark's CPU slowdown, median of 8, on a
+4-core cloud machine. Milliseconds from click to paint, and in brackets the JavaScript part of them. The machine is noisy:
+differences under about 15% in the first number say nothing. How to run it: [bench/README.md](bench/README.md).
+
+| | lean | Preact, classes tuned by hand | Preact, hooks | Preact, signals |
+| --- | --- | --- | --- | --- |
+| create 1,000 rows | 91 (22) | 97 (24) | 87 (22) | 97 (30) |
+| replace 1,000 rows | 91 (24) | 97 (29) | 98 (29) | 108 (38) |
+| change every 10th row | 77 (3) | 80 (9) | 107 (42) | 75 (4) |
+| select a row | 15 (2) | 17 (5) | 97 (72) | 28 (9) |
+| swap two rows | 102 (3) | 99 (7) | 149 (61) | 105 (11) |
+| remove a row | 67 (1) | 60 (3) | 106 (27) | 61 (4) |
+| create 10,000 rows | 1,254 (207) | 1,151 (193) | 1,224 (219) | 1,378 (285) |
+| append 1,000 rows | 125 (23) | 103 (22) | 118 (31) | 149 (38) |
+| clear 1,000 rows | 53 (45) | 53 (43) | 55 (47) | 102 (92) |
+| the whole, 1.00 = best at every line | 1.06 (1.01) | 1.05 (1.59) | 1.48 (4.35) | 1.28 (2.16) |
+| bundle, gzipped | 6.6 KB | 6.7 KB | 6.3 KB | 9.1 KB |
+
+"Tuned by hand" has a `shouldComponentUpdate` in its rows; the hooks one is written plainly, without `memo`. lean's is written the
+plain way too, with `<For>` and `selector`.
+
+Not here, and in Preact or its companions: context (use a module's signal, or a prop), portals, streaming HTML, changing code
+without a reload, and years of use by many people.
+
 ## Pages by file
 
 The simplest way to lay out an app: one file per address under `pages/`, and no route written by hand.
@@ -210,6 +238,8 @@ in about 100 lines.
 ## Tests
 
 `bun test lean` runs the pure parts (routes, link rules, loader, html escaping, palette ranking, signals, query values) and, in happy-dom, the router (pages left early, listeners and effects going with their page, `#part` links), JSX, the select menus, the keyboard shortcuts and the `lean:` messages.
+
+`bun lean/test/chrome.ts` runs the tests of `test/dom` again in a real Chrome (`CHROME=path` to name one), with those only a browser can pass: typing, input methods, focus and carets while rows move. Among them are random lists, random graphs of signals and random trees written by the server and taken over, each compared with a fresh drawing.
 
 A listener a page puts on `document` or `window` goes through `listen(target, type, fn)` (ui/dom.ts): it is taken off when the page is left.
 `tsc --noEmit -p lean` type-checks the kit and the starter.

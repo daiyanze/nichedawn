@@ -31,6 +31,8 @@ const rows = signal<Item[]>([]);
 
 - **HTML names**: `class` (a string, `{ a: true }` or a list), `for`, `tabindex`, `colspan`, `aria-*`, `data-*`.
   Never `className` or `htmlFor`.
+- **`aria-*` with true or false** is written out ("true", "false"), not left out: style `[aria-invalid=true]`, not
+  `[aria-invalid]`. Other attributes: true is an empty one, false leaves it out.
 - **Listeners**: `onClick`, `onKeyDown`, `onInput`, `onPointerMove`. A lower-case `onclick` sets an attribute and
   nothing listens.
 - **Tables**: write `<tbody>` yourself. JSX does not add it as HTML does, and row keys, styles and tests look for
@@ -46,9 +48,48 @@ const rows = signal<Item[]>([]);
 - **`<select value={v}>`** works (the value is set once the options are in). An `<option value>` is an attribute.
 - **Text next to text** becomes one text node (`{n} users` reads as "3 users"), so the Chinese word table can
   find whole phrases. Keep a sentence in one element; do not split it across components.
-- **SVG** is not made with JSX here: draw it as a string and pass it through `<Html>`.
+- **SVG** tags work as they are, with their SVG attribute names (`viewBox`, `stroke-width`). The names HTML has too
+  take a prefix inside a drawing: `<svg:a>`, `<svg:title>`, `<svg:style>`. A chart drawn as a string goes through `<Html>`.
 - **Code still built from strings** can take a JSX part through `toHtml(<Chip ... />)`; listeners and live parts
   do not come along.
+
+## Lists whose rows stay
+
+`{() => rows.value.map(...)}` makes the whole list again at every change. That is fine for a list that only shows
+something. Use `<For>` when a row holds a field, focus, a menu or a player, or when the list is long and changes often:
+
+```tsx
+<tbody>
+  <For each={rows} key={(r) => r.id}>
+    {(r, i) => <tr><td>{() => i.value + 1}</td><td>{() => r.value.name}</td></tr>}
+  </For>
+</tbody>
+```
+
+- `r` and `i` are **signals**, because the item and its place can change while the row stays: read them in a function,
+  `{() => r.value.name}`. `{r.value.name}` is read once and goes stale. The id (the key) never changes, so once is right.
+- `each` is a signal of a list or a function, `each={() => rows.value.filter(...)}`, not a plain array that changes.
+- `key` belongs on `<For>` and is a function. A `key` on a tag does nothing.
+- Change the list by writing a new one (`rows.value = rows.value.map(...)`): `rows.value.push(x)` tells nobody.
+- One of many (the open row, the picked row): `const isOpen = selector(openId)` outside the list, `class={() => ({ on: isOpen(id) })}`
+  in the row. Then two rows redraw, not all.
+
+## Errors in one part
+
+`<Catch fallback={(e, retry) => <p>No chart <button onClick={retry}>Try again</button></p>}>{() => <Chart />}</Catch>`: the child is a
+**function**. It catches errors while the part is drawn and later in its effects and live parts, not in event handlers
+or after an await.
+
+## HTML from the server
+
+`renderToString(() => <Page data={d} />)` (server.ts, in a Worker or the build) writes HTML; `hydrate(el, () => <Page data={d} />)`
+in the browser takes it over. For components used both ways:
+
+- Do not touch `document`, `window` or an element in the body of the component. Take elements with `ref` and use them in
+  `effect`, `onMount` or a handler: those run once the elements are there, and not on the server.
+- JSX is not an element there: no `(<p />) as HTMLElement` followed by calls on it.
+- Both sides need the same data: `dataTag(id, data)` on the server, `readData(id)` in the browser. Nothing from the clock,
+  the language or `Math.random()` in the first drawing.
 
 ## Signals and effects
 
@@ -59,8 +100,12 @@ batch(() => { a.value = 1; b.value = 2; });                    // effects run on
 n.peek();                                                       // read without depending on it
 ```
 
-- Effects run **at once**, inside the write that changed what they read (outside `batch`).
-- An effect must not write a signal it also reads: it starts itself again without end. Read it with `.peek()`.
+- Effects run **at once**, before the write that changed what they read returns (outside `batch`), each once however
+  many of the things it read changed. A computed is worked out when read, so keep side effects out of it.
+- An effect that writes a signal it also reads runs again until nothing changes; one that never settles is stopped with
+  an error. Read that signal with `.peek()`.
+- What an effect makes (an inner effect, `onCleanup`) ends when the effect runs again.
+- `onMount(fn)` runs once the part is in the document: measure, focus, scroll there, not in the component's body.
 - Effects, live parts and `onCleanup(fn)` made while a page draws stop when the page is left. Work that
   outlives the page (a timer, a listener on `document` or `window`) goes through `onCleanup` or `listen()`.
 - `bindValue(input, sig)` keeps a form control and a signal in step both ways; everything else is one way.
@@ -81,6 +126,8 @@ n.peek();                                                       // read without 
 
 - `bun test`. DOM tests run in happy-dom: `GlobalRegistrator.register(...)` first, then `await import(...)` the
   code under test (see lean/test/*.test.ts). happy-dom has no layout (`offsetParent`, sizes) and no `SVGAElement`.
+- `bun lean/test/chrome.ts` runs lean/test/dom again in a real Chrome, plus lean/test/chrome/: focus, carets, input
+  methods. Run it after changing jsx-runtime, list, render or server.
 - The root tsconfig has no DOM types: a test of pure logic must not import a `.tsx` file or `lean/index`. Keep
   logic that needs testing in plain `.ts` files with no DOM (lib/, tableview.ts, days.ts).
 

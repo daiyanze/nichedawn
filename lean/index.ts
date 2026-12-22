@@ -14,9 +14,11 @@ export { createPalette, filterRanked, rank, type Palette, type PaletteItem, type
 export { MAC, modLabel, rowWalker, startKeys, typing, type KeyOptions } from "./ui/keys";
 export { THEME_BOOT, themeButton } from "./ui/theme";
 export { el, kept, listen, single, stepKey } from "./ui/dom";
-export { batch, bindValue, computed, untrack, effect, mount, onCleanup, openScope, scope, signal, type ReadSignal, type Signal } from "./reactive";
+export { batch, bindValue, computed, untrack, effect, mount, onCleanup, onMount, openScope, scope, selector, signal, type ReadSignal, type Signal } from "./reactive";
 export { checkForm, fillForm, fromQuery, handleSubmit, readForm, syncQuery, toQuery, type Rules, type Values } from "./forms";
 export { ChunkError, combine, defineFeature, lazy, type Feature, type LazyPage, type RouteDef, type RouteEntry } from "./feature";
 export { isNotFound, notFound, NotFound, pageRoute, type PageModule, type ReadsCtx } from "./pages";
-export { cls, Fragment, Html, toHtml, type Child, type ClassValue } from "./jsx-runtime";
+export { For, type ForProps } from "./list";
+export { hydrate, readData, render } from "./render";
+export { Catch, cls, Fragment, Html, toHtml, type Child, type ClassValue } from "./jsx-runtime";
 export { docHref, frontMatter, inline, markdown, slugify, type DocEntry, type MdDoc, type MdOptions, type TocEntry } from "./markdown";

@@ -59,7 +59,7 @@
 
 /* a form field that failed its check (forms.ts) */
 .lean-error{display:block;min-height:0;color:#c0392b;font-size:12px;margin-top:2px}.lean-error:empty{display:none}
-[aria-invalid]{outline:1px solid #c0392b;outline-offset:1px}
+[aria-invalid]:not([aria-invalid=false]){outline:1px solid #c0392b;outline-offset:1px}
 :root[data-theme="dark"] .lean-error{color:#f87171}
 
 /* the row j and k are on (ui/keys.ts rowWalker) */

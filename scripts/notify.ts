@@ -29,7 +29,7 @@ if (!existsSync(join(data, "runs", day, "day.json"))) {
   process.exit(0);
 }
 const prev = (await readdir(join(data, "runs"))).filter((d) => d < day && existsSync(join(data, "runs", d, "day.json"))).sort().pop();
-const alerts = dayAlerts(await read(day), prev ? await read(prev) : null);
+const scanned = await read(day), alerts = dayAlerts(scanned, prev ? await read(prev) : null);
 console.log(`${day}: ${alerts.length} alert(s) compared with ${prev ?? "nothing"}`);
 if (!alerts.length) process.exit(0);
 
@@ -50,7 +50,7 @@ if (SLACK_WEBHOOK_URL) {
   });
 }
 if (RESEND_API_KEY && ALERT_EMAIL_FROM && ALERT_EMAIL_TO) {
-  const mail = alertMail(day, alerts, origin);
+  const mail = alertMail(scanned, alerts, origin);
   await over("email", { subject: mail.subject, text: mail.text }, () => sendMail(RESEND_API_KEY, { from: ALERT_EMAIL_FROM, to: addresses(ALERT_EMAIL_TO), ...mail }));
 }
 if (!SLACK_WEBHOOK_URL && !RESEND_API_KEY) console.log("no channel configured (SLACK_WEBHOOK_URL or RESEND_API_KEY)");

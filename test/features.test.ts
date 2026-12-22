@@ -76,10 +76,10 @@ describe("alerts", () => {
     expect(xml).toContain('href="https://n.example/app/term?t=d"');
     expect(xml).not.toContain("X & Tool");
     expect(slackBody("2026-12-19", alerts, "https://n.example").text).toContain("<https://n.example/app/term?t=a|a>");
-    const m = alertMail("2026-12-19", alerts);
-    expect(m.subject).toBe("Build now: a, and 2 more (2026-12-19)");
-    expect(m.html).toContain("x &lt;tool&gt;");
+    const m = alertMail(d2, alerts);
+    expect(m.subject).toBe("One keyword to build now: a");
     expect(m.html).toContain("X &amp; Tool");
+    expect(m.html).toContain("x &lt;tool&gt;");
   });
 });
 

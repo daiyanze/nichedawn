@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { alertMail, type Alert } from "../src/alerts";
+import { alertMail, dayAlerts } from "../src/alerts";
 import { addresses, loginCode, notice, sendMail } from "../src/mail";
+import type { DayData, Gap, Verdict } from "../src/types";
 
 describe("mails", () => {
   test("the login code is in the subject, the text and the page, in one piece", () => {
@@ -16,13 +17,24 @@ describe("mails", () => {
     expect(m.html).not.toMatch(/<b>|<i>|<go>|"b"/);
     expect(m.text).toContain("a & <i>");
   });
+  const day = (verdicts: Partial<Verdict>[], gaps: Partial<Gap>[] = []) => ({ day: "2026-12-19", verdicts, gaps }) as DayData;
+  const mailOf = (d: DayData) => alertMail(d, dayAlerts(d), "https://n.example");
   test("a day with very many alerts stays short, and says how many are left out", () => {
-    const many: Alert[] = Array.from({ length: 400 }, (_, i) => ({ day: "2026-12-19", kind: "WATCH", term: `term ${i}`, text: "why ".repeat(20) }));
-    const m = alertMail("2026-12-19", many, "https://n.example");
-    expect(m.html).toContain("385 more on the day's page");
+    const m = mailOf(day([], (["delisted", "stale", "low_rating"] as const).flatMap((kind) => Array.from({ length: 400 }, (_, i) => ({ kind, id: `${kind}${i}`, name: `Extension ${i} ${"x".repeat(60)}`, term: "", users: i, days: 400, rating: 2 })))));
+    expect(m.subject).toBe("Nothing to build now, 1200 new openings");
+    expect(m.html).toContain("and 392 more");
     // Gmail cuts a mail off at about 102 KB
     expect(m.html.length).toBeLessThan(60_000);
     expect(m.html).toContain('href="https://n.example/app/day/2026-12-19"');
+  });
+  test("calls carry the leader's figures, and the most used openings come first", () => {
+    const m = mailOf(day(
+      [{ term: "a b", verdict: "WATCH", leader: "Tool (new) (1290, 6d)", leader_pace: 214.6 }, { term: "c", verdict: "WATCH", leader: "", leader_pace: 0 }],
+      [{ kind: "delisted", id: "s", name: "Small", term: "", users: 5 }, { kind: "delisted", id: "l", name: "Large", term: "", users: 1_000_000 }],
+    ));
+    expect(m.subject).toBe("2 keywords to watch");
+    expect(m.text).toContain("- a b: 1,290, 215 (led by Tool (new))");
+    expect(m.text).toContain("- Large: 1,000,000\n- Small: 5");
   });
   test("sending says what went wrong, and never throws", async () => {
     const mail = { from: "a@x.test", to: addresses(" b@x.test, ,c@x.test "), ...loginCode("en", "012345", "n.example") };

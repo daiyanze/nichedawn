@@ -4,8 +4,8 @@
  * the e-mail are all written from this list (scripts/notify.ts sends the last two).
  */
 import { APP } from "./config";
-import { button, esc, frame, list, para, type Mail } from "./mail";
-import type { DayData, Gap } from "./types";
+import { esc, frame, heading, link as mailLink, small, table, type Mail, type Row } from "./mail";
+import type { DayData, Gap, Verdict } from "./types";
 
 export interface Alert {
   day: string;
@@ -73,29 +73,56 @@ export function slackBody(day: string, alerts: Alert[], origin = ""): { text: st
   return { text: [`*Nichedawn ${day}*: ${alerts.length} new`, ...lines].join("\n") };
 }
 
-/** How many alerts of one kind the mail lists; the rest are on the day's page. */
-const MAIL_ROWS = 15;
+/** How many rows a table of the mail has at most; the rest are on the day's page. */
+const MAIL_ROWS = 8;
+const n = (x: number) => x.toLocaleString("en-US");
+/** "22 December 2026" */
+const longDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-/** The day's alerts as a mail: what to build first, then what to watch, then the openings. */
-export function alertMail(day: string, alerts: Alert[], origin = ""): Mail {
-  const top = alerts.find((a) => a.kind === "GO") ?? alerts.find((a) => a.kind === "WATCH") ?? alerts[0];
-  const groups = [
-    { tone: "go", title: LABEL.GO, of: alerts.filter((a) => a.kind === "GO") },
-    { tone: "watch", title: LABEL.WATCH, of: alerts.filter((a) => a.kind === "WATCH") },
-    { tone: "open", title: "New openings", of: alerts.filter((a) => a.kind !== "GO" && a.kind !== "WATCH") },
-  ] as const;
-  const shown = groups.filter((g) => g.of.length);
-  const more = (n: number) => `${n} more on the day's page`;
-  const intro = `${alerts.length} new in the Chrome Web Store since the scan before.`;
-  const page = origin ? `${origin}${APP}/day/${day}` : "";
+/** The leader of a verdict, which judge.ts writes as "Name (users, 9d)". */
+const leaderOf = (v?: Verdict) => /^(.*) \((\d+), \d+d\)$/.exec(v?.leader ?? "");
+
+/** What the day comes down to, for the subject and the title. */
+function headline(calls: Alert[], openings: number): string {
+  const go = calls.filter((a) => a.kind === "GO"), of = go.length ? go : calls, what = go.length ? "build now" : "watch";
+  if (of.length) return of.length === 1 ? `One keyword to ${what}: ${of[0].term}` : `${of.length} keywords to ${what}`;
+  return `Nothing to build now, ${openings} new opening${openings === 1 ? "" : "s"}`;
+}
+
+/** The day's alerts (dayAlerts of `d`) as a mail: the calls with their figures, then the openings, the most used first. */
+export function alertMail(d: DayData, alerts: Alert[], origin = ""): Mail {
+  const verdicts = new Map(d.verdicts.map((v) => [v.term, v])), gaps = new Map((d.gaps ?? []).map((g) => [gapKey(g), g]));
+  const calls = (kind: Alert["kind"]): Row[] => alerts.filter((a) => a.kind === kind).map((a) => {
+    const v = verdicts.get(a.term), l = leaderOf(v);
+    return { name: a.term, href: link(a, origin) || undefined, note: l ? `led by ${l[1]}` : undefined, cells: [l ? n(Number(l[2])) : "–", v ? n(Math.round(v.leader_pace)) : "–"] };
+  });
+  // one extension can lead several keywords: it gets one row that names them all
+  const openings = (kind: Gap["kind"], cell: (g: Gap) => string[]): Row[] => {
+    const of = new Map<string, Gap[]>();
+    for (const a of alerts) {
+      const g = a.kind === kind && gaps.get(`${a.kind}|${a.term}|${a.id}`);
+      if (g) of.set(g.id, [...(of.get(g.id) ?? []), g]);
+    }
+    return [...of.values()].sort((a, b) => b[0].users - a[0].users)
+      .map(([g, ...same]) => ({ name: g.name.length > 60 ? `${g.name.slice(0, 59).trimEnd()}…` : g.name, href: origin ? `${origin}${APP}/item?id=${g.id}` : undefined, note: [g, ...same].map((s) => s.term).filter(Boolean).join(", ") || undefined, cells: [...cell(g), n(g.users)] }));
+  };
+  const tables: { title: string; columns: string[]; rows: Row[] }[] = [
+    { title: LABEL.GO, columns: ["Users", "Per day"], rows: calls("GO") },
+    { title: LABEL.WATCH, columns: ["Users", "Per day"], rows: calls("WATCH") },
+    { title: "Left the store", columns: ["Users"], rows: openings("delisted", () => []) },
+    { title: "Rated low", columns: ["Rating", "Users"], rows: openings("low_rating", (g) => [g.rating === undefined ? "–" : g.rating.toFixed(1)]) },
+    { title: "No update for", columns: ["Days", "Users"], rows: openings("stale", (g) => [g.days === null ? "–" : n(g.days)]) },
+  ].filter((t) => t.rows.length);
+  const called = alerts.filter((a) => a.kind === "GO" || a.kind === "WATCH");
+  const title = headline(called, tables.reduce((sum, t) => sum + t.rows.length, 0) - called.length), when = `New in the Chrome Web Store scan of ${longDay(d.day)}`;
+  const page = origin ? `${origin}${APP}/day/${d.day}` : "", more = (t: { rows: Row[] }) => (t.rows.length > MAIL_ROWS ? `and ${n(t.rows.length - MAIL_ROWS)} more` : "");
   return {
-    subject: `${top ? alertTitle(top) : "Nothing new"}${alerts.length > 1 ? `, and ${alerts.length - 1} more` : ""} (${day})`.slice(0, 150),
+    subject: title.slice(0, 150),
     html: frame({
-      title: `What changed on ${day}`, preview: intro,
-      body: para(esc(intro)) + shown.map((g) => list(g.tone, `${g.title} (${g.of.length})`, g.of.slice(0, MAIL_ROWS).map((a) => ({ name: a.term || a.text, href: link(a, origin) || undefined, note: a.term ? a.text : undefined }))) +
-        (g.of.length > MAIL_ROWS ? para(`<span class="muted" style="font-size:13px;color:#6b6b6b">${more(g.of.length - MAIL_ROWS)}</span>`) : "")).join("") + (page ? button("Open the day", page) : ""),
-      why: "You got this because this address receives Nichedawn's alerts.",
+      title, preview: when,
+      body: heading(title) + small(when) + tables.map((t) => table(t.title, t.columns, t.rows.slice(0, MAIL_ROWS)) + (more(t) ? small(more(t)) : "")).join("") +
+        (page ? `<div style="height:20px;line-height:20px">&nbsp;</div>${mailLink("See the whole day", page)}` : ""),
     }),
-    text: [intro, ...shown.map((g) => [`${g.title} (${g.of.length})`, ...g.of.slice(0, MAIL_ROWS).map((a) => `- ${a.term || a.text}${a.term ? `: ${a.text}` : ""}`), ...(g.of.length > MAIL_ROWS ? [more(g.of.length - MAIL_ROWS)] : [])].join("\n")), ...(page ? [page] : [])].join("\n\n") + "\n",
+    text: [title, when, ...tables.map((t) => [`${t.title} (${t.columns.join(", ").toLowerCase()})`, ...t.rows.slice(0, MAIL_ROWS).map((r) => `- ${r.name}: ${r.cells.join(", ")}${r.note ? ` (${r.note})` : ""}`), ...(more(t) ? [more(t)] : [])].join("\n")), ...(page ? [page] : [])].join("\n\n") + "\n",
   };
 }

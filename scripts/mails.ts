@@ -1,28 +1,41 @@
 /**
- * Writes every mail the site can send, filled with made-up facts, to a folder: open the .html files in a browser.
- * Nothing is sent.
+ * Writes every mail the site can send to a folder: open the .html files in a browser. Nothing is sent.
+ * The alerts are made up, or those of a real day when its day.json (and the day before's) is given.
  *
- *   bun run mails [DIR]        (default: mails/)
+ *   bun run mails [DIR] [DAY.json [BEFORE.json]]        (default: mails/)
  */
 import { join } from "node:path";
-import { alertMail, type Alert } from "../src/alerts";
+import { alertMail, dayAlerts } from "../src/alerts";
 import { HOME } from "../src/home";
 import { loginCode, notice, type Mail } from "../src/mail";
-import { staleMessage } from "../src/watch";
+import type { DayData, Gap, Verdict } from "../src/types";
+import { SCAN_RUNS, staleMessage } from "../src/watch";
 
-const dir = process.argv[2] ?? "mails", day = "2026-12-22", host = new URL(HOME).host;
-const alerts: Alert[] = [
-  { day, kind: "GO", term: "sample usage meter", score: 78, text: "first entrant 3 days ago; leader 240 users, 80/day; no follower yet" },
-  { day, kind: "WATCH", term: "sample chat export", score: 55, text: "first entrant 6 days ago; leader 90 users, 15/day; followers grow too (4/day)" },
-  { day, kind: "WATCH", term: "sample voice notes", score: 51, text: "first entrant 2 days ago; leader 31 users, 16/day; weak signal" },
-  { day, kind: "delisted", term: "sample tab saver", id: "a".repeat(32), text: "Sample Tab Saver (4,000 users) left the store" },
-  { day, kind: "low_rating", term: "sample page translator", id: "b".repeat(32), text: "Sample Translator (12,000 users) is rated 2.6 from 180 ratings" },
-];
+const [dir = "mails", file, before] = process.argv.slice(2), host = new URL(HOME).host;
+
+const call = (verdict: Verdict["verdict"], term: string, leader: string, leader_pace: number) => ({ verdict, term, leader, leader_pace, score: 50, reasons: "" }) as Verdict;
+const gap = (kind: Gap["kind"], name: string, term: string, users: number, more: Partial<Gap> = {}): Gap => ({ kind, name, term, users, id: "a".repeat(32), days: null, ...more });
+const sample = {
+  day: "2026-12-22",
+  verdicts: [
+    call("GO", "sample usage meter", "Sample Meter (240, 3d)", 80),
+    call("WATCH", "sample chat export", "Export Sample Chats to PDF and Markdown (1290, 6d)", 215),
+    call("WATCH", "sample voice notes", "Sample Notes (31, 2d)", 15.5),
+  ],
+  gaps: [
+    gap("delisted", "Sample Tab Saver", "", 40_000),
+    gap("low_rating", "Sample Translator", "sample page translator", 12_000, { rating: 2.6, ratings: 180 }),
+    gap("stale", "Sample Image Saver", "sample images as png", 400_000, { days: 932 }),
+  ],
+} as unknown as DayData;
+const read = async (path?: string) => (path ? (JSON.parse(await Bun.file(path).text()) as DayData) : null);
+const day = (await read(file)) ?? sample;
+
 const mails: Record<string, Mail> = {
   "login-code-en": loginCode("en", "482913", host),
   "login-code-zh": loginCode("zh", "482913", host),
-  alerts: alertMail(day, alerts, HOME),
-  "scan-missing": notice({ ...staleMessage("2026-12-20", Date.parse(`${day}T00:30:00Z`))!, action: { label: "Open the scan workflow", href: HOME } }),
+  alerts: alertMail(day, dayAlerts(day, await read(before)), HOME),
+  "scan-missing": notice({ ...staleMessage("2026-12-20", Date.parse("2026-12-22T00:30:00Z"))!, action: { label: "See the scan's runs on GitHub", href: SCAN_RUNS } }),
 };
 for (const [name, m] of Object.entries(mails)) {
   await Bun.write(join(dir, `${name}.html`), m.html);

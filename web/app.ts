@@ -70,6 +70,8 @@ function startPages() {
       await ready;
       const { user } = me.peek();
       document.documentElement.toggleAttribute("data-admin", inAdmin() && !!user?.admin);
+      // for the next load, whose first paint comes before the answer (index.html); on nobody else's device
+      kept.set("admin", user?.admin ? "1" : null);
       const closed = inAdmin() && user ? null : closedPage(stripBase(location.pathname, BASE));
       if (closed) return closed === "login" ? loginInstead(ctx) : closedNote;
       if (inAdmin() && user?.admin) void readWaiting();

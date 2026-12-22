@@ -4,8 +4,9 @@
  */
 import type { Way } from "../../src/me";
 import { action, handleSubmit, Html, HttpError, onCleanup, onMount, signal, stripBase, type PageCtx } from "../../lean";
-import { me } from "../lib/me";
-import { BASE, fmt, send, show, summaryOf, title } from "../lib/site";
+import { me, over } from "../lib/me";
+import { FEATURE } from "../lib/features";
+import { app, BASE, fmt, send, show, summaryOf, title } from "../lib/site";
 import { lang } from "../shell/i18n";
 import { underSummary } from "./summary";
 
@@ -148,4 +149,27 @@ export function loginInstead(ctx: PageCtx) {
     title(kind === "term" ? what || "Term" : "Extension");
     show(kind === "term" && what ? <h1 translate="no">{what}</h1> : null, <AfterSummary kind={kind} />);
   };
+}
+
+/** Where a page would be that is closed to everybody for now. */
+export const closedNote = () => { title("Closed"); show(<h1>This page is closed at the moment</h1>, <p class="meta">It may open again later</p>); };
+
+/**
+ * In place of a page once the day's uses of what it needs are used up (seen, lib/me.ts): which they were, when the next
+ * ones come, and what a login gives. A page's public summary stays, with the note under it.
+ */
+export function overNote() {
+  const o = over.peek()!, more = o.member && (o.member.limit === null || o.member.limit > o.limit);
+  const at = new Date(o.resets).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const note = (
+    <div class="lgover">
+      <h1>That was all for today</h1>
+      <p class="lgused"><span>{FEATURE[o.feature]}</span><b>{`${fmt(o.limit)} a day`}</b></p>
+      <p class="meta">{`The next ones come at ${at}, your time`}</p>
+      {more && <LoginForm heading={o.member!.limit === null ? "Log in to go on without a limit" : `Log in for ${fmt(o.member!.limit)} a day`} lede="You stay on this page" />}
+    </div>
+  );
+  const first = app.querySelector<HTMLElement>(".summary");
+  if (first) underSummary(first, note);
+  else app.replaceChildren(note);
 }

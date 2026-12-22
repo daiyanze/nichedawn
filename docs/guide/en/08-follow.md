@@ -35,7 +35,9 @@ Everything the pages show can be downloaded from [Alerts and data](/export):
 | `feed.json` | the alerts |
 | `runs/<day>/…` | one scan: `day.json`, `judged.csv`, `report.csv`, `new.csv`, `gaps.json`, `summary.md` |
 
-The files are plain JSON, CSV and Markdown. Nothing needs a key.
+The files are plain JSON, CSV and Markdown.
+
+Some parts of the site can ask you to log in, or can be used a number of times a day. When that happens the page says so, and when the next ones come.
 
 ## AI agents
 

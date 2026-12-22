@@ -702,6 +702,10 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
 .adquote{margin:0;padding:0 0 0 12px;border-left:2px solid var(--axis);line-height:1.6;white-space:pre-line;overflow-wrap:anywhere;max-height:320px;overflow-y:auto}.adcheck{display:flex;gap:8px;align-items:flex-start;margin:16px 0 0;line-height:1.6}.adcheck input{margin:5px 0 0;flex:none}.adreread{margin:8px 0 0}.adreread p{margin:0 0 8px}
 .adone label[for=adreply]{display:block;margin:20px 0 6px;font-size:14px;font-weight:600}.adreq .adone .acts{margin-top:12px}.adreq .adfacts{margin:0 0 4px}.adreq .adfacts dd{overflow-wrap:anywhere;text-align:right}
 @media (min-width:861px){.adusers.adreq.on{grid-template-columns:minmax(0,1fr) 400px}}
+.adlimits td{vertical-align:top}.adlist .adlimits td{height:auto;padding-block:12px}.adlimits td:first-child{white-space:normal;min-width:180px}.adlimits b{display:block;font-weight:500}.adlimits .meta{display:block;margin-top:4px;font-size:12px}
+.adlimwho{display:none}.adlimset{display:flex;gap:8px;align-items:center;min-height:32px}.adlimset input{width:84px;min-height:32px;box-sizing:border-box;font:inherit;padding:0 10px;border:1px solid var(--axis);border-radius:var(--r-ctl);background:var(--surface-1);color:inherit;font-variant-numeric:tabular-nums}.adlimnote{margin:0 0 16px;max-width:68ch;line-height:1.6}
+.adlimbar{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 0;background:var(--surface-1);border-top:1px solid var(--grid)}.adlimbar .ferr{margin:0}.adlimfoot{margin:16px 0 0;padding-left:18px;font-size:13px;line-height:1.7}
+.lgover{max-width:420px}.lgover h1{margin:0 0 16px}.lgused{display:flex;justify-content:space-between;gap:16px;margin:0 0 8px;padding:12px 0;border-block:1px solid var(--grid)}.lgover .lgcard{margin-top:32px}.lgover .lghead h1{font-size:20px}
 .adclose{display:none}.adlog{list-style:none;margin:16px 0 0;padding:12px 0 0;border-top:1px solid var(--grid)}.adlog li{display:flex;justify-content:space-between;padding:4px 0}
 @media (max-width:860px){
  :root[data-admin] #anav{display:none}:root[data-admin] .rail.open #anav{display:flex}
@@ -713,5 +717,7 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
  .aduses{margin-left:0}
  .adpanes{grid-template-columns:minmax(0,1fr)}.adranks button,.adkeys button,.adpanes .linkbtn{min-height:44px}.adstats{display:grid;grid-template-columns:1fr 1fr;margin-left:0}.adstats>*{min-width:0}.adstats p{margin:0}
  .adsteps .gt,.adruns :is(th,td):nth-child(3){display:none}.adsteps :is(th,td):is(:nth-child(4),:nth-child(5)){display:none}.adruns :is(th,td):nth-child(4){display:none}.adlist .adruns td:last-child,.adruns .chipst{white-space:normal}
+ .adlimits thead{display:none}.adlimits tr{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0;border-bottom:1px solid var(--grid)}.adlist .adlimits td{padding:0;border:0}.adlimits td:first-child{grid-column:1/-1}.adlimwho{display:block;margin-bottom:4px;font-size:12px;color:var(--text-secondary)}
+ .adlimset{flex-wrap:wrap}.adlimset :is(.selbtn,input){min-height:44px}
  .adfind input{width:100%}.adseg button,.adone .acts button{min-height:44px}
 }

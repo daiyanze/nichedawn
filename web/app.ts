@@ -15,8 +15,9 @@ import { startKeyboard } from "./shell/palette";
 import { startInstall } from "./shell/install";
 import { startAccount } from "./shell/account";
 import { readWaiting, startAdmin } from "./shell/admin";
-import { loginInstead } from "./components/login";
-import { me, needsLogin, ready } from "./lib/me";
+import { closedNote, loginInstead, overNote } from "./components/login";
+import { useAt } from "../src/features";
+import { closedPage, me, over, ready, whenOver } from "./lib/me";
 // from the start, not only on the pages that show it: a login takes the list to the account
 import "./lib/follow";
 
@@ -44,6 +45,7 @@ function startPages() {
     },
     before: (ctx) => {
       hideTip();
+      over.value = null;
       if (ctx.path.split("?")[0] === "/trends") {
         // Keyword trends lives on in Explore: its Compare view, over all terms
         const to = new URLSearchParams([["scope", "all"], ["view", "compare"], ...new URLSearchParams(location.search).getAll("t").map((t) => ["t", t] as [string, string])]);
@@ -59,13 +61,15 @@ function startPages() {
     // Every page is drawn here; only files, the data API, the MCP endpoint, the icons and the blog go to the server.
     serverPaths: /^\/(api|data|mcp|icon|blog|legal)(\/|$)/,
     // the files a page reads come from its own reads(), fetched with its code when a link to it is pointed at
-    load: (url) => (needsLogin() ? Promise.resolve() : data.load(url, { signal: null })),
-    // no login yet: the login where the page would be, on every page but the open ones
+    // While uses are limited, a file whose reading is a use waits for the page itself: pointing at a link must not use one up.
+    load: (url) => (me.peek().login === "on" && useAt(new Request(url), new URL(url, location.origin)) ? Promise.resolve() : data.load(url, { signal: null })),
+    // closed without a login: the login where the page would be
     guard: async (ctx) => {
       await ready;
       const { user } = me.peek();
       document.documentElement.toggleAttribute("data-admin", inAdmin() && !!user?.admin);
-      if (needsLogin()) return loginInstead(ctx);
+      const closed = inAdmin() && user ? null : closedPage(stripBase(location.pathname, BASE));
+      if (closed) return closed === "login" ? loginInstead(ctx) : closedNote;
       if (inAdmin() && user?.admin) void readWaiting();
       // to anyone else these addresses are like any that does not exist: nothing says that there is an admin
       return inAdmin() && !user?.admin ? () => notFound() : undefined;
@@ -157,7 +161,7 @@ document.addEventListener("keydown", (e) => {
 menu.onclick = () => menu.setAttribute("aria-expanded", String(rail.classList.toggle("open")));
 
 /** The number of terms of the latest scan, next to Explore in the rail. (The foot of the rail is kept for a sponsor: #railad.) */
-ready.then(() => (needsLogin() ? ({} as Days) : load<Days>("/data/index/days.json", { signal: null }))).then((days) => {
+ready.then(() => load<Days>("/data/index/days.json", { signal: null })).then((days) => {
   const latest = Object.keys(days).sort().pop();
   if (latest) document.getElementById("nterms")!.textContent = days[latest].checked ? String(days[latest].checked) : "";
 }).catch(() => { /* the page itself reports a data error */ });
@@ -177,4 +181,5 @@ startKeyboard({
 startInstall();
 startAccount(document.getElementById("acct")!);
 startAdmin(document.getElementById("anav")!);
+whenOver(overNote);
 startPages();

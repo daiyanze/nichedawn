@@ -10,12 +10,12 @@
  * /blog is plain HTML and an Atom feed the build made from Markdown (blog.ts).
  * /legal/terms and /legal/privacy are made the same way (legal.ts).
  * /api/request takes a publisher's request to have an entry corrected or removed (requests.ts).
- * Accounts: /api/me, /api/auth/* and /api/account* (account.ts), and /api/admin/* for administrators (admin.ts). With LOGIN "on" the data needs a login or a personal token, and gate.ts
- * says which addresses do not.
+ * Accounts: /api/me, /api/auth/* and /api/account* (account.ts), and /api/admin/* for administrators (admin.ts). rules.ts says who may use which feature
+ * of the data and how often a day, as set on /app/admin/limits; gate.ts says which addresses are open to all whatever is set there.
  * The site is at nichedawn.com; its earlier addresses send pages there (home.ts).
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
-import { accountApi, allowed, authApi, count, countFeature, countLimited, identify, me, sweep, withCookies, type Caller } from "./account";
+import { accountApi, allowed, authApi, count, countLimited, givenToken, identify, me, sweep, withCookies, type Caller } from "./account";
 import { adminApi, type AdminEnv } from "./admin";
 import { atom, type Alert } from "./alerts";
 import { loginMode, type AuthEnv } from "./auth";
@@ -34,7 +34,9 @@ import { signals } from "./signals";
 import { storePage } from "./storepage";
 import { overdue, requestApi, sweepRequests } from "./requests";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
-import type { Feature, ScanFacts } from "./me";
+import { featuresOf, useAt } from "./features";
+import type { Feature, Rules, ScanFacts } from "./me";
+import { dayOver, limitOf, mcpNeedsToken, overText, rulesOf, sweepVisitors, Use } from "./rules";
 import { digest } from "./digest";
 import { HOME, moved } from "./home";
 import { handleMcp, type Tool } from "./mcp";
@@ -234,7 +236,9 @@ async function check(raw: string, env: Env, origin: string, ctx?: ExecutionConte
   return out;
 }
 
-function tools(env: Env, origin: string, ctx?: ExecutionContext): Tool[] {
+/** `spend` counts an instant check for the person too: it costs the same as one made on the site. */
+function tools(env: Env, origin: string, ctx?: ExecutionContext, spend?: Spend): Tool[] {
+  const judge = async (raw: string) => { const t = cleanTerm(raw); await spend?.("check"); return check(t, env, origin, ctx); };
   const days = () => json<Record<string, DayMeta>>(env, origin, "/data/index/days.json", {});
   const str = (v: unknown) => (typeof v === "string" ? v : "");
   const term = { type: "string", description: "A search term, e.g. \"claude export\"" };
@@ -263,7 +267,7 @@ function tools(env: Env, origin: string, ctx?: ExecutionContext): Tool[] {
       async run(a) {
         const t = cleanTerm(str(a.term));
         const day = Object.keys((await json<TermIndex>(env, origin, "/data/index/terms.json", {}))[t] ?? {}).sort().pop();
-        const brief = (day && (await json<Record<string, Brief>>(env, origin, `/data/runs/${day}/briefs.json`, {}))[t]) || (await check(t, env, origin, ctx)).brief;
+        const brief = (day && (await json<Record<string, Brief>>(env, origin, `/data/runs/${day}/briefs.json`, {}))[t]) || (await judge(t)).brief;
         return { day: day ?? null, brief, prompt: prototypePrompt(brief) };
       } },
     { name: "get_week", description: "The last 7 days in one answer: terms that became GO or WATCH, the terms whose leader gained most users, and the openings.",
@@ -301,7 +305,7 @@ function tools(env: Env, origin: string, ctx?: ExecutionContext): Tool[] {
         run: async (a: Record<string, unknown>) => { try { return str(a.term) ? { stores: await termStores(env.DB!, str(a.term)) } : await ports(env.DB!); } catch (e) { if (missingTable(e)) return { stores: [], rows: [] }; throw e; } } },
     ] satisfies Tool[]) : []),
     { name: "check_term", description: "Judge any term now with the scan's rules: verdict, score, reasons and the biggest extensions that have the term in their name.",
-      inputSchema: { type: "object", properties: { term }, required: ["term"] }, run: (a) => check(str(a.term), env, origin, ctx) },
+      inputSchema: { type: "object", properties: { term }, required: ["term"] }, run: (a) => judge(str(a.term)) },
   ];
 }
 
@@ -312,11 +316,17 @@ export default {
     ctx.waitUntil(watch(env));
     ctx.waitUntil(digest(env, (path, fallback) => json(env, HOME, path, fallback)));
     if (!env.ACCOUNTS) return;
-    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepRequests(env)]));
+    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepRequests(env)]));
     ctx.waitUntil(overdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(monitor(env, "24h").then((m) => alarm(m)).then((note) => note && send(env, note)));
   },
 } satisfies ExportedHandler<Env>;
+
+/** Counts a request the limit per minute stopped, when it says who sent it. */
+async function whoWasLimited(req: Request, url: URL, env: Env) {
+  const need = needs(url.pathname), c = need === "login" || need === "feed" ? await identify(req, url, env, need) : null;
+  if (c) await countLimited(env, c);
+}
 
 /** Who may ask, how often, and then the answer. */
 async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -336,31 +346,60 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   const url = new URL(req.url);
   const over = await limited(req, url.pathname, env);
   if (over) {
-    ctx.waitUntil(countLimited(req, url, env, needs(url.pathname)).catch((e) => console.error("count:", e)));
+    ctx.waitUntil(whoWasLimited(req, url, env).catch((e) => console.error("count:", e)));
     return over;
   }
-  // who may read this (gate.ts). The account's own addresses ask at any setting, the data only once LOGIN is "on"
-  const need = needs(url.pathname), mode = loginMode(env);
-  let caller: Caller | null = null;
-  if (need === "account" || need === "admin" || (mode === "on" && need !== "open")) {
+  // who may read this (gate.ts), and how often a day (rules.ts). The account's own addresses are not subject to the rules
+  const need = needs(url.pathname), data = need === "login" || need === "feed", now = Date.now();
+  let caller: Caller | null = null, rules: Rules | null = null;
+  if (need === "account" || need === "admin") {
     caller = await identify(req, url, env, need);
     if (!allowed(need, caller)) return refusal(need, url.pathname, url.origin, !!caller);
-  } else if (mode === "try" && need !== "open") {
-    // anybody may read; who is logged in is only counted, so no trouble with an account may stop the answer
-    caller = await identify(req, url, env, need).catch((e) => { console.error("identify:", e); return null; });
+  } else if (data && loginMode(env) !== "off") {
+    rules = (await rulesOf(env, now)).rules;
+    // while the rules are off anybody may read; who is logged in is only counted, so no trouble with an account may stop the answer
+    caller = await identify(req, url, env, need).catch((e) => { if (rules!.on) throw e; console.error("identify:", e); return null; });
+    if (rules.on) {
+      const of = featuresOf(url.pathname), as = useAt(req, url), may = (f: Feature) => limitOf(rules!, f, caller) !== 0;
+      // a token that stopped working is told so, also where nobody needs one
+      if (!caller && (givenToken(req, url, need) || !of.some(may) || (as && !may(as)))) return refusal(need, url.pathname, url.origin, false);
+      if (caller && ((of.length && !of.some(may)) || (as && !may(as)))) return Response.json({ error: "This part of the site is closed at the moment." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+    }
   }
-  if (caller && need !== "account" && need !== "admin") ctx.waitUntil(count(env.ACCOUNTS!, caller).catch((e) => console.error("count:", e)));
-  const use = (feature: Feature, tool?: string) => {
-    used(env, feature, tool);
-    if (caller) ctx.waitUntil(countFeature(env.ACCOUNTS!, caller, feature).catch((e) => console.error("count:", e)));
+  if (caller && data) ctx.waitUntil(count(env.ACCOUNTS!, caller).catch((e) => console.error("count:", e)));
+
+  /** Counts one use for whoever asks. False: the day's uses are used up. A count that cannot be written stops nobody. */
+  const spend = async (feature: Feature): Promise<{ ok: boolean; undo: () => void }> => {
+    const free = { ok: true, undo: () => {} };
+    if (!rules) return free;
+    const limit = limitOf(rules, feature, caller), use = await Use.of(req, env, caller, feature, now);
+    const failed = (e: unknown) => { console.error("count:", e); return true; };
+    if (limit === null) { const took = use.take(null).catch(failed); ctx.waitUntil(took); return { ok: true, undo: () => ctx.waitUntil(took.then(() => use.undo()).catch(failed)) }; }
+    const ok = await use.take(limit).catch(failed);
+    if (!ok && caller) ctx.waitUntil(countLimited(env, caller, now).catch(failed));
+    return { ok, undo: () => ctx.waitUntil(use.undo().catch(failed)) };
   };
-  const res = await answer(req, url, env, ctx, caller, use), feature = res.ok && featureOf(req, url.pathname);
-  if (feature) use(feature);
+  /** For a tool of the MCP server: the use, or an error the agent can read. */
+  const tool = async (feature: Feature, name = "") => {
+    if (rules && limitOf(rules, feature, caller) === 0) throw new Error(caller ? "This is closed at the moment." : `This needs a personal token from ${url.origin}${APP}/account.`);
+    if (!(await spend(feature)).ok) throw new Error(overText(limitOf(rules!, feature, caller)!));
+    if (feature === "mcp") used(env, feature, name);
+  };
+
+  // a robot is held to the limits like anybody, but its reading is not somebody using the site
+  const feature = data ? useAt(req, url) : null, seen = featureOf(req, url), spent = feature && (rules?.on || seen) ? await spend(feature) : null;
+  if (spent && !spent.ok) return withCookies(dayOver(rules!, feature!, caller, now), caller?.cookies ?? []);
+  const res = await answer(req, url, env, ctx, caller, tool);
+  if (!res.ok && res.status !== 304) spent?.undo();
+  else if (seen) used(env, seen);
   return withCookies(res, caller?.cookies ?? []);
 }
 
+/** Counts one use of a feature by an MCP call, or says why not. */
+type Spend = (feature: Feature, tool?: string) => Promise<void>;
+
 /** The answer to a request that was let in. */
-async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null, use: (feature: Feature, tool?: string) => void): Promise<Response> {
+async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null, spend: Spend): Promise<Response> {
   if (url.pathname === "/api/me") return me(req, url, env, () => lastScan(env, url.origin));
   if (url.pathname.startsWith("/api/auth/")) return authApi(req, url, env);
   if (url.pathname === "/api/request" || url.pathname === "/api/request/confirm") return requestApi(req, url, env, (p) => ctx.waitUntil(p));
@@ -377,9 +416,9 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
   if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
-  if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx).map((t) => ({ ...t, run: (a) => { use("mcp", t.name); return t.run(a); } })));
+  if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx, spend).map((t) => ({ ...t, run: async (a) => { await spend("mcp", t.name); return t.run(a); } })));
   if (url.pathname === "/agent.md")
-    return new Response(agentMarkdown(url.origin, tools(env, url.origin, ctx), loginMode(env) === "on" ? TOKEN : ""), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
+    return new Response(agentMarkdown(url.origin, tools(env, url.origin, ctx), (await mcpNeedsToken(env)) ? TOKEN : ""), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
   if (url.pathname === "/feed.xml")
     return new Response(atom(await json<Alert[]>(env, url.origin, "/data/feed.json", []), url.origin), { headers: { "Content-Type": "application/atom+xml; charset=utf-8" } });
   // the addresses for search engines, written by the build (scripts/build.ts) with a stand-in for the site's own address

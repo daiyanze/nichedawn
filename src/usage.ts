@@ -4,28 +4,16 @@
  * asked, what they searched for or which address they opened. Nothing in this file may break an answer.
  */
 import type { MonitorRange, AdminUsage, Feature } from "./me";
+import { FEATURES, useAt } from "./features";
 import { spanOf } from "./traffic";
 
 export interface UsageEnv { USAGE?: AnalyticsEngineDataset; USAGE_SQL?: AnalyticsSQLBinding }
 
 const HOUR = 3600_000;
-/** The answers only one feature asks for. */
-const PATHS: Record<string, Feature> = {
-  "/api/check": "check", "/api/items": "search", "/api/item": "extension", "/api/board": "lists", "/api/dev": "publisher", "/api/ports": "ports",
-  "/api/signals": "signals", "/api/follow": "following", "/feed.xml": "feed", "/follow.xml": "feed",
-  // every opened term page asks this once; the rest of what it reads is shared with other pages
-  "/api/stores": "term",
-};
-export const FEATURES: Feature[] = [...new Set(Object.values(PATHS)), "download", "mcp"];
 const ROBOT = /bot\b|crawl|spider|slurp/i;
 
-/** The feature a request is a use of, if any. */
-export function featureOf(req: Request, path: string): Feature | null {
-  if (req.method !== "GET" || ROBOT.test(req.headers.get("User-Agent") ?? "")) return null;
-  // the pages read files of /data/ themselves; one opened from a link is somebody taking the file
-  if (path.startsWith("/data/")) return req.headers.get("Sec-Fetch-Mode") === "navigate" ? "download" : null;
-  return Object.hasOwn(PATHS, path) ? PATHS[path] : null;
-}
+/** The feature a request is a use of, as the site's own counts take it: robots are left out. */
+export const featureOf = (req: Request, url: URL): Feature | null => (req.method !== "GET" || ROBOT.test(req.headers.get("User-Agent") ?? "") ? null : useAt(req, url));
 
 export function used(env: UsageEnv, feature: Feature, tool = "") {
   try { env.USAGE?.writeDataPoint({ indexes: [feature], blobs: [feature, tool] }); } catch (e) { console.error("usage:", e); }

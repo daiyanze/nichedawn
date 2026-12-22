@@ -274,5 +274,25 @@ describe("tokens and the account page", () => {
     expect((await b.ask("/api/account/delete", { body: {} })).status).toBe(200);
     for (const t of ["user", "session", "account", "token", "uses", "feature_uses", "follows"]) expect([t, s.rows(`SELECT * FROM ${t}`)]).toEqual([t, []]);
     expect((await b.json<Me>("/api/me")).user).toBeNull();
+    expect(JSON.stringify(s.rows("SELECT * FROM uses_left"))).not.toContain("a@x.test");
+  });
+  test("deleting the account and making it again, also with another spelling, goes on with the day's uses", async () => {
+    const s = site(), b = s.browser(), day = new Date().toISOString().slice(0, 10);
+    const used = () => s.rows("SELECT day, feature, n FROM feature_uses ORDER BY day, feature");
+    await b.byCode("a@x.test");
+    s.raw.exec(`INSERT INTO feature_uses SELECT id, '${day}', 'check', 7 FROM user; INSERT INTO feature_uses SELECT id, '2026-01-01', 'check', 3 FROM user`);
+    for (const again of ["a+2@x.test", "a@x.test"]) {
+      expect((await b.ask("/api/account/delete", { body: {} })).status).toBe(200);
+      expect(used()).toEqual([]);
+      await s.browser().byCode("other@x.test");
+      expect(used()).toEqual([]);
+      s.raw.exec("DELETE FROM user WHERE email = 'other@x.test'");
+      expect((await b.byCode(again)).status).toBe(200);
+      expect(used()).toEqual([{ day, feature: "check", n: 7 }]);
+      expect(s.rows("SELECT * FROM uses_left")).toEqual([]);
+    }
+    await b.ask("/api/account/delete", { body: {} });
+    await sweep(s.db, Date.now() + 86400_000);
+    expect(s.rows("SELECT * FROM uses_left")).toEqual([]);
   });
 });

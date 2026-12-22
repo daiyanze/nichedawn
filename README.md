@@ -311,6 +311,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 │   ├── backfill-import.ts  bun run backfill:import
 │   ├── d1.ts             bun run d1, and the D1 tables
 │   ├── accounts.ts       bun run accounts: the accounts database
+│   ├── followed.ts       bun run followed: the terms people follow, for the scan
 │   ├── removed.ts        bun run removed: takes removed extensions out of the data files
 │   └── build.ts          bun run build
 ├── migrations/accounts/  the tables of the accounts database
@@ -415,7 +416,7 @@ Everything tunable lives in [`src/config.ts`](src/config.ts).
 | `WATCH_TERMS` | terms checked every day whatever the detection finds |
 | `HOSTS` | well-known products; the Terms page groups terms by them |
 | `USER_AGENT` | how the scan names itself to the store; **change it in a fork** to point at your own repository |
-| `SCAN` | batch sizes, requests in flight, retries, the daily caps (`maxNew`, `maxTerms`, `matchCap`), retention days |
+| `SCAN` | batch sizes, requests in flight, retries, the daily caps (`maxNew`, `maxTerms`, `maxFollowed`, `matchCap`), retention days |
 | `JUDGE` | every verdict threshold (taken, fresh, late, spam, crowded, …) |
 | `BUILT` | extensions built from a term found here, followed on the Wins page |
 | `GAP`, `DEVS`, `CHECK` | thresholds for openings and bulk publishers; limits of the instant check |
@@ -428,6 +429,8 @@ The API paths are limited per visitor by the `ratelimits` bindings in [`wrangler
 People log in with Google, GitHub or a six-digit code by e-mail ([`src/auth.ts`](src/auth.ts), on [Better Auth](https://www.better-auth.com)); there are no passwords. Accounts live in their own D1 database, `nichedawn-accounts`; `bun run accounts` makes it and runs the files of `migrations/accounts` it has not run yet, and the deploy does that first. The weekly backup leaves it out: D1's Time Travel can put back any minute of the last 30 days.
 
 The variable `LOGIN` in `wrangler.jsonc` decides how much of this is on: `off` (no accounts, the site is open), `try` (people can log in, nothing asks them to) or `on` (the data needs a login or a personal token). [`src/gate.ts`](src/gate.ts) lists what stays open to everyone; an address it does not list is closed.
+
+What a person follows is kept with their account ([`src/follows.ts`](src/follows.ts)). Before each scan `bun run followed` reads the followed terms, each once and without whose they are, into `.wrangler/followed.json`, outside the data folder; the scan checks up to `SCAN.maxFollowed` of them a day besides its own, and only those at least one extension uses, because its results are public.
 
 The addresses in the secret `ADMIN_EMAILS` are administrators once they log in; a change to the list counts from the next deploy. They get the admin pages at `/app/admin` ([`src/admin.ts`](src/admin.ts)); the right is read from the database on every request, and each change they make is written to the table `admin_log`. The data pipeline page reads the table `runs` of the scan's database: the last step of the scan, Firefox, deploy and backup workflows writes down when it ran, how long each step took and what it found ([`scripts/ran.ts`](scripts/ran.ts)). The monitoring page reads the Worker's own counts of requests, errors, limited requests, database queries and mails, by the hour and without who asked ([`src/traffic.ts`](src/traffic.ts)); once a day the same counts can raise an alarm over the channels below ([`src/alarm.ts`](src/alarm.ts)). The usage page shows how often each feature and MCP tool was used, from Workers Analytics Engine ([`src/usage.ts`](src/usage.ts)); for people who are logged in the accounts database also keeps how often a day they used each feature, never what they looked up, and the page of a person shows it. Turn Analytics Engine on once in the Cloudflare dashboard before the first deploy, or take its two bindings out of `wrangler.jsonc`: the site works without them.
 

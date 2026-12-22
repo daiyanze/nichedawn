@@ -5,6 +5,7 @@
  */
 import { auth, isAdmin, loginMode, makeAdmin, ways, type AccountsDb, type AuthEnv } from "./auth";
 import { LOGIN } from "./config";
+import { changeList, cleanList, listOf } from "./follows";
 import type { Need } from "./gate";
 import { visitor } from "./limit";
 import { loginCode, sendMail } from "./mail";
@@ -114,7 +115,7 @@ export async function me(req: Request, url: URL, env: AuthEnv, scan: () => Promi
   const mode = loginMode(env);
   if (mode === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
   const c = await identify(req, url, env, "open");
-  const out: Me = { login: mode, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin" } };
+  const out: Me = { login: mode, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", follows: await listOf(env.ACCOUNTS!, c.person.id) } };
   if (!c) out.scan = await scan().catch(() => null);
   return done(out, c?.cookies);
 }
@@ -177,6 +178,8 @@ export async function accountApi(req: Request, url: URL, env: AuthEnv, c: Caller
       const { headers } = await auth(env, url.origin).api.updateUser({ headers: req.headers, body: { name }, returnHeaders: true });
       return done({ name }, headers.getSetCookie());
     }
+    case "follow":
+      return done(await changeList(db, id, cleanList(b.add), cleanList(b.drop)));
     case "token":
       try {
         return done(await makeToken(db, id, str(b.name)));

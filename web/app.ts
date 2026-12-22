@@ -17,6 +17,8 @@ import { startAccount } from "./shell/account";
 import { readWaiting, startAdmin } from "./shell/admin";
 import { loginInstead } from "./components/login";
 import { me, needsLogin, ready } from "./lib/me";
+// from the start, not only on the pages that show it: a login takes the list to the account
+import "./lib/follow";
 
 type Days = Record<string, DayMeta>;
 

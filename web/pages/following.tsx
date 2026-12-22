@@ -1,12 +1,13 @@
-/** /following: the terms and extensions this visitor follows, what changed for them, and the feed of it. No account: the list is kept in this browser. */
+/** /following: the terms and extensions this visitor follows, what changed for them, and the feed of it. The list is kept in this browser, and with the account of who is logged in. */
 import type { TermIndex } from "../../src/types";
-import { itemEntries, sortEntries, termEntries, type FollowEntry, type FollowItem } from "../../src/follow";
+import { itemEntries, sortEntries, termDays, termEntries, type FollowEntry, type FollowItem } from "../../src/follow";
 import { toast } from "../../lean";
 import { CopyButton } from "../components/copy";
 import { Help, Icon, VerdictChip } from "../components/ui";
-import { feedUrl, followed, toggleFollow, type Followed } from "../lib/follow";
+import { feedUrl, following, settled, toggleFollow, type Followed } from "../lib/follow";
+import { me } from "../lib/me";
 import { TERMS, DAYS } from "../lib/files";
-import { feedKey, fmt, load, q, request, show, title } from "../lib/site";
+import { feedKey, fmt, load, q, redraw, request, show, title } from "../lib/site";
 
 /** Read with the page's code when a link to it is pointed at. */
 export const reads = () => [TERMS, DAYS];
@@ -16,7 +17,9 @@ const signed = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(
 
 export default async function followingPage() {
   title("Following");
-  const f = followed();
+  // just logged in, or a term just added: the account's list first
+  await settled();
+  const f = following.peek(), mine = !!me.peek().user;
   const [idx, days, got] = await Promise.all([
     f.t.length ? load<TermIndex>(TERMS).catch(() => ({} as TermIndex)) : Promise.resolve({} as TermIndex),
     load<Record<string, unknown>>(DAYS).catch(() => ({} as Record<string, unknown>)),
@@ -24,11 +27,12 @@ export default async function followingPage() {
   ]);
   const today = Object.keys(days).sort().pop() ?? new Date().toISOString().slice(0, 10);
   const items = got.items;
-  const unfollow = (kind: keyof Followed, key: string) => (e: MouseEvent) => {
+  const unfollow = (kind: keyof Followed, key: string) => () => {
     toggleFollow(kind, key);
-    (e.currentTarget as HTMLElement).closest("tr")?.remove();
     toast("No longer following");
   };
+  // a row goes with its term, and comes back when the account did not take the change
+  const left = (kind: keyof Followed, key: string) => () => !following.value[kind].includes(key);
   const Stop = ({ kind, k }: { kind: keyof Followed; k: string }) => <button type="button" class="linkbtn" title="Stop following" onClick={unfollow(kind, k)}>Unfollow</button>;
 
   const addBox = <input type="search" placeholder="Follow a term, e.g. chatgpt dots" aria-label="A term to follow" /> as HTMLInputElement;
@@ -36,13 +40,15 @@ export default async function followingPage() {
     e.preventDefault();
     const t = (addBox.value.toLowerCase().match(/[a-z0-9.]+/g) ?? []).join(" ");
     if (!t) return;
-    if (!followed().t.includes(t) && !toggleFollow("t", t)) return void toast("You follow 50 already. Stop following one first.");
-    location.reload();
+    if (!following.peek().t.includes(t) && !toggleFollow("t", t)) return void toast("You follow 50 already. Stop following one first.");
+    redraw();
   };
   const head = (
     <div class="phead">
       <div>
-        <h1>Following<Help>The terms and extensions you follow, kept in this browser only: no account, nothing stored on the site. Follow one with the Follow button on its page. The feed below gives the same changes to a feed reader; its address holds your list, so it keeps working in any reader.</Help></h1>
+        <h1>Following{mine
+          ? <Help>The terms and extensions you follow, kept with your account: the same on every device where you log in. Follow one with the Follow button on its page. The daily scan checks the terms you follow, from the next scan on; one that no extension uses yet has no reading until the first appears. The feed below gives the same changes to a feed reader; its address holds the list as it is now, so copy it again when you change the list.</Help>
+          : <Help>The terms and extensions you follow, kept in this browser only: no account, nothing stored on the site. Follow one with the Follow button on its page. The feed below gives the same changes to a feed reader; its address holds your list, so it keeps working in any reader.</Help>}</h1>
       </div>
       <form class="right" onSubmit={add}>{addBox}<button type="submit" class="btn">Follow</button></form>
     </div>
@@ -51,16 +57,16 @@ export default async function followingPage() {
     return show(head, <div class="card"><p>You follow nothing yet.</p><p class="meta">Open a term or an extension and press <b>Follow</b>, or type a term above. Its changes then show here: a new call, more entrants, a leader that grows, an extension that gains users or leaves the store.</p></div>);
   }
 
-  const feed = feedUrl(f, await feedKey());
+  const key = await feedKey(), feed = () => feedUrl(following.value, key);
   const changes = sortEntries([...termEntries(idx, f.t, today), ...itemEntries(items, today)]).slice(0, 60);
 
   const termRows = f.t.map((t) => {
-    const ds = Object.keys(idx[t] ?? {}).sort();
-    const last = ds.length ? idx[t][ds[ds.length - 1]] : null, prev = ds.length > 1 ? idx[t][ds[ds.length - 2]] : null;
+    const at = termDays(idx, t), ds = Object.keys(at).sort();
+    const last = ds.length ? at[ds[ds.length - 1]] : null, prev = ds.length > 1 ? at[ds[ds.length - 2]] : null;
     return (
-      <tr>
+      <tr hidden={left("t", t)}>
         <td><a class="t" href={`/term?t=${q(t)}`}>{t}</a></td>
-        <td>{last ? <VerdictChip v={VERDICT[last[4]] ?? last[4]} /> : <span class="meta">not in the daily scan</span>}</td>
+        <td>{last ? <VerdictChip v={VERDICT[last[4]] ?? last[4]} /> : <span class="meta">{mine ? "no reading yet" : "not in the daily scan"}</span>}</td>
         <td class="n">{last ? fmt(last[0]) : ""}</td>
         <td class="n">{last ? fmt(last[2]) : ""}</td>
         <td class="n">{last && prev ? signed(last[2] - prev[2]) : ""}</td>
@@ -74,7 +80,7 @@ export default async function followingPage() {
     const x = by.get(id);
     const r = x?.readings ?? [], a = r[r.length - 1], b = r[r.length - 2];
     return (
-      <tr>
+      <tr hidden={left("i", id)}>
         <td>{x ? <a class="t" href={`/item?id=${id}`}><Icon id={id} px={16} /> <span translate="no">{x.name}</span></a> : <a class="t mono" href={`/item?id=${id}`}>{id}</a>}</td>
         <td class="n">{x?.users != null ? fmt(x.users) : ""}</td>
         <td class="n" title={a && b ? `${b.day} to ${a.day}` : undefined}>{a && b ? signed(a.users - b.users) : ""}</td>
@@ -91,8 +97,8 @@ export default async function followingPage() {
   show(
     head,
     <div class="fbar">
-      <span class="meta">{fmt(f.t.length)} terms, {fmt(f.i.length)} extensions</span>
-      <CopyButton text={() => feed} label="Copy feed address" said="Feed address copied" />
+      <span class="meta">{() => `${fmt(following.value.t.length)} terms, ${fmt(following.value.i.length)} extensions`}</span>
+      <CopyButton text={feed} label="Copy feed address" said="Feed address copied" />
       <a class="btn" href={feed}>Open the feed</a>
     </div>,
     <h2>Changes in 30 days</h2>,

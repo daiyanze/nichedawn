@@ -6,8 +6,10 @@ export type Way = "google" | "github" | "email";
 
 /** What the last scan found, in numbers: the login page shows them to a visitor. */
 export interface ScanFacts { day: string; new: number; gone: number; checked: number; go: number; ids: number }
+/** What a person follows: terms (t) and extensions by their id (i), the newest first. */
+export interface Followed { t: string[]; i: string[] }
 /** The answer of /api/me. */
-export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean } | null; scan?: ScanFacts | null }
+export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; follows: Followed } | null; scan?: ScanFacts | null }
 
 /** The answer of /api/account. */
 export interface AccountPage {

@@ -15,7 +15,7 @@ You can read this site without giving your name or e-mail address. It has no ads
 
 ## What stays in your browser
 
-The theme, the language and the list of what you follow are stored in your browser, not in our database. When you open the Following page or use the feed of your list, the list is part of the address that is requested, so it can appear in the technical logs.
+The theme and the language are stored in your browser, not in our database. So is the list of what you follow while you are not logged in; with an account it is kept there too, see below. When you open the Following page or use the feed of your list, the list is part of the address that is requested, so it can appear in the technical logs.
 
 ## When you make an account
 
@@ -26,13 +26,14 @@ This part applies once you have an account. We keep:
 - **Where you are logged in**: what the browser calls itself and when it was last used. No IP address is stored with it.
 - **Personal tokens**: a fingerprint of each token and its last four characters, the name you gave it and when it was last used. The token itself is not kept.
 - **How much you read**: the number of requests per day, how many of them were over the limit, and the time of the last one. Also how often a day you use each feature, such as instant checks or extension pages, but not what you looked up. This is kept for up to {{usesDays}} days.
+- **What you follow**: the terms and extensions on your list and when you added them, so that it is the same on every device. A list this browser had before joins your account when you log in. The daily scan reads the terms people follow, without whose they are, and checks them. A term that at least one extension uses then appears in the site's public results like any other, without saying that somebody follows it, so please do not follow words that are private to you.
 - **Login codes sent**: when a code was mailed and whether it went out, with a fingerprint of the e-mail address and of the IP address. This is deleted after about two days.
 
 ## What it is used for
 
-To log you in, to show you your account, to keep the site up and to stop abuse. What we get from Google and GitHub is used for the login and your account only. None of it is sold, used for advertising or used to train AI models.
+To log you in, to show you your account and what changed for what you follow, to choose terms for the daily scan, to keep the site up and to stop abuse. What we get from Google and GitHub is used for the login and your account only. None of it is sold, used for advertising or used to train AI models.
 
-Whoever runs the site can see your account details and these counts in order to do this work.
+Whoever runs the site can see your account details, your list and these counts in order to do this work.
 
 ## Who else handles it
 
@@ -57,7 +58,7 @@ Only fingerprints of tokens and login codes are stored, not the tokens and codes
 
 ## How to delete it
 
-A login ends after {{sessionDays}} days without use. When you delete your account on the [account page](/app/account), your details, logins, tokens and counts of what you used are deleted at once. Recovery copies of the database are gone after 30 days. If an administrator ever acted on your account, a note of that stays, with an internal number and without your name or address.
+A login ends after {{sessionDays}} days without use. When you delete your account on the [account page](/app/account), your details, logins, tokens, the list of what you follow and counts of what you used are deleted at once. Results the scan has published about a term stay; they never held your name. Recovery copies of the database are gone after 30 days. If an administrator ever acted on your account, a note of that stays, with an internal number and without your name or address.
 
 You can also ask what is kept about you, or have it corrected.
 

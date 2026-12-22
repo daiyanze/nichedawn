@@ -13,6 +13,7 @@ export function docVars(): Record<string, string> {
     userAgent: USER_AGENT,
     connections: n(SCAN.connections),
     matchCap: n(SCAN.matchCap),
+    followedTerms: n(SCAN.maxFollowed),
     keepRunsDays: n(SCAN.keepRunsDays),
     newDays: n(NEW_DAYS),
     refreshDaily: n(REFRESH.tiers[0][0]),

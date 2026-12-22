@@ -17,6 +17,8 @@ The [Scan log](/stats) shows every run: when it started, how many extensions wer
 
 A phrase that keeps turning up in the names of new extensions, and rarely in the names of older ones, becomes a candidate term. For each term the scan finds the extensions across the store whose name has it (at most {{matchCap}} are read per term, newest first). Those extensions are the evidence for the term.
 
+Terms that people with an account [follow](/following) are checked too, when at least one extension uses them. Nothing in the results says which these are or who follows them.
+
 - The **first entrant** is the oldest of them that is still new; the term's age counts from its launch.
 - The **leader** is the one with the most users.
 - **Followers** are the others that came after the first.

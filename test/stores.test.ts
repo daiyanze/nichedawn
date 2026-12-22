@@ -74,7 +74,7 @@ test("terms are matched on their words in a row, in the name or the summary, and
 
   const terms = [{ term: "claude export", verdict: "WATCH", chrome_users: 30000 }, { term: "tab manager", verdict: "SKIP", chrome_users: 900000 },
     { term: "muse ai", verdict: "GO", chrome_users: 1200 }, { term: "sound stickers", verdict: "GO", chrome_users: 30000 }, { term: "tiny tool", verdict: "SKIP", chrome_users: 10 }, { term: "export for", verdict: "SKIP", chrome_users: 900000 }];
-  const matches = d.query(matchSql("firefox", terms.map((t) => t.term))).all() as Match[];
+  const matches = matchSql("firefox", terms.map((t) => t.term)).flatMap((sql) => d.query(sql).all() as Match[]);
   expect(matches.find((m) => m.term === "claude export")).toEqual({ term: "claude export", n: 2, first: "2026-10-01", slug: "s2", name: "Claude Export to PDF", users: 40 });
   expect(matches.find((m) => m.term === "tab manager")?.users).toBe(20000);
   expect(matches.some((m) => m.term === "sound stickers")).toBe(false);
@@ -102,7 +102,7 @@ test("the rule and the small things", () => {
   for (const t of ["gmail email tracker", "google vids", "exporter for google", "hide ai mode", "antigravity", "wcag 2.2 aa"]) expect(wholeTerm(t)).toBe(true);
   expect(pattern("Claude  Export!")).toBe("% claude export %");
   expect(pattern("…")).toBeNull();
-  expect(matchSql("firefox", ["…"])).toContain("WHERE 0");
+  expect(matchSql("firefox", ["…"])).toEqual([]);
   expect(storeUrl("firefox", "a b")).toBe("https://addons.mozilla.org/firefox/addon/a%20b/");
   expect(STORES_SCHEMA).toContain("term_stores");
 });
@@ -119,9 +119,18 @@ test("a term counts in another store the way the Chrome scan counts it: every wo
   const { d } = db();
   const items = [raw(1, "Email Tracker for Gmail", 7000), raw(2, "Tables to Sheets", 300), raw(3, "Stable Diffusion", 900)].map((x) => amoItem(x)!);
   for (const sql of storeItemsSql("firefox", items, "2026-12-21")) d.exec(sql);
-  const m = d.query(matchSql("firefox", ["gmail email tracker", "table to sheets", "table"])).all() as Match[];
+  const m = matchSql("firefox", ["gmail email tracker", "table to sheets", "table"]).flatMap((sql) => d.query(sql).all() as Match[]);
   expect(m.find((x) => x.term === "gmail email tracker")?.users).toBe(7000);
   expect(m.find((x) => x.term === "table to sheets")?.users).toBe(300);
   expect(m.find((x) => x.term === "table")?.n).toBe(1);
   expect(isOpen("firefox", "video downloader m3u8", 1_000_000, 0)).toBe(false);
+});
+
+test("no query joins more SELECTs than D1 allows, and no term is lost between the queries", () => {
+  const { d } = db();
+  const terms = Array.from({ length: 12 }, (_, i) => `tool number${i}`);
+  for (const sql of storeItemsSql("firefox", terms.map((t, i) => amoItem(raw(i + 1, t, i))!), "2026-12-22")) d.exec(sql);
+  const sql = matchSql("firefox", terms);
+  expect(sql.map((q) => q.split("UNION ALL").length)).toEqual([5, 5, 2]);
+  expect(sql.flatMap((q) => d.query(q).all() as Match[]).map((m) => m.term).sort()).toEqual([...terms].sort());
 });

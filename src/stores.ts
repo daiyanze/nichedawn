@@ -72,17 +72,19 @@ export function matchWhere(term: string, alias = "s"): string | null {
 }
 
 /**
- * One query for several terms: per term, how many of the store's extensions have it (matchWhere), the
- * earliest creation day among them, and the one with most users.
+ * Queries for several terms: per term, how many of the store's extensions have it (matchWhere), the
+ * earliest creation day among them, and the one with most users. Each query takes at most
+ * PORT.termsPerSelect terms, since D1 refuses more SELECTs joined in one statement.
  */
-export function matchSql(store: StoreName, terms: string[]): string {
+export function matchSql(store: StoreName, terms: string[]): string[] {
   const parts = terms.map((t) => [t, matchWhere(t)] as const).filter((v): v is [string, string] => !!v[1])
     .map(([t, w]) => `SELECT ${lit(t)} AS term, s.id, s.slug, s.name, s.users, s.created FROM store_items s WHERE s.store = ${lit(store)} AND ${w}`);
-  if (!parts.length) return "SELECT NULL AS term WHERE 0";
-  return `SELECT term, n, first, slug, name, users FROM (
+  const sql: string[] = [];
+  for (let i = 0; i < parts.length; i += PORT.termsPerSelect) sql.push(`SELECT term, n, first, slug, name, users FROM (
   SELECT term, slug, name, users, count(*) OVER (PARTITION BY term) AS n, min(created) OVER (PARTITION BY term) AS first,
     row_number() OVER (PARTITION BY term ORDER BY users DESC, id) AS rn
-  FROM (${parts.join("\n  UNION ALL ")})) WHERE rn = 1`;
+  FROM (${parts.slice(i, i + PORT.termsPerSelect).join("\n  UNION ALL ")})) WHERE rn = 1;`);
+  return sql;
 }
 
 /**

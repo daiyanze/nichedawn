@@ -15,9 +15,10 @@ import { countOpen, handle, listRequests, reread, RequestError } from "./request
 import { testMail } from "./digest";
 import { tokyoDay } from "./watch";
 import { usage, type UsageEnv } from "./usage";
+import { visits, type VisitsEnv } from "./visits";
 
 /** DB: the scan's database. RUN_JOBS_TOKEN: a GitHub token that may start this repository's workflows; without it there are no buttons. */
-export interface AdminEnv extends AuthEnv, UsageEnv { DB?: Db; RUN_JOBS_TOKEN?: string }
+export interface AdminEnv extends AuthEnv, UsageEnv, VisitsEnv { DB?: Db; RUN_JOBS_TOKEN?: string }
 
 const fail = (status: number, error: string) => Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 const done = (body: object = { ok: true }) => Response.json(body, { headers: { "Cache-Control": "no-store" } });
@@ -140,6 +141,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (what === "home") return done(await home(env, now));
     if (what === "pipeline") return done(await pipeline(env, now));
     if (what === "monitor") return done(await monitor(env, rangeOf(url.searchParams.get("range")), now));
+    if (what === "visits") return done(await visits(env, rangeOf(url.searchParams.get("range")), now));
     if (what === "usage") return done(await usage(env, rangeOf(url.searchParams.get("range")), now));
     if (what === "requests") return done(await listRequests(db, now));
     if (what === "users") return done(await users(db, url, now, ADMIN.page));

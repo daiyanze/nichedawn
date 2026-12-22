@@ -25,8 +25,11 @@ import { writeRoutes } from "../lean/fsroutes";
 import { docVars } from "../web/lib/docvars";
 import { withIcons } from "../web/components/icons";
 import { historyIndex, latestRows } from "../web/lib/model";
+import { listedFile } from "../src/listed";
+import { REMOVED } from "../src/config";
 import { knownItems, parseSnapshot } from "../src/pipeline";
 import { DirStore } from "../src/store";
+import { takeRemoved } from "./removed";
 import type { CatalogItem, DayData, Gap, TermIndex } from "../src/types";
 
 const data = process.env.DATA_DIR ?? "data";
@@ -96,6 +99,14 @@ if (existsSync(join(data, "index"))) {
   const known = await knownItems(new DirStore(data), catalog);
   const listed = snap.size ? [...known.values()].filter((x) => snap.has(x.id)) : known.values();
   await Bun.write("public/data/devs.json", JSON.stringify(devIndex(listed, Date.now() / 1000)));
+  // the whole store in one small file, which the side panel compares a person's own extensions with (src/listed.ts)
+  if (snap.size) {
+    await takeRemoved(data);
+    const fresh = existsSync(join(data, `runs/${snapDay}/new.txt`)) ? (await Bun.file(join(data, `runs/${snapDay}/new.txt`)).text()).split("\n") : [];
+    const f = listedFile(snapDay, snap.keys(), known, new Set(fresh.map((l) => l.slice(0, 32))), REMOVED);
+    await Bun.write("public/data/listed.bin", f);
+    console.log(`listed: ${(f.length / 1e6).toFixed(1)} MB`);
+  }
   // the pages offered to search engines (/sitemap.xml): the terms whose latest scan wrote a brief, and the bigger extensions still listed
   const briefs = new Map(await Promise.all(days.map(async (d) => [d, await read<Record<string, Brief>>(`runs/${d}/briefs.json`, {})] as const)));
   const mapTerms = Object.entries(termIndex).map(([term, byDay]) => ({ term, day: Object.keys(byDay).sort().pop() ?? "" }))

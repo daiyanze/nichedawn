@@ -9,5 +9,6 @@
   "side_panel": { "default_path": "sidepanel.html" },
   "background": { "service_worker": "background.js", "type": "module" },
   "permissions": ["sidePanel", "tabs", "storage", "alarms"],
+  "optional_permissions": ["management"],
   "host_permissions": ["__SITE__/*"]
 }

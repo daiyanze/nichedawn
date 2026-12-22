@@ -97,6 +97,13 @@ h2{font-size:12px;font-weight:500;color:var(--muted);margin:0}
 .foot{display:grid;gap:4px;font-size:12px;color:var(--muted)}
 .none{display:grid;gap:10px;justify-items:start}
 
+/* the person's own extensions: before the check, and the report */
+.mine{justify-items:start}.mine .note:empty{display:none}
+.back.way{padding:0 8px;margin-right:-8px}
+.small{font-size:12px;margin-top:4px}
+.own .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;text-decoration:none}.own .nm:hover{text-decoration:underline}
+.rivals.own .facts{grid-column:auto;justify-content:flex-end}
+
 /* new terms today: one aligned table, the labels said once */
 .today{display:grid;gap:8px}
 .hrow{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.today .hrow h2{font-size:13px;color:var(--text);font-weight:600}

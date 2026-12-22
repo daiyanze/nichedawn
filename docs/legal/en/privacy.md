@@ -49,6 +49,8 @@ The site sets cookies only to log you in and keep you logged in. Without an acco
 
 The extension looks at the address of the open tab to see whether it is a Chrome Web Store search. If it is, the search words are sent to this site to look them up. Other addresses are not sent or stored.
 
+When you press the button to check your own extensions, Chrome asks for your permission first. The extension then reads which extensions you have, compares them on your computer with a list of the whole store that it downloads from this site, and gives the permission back. Which extensions you have is not sent to us and not stored.
+
 ## How it is protected
 
 Only fingerprints of tokens and login codes are stored, not the tokens and codes themselves, and people's accounts are in a separate database from the store data.

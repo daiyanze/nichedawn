@@ -29,6 +29,8 @@ To try it against a local copy of the site (`bun run dev` serves on http://local
 - **Anywhere else**: a box to check any term, and today's new terms (first checked by the newest scan),
   each with status, age, entrants and window left. The icon's badge shows how many there are.
 
+- **My extensions** (top right): after a click and Chrome's own question, which of the installed extensions are not in the
+  store's list any more, and which have had no update in over two years. A name opens Chrome's page of that extension.
 - **When the site asks for a login**: how to make a personal token on the account page, and a box to paste it in.
   The panel stays connected until you press **Disconnect** under today's terms or revoke the token.
 
@@ -42,6 +44,7 @@ All from the public site in `src/config.ts` (`SITE`), the same files and answers
 | days a term was checked, the leader's users each day (week change) | `/data/index/terms.json` |
 | status, early score, age, entrants, leader pace | `/data/runs/<day>/judged.csv` |
 | biggest extensions, days left, openings | `/data/runs/<day>/briefs.json` |
+| every extension in the store with the day of its last update, 2.8 MB (`src/listed.ts` at the root) | `/data/listed.bin` |
 | a term no scan checked | `/api/check?term=` (limited to 10 a minute; a 429 shows "Try again later") |
 
 Each term's answer is kept in `chrome.storage.local` until the end of the local day. The badge is
@@ -55,9 +58,15 @@ No content script, no page is read, no browsing history is kept or sent, no remo
 the term and, once you connect your account, your token, to the Nichedawn site and nowhere else. The token
 is kept in this browser (`chrome.storage.local`).
 
+`management` is optional: Chrome asks for it when **My extensions** is used, not at install, and the panel gives it back as
+soon as the list is read (`src/installed.ts`). The panel downloads the list of the whole store and compares on the person's
+computer, so the site never learns which extensions they have. Do not look them up one by one through `/api/item`: that
+would tell it. Do not touch `chrome.management` before the permission is granted: Chrome then keeps the object without `getAll`
+for as long as the panel is open.
+
 ## Code
 
 `src/url.ts` (address to term), `src/model.ts` (a reading from the scan or the instant check),
 `src/words.ts` (conclusion and build brief), `src/i18n.ts` (English and Chinese, from the browser's
-language; the site's terms and its `web/shell/zh.ts`), `src/cache.ts`, `src/api.ts`, `src/token.ts`, `src/data.ts`,
+language; the site's terms and its `web/shell/zh.ts`), `src/cache.ts`, `src/api.ts`, `src/token.ts`, `src/data.ts`, `src/installed.ts`,
 `src/panel.ts` (the panel), `src/background.ts` (badge). Tests: `bun test extension`.

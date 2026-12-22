@@ -27,6 +27,10 @@ export const days = (n: number, L: Lang) => (L === "zh" ? `${num(n, L)} 天` : `
 export const users = (n: number, L: Lang) => (L === "zh" ? `${num(n, L)} 用户` : `${num(n, L)} ${n === 1 ? "user" : "users"}`);
 export const windowLeft = (n: number, L: Lang) => (L === "zh" ? `约剩 ${days(n, L)}` : `${days(n, L)} left`);
 export const termCount = (n: number, L: Lang) => (L === "zh" ? `${num(n, L)} 个` : `${num(n, L)} ${n === 1 ? "term" : "terms"}`);
+/** Under the check of the person's own extensions: how many had nothing to report, and how many were not compared. */
+export const mineRest = (fine: number, elsewhere: number, L: Lang): string[] => (L === "zh"
+  ? [fine ? `${num(fine, L)} 个没有问题` : "", elsewhere ? `${num(elsewhere, L)} 个不是从 Chrome 商店装的，没有比对` : ""]
+  : [fine ? `${num(fine, L)} with nothing to report` : "", elsewhere ? `${num(elsewhere, L)} not from the Chrome Web Store, not compared` : ""]).filter(Boolean);
 export const pct = (p: number) => `${p > 0 ? "+" : ""}${Math.abs(p) >= 10 ? Math.round(p) : p.toFixed(1).replace(/\.0$/, "")}%`;
 
 const EN = {
@@ -83,6 +87,20 @@ const EN = {
   searchHint: "Check a term",
   back: "New terms today",
   closed: "Closed",
+  mine: "My extensions",
+  mineWhy: "See which of the extensions you installed are gone from the store or have had no update in over 2 years.",
+  mineAsk: "Chrome will ask whether Nichedawn may manage your extensions. It only reads the list, compares it on this computer and then gives the permission back. The list is not sent anywhere.",
+  mineGo: "Check them",
+  mineNo: "Chrome did not give access, so nothing was read",
+  mineFail: "Chrome could not read the list",
+  missing: "Not found in the store",
+  missingWhy: "Taken down, not public, or published after the list was made. The store page tells which",
+  storePage: "Store page",
+  old: "No update in over 2 years",
+  off: "Off",
+  mineFine: "Nothing to report",
+  mineList: "Compared on this computer with the store list of",
+  mineSent: "Your extensions were not sent anywhere. Update dates can be a month behind",
   instruction: "Design and build a Chrome extension based on the information above.",
 };
 type Words = typeof EN;
@@ -140,6 +158,20 @@ const ZH: Words = {
   searchHint: "判定一个词",
   back: "今日新词",
   closed: "已过",
+  mine: "我装的插件",
+  mineWhy: "看看你装的插件里，哪些已经不在商店，哪些超过 2 年没更新。",
+  mineAsk: "Chrome 会问是否允许 Nichedawn 管理你的插件。这里只读取名单，在这台电脑上比对，读完就交还权限。名单不会发到任何地方。",
+  mineGo: "开始检查",
+  mineNo: "Chrome 没有给权限，什么都没读",
+  mineFail: "Chrome 没能读出名单",
+  missing: "商店里找不到",
+  missingWhy: "已下架、未公开，或在名单生成之后才上架。打开商店页就知道是哪种",
+  storePage: "商店页",
+  old: "超过 2 年没更新",
+  off: "已停用",
+  mineFine: "没有要提醒的",
+  mineList: "在这台电脑上比对，商店名单日期",
+  mineSent: "没有把你的插件发到任何地方。更新日期最多可能晚一个月",
   instruction: "请基于以上信息设计并实现一个 Chrome 插件。",
 };
 export const WORDS: Record<Lang, Words> = { en: EN, zh: ZH };

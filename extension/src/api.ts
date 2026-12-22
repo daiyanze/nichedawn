@@ -4,6 +4,7 @@
  * The data files (/data/...) are static and not rate limited; /api/check is limited to 10 a minute.
  */
 import type { Brief } from "../../src/brief";
+import { readListed } from "../../src/listed";
 import type { CheckResult } from "../../src/live";
 import type { DayMeta, TermIndex } from "../../src/types";
 import { termsFromCsv, type Term, type TermHistory } from "../../web/lib/model";
@@ -68,6 +69,15 @@ export const days = () => once("days", () => json<Record<string, DayMeta>>("/dat
 export const termIndex = () => once("terms", () => json<TermIndex>("/data/index/terms.json"));
 /** each term's status and early score on each scan day (the band under the trend) */
 export const history = () => once("history", () => json<TermHistory>("/data/index/history.json"));
+/** every extension in the store, to compare the installed ones with on this computer (installed.ts) */
+export const listed = () => once("listed", async () => {
+  const r = await get("/data/listed.bin");
+  try {
+    return readListed(await r.arrayBuffer());
+  } catch (e) {
+    throw new ApiError("error", r.status, String((e as Error)?.message ?? e));
+  }
+});
 export const judged = (day: string) => once(`judged:${day}`, async () =>
   new Map<string, Term>(termsFromCsv(await (await get(`/data/runs/${day}/judged.csv`)).text()).map((t) => [t.term, t])));
 export const briefs = (day: string) => once(`briefs:${day}`, () => json<Record<string, Brief>>(`/data/runs/${day}/briefs.json`));

@@ -12,7 +12,8 @@ import { DayCache, type Area } from "./cache";
 import { INSTALLED, SITE } from "./config";
 import { Data } from "./data";
 import { SampleData } from "./sample";
-import { days, langOf, termCount, windowLeft, num, pct, siteText, statusLabel, users, verdictLabel, WORDS, type Lang } from "./i18n";
+import { compare, readInstalled, type Found, type Installed, type Report } from "./installed";
+import { days, langOf, mineRest, termCount, windowLeft, num, pct, siteText, statusLabel, users, verdictLabel, WORDS, type Lang } from "./i18n";
 import type { NewTerm, Reading } from "./model";
 import { tokenIn, TokenStore } from "./token";
 import { cleanWords, placeOf, type Place } from "./url";
@@ -71,7 +72,7 @@ const VERDICT_CLASS: Record<VerdictKind, string> = { GO: "go", WATCH: "watch", S
 const verdictChip = (v: VerdictKind) => h("span", { class: `chip v-${VERDICT_CLASS[v] ?? "skip"}` }, h("i", { "aria-hidden": "true" }), verdictLabel(v, L));
 
 /** What the panel shows, and why: the tab's address, or a term typed in the box. */
-type View = { screen: "term"; term: string; typed: boolean } | { screen: "unreadable"; typed: string } | { screen: "today" };
+type View = { screen: "term"; term: string; typed: boolean } | { screen: "unreadable"; typed: string } | { screen: "today" } | { screen: "installed" };
 let view: View = { screen: "today" };
 /** bumped on every new view, so an answer for an old one is dropped */
 let seq = 0;
@@ -79,7 +80,9 @@ let seq = 0;
 function header(back: boolean): HTMLElement {
   return h("header", {},
     h("span", { class: "brand" }, svg(MARK), W.brand, SAMPLE && h("span", { class: "sample sub" }, W.sample)),
-    back && h("button", { class: "back", type: "button", click: () => show({ screen: "today" }) }, icon("left"), W.back));
+    back ? h("button", { class: "back", type: "button", click: () => show({ screen: "today" }) }, icon("left"), W.back)
+      // the site's copy of the panel has no extensions to read
+      : INSTALLED && view.screen === "today" && h("button", { class: "back way", type: "button", click: () => show({ screen: "installed" }) }, W.mine));
 }
 
 /** Shown where the data needs a login: how to get a token, and the box to paste it in. */
@@ -111,6 +114,52 @@ function connectView(again: () => void): HTMLElement {
       h("li", {}, h("span", {}, W.connectOpen), out(`${SITE}/app/account`, W.connectGo, icon("external"))),
       h("li", {}, h("label", { for: "token" }, W.connectPaste), form, said)),
     h("p", { class: "sub" }, W.connectKept));
+}
+
+/** The check of the person's own extensions, before it: what it does, and the button that makes Chrome ask. */
+function mineView(): HTMLElement {
+  const said = h("p", { class: "note", role: "status" });
+  const go = h("button", { class: "btn", type: "button", click: async () => {
+    said.textContent = "";
+    try {
+      const list = await readInstalled();
+      if (list) void showInstalled(list);
+      else said.textContent = W.mineNo;
+    } catch (e) {
+      said.textContent = `${W.mineFail} (${String((e as Error)?.message ?? e)})`;
+    }
+  } }, W.mineGo);
+  return h("article", { class: "reading mine" }, h("h1", {}, W.mine), h("p", {}, W.mineWhy), h("p", { class: "sub" }, W.mineAsk), go, said);
+}
+
+/** Compares the list with the store's and shows the result. A failed download is tried again with the same list, without asking Chrome again. */
+async function showInstalled(list: Installed[]): Promise<void> {
+  view = { screen: "installed" };
+  const n = ++seq;
+  paint(true, state("loading"));
+  try {
+    const store = await api.listed();
+    if (n === seq) paint(true, reportView(compare(list, store, chrome.runtime.id)));
+  } catch (e) {
+    if (n !== seq) return;
+    const f = failure(e), again = () => void showInstalled(list);
+    paint(true, f.kind === "login" ? connectView(again) : state(f.kind, again, detailOf(f)));
+  }
+}
+
+function reportView(r: Report): HTMLElement {
+  // the name opens Chrome's own page of that extension, where it can be turned off or removed
+  const line = (x: Found, ...right: Kid[]) => h("li", {},
+    h("button", { class: "nm link", type: "button", translate: "no", title: x.name, click: () => void chrome.tabs.create({ url: `chrome://extensions/?id=${x.id}` }) }, x.name),
+    h("span", { class: "facts sub" }, !x.enabled && h("span", {}, W.off), ...right));
+  const rest = mineRest(r.fine, r.elsewhere, L);
+  return h("article", { class: "reading" },
+    h("div", { class: "head" }, h("h1", {}, W.mine), !r.missing.length && !r.old.length && h("p", { class: "sub" }, W.mineFine)),
+    r.missing.length ? h("section", {}, h("h2", {}, `${W.missing} (${num(r.missing.length, L)})`), h("p", { class: "sub small" }, W.missingWhy),
+      h("ul", { class: "rivals own" }, ...r.missing.map((x) => line(x, out(`https://chromewebstore.google.com/detail/${x.id}`, W.storePage))))) : null,
+    r.old.length ? h("section", {}, h("h2", {}, `${W.old} (${num(r.old.length, L)})`),
+      h("ul", { class: "rivals own" }, ...r.old.map((x) => line(x, h("span", { class: "num" }, x.updated))))) : null,
+    h("div", { class: "foot" }, ...rest.map((s) => h("p", {}, s)), h("p", {}, `${W.mineList} ${r.day}`), h("p", {}, W.mineSent)));
 }
 
 /** Under today's list, once a token is kept: a way to take it out again. */
@@ -259,8 +308,9 @@ function paint(back: boolean, ...body: Kid[]): void {
 async function show(v: View): Promise<void> {
   view = v;
   const n = ++seq;
-  const back = v.screen !== "today" && (v.screen === "unreadable" || v.typed);
+  const back = v.screen !== "today" && (v.screen !== "term" || v.typed);
   if (v.screen === "unreadable") return paint(back, h("article", { class: "reading" }, h("div", { class: "head" }, h("h1", {}, v.typed), h("p", { class: "sub" }, W.unreadable))));
+  if (v.screen === "installed") return paint(back, mineView());
   if (v.screen === "today") {
     const box = searchBox();
     paint(false, box, state("loading"));
@@ -295,7 +345,8 @@ function follow(p: Place): void {
     if (view.screen === "term" && !view.typed && view.term === p.term) return;
     void show({ screen: "term", term: p.term, typed: false });
   } else if (p.kind === "search-unreadable") void show({ screen: "unreadable", typed: p.typed });
-  else if (view.screen !== "today") void show({ screen: "today" });
+  // the report stays while the person goes through Chrome's pages of those extensions
+  else if (view.screen !== "today" && view.screen !== "installed") void show({ screen: "today" });
 }
 
 async function start(): Promise<void> {

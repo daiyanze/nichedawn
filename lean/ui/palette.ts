@@ -117,7 +117,11 @@ export function createPalette(o: PaletteOptions): Palette {
     const el = (e.target as Element).closest<HTMLElement>(".pal-item");
     if (el) run(Number(el.dataset.i));
   });
-  root.addEventListener("pointerdown", (e) => { if (e.target === root) close(); });
+  // Closed by the click, not by the press before it: with the backdrop gone at the press, the click that follows
+  // would land on the page under it. The press must start there too: selecting text may end beside the box.
+  let pressed: EventTarget | null = null;
+  root.addEventListener("pointerdown", (e) => { pressed = e.target; });
+  root.addEventListener("click", (e) => { if (e.target === root && pressed === root) close(); });
 
   return {
     open, close, isOpen: () => !root.hidden,

@@ -7,6 +7,7 @@
  * Besides the files: /api/check?term= (the instant check, live.ts), /api/items?q=, /api/item?id= and /api/dev?id=
  * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/stores?term= and /api/ports (what Firefox has under a term, and the terms open there, from D1: stores.ts), /feed.xml (alerts, alerts.ts), /api/signals (warning signs on big extensions, signals.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
  * /app/term and /app/item come with a public summary written in (summary.ts), and /sitemap.xml lists them.
+ * /blog is plain HTML and an Atom feed the build made from Markdown (blog.ts).
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
 import { atom, type Alert } from "./alerts";
@@ -19,6 +20,7 @@ import { checkTerm, CheckError, cleanTerm, StoreBusy, type CheckDeps, type Check
 import { limited, SUMMARY_PAGE, type LimitEnv } from "./limit";
 import { itemSummary, ORIGIN, termSummary, withSummary, type Summary } from "./summary";
 import { agentMarkdown } from "./agent";
+import { blogFile } from "./blog";
 import { signals } from "./signals";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
 import { handleMcp, type Tool } from "./mcp";
@@ -353,6 +355,14 @@ export default {
     if (url.pathname.startsWith("/data/")) return (await file(env, url.origin, url.pathname)) ?? new Response("Not found", { status: 404 });
     // the landing page: plain HTML the build wrote (src/landing.ts)
     if (url.pathname === "/") return env.ASSETS.fetch(new Request(url.origin + "/landing", { headers: req.headers }));
+    // the blog: pages and a feed the build wrote (blog.ts), with a stand-in for the site's own address in them
+    if (url.pathname.startsWith("/blog/") && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\/+$/, "") + url.search, 301);
+    const post = blogFile(url.pathname);
+    if (post) {
+      const page = await file(env, url.origin, post.file);
+      if (!page) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+      return new Response((await page.text()).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": post.type, "Cache-Control": "public, max-age=0, must-revalidate" } });
+    }
     if (SUMMARY_PAGE.test(url.pathname)) return summaryPage(url, env, ctx);
     // the app lives under /app: every address there is the app shell, which draws the page in the browser
     if (url.pathname === APP || url.pathname.startsWith(APP + "/")) return env.ASSETS.fetch(req);

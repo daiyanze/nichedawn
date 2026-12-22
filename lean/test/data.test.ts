@@ -42,3 +42,26 @@ test("a read tied to a signal stops waiting when it aborts; the file is still ke
   expect(reads).toBe(1);
   await expect(data.load("/a.json")).rejects.toMatchObject({ name: "AbortError" }); // already aborted
 });
+
+test("maxAge: an answer older than that is read again at the next ask; a newer one is shared", async () => {
+  let reads = 0, t = 0;
+  const l = createLoader({ maxAge: 1000, now: () => t, fetch: async () => new Response(String(++reads)) });
+  expect(await l.load<number>("/d.json")).toBe(1);
+  t = 999;
+  expect(await l.load<number>("/d.json")).toBe(1);
+  t = 1000;
+  expect(await l.load<number>("/d.json")).toBe(2);
+  expect(await l.load<number>("/d.json")).toBe(2);
+});
+
+test("maxAge: a failed read again does not throw out a newer answer", async () => {
+  let n = 0, t = 0, fail: (e: Error) => void = () => {};
+  const l = createLoader({ maxAge: 10, now: () => t, fetch: () => (++n === 1 ? new Promise((_, no) => (fail = no)) : Promise.resolve(new Response("5"))) });
+  const first = l.load("/e.json");
+  t = 20;
+  expect(await l.load<number>("/e.json")).toBe(5);
+  fail(new Error("late"));
+  await expect(first).rejects.toThrow("late");
+  expect(await l.load<number>("/e.json")).toBe(5);
+  expect(n).toBe(2);
+});

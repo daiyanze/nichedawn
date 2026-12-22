@@ -29,7 +29,7 @@ A bundler only keeps the parts a project imports.
 | `router.ts` | `startRouter()`: takes in-site link clicks, `pushState`, Back/Forward, keeps the old page until the new one is drawn, a busy line after 150 ms, scroll memory per address, focus to the outlet, prefetch on hover; a page left before it has drawn is cancelled (`ctx.signal`, `pageSignal`) and never lands on the next one; `#part` links land on the part |
 | `routes.ts` | `matchRoute()`: patterns like `/day/:day` or `/day/:day(\\d{4}-\\d\\d-\\d\\d)`; pure, tested |
 | `links.ts` | `isAppLink()` (which clicks the router takes; pure, tested), `markExternal()` / `watchExternal()` (outside links get a new tab and `rel`) |
-| `data.ts` | `createLoader()`: `load(url)` fetches JSON once and shares it; failures are not cached; `prefetch(urls)`; `createLoader({ signal: pageSignal })` ties each read to the page that asked, `{ signal: null }` for code that is not a page |
+| `data.ts` | `createLoader()`: `load(url)` fetches JSON once and shares it; failures are not cached; `prefetch(urls)`; `createLoader({ signal: pageSignal })` ties each read to the page that asked, `{ signal: null }` for code that is not a page; `maxAge` (ms) reads an answer again once it is older, so a tab left open sees new data |
 | `reactive.ts` | `signal()`, `computed()`, `effect()`, `batch()`; `mount(el, render)` redraws a block when what it read changes; `bindValue()` ties a control to a signal; `selector()` for one picked out of many; `onMount()`, and `onCleanup()` when the page or part is left. A change runs each effect once, never on half of it. Effects made by a page stop on their own when it is left |
 | `forms.ts` | `readForm()` / `fillForm()`, `checkForm()` (the browser's own checks plus your rules, messages under each field), `handleSubmit()` (checks, runs, disables the button meanwhile), `syncQuery()` (fields live in the address bar) |
 | `markdown.ts`, `docs.ts` | `markdown(text)` gives `{ meta, title, html, toc }`: front matter, headings with ids, lists, tables, code, quotes and GitHub alerts (`> [!TIP]`), everything else escaped. `docs.ts` (build time) turns a folder like `docs/guide/<lang>/01-start.md` into served `.md` files and an `index.json` of pages, with `{{name}}` filled in from the code (an unknown name fails the build); `docHref()` turns `./02-x.md` links into page addresses |
@@ -43,6 +43,8 @@ A bundler only keeps the parts a project imports.
 | `html.ts` | `esc()`, and `html\`...\`` which escapes every value unless it is `raw()` or another `html` result |
 | `ui/palette.ts` | `createPalette()`: Cmd/Ctrl+K box; you give `items(query)`; `rank()` / `filterRanked()` order matches |
 | `ui/keys.ts` | `startKeys()`: Cmd/Ctrl+key, single keys (ignored while typing), `g` then a letter; `rowWalker()` for j/k over table rows |
+| `url.ts` | `setQuery(params, path?)`, `setParam(name, value)`, `rewrite(href)`: a change of view on the same page written into the address, with no new history entry and the entry's scroll kept |
+| `ui/popover.ts` | `popover({ button, panel })`: opens and closes by the button, closes on a press outside and on Escape, `flip` or `fixed` placing, listens to the document only while open; `dropdown()` adds a menu's keys (arrows, Home/End, letters, Tab) |
 | `ui/select.ts` | `startSelectMenus()`: every `<select>` under a root becomes the app's own menu; the select stays the source of truth |
 | `ui/tips.ts` | `bindTips()`: tooltips for any element with `data-v` and `data-l`, on hover and on focus |
 | `ui/toast.ts` | `toast("Copied")` |
@@ -230,7 +232,7 @@ that page only; its message says to reload.
    the host caches them. The browser never waits on a query.
 2. **One function per page.** It awaits its files, then writes the outlet once. Nothing is cleared first, so the
    old page stays on screen and there is no flash.
-3. **State goes in the address.** Filters and tabs live in `?query`; update them with `history.replaceState`
+3. **State goes in the address.** Filters and tabs live in `?query`; update them with `setQuery()` (url.ts)
    so a reload or a shared link shows the same thing.
 4. **The host answers every unknown path with `index.html`.** On Cloudflare:
    `"assets": { "not_found_handling": "single-page-application" }` (see `starter/wrangler.example.jsonc`).

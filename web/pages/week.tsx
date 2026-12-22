@@ -5,7 +5,7 @@
  */
 import type { Alert } from "../../src/alerts";
 import type { Weekly } from "../../src/weekly";
-import { effect, signal, untrack } from "../../lean";
+import { effect, setQuery, signal, untrack } from "../../lean";
 import { ALERT_CHIP, AlertChip } from "../components/alerts";
 import { dataTable, localRows, type Col } from "../components/datatable";
 import { Facts, plural } from "../components/ui";
@@ -61,7 +61,7 @@ export default async function weekPage() {
   // another tab is another table: its sorting, page and filters start afresh, and the address names the tab
   const open = (v: View) => {
     if (v === view.value) return;
-    history.replaceState(history.state, "", `${location.pathname}?view=${v}${location.hash}`);
+    setQuery({ view: v });
     view.value = v;
   };
   const Tab = ({ v }: { v: View }) => (

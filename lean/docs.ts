@@ -17,15 +17,15 @@
  */
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { frontMatter, type DocEntry } from "./markdown";
+import { frontMatter, ORDER, type DocEntry } from "./markdown";
 export { docHref, type DocEntry } from "./markdown";
 
 export interface DocFile extends DocEntry { text: string }
 
-/** "01-start.md" is start; null when the file is not a page (not .md, or a name starting with _ or .). */
+/** "01-start.md" is start, "2026-12-22-start.md" too; null when the file is not a page (not .md, or a name starting with _ or .). */
 export function slugOf(file: string): string | null {
   if (!file.endsWith(".md") || /^[_.]/.test(file)) return null;
-  return file.slice(0, -3).replace(/^\d+[-_]/, "");
+  return file.slice(0, -3).replace(ORDER, "");
 }
 
 /** {{name}} replaced from vars. Throws on a name vars does not have, naming the file. \{{ keeps the braces. */

@@ -3,13 +3,15 @@
  * See README.md. Every part also works on its own: import from the file when you need only one.
  */
 export { esc, html, raw, Raw } from "./html";
-export { createLoader, type Loader } from "./data";
+export { createLoader, type Loader, type LoaderOptions } from "./data";
 export { compile, matchRoute, type Params, type Route, type Match } from "./routes";
 export { isAppLink, isExternal, markBase, markExternal, stripBase, watchBase, watchExternal, withBase, type LinkClick } from "./links";
+export { rewrite, setParam, setQuery, type Query } from "./url";
 export { isAbort, pageSignal, startRouter, type Page, type PageCtx, type Router, type RouterOptions } from "./router";
 export { bindTips, hideTip } from "./ui/tips";
 export { toast } from "./ui/toast";
 export { startSelectMenus } from "./ui/select";
+export { dropdown, popover, type DropdownOptions, type Popover, type PopoverOptions } from "./ui/popover";
 export { createPalette, filterRanked, rank, type Palette, type PaletteItem, type PaletteOptions } from "./ui/palette";
 export { MAC, modLabel, rowWalker, startKeys, typing, type KeyOptions } from "./ui/keys";
 export { THEME_BOOT, themeButton } from "./ui/theme";

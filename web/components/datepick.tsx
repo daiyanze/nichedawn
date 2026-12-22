@@ -1,4 +1,4 @@
-import { Html, listen, signal, type Child } from "../../lean";
+import { Html, popover as attach, signal, type Child } from "../../lean";
 import { ic } from "./icons";
 import type { DayMeta } from "../../src/types";
 import { lang } from "../shell/i18n";
@@ -77,11 +77,10 @@ function popover(host: HTMLElement, btn: HTMLButtonElement, o: Base, parts: Part
   const at = signal({ ...firstShown(parts.start()), months: false });
   /** the one day cell that takes Tab (the others are reached with the arrow keys) */
   const focusDay = signal("");
-  const shown = signal(false);
 
   const plus = (y: number, m: number, k: number) => { const t = new Date(y, m + k, 1); return { y: t.getFullYear(), m: t.getMonth() }; };
   const monthHasScan = (yy: number, mm: number) => o.days.some((d) => d.startsWith(`${yy}-${pad(mm + 1)}`));
-  const go = (next: { y: number; m: number; months: boolean }) => { at.value = next; place(); };
+  const go = (next: { y: number; m: number; months: boolean }) => { at.value = next; p.place(); };
   const nav = (k: number) => {
     const { y, m, months } = at.value;
     go(months ? { y: y + k, m, months } : { ...plus(y, m, k), months });
@@ -130,7 +129,6 @@ function popover(host: HTMLElement, btn: HTMLButtonElement, o: Base, parts: Part
   }
 
   const keys = (e: KeyboardEvent) => {
-    if (e.key === "Escape") { e.stopPropagation(); open(false); parts.dismiss?.(); return btn.focus(); }
     const cell = (e.target as HTMLElement).closest<HTMLElement>("[data-d]");
     if (!cell) return;
     const step = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 } as Record<string, number>)[e.key];
@@ -185,7 +183,7 @@ function popover(host: HTMLElement, btn: HTMLButtonElement, o: Base, parts: Part
   };
 
   const pop = (
-    <div class={{ "dp-pop": true, end: o.align === "end", wide: count === 2 }} role="dialog" aria-label={o.label} hidden={() => !shown.value}
+    <div class={{ "dp-pop": true, end: o.align === "end", wide: count === 2 }} role="dialog" aria-label={o.label}
       onKeyDown={keys} onPointerOver={parts.hover && over} onPointerLeave={parts.hover && (() => parts.hover!(null))}>
       <div class="dp-body">
         {parts.side}
@@ -206,28 +204,13 @@ function popover(host: HTMLElement, btn: HTMLButtonElement, o: Base, parts: Part
   ) as HTMLElement;
   host.append(pop);
 
-  function open(on: boolean) {
-    shown.value = on;
-    btn.setAttribute("aria-expanded", String(on));
-    if (on) { focusDay.value = parts.start(); go({ ...firstShown(parts.start()), months: false }); focusCell(); }
-  }
-  // In a table head the popover would be cut off by the scrolling box around the table: it sits on the page instead.
-  function place() {
-    if (!o.fixed || pop.hidden) return;
-    const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
-    pop.style.position = "fixed";
-    pop.style.left = `${Math.max(16, Math.min(r.left, innerWidth - w - 16))}px`;
-    pop.style.top = `${r.bottom + 6 + h > innerHeight - 8 && r.top - 6 - h > 8 ? r.top - 6 - h : r.bottom + 6}px`;
-  }
-  // On document, so taken off when the page is left (listen), or at the first event after the picker is gone (a table
-  // head drawn again after the page was): else every visit to a page with a picker leaves two more behind.
-  const offs: (() => void)[] = [];
-  const onDoc = <K extends keyof DocumentEventMap>(type: K, fn: (e: DocumentEventMap[K]) => void, capture = false) =>
-    offs.push(listen(document, type, (e) => { if (!host.isConnected) offs.forEach((off) => off()); else fn(e); }, capture));
-  if (o.fixed) onDoc("scroll", (e) => { if (!pop.hidden && !pop.contains(e.target as Node)) { open(false); parts.dismiss?.(); } }, true);
-  onDoc("pointerdown", (e) => { if (!pop.hidden && !host.contains(e.target as Node)) { open(false); parts.dismiss?.(); } });
-  btn.addEventListener("click", () => open(pop.hidden !== false));
-  return { open, first, last };
+  // Opens on the chosen day. In a table head (fixed) it sits on the page, out of the scrolling box that would cut it off.
+  const p = attach({
+    button: btn, panel: pop, inside: host, fixed: o.fixed,
+    onOpen() { focusDay.value = parts.start(); go({ ...firstShown(parts.start()), months: false }); focusCell(); },
+    onClose(dismissed) { if (dismissed) parts.dismiss?.(); },
+  });
+  return { close: p.close, first, last };
 }
 
 /** The pill that shows the choice and opens the calendar. */
@@ -256,7 +239,7 @@ export function dayPicker(host: HTMLElement, o: DayOpts) {
   );
   host.classList.add("dp");
   host.replaceChildren(...(o.steps ? [<Step k={-1} />, btn, <Step k={1} />] : [btn]));
-  const close = (d: string) => { p.open(false); btn.focus(); choose(d); };
+  const close = (d: string) => { p.close(true); choose(d); };
   const p = popover(host, btn, o, {
     side: () => (
       <div class="dp-side">
@@ -293,7 +276,7 @@ export function rangePicker(host: HTMLElement, o: RangeOpts) {
   const apply = () => {
     if (anchor.peek()) return;
     from.value = pf.peek(); to.value = pt.peek();
-    p.open(false); btn.focus(); o.onPick(from.peek(), to.peek());
+    p.close(true); o.onPick(from.peek(), to.peek());
   };
   const btn = Pill({
     label: o.label,
@@ -340,7 +323,7 @@ export function rangePicker(host: HTMLElement, o: RangeOpts) {
           <span class="dp-size">{size}</span>
         </span>
         <span class="dp-acts">
-          <button type="button" onClick={() => { p.open(false); btn.focus(); }}>Cancel</button>
+          <button type="button" onClick={() => { p.close(true); }}>Cancel</button>
           <button type="button" class="primary" disabled={() => !!anchor.value} onClick={apply}>Apply</button>
         </span>
       </div>

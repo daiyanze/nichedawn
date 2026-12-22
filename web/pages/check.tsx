@@ -1,6 +1,6 @@
 /** /check?t=: type a term, get the scan's verdict for it now. */
 import type { CheckResult } from "../../src/live";
-import { Fragment, isAbort } from "../../lean";
+import { Fragment, isAbort, setQuery } from "../../lean";
 import { BriefView } from "../components/brief";
 import { plural } from "../components/ui";
 import { fmt, q, request, show, title } from "../lib/site";
@@ -15,7 +15,7 @@ export default async function checkPage() {
     e.preventDefault();
     const term = input.value.trim();
     if (!term) return;
-    history.replaceState(null, "", `/check?t=${q(term)}`);
+    setQuery({ t: term });
     void run(term);
   };
   show(

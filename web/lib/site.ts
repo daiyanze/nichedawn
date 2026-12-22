@@ -24,7 +24,9 @@ export const summaryOf = (id: string) => [...app.querySelectorAll<HTMLElement>("
  * that page: leave the page early and the read stops waiting, so the page never lands on top of the next one.
  * Code that is not a page (the rail, the palette) reads with { signal: null }.
  */
-export const data = createLoader({ signal: pageSignal });
+// Ten minutes: a tab left open shows a new day's scan at the next page it opens (an unchanged file comes back as a
+// short "not modified").
+export const data = createLoader({ signal: pageSignal, maxAge: 10 * 60_000 });
 export const load = data.load;
 
 /** fetch(), tied the same way to the page drawing when it is called (the data API, a CSV). */

@@ -5,6 +5,7 @@
  */
 import { BOARD, type AllRow, type Board, type BoardKind, type GoneRow, type NewRow, type RisingRow } from "../../src/boards";
 import type { ItemHit } from "../../src/items";
+import { setQuery } from "../../lean";
 import { dataTable, type Col } from "../components/datatable";
 import { Help, Stars } from "../components/ui";
 import { fmt, q, request, show, title } from "../lib/site";
@@ -125,7 +126,7 @@ export default async function itemsPage() {
     e.preventDefault();
     const text = input.value.trim();
     if (!text) return;
-    history.replaceState(null, "", `/items?q=${q(text)}`);
+    setQuery({ q: text });
     void run(text);
   };
   show(

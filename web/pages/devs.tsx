@@ -1,5 +1,6 @@
 /** /devs: publishers that launched something in the last 30 days, counted over the whole store. */
 import type { Dev } from "../../src/devs";
+import { setQuery } from "../../lean";
 import { dataTable, localRows, type Col } from "../components/datatable";
 import { Chip, Help } from "../components/ui";
 import { fmt, q, show, title } from "../lib/site";
@@ -14,7 +15,7 @@ export default async function devsPage() {
   const all = await devs();
   title("Publishers");
   // the old address for bulk launchers only
-  if (new URLSearchParams(location.search).get("bulk") === "1") history.replaceState(history.state, "", "/devs?f.bulk=yes");
+  if (new URLSearchParams(location.search).get("bulk") === "1") setQuery({ "f.bulk": "yes" });
   const shown = <span class="meta" id="dn">{fmt(all.length)} publishers, {fmt(all.filter((d) => d.bulk).length)} launching in bulk</span> as HTMLElement;
   const table = <div id="dt"></div> as HTMLElement;
   show(

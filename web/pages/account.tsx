@@ -2,10 +2,10 @@
 import type { AccountPage, Way } from "../../src/me";
 import { action, For, handleSubmit, Html, onMount, signal, toast, type Action } from "../../lean";
 import { ic } from "../components/icons";
-import { logOut, WAY, whyNot } from "../components/login";
+import { WAY, whyNot } from "../components/login";
 import { ago, device } from "../lib/when";
 import { me, readMe } from "../lib/me";
-import { BASE, go, load, send, show, title } from "../lib/site";
+import { BASE, data, go, load, send, show, title } from "../lib/site";
 
 const PAGE = "/api/account";
 
@@ -26,7 +26,7 @@ export default async function accountPage() {
   // connecting Google or GitHub comes back here, with the reason when it did not work
   const came = whyNot(new URLSearchParams(location.search).get("error"));
 
-  const out = action(logOut, { done: () => { location.href = "/"; } });
+  const out = action(async () => { await send("/api/auth/sign-out"); data.clear(); await readMe(); }, { done: () => { location.href = "/"; } });
 
   // ---- profile
   const naming = signal(false);

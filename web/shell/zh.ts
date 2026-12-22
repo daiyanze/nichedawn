@@ -446,7 +446,6 @@ const PHRASES: Record<string, string> = {
   "Keep it": "不删了",
   "Delete": "删除",
   "Log out and in again": "退出后重新登录",
-  "This account is not an administrator": "这个账号不是管理员", "You are logged in as": "你现在登录的是", "Log in with another account": "换一个账号登录",
   "Token copied": "令牌已复制",
   "Token revoked": "令牌已撤销",
   "New address, the old one no longer works": "已换成新地址，旧地址失效",

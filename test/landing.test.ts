@@ -56,8 +56,11 @@ test("the ways to use it: the top keyword's brief is the example, and without on
   expect(html).toContain("chromewebstore.google.com/search/a &lt;b&gt;");
   expect(html.match(/<li translate="no">Use nichedawn/g)?.length).toBe(2);
   const bare = landingHtml(tpl, t, { "2026-12-21": { ids: 1 } });
-  expect(bare).not.toMatch(/lpterm|lpbrowser|\{\{/);
+  expect(bare).not.toMatch(/lpterm|\{\{/);
+  // the side panel is the extension's own page in a frame: the search for the top keyword, or its other screen
+  expect(html).toContain('<iframe class="lppanel" src="/panel/sidepanel.html?url=https%3A%2F%2Fchromewebstore.google.com%2Fsearch%2Fa%20%3Cb%3E"');
+  expect(bare).toContain('src="/panel/sidepanel.html?url=https%3A%2F%2Fchromewebstore.google.com"');
   expect(bare).toContain("A call on every new keyword");
   // every line of the part is in the Chinese table
-  for (const s of ["Use it the way you work", "Ask your agent", "The call beside your store search", "Not in the store yet, for now you load it from the source", "Search and keyboard"]) expect(zh(s)).not.toBeNull();
+  for (const s of ["Use it the way you work", "Ask your agent", "Chrome side panel: the call beside your store search", "Not in the store yet, for now you load it from the source", "Search and keyboard"]) expect(zh(s)).not.toBeNull();
 });

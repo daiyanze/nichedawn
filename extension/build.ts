@@ -6,7 +6,7 @@
  */
 import { cp, mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { SITE } from "./src/config";
+import { HOSTED as SITE } from "./src/config";
 
 const here = import.meta.dir, dist = join(here, "dist");
 const site = (process.env.NICHEDAWN_SITE ?? SITE).replace(/\/+$/, "");

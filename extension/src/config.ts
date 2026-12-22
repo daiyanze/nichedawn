@@ -4,7 +4,12 @@
  * `bun run ext:build` writes this origin into the manifest; NICHEDAWN_SITE=<origin> builds a copy
  * against another site (a local `wrangler dev`), for testing only.
  */
-export const SITE = "https://nichedawn.ginoalex8964.workers.dev";
+const HOSTED = "https://nichedawn.ginoalex8964.workers.dev";
+/** True inside the installed extension; false where the panel's page is shown by the site itself (its landing page embeds it). */
+export const INSTALLED = typeof chrome !== "undefined" && !!chrome.runtime?.id;
+/** The installed extension talks to the public site; the page the site shows talks to the site it is on. */
+export const SITE = INSTALLED ? HOSTED : (globalThis.location?.origin ?? HOSTED);
+export { HOSTED };
 
 /** The instant check is limited by the site to 10 a minute per visitor (src/limit.ts); the panel keeps under it. */
 export const CHECKS_PER_MINUTE = 10;

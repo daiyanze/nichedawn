@@ -118,20 +118,24 @@ function termDemo(b: Brief): string {
     (rivals ? `<p class="lpsub"><span>Biggest with this keyword</span><span>Users</span></p><ul class="lprivals">${rivals}</ul>` : "") + `</figure>`;
 }
 
-/** The side panel part's example: a store search with the panel beside it, drawn, not a screenshot. */
-function panelDemo(b: Brief): string {
-  const bone = `<i></i><i></i><i></i>`;
-  return `<figure class="lpdemo lpbrowser" aria-label="The side panel beside a store search for ${esc(b.term)}">` +
-    `<p class="lpaddr" translate="no">chromewebstore.google.com/search/${esc(b.term)}</p>` +
-    `<div class="lpsplit"><div class="lpstore" aria-hidden="true">${bone}</div>` +
-    `<div class="lppanel"><p class="lppanelname" translate="no">Nichedawn</p><p class="lpdemohead"><b translate="no">${esc(b.term)}</b>${call(b.verdict)}</p>${facts(b)}<p class="lpfakebtn">Copy build brief</p></div></div></figure>`;
+/**
+ * The side panel part's example: a store search with the panel beside it. The panel is the extension's own page
+ * (built into /panel/, see scripts/build.ts) in a frame, showing what it shows for that search; with no keyword
+ * to search for it shows its other screen, today's new keywords.
+ */
+function panelDemo(term: string): string {
+  const addr = term ? `chromewebstore.google.com/search/${term}` : "chromewebstore.google.com";
+  return `<figure class="lpdemo lpbrowser">` +
+    `<p class="lpaddr" translate="no">${esc(addr)}</p>` +
+    `<div class="lpsplit"><div class="lpstore" aria-hidden="true"><i></i><i></i><i></i><i></i></div>` +
+    `<iframe class="lppanel" src="/panel/sidepanel.html?url=${encodeURIComponent("https://" + addr)}" title="The Nichedawn side panel" loading="lazy"></iframe></div></figure>`;
 }
 
 /** t is /data/today.json; scans is days.json: every scan by its day; top is the brief of the latest scan's top keyword. */
 export function landingHtml(tpl: string, t: Today | null, scans: Record<string, ScanMeta> = {}, top: Brief | null = null): string {
   const always: Record<string, string> = {
     asks: [ASKS[0], ASKS[1], ASKS[4]].map((a) => `<li translate="no">${esc(a ?? "")}</li>`).join("\n"),
-    termdemo: top ? termDemo(top) : "", paneldemo: top ? panelDemo(top) : "",
+    termdemo: top ? termDemo(top) : "", paneldemo: panelDemo(top?.term ?? ""),
   };
   tpl = tpl.replace(/\{\{(asks|termdemo|paneldemo)\}\}/g, (_, k: string) => always[k]!);
   if (!t || !t.rising.length || !t.n90) return tpl.replace(PROOF, "");

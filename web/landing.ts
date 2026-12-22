@@ -7,7 +7,12 @@ import { EXTERNAL_REL } from "./lib/links";
 import { bindLangButton, startI18n } from "./shell/i18n";
 
 const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-themeButton(document.getElementById("theme"), (t) => { if (bar) bar.content = t === "dark" ? "#0c0c0c" : "#ffffff"; });
+// the side panel in its frame (the extension's own page) takes the theme chosen here
+const framed = () => document.querySelectorAll<HTMLIFrameElement>("iframe.lppanel");
+themeButton(document.getElementById("theme"), (t) => {
+  if (bar) bar.content = t === "dark" ? "#0c0c0c" : "#ffffff";
+  framed().forEach((f) => { try { f.contentDocument!.documentElement.dataset.theme = t; } catch { /* not loaded yet: it reads the choice itself */ } });
+});
 watchExternal(EXTERNAL_REL);
 
 // An extension icon Google no longer has: keep the grey tile, drop the broken-image mark.

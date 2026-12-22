@@ -24,7 +24,7 @@ const PHRASES: Record<string, string> = {
   "A brief comes with a prompt the agent can build a first version from": "简报里带一段提示词，agent 可以照着做出第一版",
   "Set up your agent": "给 agent 接上",
   "Things to ask": "可以这样问",
-  "The call beside your store search": "判定就在商店搜索旁边",
+  "Chrome side panel: the call beside your store search": "Chrome 侧边栏插件：判定就在商店搜索旁边", "Chrome extension": "Chrome 插件", "The Nichedawn side panel": "Nichedawn 侧边栏",
   "A side panel for Chrome. Search the Chrome Web Store and it shows the call for the words you searched, without leaving the page": "一个 Chrome 侧边栏插件。在 Chrome 应用商店里搜索，它就显示你搜的词的判定，不用离开页面",
   "The verdict, the days left and the biggest extensions already in": "判定、剩余天数，以及已经在做的最大几个插件",
   "It reads no page and keeps no history, only the keyword is sent": "不读任何页面，不留浏览记录，只发送关键词",

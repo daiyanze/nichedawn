@@ -104,6 +104,7 @@ export async function sweep(db: AccountsDb, now = Date.now()) {
     db.prepare('DELETE FROM session WHERE "expiresAt" < ?').bind(iso),
     db.prepare("DELETE FROM uses WHERE day < ?").bind(usesFrom),
     db.prepare("DELETE FROM feature_uses WHERE day < ?").bind(usesFrom),
+    db.prepare("DELETE FROM uses_left WHERE day < ?").bind(iso.slice(0, 10)),
   ] as unknown as D1PreparedStatement[]);
 }
 

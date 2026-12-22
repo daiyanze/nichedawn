@@ -13,6 +13,7 @@ import { APIError } from "better-auth/api";
 import { admin, emailOTP } from "better-auth/plugins";
 import { APP, LOGIN } from "./config";
 import type { Db } from "./items";
+import { leaveUses, takeUses } from "./left";
 import type { MailBinding } from "./mail";
 import { mailboxOf } from "./mailbox";
 import type { LoginMode, Way } from "./me";
@@ -85,7 +86,7 @@ function make(env: AuthEnv, origin: string) {
     user: {
       // the mailbox behind the address (mailbox.ts); the database lets each have one account
       additionalFields: { mailbox: { type: "string", required: false, unique: true, input: false, returned: false } },
-      deleteUser: { enabled: true, afterDelete: async (u) => { await forget(db, u.id); } },
+      deleteUser: { enabled: true, afterDelete: async (u) => { await leaveUses(db, env.AUTH_SECRET!, u); await forget(db, u.id); } },
     },
     databaseHooks: {
       user: {
@@ -98,6 +99,7 @@ function make(env: AuthEnv, origin: string) {
             if ((await db.prepare("SELECT 1 FROM user WHERE mailbox = ?").bind(mailbox).all()).results.length) throw new APIError("CONFLICT", { code: "MAILBOX_TAKEN", message: "mailbox taken" });
             return { data: { ...u, image: null, role: isAdmin(env, u.email) ? "admin" : "user", mailbox } };
           },
+          after: async (u) => { await takeUses(db, env.AUTH_SECRET!, u); },
         },
       },
       session: {

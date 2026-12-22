@@ -30,7 +30,7 @@ jobs:
       LOGIN_GITHUB_SECRET: ${{ secrets.LOGIN_GITHUB_SECRET }}
       LOGIN_EMAIL_FROM: ${{ secrets.LOGIN_EMAIL_FROM }}
       ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
-      SITE_URL: ${{ vars.SITE_URL }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://nichedawn.com' }}
     steps:
       - name: Skip when Cloudflare secrets are missing
         id: gate

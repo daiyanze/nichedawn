@@ -260,6 +260,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 │   ├── score.ts          status, 0–100 early score and tags of every term
 │   ├── extra.ts          the optional extra data source
 │   ├── gate.ts           who may read which address
+│   ├── home.ts           the site's own address, and the redirect from its earlier ones
 │   ├── auth.ts           logging in; account.ts the account API, tokens.ts personal tokens
 │   ├── gaps.ts           openings: delisted or stale leaders
 │   ├── brief.ts          the term brief and the prototype prompt
@@ -448,7 +449,7 @@ Set under repository **Settings → Secrets and variables → Actions** (needed 
 | `LOGIN_GOOGLE_ID`, `LOGIN_GOOGLE_SECRET`, `LOGIN_GITHUB_ID`, `LOGIN_GITHUB_SECRET` (optional) | logging in with Google and GitHub (see [Accounts](#accounts)) |
 | `RESEND_API_KEY`, `LOGIN_EMAIL_FROM` (optional) | logging in with a code by e-mail; without `LOGIN_EMAIL_FROM` the codes come from `ALERT_EMAIL_FROM` |
 | `ADMIN_EMAILS` (optional) | who becomes an administrator, separated by commas |
-| `SITE_URL` (variable, optional) | the site's address, used for links in alerts |
+| `SITE_URL` (variable, optional) | the site's address, used for links in alerts (default `https://nichedawn.com`) |
 | `DATA_REPO` (variable, optional) | the data repository as `owner/name` (default `daiyanze/nichedawn-data`) |
 
 ## Roadmap

@@ -28,7 +28,7 @@ test("the build brief holds the term, reading, numbers, rivals and openings, and
   for (const s of ["daily scan of 2026-12-20", "Status: New, early score 37/100, call: Watch", "Window: about 5 days left",
     "Term age: 9 days (first entrant launched 2026-12-11)", "Entrants: 1 launched in the last 120 days, 3 extensions",
     "Leader: ChatGPT Dots for Chrome, 64 users, +220% over 8 days", "## Extensions already in",
-    "- ChatGPT Dots for Chrome: 64 users, launched 2026-12-11 (https://nichedawn.ginoalex8964.workers.dev/app/item?id=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)",
+    "- ChatGPT Dots for Chrome: 64 users, launched 2026-12-11 (https://nichedawn.com/app/item?id=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)",
     "## Openings", "- The leader has no website", "Words rivals put next to the term: export", "/app/term?t=chatgpt%20dots"])
     expect(en).toContain(s);
   expect(en.trimEnd()).toEndWith("Design and build a Chrome extension based on the information above.");

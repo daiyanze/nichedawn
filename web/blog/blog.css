@@ -1,0 +1,37 @@
+/* The blog (/blog, src/blog.ts): the landing page's bar and footer around one column of text. The Markdown itself is
+   styled by .md in app.css; here it is set larger, for reading rather than looking something up. */
+.bg{max-width:680px;margin:0 auto;padding:72px 0 0}
+.bghead h1{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.15;font-weight:500;letter-spacing:-.025em;text-wrap:balance}
+.bghead p{margin:16px 0 0;font-size:18px;line-height:1.5;color:var(--text-secondary);text-wrap:pretty}
+.bg .bgfacts{display:flex;flex-wrap:wrap;gap:4px 20px;margin:20px 0 0;font-size:14px;color:var(--text-secondary)}
+.bgfacts time,.bglist time{font-variant-numeric:tabular-nums}
+.bgfacts a,.bgfeed a{color:var(--text-secondary);text-decoration-line:underline}.bgfacts a:hover,.bgfeed a:hover{color:var(--text-primary)}
+.lpnav a[aria-current]{color:var(--text-primary)}
+
+/* the list: the day beside the title, a line between posts */
+.bglist{list-style:none;margin:48px 0 0;padding:0}
+.bglist li{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 24px;padding:24px 0;border-top:1px solid var(--line)}
+.bglist time{font-size:14px;line-height:28px;color:var(--text-secondary)}
+.bglist h2{margin:0;font-size:20px;line-height:28px;font-weight:500;letter-spacing:-.01em}
+.bglist h2 a{text-decoration:none}.bglist h2 a::after{content:"";position:absolute;inset:0}
+.bglist li:hover h2 a{text-decoration:underline}
+.bglist p{margin:4px 0 0;color:var(--text-secondary)}
+.bgfeed{margin:0;padding-top:20px;border-top:1px solid var(--line);font-size:14px}.bgnone{margin:48px 0 24px;color:var(--text-secondary)}
+
+/* a post */
+.bgpost .md{margin-top:40px;font-size:17px;line-height:1.7}
+.bgpost .md h2{margin:48px 0 12px;font-size:24px;line-height:1.3;font-weight:500;letter-spacing:-.015em;scroll-margin-top:76px}
+.bgpost .md h3{margin:32px 0 8px;font-size:19px;line-height:1.4;font-weight:500;scroll-margin-top:76px}
+.bgpost .md :is(p,ul,ol){margin-bottom:20px}.bgpost .md li{margin:8px 0}
+.bgpost .md code{font-size:.86em}.bgpost .md pre code{font-size:14px}
+.bgpost .md .md-table table{font-size:15px}
+.bgpost .md img{height:auto}
+.bgend{margin-top:56px;padding-top:4px;border-top:1px solid var(--line)}
+.bgend .docpager{border:0;padding:0;margin-top:24px}
+@media (max-width:760px){
+ .bg{padding-top:40px}.bghead p{font-size:16px}.bgpost .md{font-size:16px}
+ .bglist li{grid-template-columns:1fr}.bglist time{line-height:20px}
+}
+html[lang="zh-CN"] :is(.bghead h1,.bglist h2,.bgpost .md h2,.bgpost .md h3){font-weight:600;letter-spacing:0}
+html[lang="zh-CN"] .bghead h1{line-height:1.3;text-wrap:wrap}
+html[lang="zh-CN"] .bgpost .md{line-height:1.85}

@@ -17,7 +17,8 @@ import { today, type Today } from "../src/today";
 import { landingHtml, type ScanMeta } from "../src/landing";
 import type { Brief } from "../src/brief";
 import { readings } from "../src/readings";
-import { writeDocs } from "../lean/docs";
+import { readDocs, writeDocs } from "../lean/docs";
+import { blogFiles, blogUrls, toPosts, type Posts } from "../src/blog";
 import { writeRoutes } from "../lean/fsroutes";
 import { docVars } from "../web/lib/docvars";
 import { withIcons } from "../web/components/icons";
@@ -35,12 +36,13 @@ await mkdir("public/data", { recursive: true });
 if (await writeRoutes("web/pages", "web/routes.gen.ts")) console.log("web/routes.gen.ts: written again from web/pages");
 const worker = await Bun.build({ entrypoints: ["src/index.ts"], outdir: "dist", target: "browser", format: "esm", minify: true, sourcemap: "linked" });
 // splitting: each page's code is its own file (web/routes.gen.ts loads it when first opened), shared code goes into chunk-<hash>.js
-const web = await Bun.build({ entrypoints: ["web/app.ts", "web/landing.ts"], outdir: "public", target: "browser", format: "esm", minify: true, splitting: true, naming: { entry: "[name].[ext]", chunk: "chunk-[hash].[ext]" } });
+const web = await Bun.build({ entrypoints: ["web/app.ts", "web/landing.ts", "web/blog.ts"], outdir: "public", target: "browser", format: "esm", minify: true, splitting: true, naming: { entry: "[name].[ext]", chunk: "chunk-[hash].[ext]" } });
 for (const r of [worker, web]) if (!r.success) { for (const l of r.logs) console.error(l); process.exit(1); }
 // the page shell names its icons; the drawings come from web/components/icons.ts
 await Bun.write("public/index.html", withIcons(await Bun.file("web/index.html").text()));
 await cp("web/app.css", "public/app.css");
 await cp("web/landing/landing.css", "public/landing.css");
+await cp("web/blog/blog.css", "public/blog.css");
 // what a browser needs to install the site as an app: the manifest and the icons, and robots.txt (always served, src/index.ts)
 await cp("web/manifest.webmanifest", "public/manifest.webmanifest");
 await cp("web/robots.txt", "public/robots.txt");
@@ -48,6 +50,12 @@ await cp("web/icons", "public/icons", { recursive: true });
 // the Method pages: docs/guide/<lang>/*.md with the numbers of the code filled in, served as /docs/<lang>/<page>.md
 const docs = await writeDocs({ src: "docs/guide", out: "public/docs", vars: docVars() });
 console.log(`docs: ${Object.entries(docs).map(([l, d]) => `${d.length} ${l}`).join(", ")}`);
+// the blog: docs/blog/<lang>/*.md made into HTML (src/blog.ts), in the landing page's bar and footer
+const landingTpl = withIcons(await Bun.file("web/landing/index.html").text());
+const posts: Posts = { en: toPosts(await readDocs("docs/blog/en", docVars())), zh: toPosts(await readDocs("docs/blog/zh", docVars())) };
+for (const [f, text] of Object.entries(blogFiles(await Bun.file("web/blog/index.html").text(), landingTpl, posts))) await Bun.write(`public/blog/${f}`, text);
+if (existsSync("docs/blog/img")) await cp("docs/blog/img", "public/blog/img", { recursive: true });
+console.log(`blog: ${posts.en.length} en, ${posts.zh.length} zh`);
 // Inter, the one typeface of the site, served from here so no page waits on another host
 await cp("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", "public/inter.woff2");
 for (const o of [...worker.outputs, ...web.outputs]) console.log(o.path.replace(process.cwd() + "/", ""), `${(o.size / 1024).toFixed(1)} KB`);
@@ -86,7 +94,7 @@ if (existsSync(join(data, "index"))) {
   const mapTerms = Object.entries(termIndex).map(([term, byDay]) => ({ term, day: Object.keys(byDay).sort().pop() ?? "" }))
     .filter(({ term, day }) => { const b = briefs.get(day)?.[term]; return !!b && termIndexed(b); });
   const mapItems = [...known.values()].filter((x) => itemIndexed(x) && (!snap.size || snap.has(x.id))).sort((a, b) => (b.users ?? 0) - (a.users ?? 0)).map((x) => x.id);
-  await Bun.write("public/data/sitemap.xml", sitemap(mapTerms, mapItems));
+  await Bun.write("public/data/sitemap.xml", sitemap(mapTerms, mapItems, blogUrls(posts)));
   console.log(`sitemap: ${mapTerms.length} terms, ${mapItems.length} extensions`);
   // the home page: platforms, what is rising, old needs left open and what moved on the latest scan
   const last = dayData[dayData.length - 1]?.day;
@@ -130,4 +138,4 @@ await Bun.write("public/panel/inter.woff2", Bun.file("node_modules/@fontsource-v
 const lastDay = Object.keys(scans).sort().pop() ?? "", topTerm = scans[lastDay]?.top ?? "";
 const briefsFile = Bun.file(`public/data/runs/${lastDay}/briefs.json`);
 const topBrief = topTerm && (await briefsFile.exists()) ? ((JSON.parse(await briefsFile.text()) as Record<string, Brief>)[topTerm] ?? null) : null;
-await Bun.write("public/landing.html", landingHtml(withIcons(await Bun.file("web/landing/index.html").text()), latest, scans, topBrief));
+await Bun.write("public/landing.html", landingHtml(landingTpl, latest, scans, topBrief));

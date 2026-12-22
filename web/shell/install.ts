@@ -1,5 +1,5 @@
 /**
- * The way into the installed app: a word at the end of the foot of the rail. In Chrome and Edge it opens the browser's own
+ * The way into the installed app: a button beside Search at the top of the rail. In Chrome and Edge it opens the browser's own
  * install box; in a browser that has no such box (Safari, Firefox) or has not offered one, it opens the steps
  * for that browser instead. It is gone once the site runs as an app, and for good once it is turned off.
  */
@@ -46,12 +46,12 @@ export function startInstall() {
       if ((await e.userChoice).outcome === "accepted") btn.hidden = true;
       return;
     }
-    // above the word, its right edge on the word's, inside the window
+    // under the button, its left edge on the button's, inside the window
     const r = btn.getBoundingClientRect();
-    // called from the palette while the foot is out of sight (the rail folded): the corner the foot would be in
+    // called from the palette while the button is out of sight (a narrow window): the top left corner
     const seen = r.width > 0;
-    how.style.left = `${seen ? Math.max(8, Math.min(r.right - 280, innerWidth - 288)) : 16}px`;
-    how.style.bottom = `${seen ? Math.max(8, innerHeight - r.top + 6) : 16}px`;
+    how.style.left = `${seen ? Math.max(8, Math.min(r.left, innerWidth - 288)) : 16}px`;
+    how.style.top = `${seen ? r.bottom + 6 : 16}px`;
     how.togglePopover();
   };
 }

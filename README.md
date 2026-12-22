@@ -454,6 +454,7 @@ Set under repository **Settings → Secrets and variables → Actions** (needed 
 | `LOGIN_GOOGLE_ID`, `LOGIN_GOOGLE_SECRET`, `LOGIN_GITHUB_ID`, `LOGIN_GITHUB_SECRET` (optional) | logging in with Google and GitHub (see [Accounts](#accounts)) |
 | `ADMIN_EMAILS` (optional) | who becomes an administrator, separated by commas |
 | `RUN_JOBS_TOKEN` (optional) | a fine-grained GitHub token for this repository with Actions read and write: the admin pages can then start a scan, the Firefox comparison, a site update or a backup |
+| `ANALYTICS_TOKEN` (optional) | a Cloudflare API token with Account Analytics Read and nothing else: the usage page of the admin then shows the visits Cloudflare Web Analytics counted ([`src/visits.ts`](src/visits.ts)) |
 | `DATA_REPO` (variable, optional) | the data repository as `owner/name` (default `daiyanze/nichedawn-data`) |
 
 ## Roadmap

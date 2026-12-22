@@ -66,6 +66,12 @@ export type Feature = "check" | "term" | "extension" | "search" | "lists" | "pub
 /** /api/admin/usage (usage.ts): how often each feature was used, and each MCP tool. step: ms between two points. ready: false when the counts could not be read. */
 export interface AdminUsage { now: number; range: MonitorRange; step: number; from: number; ready: boolean; features: { id: Feature; n: number; points: number[] }[]; tools: { name: string; n: number }[] }
 
+/** /api/admin/visits (visits.ts): visits and page views from Web Analytics. points: visits. pages are counted in views, sources (the site they came from, "" when unknown) and countries (codes) in visits. */
+export interface AdminVisits {
+  now: number; range: MonitorRange; step: number; from: number; state: "ok" | "off" | "failed";
+  visits: number; views: number; points: number[]; pages: { name: string; n: number }[]; sources: { name: string; n: number }[]; countries: { name: string; n: number }[];
+}
+
 /** /api/admin/home. today: the runs since midnight in Tokyo. waiting: how many things each page has to look at. people.week, people.token: who used the site, or a token, in the last 7 days. */
 export interface AdminHome {
   now: number; day: string; fresh: AdminFresh[]; today: AdminRun[];

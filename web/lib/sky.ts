@@ -1,15 +1,13 @@
 /**
  * The sky behind the login: a sun (at night a moon) built of the site's tiles, dunes, and three meerkats. By day they
- * are just waking up; at night two are asleep and one keeps watch. Which it is goes by the visitor's own clock.
+ * are just waking up; at night two are asleep and one keeps watch. The light theme shows the day, the dark one the night.
  * Strings of SVG with no DOM. It is decoration and says nothing to a screen reader.
  */
 import { COATS, place, r1, sleep, stretch, watch, yawn } from "../../src/meerkat";
 
-/** Night from six in the evening to six in the morning. */
-export const isNight = (hour: number) => hour < 6 || hour >= 18;
-/** The greeting over the login, by the same clock. */
+/** The greeting over the login, by the visitor's own clock whichever theme is on. */
 export const greeting = (hour: number) =>
-  isNight(hour) ? "Good evening, today's store is still lit" : hour < 12 ? "Good morning, today's store has been read" : "Good afternoon, today's store has been read";
+  hour < 6 || hour >= 18 ? "Good evening, today's store is still lit" : hour < 12 ? "Good morning, today's store has been read" : "Good afternoon, today's store has been read";
 
 const DAY = { rings: ["#ffe1c4", "#ffcfa3", "#ffb97c", "#ffa055"], sun: "#ff7a1a", dunes: ["#a8501c", "#6e3112", "#2b1308"] };
 const NIGHT = { rings: ["#111831", "#182142", "#212c56", "#2d3a6e"], sun: "#f6e8cd", dunes: ["#1a2140", "#10152b", "#070914"] };
@@ -51,10 +49,12 @@ const dunes = (night: boolean, [back, mid, front]: string[], cats: string) => {
 const svg = (cls: string, w: number, h: number, fit: string, inner: string) => `<svg class="lgart ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="${fit}" aria-hidden="true">${inner}</svg>`;
 
 /** One picture for a wide window. On a phone the sun keeps to the top and the dunes to the foot, however long the form between them is; a small window takes that sun and the wide dunes. */
-export const skyArt = (night: boolean): string =>
+const scene = (night: boolean): string =>
   svg("lgwide", 1196, 884, "xMaxYMax slice", `<g class="lglight">${light(night, 1196, 620, 842, 440, 1, (x, y) => x < 470 && y > 60)}</g>` +
     dunes(night, ["M0 742C180 690 340 640 560 676C760 708 900 620 1196 610V884H0z", "M0 790C240 770 380 720 620 746C820 766 980 716 1196 690V884H0z", "M0 850C300 800 560 840 780 822C960 808 1080 820 1196 800V884H0z"],
       cast(night, night ? [[712, 768, 3.5], [862, 778, 2.5], [1024, 744, 4.4]] : [[672, 766, 2.7], [818, 762, 3.6], [1012, 744, 4.6]]))) +
   svg("lghigh", 390, 420, "xMaxYMin slice", light(night, 390, 420, 304, 104, 0.52, (x, y) => x < 220 || y > 190)) +
   svg("lglow", 390, 230, "xMidYMax slice", dunes(night, ["M0 102C110 76 220 86 390 54V230H0z", "M0 134C130 112 250 130 390 102V230H0z", "M0 198C130 178 260 192 390 176V230H0z"],
     cast(night, night ? [[66, 140, 2.1], [166, 150, 1.6], [306, 132, 2.4]] : [[58, 144, 1.7], [164, 140, 2.1], [304, 132, 2.4]])));
+/** Day and night, both in the page: app.css shows the one of the theme, so the theme button changes it at once. */
+export const skyArt = (): string => `<div class="lgday">${scene(false)}</div><div class="lgnight">${scene(true)}</div>`;

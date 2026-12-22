@@ -7,9 +7,9 @@
 import { hideTip, notFound, setQuery, startRouter, stripBase, type RouteDef, startSelectMenus, themeButton, watchExternal } from "../lean";
 import type { DayMeta } from "../src/types";
 import { routes } from "./routes.gen";
-import { app, BASE, data, esc, go, kept, load, q, useRouter } from "./lib/site";
+import { app, BASE, data, esc, go, kept, load, q, useRouter, send } from "./lib/site";
 import { EXTERNAL_REL } from "./lib/links";
-import { bindLangButton, startI18n } from "./shell/i18n";
+import { bindLangButton, lang, startI18n } from "./shell/i18n";
 import { ic } from "./components/icons";
 import { startKeyboard } from "./shell/palette";
 import { startInstall } from "./shell/install";
@@ -169,6 +169,13 @@ ready.then(() => load<Days>("/data/index/days.json", { signal: null })).then((da
   const latest = Object.keys(days).sort().pop();
   if (latest) document.getElementById("nterms")!.textContent = days[latest].checked ? String(days[latest].checked) : "";
 }).catch(() => { /* the page itself reports a data error */ });
+
+/** The account learns which language its owner reads: at the first visit after a login, and when it is changed by hand. Mails go by it. */
+ready.then(async ({ user }) => {
+  if (!user || (user.lang && !kept.get("langNew"))) return;
+  if (user.lang !== lang) await send("/api/account/lang", { lang });
+  kept.set("langNew", null);
+}).catch(() => { /* the next visit tells it */ });
 
 bindLangButton(document.getElementById("lang")!);
 startI18n();

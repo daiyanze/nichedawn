@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { MAILING } from "../src/config";
 import { letter } from "../src/mail";
 import { sweepMailings } from "../src/mailing";
-import type { AccountPage, AdminMail, AdminMailingPage, MailPerson, MailStep, MailTemplate } from "../src/me";
+import type { Me, AccountPage, AdminMail, AdminMailingPage, MailPerson, MailStep, MailTemplate } from "../src/me";
 import { site } from "./help/site";
 
 const AT = "/api/admin/mail", OFF = { page: "https://n.example/off?k=1", press: "https://n.example/api/off?k=1" };
@@ -43,7 +43,8 @@ async function start(names = ["ann", "bob", "cy"], over: Parameters<typeof site>
   for (const n of names.slice(1)) s.rows(`INSERT INTO user (id, name, email, "emailVerified", "createdAt", "updatedAt") VALUES (?, ?, ?, 1, '2026-12-01', '2026-12-01')`, `id-${n}`, n, `${n}@x.test`);
   const id = (n: string) => s.rows<{ id: string }>("SELECT id FROM user WHERE email = ?", `${n}@x.test`)[0].id;
   s.mails.length = 0;
-  const draft = { lang: "en", subject: "News for {name}", body: "Hello", must: false, ids: names.map(id), id: "k".repeat(20) };
+  const none = { subject: "", body: "" }, words = { subject: "News for {name}", body: "Hello" };
+  const draft = { en: words, zh: none, must: false, ids: names.map(id), id: "k".repeat(20) };
   const post = <T>(what: string, body: unknown) => boss.json<T>(`${AT}-${what}`, { body });
   const run = async (m: { id: string }) => { let r: MailStep; do r = await post<MailStep>("go", { id: m.id }); while (r.mailing.wait && !r.error); return r; };
   return { s, boss, ann, id, draft, post, run, to: () => s.mails.map((m) => m.to.join()).sort() };
@@ -68,28 +69,49 @@ test("everyone chosen gets one of their own, once, however often it is pressed",
   expect(to()).toEqual(["ann@x.test", "bob@x.test", "cy@x.test"]);
   expect(s.mails.find((m) => m.to[0] === "bob@x.test")!.subject).toBe("News for bob");
   const page = await boss.json<AdminMail>(AT);
-  expect(page.mailings).toMatchObject([{ subject: "News for {name}", sent: 3, failed: 0, wait: 0 }]);
+  expect(page.mailings).toMatchObject([{ en: draft.en, sent: 3, failed: 0, wait: 0 }]);
   expect(s.rows("SELECT * FROM admin_log WHERE what = 'mail-send'")).toHaveLength(1);
 });
 
 test("a draft is saved as it is written, listed, sent once, and then stays as it was sent", async () => {
   const { s, boss, id, draft, post, run, to } = await start(), page = () => boss.json<AdminMail>(AT), one = () => boss.json<AdminMailingPage>(`${AT}-one?id=${draft.id}`);
-  await post("save", { ...draft, subject: "", ids: [id("ann")] });
-  expect((await page()).mailings).toMatchObject([{ id: draft.id, draft: true, subject: "", to: 1, wait: 0 }]);
-  await post("save", { ...draft, body: " Hel" });
-  expect(await one()).toMatchObject({ body: " Hel", people: [{ email: "ann@x.test" }, { email: "bob@x.test" }, { email: "cy@x.test" }] });
+  await post("save", { ...draft, en: { ...draft.en, subject: "" }, ids: [id("ann")] });
+  expect((await page()).mailings).toMatchObject([{ id: draft.id, draft: true, en: { subject: "" }, to: 1, wait: 0 }]);
+  await post("save", { ...draft, en: { ...draft.en, body: " Hel" } });
+  expect(await one()).toMatchObject({ en: { body: " Hel" }, people: [{ email: "ann@x.test" }, { email: "bob@x.test" }, { email: "cy@x.test" }] });
   expect(await post<MailStep>("go", { id: draft.id })).toMatchObject({ mailing: { sent: 0 } }); // nobody waits yet
   expect(s.mails).toEqual([]);
   await run((await post<MailStep>("send", { ...draft, ids: draft.ids.slice(0, 2) })).mailing);
   expect(to()).toEqual(["ann@x.test", "bob@x.test"]);
   // a save that was still on its way
-  await post("save", { ...draft, body: "late" });
-  expect(await one()).toMatchObject({ draft: false, body: "Hello", to: 2, people: [] });
+  await post("save", { ...draft, en: { ...draft.en, body: "late" } });
+  expect(await one()).toMatchObject({ draft: false, en: { body: "Hello" }, to: 2, people: [] });
   expect((await boss.ask(`${AT}-drop`, { body: { id: draft.id } })).status).toBe(400);
   await post("save", { ...draft, id: "d".repeat(20) });
   await post("drop", { id: "d".repeat(20) });
   expect((await page()).mailings).toHaveLength(1);
   expect(s.rows("SELECT * FROM mail_to")).toHaveLength(2);
+});
+
+test("everyone gets the version in their language, English while nobody knows it, and the only one there is", async () => {
+  const { s, ann, boss, draft, post, run } = await start(), zh = { subject: "{name} 的通知", body: "你好" }, got = () => Object.fromEntries(s.mails.map((m) => [m.to[0].split("@")[0], m.subject]));
+  expect((await ann.json<Me>("/api/me")).user!.lang).toBeNull();
+  expect((await ann.ask("/api/account/lang", { body: { lang: "fr" } })).status).toBe(400);
+  await ann.json("/api/account/lang", { body: { lang: "zh" } });
+  expect([(await ann.json<Me>("/api/me")).user!.lang, (await ann.json<AccountPage>("/api/account")).lang]).toEqual(["zh", "zh"]);
+  s.rows("UPDATE user SET lang = 'en' WHERE id = 'id-bob'");
+  expect((await post<{ people: MailPerson[] }>("people", { ids: draft.ids })).people.map((p) => p.lang)).toEqual(["zh", "en", null]);
+
+  await run((await post<MailStep>("send", { ...draft, zh })).mailing);
+  expect(got()).toEqual({ ann: "ann 的通知", bob: "News for bob", cy: "News for cy" });
+  expect(s.mails.find((m) => m.to[0] === "ann@x.test")!.text).toContain("不再接收");
+  s.mails.length = 0;
+  await run((await post<MailStep>("send", { ...draft, id: "e".repeat(20) })).mailing);
+  expect(got().ann).toBe("News for ann");
+  s.mails.length = 0;
+  await run((await post<MailStep>("send", { ...draft, en: draft.zh, zh, id: "z".repeat(20) })).mailing);
+  expect(got().bob).toBe("bob 的通知");
+  expect((await boss.json<AdminMailingPage>(`${AT}-one?id=${"z".repeat(20)}`)).en.subject).toBe("");
 });
 
 test("more people than one step takes", async () => {
@@ -117,7 +139,7 @@ test("over the day's share everybody else waits: the rest is for login codes", a
 
 test("a mail without an address, a subject, a text or a way to send is refused", async () => {
   const { s, boss, draft } = await start();
-  for (const over of [{ ids: [] }, { subject: " " }, { body: "" }, { id: "" }, { body: "x".repeat(MAILING.body + 1) }, { ids: Array.from({ length: MAILING.most + 1 }, (_, i) => `i${i}`) }])
+  for (const over of [{ ids: [] }, { en: { subject: " ", body: "x" } }, { en: { subject: "x", body: "" } }, { en: draft.zh }, { zh: { subject: "half", body: "" } }, { id: "" }, { en: { subject: "x", body: "x".repeat(MAILING.body + 1) } }, { ids: Array.from({ length: MAILING.most + 1 }, (_, i) => `i${i}`) }])
     expect((await boss.ask(`${AT}-send`, { body: { ...draft, ...over } })).status).toBe(400);
   expect(s.rows("SELECT id FROM mailings")).toEqual([]);
 });
@@ -171,21 +193,24 @@ test("a test goes to the site's own address and nobody else", async () => {
   const { s, boss, draft, post } = await start(undefined, { ALERT_EMAIL_TO: "me@x.test" });
   expect(await post<{ to: string[] }>("test", draft)).toEqual({ to: ["me@x.test"] });
   expect(s.mails.map((m) => m.to)).toEqual([["me@x.test"]]);
+  await post("test", { ...draft, zh: { subject: "通知", body: "你好" } });
+  expect(s.mails.map((m) => m.subject.slice(0, 4))).toEqual(["News", "News", "通知"]); // one for each language
   s.env.ALERT_EMAIL_TO = "";
   expect((await boss.ask(`${AT}-test`, { body: draft })).status).toBe(400);
 });
 
 test("templates: some to begin with, saved, changed and deleted", async () => {
   const { boss, draft, post } = await start(), list = async () => (await boss.json<AdminMail>(AT)).templates;
-  expect((await list()).length).toBe(10);
+  expect((await list()).length).toBe(5);
+  expect((await list()).every((t) => t.en.subject && t.en.body && t.zh.subject && t.zh.body)).toBe(true); // the pairs became one
   const made = await post<{ id: string; templates: MailTemplate[] }>("template", { ...draft, id: "", name: "Mine" });
-  expect(made.templates.find((t) => t.id === made.id)).toMatchObject({ id: made.id, name: "Mine", lang: "en", subject: draft.subject, body: "Hello" });
-  await post("template", { ...draft, id: made.id, name: "Mine", body: "Other" });
-  expect((await list()).find((t) => t.id === made.id)!.body).toBe("Other");
+  expect(made.templates.find((t) => t.id === made.id)).toMatchObject({ id: made.id, name: "Mine", en: draft.en, zh: draft.zh });
+  await post("template", { ...draft, id: made.id, name: "Mine", zh: { subject: "x", body: "Other" } });
+  expect((await list()).find((t) => t.id === made.id)!.zh.body).toBe("Other");
   expect((await boss.ask(`${AT}-template`, { body: { ...draft, id: "", name: " " } })).status).toBe(400);
   expect((await boss.ask(`${AT}-template`, { body: { ...draft, id: "gone", name: "x" } })).status).toBe(404);
   await post("template-drop", { id: made.id });
-  expect((await list()).length).toBe(10);
+  expect((await list()).length).toBe(5);
 });
 
 test("what is kept goes with the account, and after a time", async () => {

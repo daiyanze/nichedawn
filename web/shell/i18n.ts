@@ -12,6 +12,9 @@ import { APP } from "../../src/config";
 export type Lang = "en" | "zh";
 export const lang: Lang = kept.get("lang") === "zh" ? "zh" : "en";
 
+/** Another language chosen by hand. The next page of the app tells the account (lib/me.ts), wherever on the site it was chosen. */
+export const chooseLang = (l: Lang) => { kept.set("lang", l); kept.set("langNew", "1"); };
+
 /** Attributes that hold words a person reads or hears. */
 /** A link under the app's folder, as it stands in the page. */
 const UNDER = `href="${APP}/`;
@@ -114,7 +117,7 @@ export function bindLangButton(btn: HTMLElement, now: Lang = lang, go: (l: Lang)
     it.onclick = () => {
       p.close();
       if (l.id === now) return;
-      kept.set("lang", l.id);
+      chooseLang(l.id);
       go(l.id);
     };
     menu.append(it);

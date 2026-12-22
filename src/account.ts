@@ -12,7 +12,7 @@ import { loginCode, sendMail } from "./mail";
 import { mailboxOf } from "./mailbox";
 import { setMails } from "./mailing";
 import { closedTo, limitOf, rulesOf, usesToday } from "./rules";
-import type { AccountPage, Me } from "./me";
+import type { AccountPage, Me, Tongue } from "./me";
 import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
 
 export interface Person { id: string; name: string; email: string; role?: string | null }
@@ -113,7 +113,8 @@ export async function sweep(db: AccountsDb, now = Date.now()) {
 export async function me(req: Request, url: URL, env: AuthEnv): Promise<Response> {
   if (loginMode(env) === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
   const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]);
-  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", follows: await listOf(env.ACCOUNTS!, c.person.id) } };
+  const db = env.ACCOUNTS!, [follows, [u]] = c ? await Promise.all([listOf(db, c.person.id), all<{ lang: Tongue | null }>(db, "SELECT lang FROM user WHERE id = ?", c.person.id)]) : [{} as never, []];
+  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", follows, lang: u?.lang ?? null } };
   return done(out, c?.cookies);
 }
 
@@ -154,14 +155,14 @@ export async function accountApi(req: Request, url: URL, env: AuthEnv, c: Caller
   const db = env.ACCOUNTS!, id = c.person.id, what = url.pathname.slice("/api/account/".length);
   if (req.method === "GET" && url.pathname === "/api/account") {
     const [[u], linked, tokens, feed, sessions, off] = await Promise.all([
-      all<{ createdAt: string }>(db, 'SELECT "createdAt" FROM user WHERE id = ?', id),
+      all<{ createdAt: string; lang: Tongue | null }>(db, 'SELECT "createdAt", lang FROM user WHERE id = ?', id),
       all<{ providerId: string }>(db, 'SELECT DISTINCT "providerId" FROM account WHERE "userId" = ?', id),
       listTokens(db, id), feedOf(db, env.AUTH_SECRET!, id),
       all<{ id: string; userAgent: string | null; updatedAt: string }>(db, 'SELECT id, "userAgent", "updatedAt" FROM session WHERE "userId" = ? AND "expiresAt" > ? ORDER BY "updatedAt" DESC LIMIT 20', id, new Date().toISOString()),
       all(db, "SELECT 1 FROM mail_off WHERE user_id = ?", id),
     ]);
     const page: AccountPage = {
-      name: c.person.name, email: c.person.email, created: u?.createdAt ?? "", ways: ways(env), linked: linked.map((x) => x.providerId), tokens, feed, mails: !off.length,
+      name: c.person.name, email: c.person.email, created: u?.createdAt ?? "", ways: ways(env), linked: linked.map((x) => x.providerId), tokens, feed, mails: !off.length, lang: u?.lang ?? null,
       sessions: sessions.map((s) => ({ id: s.id, agent: s.userAgent ?? "", seen: s.updatedAt, here: s.id === c.session })),
     };
     return done(page, c.cookies);
@@ -182,6 +183,11 @@ export async function accountApi(req: Request, url: URL, env: AuthEnv, c: Caller
     case "mails":
       await setMails(db, id, b.on === true);
       return done({ mails: b.on === true });
+    case "lang": {
+      if (b.lang !== "en" && b.lang !== "zh") return fail(400, "No such language.");
+      await all(db, "UPDATE user SET lang = ? WHERE id = ?", b.lang, id);
+      return done({ lang: b.lang });
+    }
     case "token":
       try {
         return done(await makeToken(db, id, str(b.name)));

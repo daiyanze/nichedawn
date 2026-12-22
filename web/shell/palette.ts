@@ -8,8 +8,8 @@
  *   j / k       down and up the rows of the page's first table; Enter or o opens the row
  */
 import type { TermIndex } from "../../src/types";
-import { createPalette, filterRanked, kept, modLabel, rowWalker, startKeys, type PaletteItem } from "../../lean";
-import { lang } from "./i18n";
+import { createPalette, filterRanked, modLabel, rowWalker, startKeys, type PaletteItem } from "../../lean";
+import { chooseLang, lang } from "./i18n";
 import { zh } from "./zh";
 
 type Deps = { go: (href: string) => void; load: <T>(url: string) => Promise<T>; palette?: (query: string) => PaletteItem[] };
@@ -30,7 +30,7 @@ export function startKeyboard({ go, load, palette: extra }: Deps) {
       ...(document.getElementById("install")?.hidden === false ? [{ group: "Actions", label: "Install app", run: () => document.getElementById("install")!.click() }] : []),
       {
         group: "Actions", label: lang === "zh" ? "English" : "中文", data: true, run: () => {
-          kept.set("lang", lang === "zh" ? "en" : "zh");
+          chooseLang(lang === "zh" ? "en" : "zh");
           location.reload();
         },
       },

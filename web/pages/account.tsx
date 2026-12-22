@@ -70,6 +70,7 @@ export default async function accountPage() {
   const reset = action(() => send<{ feed: string }>(`${PAGE}/feed`, {}, { clears }), { done: ({ feed }) => { change({ feed }); toast("New address, the old one no longer works"); } });
   const end = action((id: string) => send(`${PAGE}/session-end`, { id }, { clears }), { done: (_, id) => change({ sessions: p.peek().sessions.filter((s) => s.id !== id) }) });
   const mails = action((on: boolean) => send<{ mails: boolean }>(`${PAGE}/mails`, { on }, { clears }), { done: change });
+  const tongue = action((lang: "en" | "zh") => send<{ lang: "en" | "zh" }>(`${PAGE}/lang`, { lang }, { clears }), { done: change });
   const sure = signal(false), stale = signal(false);
   const erase = action(() => send(`${PAGE}/delete`), {
     done: () => { location.href = "/"; },
@@ -147,7 +148,11 @@ export default async function accountPage() {
             <span><span>News about the service, such as planned maintenance</span><small>{() => (p.value.mails ? "On" : "Off")}</small></span>
             <button type="button" disabled={() => mails.busy.value} onClick={() => mails.run(!p.peek().mails)}>{() => (p.value.mails ? "Turn off" : "Turn on")}</button>
           </div>
-          <Failed of={mails} />
+          <div class="setrow">
+            <span>Language of our mails</span>
+            <span class="adseg" role="group" aria-label="Language of our mails">{([["en", "English"], ["zh", "中文"]] as const).map(([l, name]) => <button type="button" translate="no" aria-pressed={() => String((p.value.lang ?? "en") === l)} disabled={() => tongue.busy.value} onClick={() => tongue.run(l)}>{name}</button>)}</span>
+          </div>
+          <Failed of={mails} /><Failed of={tongue} />
         </div>
       </section>
 

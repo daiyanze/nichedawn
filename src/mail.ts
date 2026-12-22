@@ -11,6 +11,7 @@
  */
 import { LOGIN } from "./config";
 import { HOME } from "./home";
+import type { Tongue, Versions } from "./me";
 
 export interface Mail { subject: string; html: string; text: string; headers?: Record<string, string> }
 export type MailLang = "en" | "zh";
@@ -112,6 +113,11 @@ const bare = (s: string) => s.split(LINK).map((p, i) => (i % 2 === 0 ? p : p.sta
 
 /** What an administrator wrote. {name} in either is the person's name. */
 export interface Letter { lang: MailLang; subject: string; body: string }
+/** What a person gets of a mail in two languages: their own, English while nobody knows it, and the other one where theirs was not written. */
+export function wordsFor(v: Versions, lang: Tongue | null): Letter {
+  const own = lang ?? "en", other = own === "en" ? "zh" : "en", is = (l: Tongue) => !!v[l].subject.trim() && !!v[l].body.trim(), l = is(own) || !is(other) ? own : other;
+  return { lang: l, ...v[l] };
+}
 /**
  * A letter to one person (mailing.ts). The body is plain text: an empty line begins a paragraph, "# " a heading and "- " a
  * row of a list, and inline() has the rest. off: the addresses that turn these mails off, one to open and one for the mail

@@ -64,6 +64,9 @@ export function scansOf(rows: RunRow[], n = 3): AdminScan[] {
   }));
 }
 
+/** Older than it should be by now, or not there at all. */
+export const isBehind = (f: AdminFresh) => f.behind === null || f.behind > 0 || !!f.newer;
+
 const DAY = 86400_000;
 const back = (day: string, n: number) => new Date(Date.parse(day) - n * DAY).toISOString().slice(0, 10);
 /** The newest day a job should have done by now. */
@@ -89,8 +92,7 @@ export function freshOf(rows: RunRow[], days: { day: string; ids: number; new: n
     { ...row("site", "deploy", site?.facts.day ?? null, {}, site?.ended ?? null), newer: !!site && (good("scan")?.ended ?? 0) > site.ended },
     row("backup", "backup", backup ? tokyoDay(backup.started) : null, { bytes: backup?.facts.bytes }, backup?.ended ?? null),
   ];
-  const waits = (f: AdminFresh) => (f.behind === null || f.behind > 0 || f.newer ? 0 : 1);
-  return out.map((f, i) => [f, i] as const).sort((a, b) => waits(a[0]) - waits(b[0]) || a[1] - b[1]).map(([f]) => f);
+  return out.map((f, i) => [f, i] as const).sort((a, b) => Number(isBehind(b[0])) - Number(isBehind(a[0])) || a[1] - b[1]).map(([f]) => f);
 }
 
 /** The runs to read back: a push updates the site many times a day, so of those only the last few and the failed ones. */

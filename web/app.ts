@@ -14,7 +14,7 @@ import { ic } from "./components/icons";
 import { startKeyboard } from "./shell/palette";
 import { startInstall } from "./shell/install";
 import { startAccount } from "./shell/account";
-import { startAdmin } from "./shell/admin";
+import { readWaiting, startAdmin } from "./shell/admin";
 import { loginInstead } from "./components/login";
 import { me, needsLogin, ready } from "./lib/me";
 
@@ -64,6 +64,7 @@ function startPages() {
       const { user, login } = me.peek();
       document.documentElement.toggleAttribute("data-admin", inAdmin() && !!user?.admin);
       if (needsLogin() || (inAdmin() && !user && login !== "off")) return loginInstead(ctx);
+      if (inAdmin() && user?.admin) void readWaiting();
       return inAdmin() && !user?.admin ? () => notFound() : undefined;
     },
   }));

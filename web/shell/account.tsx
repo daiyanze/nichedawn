@@ -11,7 +11,7 @@ export function startAccount(at: HTMLElement) {
     if (user) {
       const name = user.name || user.email.split("@")[0];
       return (<>
-        {user.admin && <a class="accttool" href={`${BASE}/admin/users`}><Html html={ic("admin")} />Admin</a>}
+        {user.admin && <a class="accttool" href={`${BASE}/admin`}><Html html={ic("admin")} />Admin</a>}
         <a class="acctme" href={`${BASE}/account`}>
           <span class="acctface" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
           <span class="acctwho" translate="no"><b>{name}</b><span>{user.email}</span></span>

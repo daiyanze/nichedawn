@@ -184,6 +184,7 @@ export const ADMIN = {
 /** Corrections and removals asked for by publishers (requests.ts). */
 export const MAILING = {
   most: 1000, // people one mail goes to
+  perDay: 800, // in any 24 hours. Cloudflare takes 1,000 a day from this account: the rest is for login codes and answers
   atOnce: 25, // sent by one request of the page, which asks again until nobody waits
   stuckMinutes: 3, // a mail being sent for longer than this was cut off half way
   subject: 150, // letters

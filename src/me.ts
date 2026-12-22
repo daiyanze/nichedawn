@@ -132,8 +132,8 @@ export interface MailTemplate { id: string; name: string; lang: "en" | "zh"; sub
 export interface MailPerson { id: string; email: string; name: string; off: boolean }
 /** One that was sent. How many it reached; unsure: cut off half way, it may have gone out; off: left out because they turned these mails off; wait: still to be sent. */
 export interface AdminMailing extends MailDraft { id: string; at: number; sent: number; failed: number; unsure: number; off: number; wait: number }
-/** /api/admin/mail. testTo: where a test goes; empty when no address is set. */
-export interface AdminMail { templates: MailTemplate[]; mailings: AdminMailing[]; testTo: string[]; most: number }
+/** /api/admin/mail. testTo: where a test goes; empty when no address is set. perDay: how many may go out in 24 hours, room: how many of them are left. */
+export interface AdminMail { templates: MailTemplate[]; mailings: AdminMailing[]; testTo: string[]; most: number; perDay: number; room: number }
 /** /api/admin/mail-one: with whoever it did not reach, and why. */
 export interface AdminMailingPage extends AdminMailing { missed: { email: string; state: "failed" | "unsure" | "off"; error: string | null }[] }
 /** The answer to one step of the sending. error: why it stopped for now. */

@@ -71,6 +71,10 @@ async function one(db: AccountsDb, id: string): Promise<AdminMailing> {
 /** Whoever was being sent to when a step was cut off. Nobody knows whether theirs went out, so it is not tried again. */
 const settle = (db: AccountsDb, now: number) => all(db, "UPDATE mail_to SET state = 'unsure' WHERE state = 'busy' AND at < ?", now - MAILING.stuckMinutes * 60_000);
 
+/** How many went out, or may have, in the last 24 hours. Cloudflare does not say when its day begins, so any 24 hours count. */
+const LATELY = "(SELECT count(*) FROM mail_to WHERE at > ? AND state NOT IN ('wait', 'off'))";
+const roomOf = async (db: AccountsDb, now: number) => Math.max(0, MAILING.perDay - (await all<{ n: number }>(db, `SELECT ${LATELY} AS n`, now - DAY))[0].n);
+
 /** Everything under /api/admin/mail*. b: what was sent, or the query of a GET. */
 export async function mailApi(env: MailingEnv, me: Person, what: string, b: Record<string, unknown>, now: number): Promise<object> {
   const db = env.ACCOUNTS!, id = str(b.id);
@@ -78,8 +82,8 @@ export async function mailApi(env: MailingEnv, me: Person, what: string, b: Reco
   switch (what) {
     case "mail": {
       await settle(db, now);
-      const [t, m] = await Promise.all([templates(db), all<AdminMailing>(db, `${MAILINGS} ORDER BY m.at DESC, m.id LIMIT 30`)]);
-      return { templates: t, mailings: m.map(shown), testTo: addresses(env.ALERT_EMAIL_TO ?? ""), most: MAILING.most } satisfies AdminMail;
+      const [t, m, room] = await Promise.all([templates(db), all<AdminMailing>(db, `${MAILINGS} ORDER BY m.at DESC, m.id LIMIT 30`), roomOf(db, now)]);
+      return { templates: t, mailings: m.map(shown), testTo: addresses(env.ALERT_EMAIL_TO ?? ""), most: MAILING.most, perDay: MAILING.perDay, room } satisfies AdminMail;
     }
     case "mail-one": {
       const missed = await all<AdminMailingPage["missed"][number]>(db, "SELECT u.email, t.state, t.error FROM mail_to t JOIN user u ON u.id = t.user_id WHERE t.mailing = ? AND t.state IN ('failed', 'unsure', 'off') ORDER BY t.state, u.email", id);
@@ -143,7 +147,7 @@ async function step(env: MailingEnv, id: string, now: number): Promise<MailStep>
   await settle(db, now);
   const m = await one(db, id);
   if (!env.EMAIL) throw new MailError(503, "This copy of the site cannot send mail.");
-  const mine = await all<{ user_id: string }>(db, "UPDATE mail_to SET state = 'busy', at = ? WHERE mailing = ? AND state = 'wait' AND user_id IN (SELECT user_id FROM mail_to WHERE mailing = ? AND state = 'wait' ORDER BY user_id LIMIT ?) RETURNING user_id", now, id, id, MAILING.atOnce);
+  const mine = await all<{ user_id: string }>(db, "UPDATE mail_to SET state = 'busy', at = ? WHERE mailing = ? AND state = 'wait' AND user_id IN (SELECT user_id FROM mail_to WHERE mailing = ? AND state = 'wait' ORDER BY user_id LIMIT max(0, min(?, ? - " + LATELY + "))) RETURNING user_id", now, id, id, MAILING.atOnce, MAILING.perDay, now - DAY);
   const people = await all<MailPerson>(db, `SELECT id, email, name, EXISTS (SELECT 1 FROM mail_off o WHERE o.user_id = user.id) AS off FROM user WHERE id ${IN}`, JSON.stringify(mine.map((r) => r.user_id)));
   let stop: string | null = null;
   await Promise.all(people.map(async (p) => {
@@ -158,7 +162,9 @@ async function step(env: MailingEnv, id: string, now: number): Promise<MailStep>
     await all(db, "UPDATE mail_to SET state = ?, error = ? WHERE mailing = ? AND user_id = ?", state, error, id, p.id);
   }));
   if (stop) console.error("mailing stopped:", stop);
-  return { mailing: await one(db, id), error: stop && `Cloudflare takes no more mail for now: ${stop}` };
+  const left = await one(db, id);
+  if (!stop && left.wait && !(await roomOf(db, now))) return { mailing: left, error: `${MAILING.perDay} mails went out in the last 24 hours. The rest of the day's mail is kept for login codes. Go on tomorrow.` };
+  return { mailing: left, error: stop && `Cloudflare takes no more mail for now: ${stop}` };
 }
 
 /** Once a day: who got what is not kept for ever. */

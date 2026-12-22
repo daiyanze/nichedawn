@@ -4,5 +4,6 @@ public/
 data/
 backfill/
 .wrangler/
+web/.dev/
 .dev.vars
 extra.log

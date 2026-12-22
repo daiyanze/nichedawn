@@ -80,6 +80,21 @@ something. Use `<For>` when a row holds a field, focus, a menu or a player, or w
 **function**. It catches errors while the part is drawn and later in its effects and live parts, not in event handlers
 or after an await.
 
+## Shared values, dialogs, things not here yet
+
+```tsx
+const Theme = context(signal("light"));                       // one for the whole app: a signal in a module is simpler
+<Theme value={theme}>{() => <Page />}</Theme>                  // the child is a function
+const Card = () => { const theme = Theme.use(); return <p class={() => theme.value}>...</p>; };
+
+{() => open.value && <Portal>{() => <Dialog />}</Portal>}      // drawn in the body, gone when open is false
+<Wait for={load("/data/x.json")} fallback={<p>Loading...</p>}>{(x) => <Chart data={x} />}</Wait>
+```
+
+- `use()` goes in the component's body. In a handler or a computed it finds nothing and gives the default.
+- Focus something in a `<Portal>` or a new part with `onMount`: in the body of the component it is not in the document yet.
+- A page still loads its main data before `show(...)`. `<Wait>` is for a part that may come later.
+
 ## HTML from the server
 
 `renderToString(() => <Page data={d} />)` (server.ts, in a Worker or the build) writes HTML; `hydrate(el, () => <Page data={d} />)`
@@ -90,6 +105,9 @@ in the browser takes it over. For components used both ways:
 - JSX is not an element there: no `(<p />) as HTMLElement` followed by calls on it.
 - Both sides need the same data: `dataTag(id, data)` on the server, `readData(id)` in the browser. Nothing from the clock,
   the language or `Math.random()` in the first drawing.
+
+- `renderToStream(() => <Page />, { before, after })` sends all up to a `<Wait>` at once and the rest when its promise is there. In the
+  browser give `<Wait for>` the value itself (from `readData`), not a promise.
 
 ## Signals and effects
 
@@ -121,6 +139,11 @@ n.peek();                                                       // read without 
 - Links are plain `<a href="/x">`: the router takes every link to the app. Move in code with `go(href)`. A change
   of view on the same page (a filter, a tab) is written with `history.replaceState`, not `go`.
 - A page that finds its address names nothing calls `notFound()`.
+
+## While developing
+
+`bun run dev:web` serves the app with your changes shown as you save (scripts/dev.ts). When something redraws too often or not at
+all, run `leanTrace()` in the console there: each write lists the parts that ran for it, with file and line of code.
 
 ## Tests
 

@@ -19,6 +19,7 @@ export { checkForm, fillForm, fromQuery, handleSubmit, readForm, syncQuery, toQu
 export { ChunkError, combine, defineFeature, lazy, type Feature, type LazyPage, type RouteDef, type RouteEntry } from "./feature";
 export { isNotFound, notFound, NotFound, pageRoute, type PageModule, type ReadsCtx } from "./pages";
 export { For, type ForProps } from "./list";
+export { context, Portal, Wait } from "./parts";
 export { hydrate, readData, render } from "./render";
 export { Catch, cls, Fragment, Html, toHtml, type Child, type ClassValue } from "./jsx-runtime";
 export { docHref, frontMatter, inline, markdown, slugify, type DocEntry, type MdDoc, type MdOptions, type TocEntry } from "./markdown";

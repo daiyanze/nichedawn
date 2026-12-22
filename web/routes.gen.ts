@@ -1,5 +1,6 @@
 // Made by lean/fsroutes.ts from the files in pages/: do not edit. The build writes it again.
 import { pageRoute, type RouteEntry } from "../lean";
+import { hot } from "../lean/hot";
 
 export const routes: [string, RouteEntry][] = [
   ["/", pageRoute(() => import("./pages/index"))],
@@ -25,3 +26,9 @@ export const routes: [string, RouteEntry][] = [
   ["/week", pageRoute(() => import("./pages/week"))],
   ["/wins", pageRoute(() => import("./pages/wins"))],
 ];
+
+// the dev server only (lean/hot.ts): a saved page is drawn again in place. The build drops it
+if (import.meta.hot) {
+  import.meta.hot.accept();
+  void hot(import.meta.hot.data, routes);
+}

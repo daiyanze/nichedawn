@@ -196,6 +196,9 @@ DATA_DIR=data bun run build
 # serve locally at http://localhost:8787
 bun run dev
 
+# work on the pages: changes show as you save, at http://localhost:3000/app (data from public/, the rest from SITE, default the server above)
+bun run dev:web
+
 # copy a day into D1 (--local for the local database; remote needs Cloudflare credentials)
 bun run d1 [DATA_DIR] [--day YYYY-MM-DD] [--local]
 

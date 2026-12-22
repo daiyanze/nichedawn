@@ -36,6 +36,8 @@ A bundler only keeps the parts a project imports.
 | `jsx-runtime.ts` | JSX into real DOM nodes, no diffing: `class` as a string, object or list, `onClick`-style listeners, `ref`, typed attributes (a typo is a type error); a function or signal as an attribute or child redraws only that part; SVG and MathML; `<Catch>` keeps an error to its part; `<Html html>` / `raw()` for trusted HTML strings |
 | `list.ts` | `<For each key>`: only rows that are new, gone or out of order are touched, the rest keep elements, focus and text being typed |
 | `server.ts`, `render.ts` | `renderToString()` writes the same components as HTML in a Worker or a build; `hydrate()` takes that HTML over in the browser, with what was typed meanwhile; `render()` draws from scratch; `dataTag()` / `readData()` carry the data |
+| `parts.ts` | `context()` (a value for every component below), `<Portal>` (drawn in the body: dialogs, menus), `<Wait for={promise}>` (a fallback until it is there); `renderToStream()` in `server.ts` sends the page up to a `<Wait>` and goes on when its data is in |
+| `hot.ts`, `debug.ts` | while developing only, dropped from the built site: a saved page is drawn again without a reload (address, scroll, data and typed text stay; the page's signals start over), and `leanTrace()` in the console says which write made which parts run |
 | `pages.ts`, `fsroutes.ts` | pages by file: `pages/day/[day].tsx` is `/day/:day`; `fsroutes.ts` writes the routes module from the folder at build time, `pageRoute()` loads each file when first opened, a page file can export `reads`, `loading`, `error`; `notFound()` from a page draws the app's notFound page |
 | `feature.ts` | `lazy(() => import("./page"), "pageFn")` (a page's code is downloaded when first opened or pointed at), `defineFeature({ name, routes, prefetch, palette, go })` and `combine()` (each block of the app registers itself; a route or key claimed twice fails at start-up), per-route `{ page, loading, error }`, `ChunkError` |
 | `html.ts` | `esc()`, and `html\`...\`` which escapes every value unless it is `raw()` or another `html` result |
@@ -149,12 +151,22 @@ differences under about 15% in the first number say nothing. How to run it: [ben
 | clear 1,000 rows | 53 (45) | 53 (43) | 55 (47) | 102 (92) |
 | the whole, 1.00 = best at every line | 1.06 (1.01) | 1.05 (1.59) | 1.48 (4.35) | 1.28 (2.16) |
 | bundle, gzipped | 6.6 KB | 6.7 KB | 6.3 KB | 9.1 KB |
+| memory with 1,000 rows (MB) | 3.0 | 3.5 | 3.3 | 4.9 |
+| memory after filling and clearing five times (MB) | 0.9 | 0.8 | 0.8 | 8.9 |
+
+The two lines where lean was behind were run again against the hand-tuned classes, 12 times each: append 1,000 rows 99 to 103, create
+10,000 rows 1,148 to 1,129. That is the noise of the machine, not a gap.
 
 "Tuned by hand" has a `shouldComponentUpdate` in its rows; the hooks one is written plainly, without `memo`. lean's is written the
 plain way too, with `<For>` and `selector`.
 
-Not here, and in Preact or its companions: context (use a module's signal, or a prop), portals, streaming HTML, changing code
-without a reload, and years of use by many people.
+**Agents writing it.** Eight tasks (undo, a list whose rows keep focus, a search box, a table, a two-step form, timers, a comment
+tree, a dialog with a shared theme), each written once without running anything, then tested in Chrome; two models, twice each. Right the first
+time: lean 31 of 32 with [AGENTS.md](AGENTS.md) to read, Preact 32 of 32 without. The one miss was a forgotten test id. So the tasks were too easy to
+say who is better; they do say that not knowing lean from training costs an agent little. lean's files were about 11% shorter.
+
+Not here, and in Preact or its companions: a hot reload that keeps a component's state, streaming that shows a fallback and fills it later (ours
+sends in order), a browser extension for debugging, and years of use by many people.
 
 ## Pages by file
 

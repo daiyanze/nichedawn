@@ -60,6 +60,8 @@ export function startI18n() {
   root.lang = "zh-CN";
   const title = () => { const to = zh(document.title); if (to && to !== document.title) document.title = to; };
   walk(document.body);
+  // the blog has its Chinese pages at their own address
+  document.querySelectorAll('a[href="/blog"]').forEach((a) => a.setAttribute("href", "/blog/zh"));
   title();
   new MutationObserver((list) => {
     for (const m of list) {
@@ -81,16 +83,19 @@ const LANGS: { id: Lang; short: string; name: string; tag: string }[] = [
   { id: "zh", short: "中文", name: "中文", tag: "zh-CN" },
 ];
 
-/** The language menu in the rail: a small pill naming the current language opens a list of all of them. */
-export function bindLangButton(btn: HTMLElement) {
+/**
+ * The language menu in the rail: a small pill naming the current language opens a list of all of them. The blog's
+ * pages are in one language each: they say which one (now) and what a choice does (go) instead of drawing again.
+ */
+export function bindLangButton(btn: HTMLElement, now: Lang = lang, go: (l: Lang) => void = () => location.reload()) {
   const box = btn.parentElement!;
-  const cur = LANGS.find((l) => l.id === lang)!;
+  const cur = LANGS.find((l) => l.id === now)!;
   btn.innerHTML = `<span lang="${cur.tag}">${cur.short}</span>${CHEVRON}`;
   btn.setAttribute("translate", "no");
   btn.setAttribute("aria-haspopup", "menu");
   btn.setAttribute("aria-expanded", "false");
   // the menu is kept out of the phrase table (its names are in their own languages), so its label is set here
-  btn.setAttribute("aria-label", lang === "zh" ? "语言" : "Language");
+  btn.setAttribute("aria-label", now === "zh" ? "语言" : "Language");
   btn.title = btn.getAttribute("aria-label")!;
 
   const menu = document.createElement("div");
@@ -102,14 +107,14 @@ export function bindLangButton(btn: HTMLElement) {
     const it = document.createElement("button");
     it.type = "button";
     it.setAttribute("role", "menuitemradio");
-    it.setAttribute("aria-checked", String(l.id === lang));
+    it.setAttribute("aria-checked", String(l.id === now));
     it.lang = l.tag;
-    it.innerHTML = `<span>${l.name}</span>${l.id === lang ? CHECK : ""}`;
+    it.innerHTML = `<span>${l.name}</span>${l.id === now ? CHECK : ""}`;
     it.onclick = () => {
       p.close();
-      if (l.id === lang) return;
+      if (l.id === now) return;
       kept.set("lang", l.id);
-      location.reload();
+      go(l.id);
     };
     menu.append(it);
   }

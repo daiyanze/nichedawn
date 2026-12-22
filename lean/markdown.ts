@@ -256,11 +256,14 @@ export function markdown(src: string, opts: MdOptions = {}): MdDoc {
   return { meta, title: meta.title ?? ctx.title ?? "", html, toc: ctx.toc };
 }
 
+/** What a file name starts with to put it in order, not part of its address: a number ("01-") or a day ("2026-12-22-"). */
+export const ORDER = /^(\d{4}-\d{2}-\d{2}|\d+)[-_]/;
+
 /**
  * A link written in a page as another page's file ("02-terms.md#x", "./terms.md") into the
  * page's address under base ("/method/terms#x"). Other links are kept as they are.
  */
 export function docHref(href: string, base: string): string {
   const m = href.match(/^(?:\.\/)?([\w-]+)\.md(#.*)?$/);
-  return m ? `${base}/${m[1].replace(/^\d+[-_]/, "")}${m[2] ?? ""}` : href;
+  return m ? `${base}/${m[1].replace(ORDER, "")}${m[2] ?? ""}` : href;
 }

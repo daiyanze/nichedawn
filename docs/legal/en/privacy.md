@@ -9,7 +9,7 @@ You can read this site without giving your name or e-mail address. It has no ads
 
 - **Technical logs.** Cloudflare, which runs the site, records requests: the address opened (with what you searched for, if it is part of the address), the time, your IP address and what your browser says about itself. They are used to keep the site working and to stop abuse. The logs we can read are deleted after 7 days at the latest.
 - **Request limits.** Your IP address is used to count requests per minute, so that one visitor cannot slow the site down for others.
-- **Counts without names.** The site counts its requests, errors and database queries by the hour, without who asked. It also counts how often each feature is used, such as checking a term or opening an extension's page, without what was looked up. The counts are kept for about {{trafficDays}} days.
+- **Counts without names.** The site counts its requests, errors and database queries by the hour, without who asked. It also counts how often each feature is used, such as checking a term or opening an extension's page, without what was looked up. What is counted for each account is listed below. The counts without names are kept for about {{trafficDays}} days.
 - **Visitor counts.** Cloudflare Web Analytics adds a small script to the pages. It reports the page opened, the page you came from, your kind of browser and device, your country and how fast the page loaded, so that we can see how many people come and what they read. It sets no cookies, stores nothing in your browser and, as Cloudflare states, does not recognise people by IP address or browser. We can look back six months. The site works the same when you block it.
 - **Extension icons.** They come from Google's image server, so your browser asks Google for them, and Google sees your IP address as it does for any picture it serves.
 
@@ -25,14 +25,14 @@ This part applies once you have an account. We keep:
 - **From Google or GitHub**, when you log in with one of them: your name, your confirmed e-mail address, your account number there, and the access keys they hand over at login, which are stored encrypted. Your profile picture is not kept.
 - **Where you are logged in**: what the browser calls itself and when it was last used. No IP address is stored with it.
 - **Personal tokens**: a fingerprint of each token and its last four characters, the name you gave it and when it was last used. The token itself is not kept.
-- **How much you read**: the number of requests per day, how many of them were over the limit, and the time of the last one. This is kept for up to {{usesDays}} days.
+- **How much you read**: the number of requests per day, how many of them were over the limit, and the time of the last one. Also how often a day you use each feature, such as instant checks or extension pages, but not what you looked up. This is kept for up to {{usesDays}} days.
 - **Login codes sent**: when a code was mailed and whether it went out, with a fingerprint of the e-mail address and of the IP address. This is deleted after about two days.
 
 ## What it is used for
 
 To log you in, to show you your account, to keep the site up and to stop abuse. What we get from Google and GitHub is used for the login and your account only. None of it is sold, used for advertising or used to train AI models.
 
-Whoever runs the site can see your account details and request counts in order to do this work.
+Whoever runs the site can see your account details and these counts in order to do this work.
 
 ## Who else handles it
 
@@ -55,7 +55,7 @@ Only fingerprints of tokens and login codes are stored, not the tokens and codes
 
 ## How to delete it
 
-A login ends after {{sessionDays}} days without use. When you delete your account on the [account page](/app/account), your details, logins, tokens and request counts are deleted at once. Recovery copies of the database are gone after 30 days. If an administrator ever acted on your account, a note of that stays, with an internal number and without your name or address.
+A login ends after {{sessionDays}} days without use. When you delete your account on the [account page](/app/account), your details, logins, tokens and counts of what you used are deleted at once. Recovery copies of the database are gone after 30 days. If an administrator ever acted on your account, a note of that stays, with an internal number and without your name or address.
 
 You can also ask what is kept about you, or have it corrected.
 

@@ -120,4 +120,5 @@ export function auth(env: AuthEnv, origin: string): Auth {
 async function forget(db: AccountsDb, userId: string) {
   await db.prepare("DELETE FROM token WHERE user_id = ?").bind(userId).all();
   await db.prepare("DELETE FROM uses WHERE user_id = ?").bind(userId).all();
+  await db.prepare("DELETE FROM feature_uses WHERE user_id = ?").bind(userId).all();
 }

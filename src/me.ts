@@ -35,6 +35,8 @@ export interface AdminUserPage extends AdminUser {
   tokenList: { name: string; tail: string; used: number | null }[];
   sessions: number;
   days: { day: string; web: number; token: number; limited: number }[];
+  /** how often each feature was used in the same days, the most used first */
+  features: { id: Feature; n: number }[];
   log: { at: number; what: string; admin: string | null }[];
 }
 

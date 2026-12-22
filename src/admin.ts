@@ -68,14 +68,15 @@ async function users(db: AccountsDb, url: URL, now: number, limit: number): Prom
 
 async function one(db: AccountsDb, id: string, now: number): Promise<AdminUserPage | null> {
   const day = dayOf(now), { usual, odd } = await measure(db, now);
-  const [[r], tokens, sessions, days, log] = await Promise.all([
+  const [[r], tokens, sessions, days, features, log] = await Promise.all([
     all<Row>(db, `SELECT ${COLS} FROM user u WHERE u.id = ?`, day, id),
     all<AdminUserPage["tokenList"][number]>(db, "SELECT name, tail, used FROM token WHERE user_id = ? AND kind = 'full' ORDER BY created DESC", id),
     all<{ n: number }>(db, 'SELECT count(*) AS n FROM session WHERE "userId" = ? AND "expiresAt" > ?', id, new Date(now).toISOString()),
     all<AdminUserPage["days"][number]>(db, "SELECT day, web, token, limited FROM uses WHERE user_id = ? AND day > ? ORDER BY day", id, dayOf(now - ADMIN.userDays * 86400_000)),
+    all<AdminUserPage["features"][number]>(db, "SELECT feature AS id, sum(n) AS n FROM feature_uses WHERE user_id = ? AND day > ? GROUP BY feature ORDER BY n DESC, feature", id, dayOf(now - ADMIN.userDays * 86400_000)),
     all<AdminUserPage["log"][number]>(db, "SELECT l.at, l.what, u.email AS admin FROM admin_log l LEFT JOIN user u ON u.id = l.admin WHERE l.target = ? ORDER BY l.at DESC LIMIT 5", id),
   ]);
-  return r ? { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, log } : null;
+  return r ? { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, features, log } : null;
 }
 
 /** What the scan's database says; a table that is not there yet is empty. */

@@ -42,6 +42,10 @@
   ],
   // 09:30 JST, three hours after the scan starts: the Worker checks that today's results are in D1 and
   // says so when they are not (src/watch.ts)
+  // how often each feature is used (src/usage.ts): written to Workers Analytics Engine, read back with SQL. The account needs
+  // Analytics Engine turned on once in the dashboard; without that a deploy with this binding is refused
+  "analytics_engine_datasets": [{ "binding": "USAGE", "dataset": "nichedawn_usage" }],
+  "analytics": { "binding": "USAGE_SQL" },
   "triggers": { "crons": ["30 0 * * *"] },
   "observability": { "enabled": true }
 }

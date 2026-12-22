@@ -3,10 +3,10 @@ import type { AdminMonitor, MonitorRange } from "../../../src/me";
 import { nearlyFull, tooManyErrors } from "../../../src/alarm";
 import { action, Html, setQuery, signal, type PageCtx } from "../../../lean";
 import { trend } from "../../components/bars";
+import { RANGE, RangePick, rangeFrom } from "../../components/range";
 import { clock } from "../../lib/when";
 import { BASE, load, q, show, title } from "../../lib/site";
 
-const RANGE: [id: MonitorRange, label: string, step: string][] = [["24h", "24 hours", "an hour"], ["7d", "7 days", "6 hours"], ["30d", "30 days", "a day"]];
 const QUOTA: Record<AdminMonitor["quotas"][number]["id"], string> = { size: "Database storage", mail: "Mails", rows: "Database rows read", requests: "Requests" };
 
 const n = (v: number) => Math.round(v).toLocaleString("en-US");
@@ -56,14 +56,12 @@ const Body = ({ m }: { m: AdminMonitor }) => {
 
 export default async function monitorPage(ctx: PageCtx) {
   title("Monitoring");
-  const want = ctx.query.get("range"), range = signal<MonitorRange>(RANGE.find((r) => r[0] === want)?.[0] ?? "24h");
+  const range = signal<MonitorRange>(rangeFrom(ctx.query.get("range")));
   const read = (r: MonitorRange) => load<AdminMonitor>(`/api/admin/monitor?range=${q(r)}`);
   const m = signal(await read(range.peek()));
   const change = action(async (r: MonitorRange) => { const got = await read(r); if (range.peek() === r) m.value = got; });
   show(
-    <div class="phead"><h1>Monitoring</h1><span class="adseg" role="group" aria-label="Range">{RANGE.map(([id, label]) => (
-      <button type="button" aria-pressed={() => String(range.value === id)} onClick={() => { range.value = id; setQuery({ range: id === "24h" ? "" : id }); void change.run(id); }}>{label}</button>
-    ))}</span></div>,
+    <div class="phead"><h1>Monitoring</h1><RangePick range={range} pick={(id) => { range.value = id; setQuery({ range: id === "24h" ? "" : id }); void change.run(id); }} /></div>,
     <>{() => change.error.value && <p class="ferr" role="alert">{change.error.value}</p>}</>,
     <>{() => <Body m={m.value} />}</>,
   );

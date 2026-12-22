@@ -1,0 +1,68 @@
+---
+title: Privacy policy
+description: What Nichedawn keeps about you, why, and for how long
+updated: 2026-12-22
+---
+You can read this site without giving your name or e-mail address. It has no ads and no tracking or analytics scripts, and nothing about you is sold.
+
+## When you visit
+
+- **Technical logs.** Cloudflare, which runs the site, records requests: the address opened (with what you searched for, if it is part of the address), the time, your IP address and what your browser says about itself. They are used to keep the site working and to stop abuse. The logs we can read are deleted after 7 days at the latest.
+- **Request limits.** Your IP address is used to count requests per minute, so that one visitor cannot slow the site down for others.
+- **Counts without names.** The site counts its requests, errors and database queries by the hour, without who asked. The counts are kept for {{trafficDays}} days.
+- **Extension icons.** They come from Google's image server, so your browser asks Google for them, and Google sees your IP address as it does for any picture it serves.
+
+## What stays in your browser
+
+The theme, the language and the list of what you follow are stored in your browser, not in our database. When you open the Following page or use the feed of your list, the list is part of the address that is requested, so it can appear in the technical logs.
+
+## When you make an account
+
+This part applies once you have an account. We keep:
+
+- **Your account**: your e-mail address, your name, when it was made, and which logins you connected.
+- **From Google or GitHub**, when you log in with one of them: your name, your confirmed e-mail address, your account number there, and the access keys they hand over at login, which are stored encrypted. Your profile picture is not kept.
+- **Where you are logged in**: what the browser calls itself and when it was last used. No IP address is stored with it.
+- **Personal tokens**: a fingerprint of each token and its last four characters, the name you gave it and when it was last used. The token itself is not kept.
+- **How much you read**: the number of requests per day, how many of them were over the limit, and the time of the last one. This is kept for up to {{usesDays}} days.
+- **Login codes sent**: when a code was mailed and whether it went out, with a fingerprint of the e-mail address and of the IP address. This is deleted after about two days.
+
+## What it is used for
+
+To log you in, to show you your account, to keep the site up and to stop abuse. What we get from Google and GitHub is used for the login and your account only. None of it is sold, used for advertising or used to train AI models.
+
+Whoever runs the site can see your account details and request counts in order to do this work.
+
+## Who else handles it
+
+- **Cloudflare** runs the site and stores its database.
+- **Resend** delivers login codes by e-mail, so it receives your address and the mail.
+- **Google** or **GitHub**, when you log in with one of them, learns that you logged in here.
+
+These companies may handle the data in countries other than yours. Beyond them, data is passed on only when the law requires it.
+
+## Cookies
+
+The site sets cookies only to log you in and keep you logged in. Without an account it sets none.
+
+## The Chrome extension
+
+The extension looks at the address of the open tab to see whether it is a Chrome Web Store search. If it is, the search words are sent to this site to look them up. Other addresses are not sent or stored.
+
+## How it is protected
+
+Only fingerprints of tokens and login codes are stored, not the tokens and codes themselves, and people's accounts are in a separate database from the store data.
+
+## How to delete it
+
+A login ends after {{sessionDays}} days without use. When you delete your account on the [account page](/app/account), your details, logins, tokens and request counts are deleted at once. Recovery copies of the database are gone after 30 days. If an administrator ever acted on your account, a note of that stays, with an internal number and without your name or address.
+
+You can also ask what is kept about you, or have it corrected.
+
+## Extension publishers
+
+The site shows what stores publish about extensions, including the publisher's name. E-mail and postal addresses of publishers are not kept. To have an entry corrected or removed, see [Corrections and removal](/app/method/removal).
+
+## Changes and questions
+
+When this policy changes, the new text appears here with a new date. For a question, [write on the project's GitHub]({{issues}}). What you write there is public, so please leave out personal details.

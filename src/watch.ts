@@ -7,7 +7,7 @@
 import type { Db } from "./items";
 import { addresses, notice, sendMail } from "./mail";
 
-const SCAN_RUNS = "https://github.com/daiyanze/nichedawn/actions/workflows/scan.yml";
+export const SCAN_RUNS = "https://github.com/daiyanze/nichedawn/actions/workflows/scan.yml";
 
 export interface WatchEnv {
   DB?: Db;
@@ -20,7 +20,7 @@ export interface WatchEnv {
 /** The day in Tokyo, where the scan's days are counted. */
 export const tokyoDay = (now: number) => new Date(now + 9 * 3600_000).toISOString().slice(0, 10);
 
-/** action: the button of the mail, the scan workflow when left out. */
+/** action: the button of the mail, the scan's runs when left out. */
 export interface Note { title: string; text: string; action?: { label: string; href: string } }
 const line = (n: Note) => `Nichedawn: ${n.title}. ${n.text}`;
 
@@ -29,7 +29,7 @@ export function staleMessage(latest: string | null, now: number): Note | null {
   const day = tokyoDay(now);
   if (latest && latest >= day) return null;
   const late = latest ? Math.round((Date.parse(day) - Date.parse(latest)) / 864e5) : null;
-  return { title: `No scan results for ${day}`, text: `${latest ? `The newest day in the database is ${latest} (${late} day${late === 1 ? "" : "s"} old).` : "The database has no scanned day."} Check the scan workflow's last run.` };
+  return { title: `The scan of ${day} is missing`, text: `${latest ? `The newest day in the database is ${latest} (${late} day${late === 1 ? "" : "s"} old).` : "The database has no scanned day."}` };
 }
 
 export async function latestDay(db: Db): Promise<string | null> {
@@ -43,10 +43,10 @@ export async function latestDay(db: Db): Promise<string | null> {
 
 /** Say it over every channel the Worker has settings for. Returns the channels used. */
 export async function send(env: WatchEnv, note: Note, post: typeof fetch = fetch): Promise<string[]> {
-  const used: string[] = [];
-  if (env.SLACK_WEBHOOK_URL && (await post(env.SLACK_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: line(note) }) })).ok) used.push("slack");
+  const used: string[] = [], action = note.action ?? { label: "See the scan's runs on GitHub", href: SCAN_RUNS };
+  if (env.SLACK_WEBHOOK_URL && (await post(env.SLACK_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: `${line(note)} ${action.href}` }) })).ok) used.push("slack");
   if (env.RESEND_API_KEY && env.ALERT_EMAIL_FROM && env.ALERT_EMAIL_TO) {
-    const error = await sendMail(env.RESEND_API_KEY, { from: env.ALERT_EMAIL_FROM, to: addresses(env.ALERT_EMAIL_TO), ...notice({ action: { label: "Open the scan workflow", href: SCAN_RUNS }, ...note }) }, post);
+    const error = await sendMail(env.RESEND_API_KEY, { from: env.ALERT_EMAIL_FROM, to: addresses(env.ALERT_EMAIL_TO), ...notice({ ...note, action }) }, post);
     if (error) console.error("alert mail not sent:", error);
     else used.push("email");
   }

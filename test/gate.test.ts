@@ -6,7 +6,7 @@ describe("the gate", () => {
   test("open to everyone: the landing page, the shell, the guide, the blog, code, icons and what search engines read", () => {
     for (const p of ["/", "/app", "/app/terms", "/app/term", "/app/item", "/app/login", "/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/app.js", "/app.css", "/landing.css", "/landing.js",
       "/chunk-a1b2c3.js", "/inter.woff2", "/icons/icon-192.png", `/icon/${"a".repeat(32)}`, "/docs/en/01-start.md", "/panel/sidepanel.html", "/panel/panel.js", "/agent.md",
-      "/blog", "/blog/zh", "/blog/feed.xml", "/blog/a-post.md", "/blog.css", "/blog.js", "/api/me", "/api/auth/sign-in/social"]) expect([p, needs(p)]).toEqual([p, "open"]);
+      "/blog", "/blog/zh", "/blog/feed.xml", "/blog/a-post.md", "/blog.css", "/blog.js", "/legal/terms", "/legal/zh/privacy", "/api/me", "/api/auth/sign-in/social"]) expect([p, needs(p)]).toEqual([p, "open"]);
   });
   test("the data, the API and MCP need a login; the feeds take a key too; the account and the admin pages take no token", () => {
     for (const p of ["/data/index/terms.json", "/data/index/days.json", "/data/today.json", "/api/check", "/api/items", "/api/board", "/mcp"]) expect([p, needs(p)]).toEqual([p, "login"]);

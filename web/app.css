@@ -604,7 +604,19 @@ a.tile.link:hover{background:var(--surface-3,var(--line))}a.tile.link:hover .l{c
 .tsug{min-width:min(360px,calc(100vw - 48px));max-height:min(380px,60vh);overflow-y:auto}.tsug>p{margin:0;padding:4px 8px}
 .tsugrow{display:flex;gap:16px;justify-content:space-between;align-items:center;min-height:32px;padding:0 8px;border-radius:4px;cursor:default}
 .tsugrow:hover,.tsugrow[aria-selected=true]{background:var(--pill)}
-.tsugfact{display:inline-flex;gap:12px;align-items:center;white-space:nowrap}.tsugtable td:last-child{text-align:right;white-space:nowrap}
+.tsugfact{display:inline-flex;gap:12px;align-items:center;white-space:nowrap}
+/* the terms worth a look, a row of small cards: the card opens the term, the star follows it */
+.tcards{margin-bottom:1.5rem}.tcards h2{margin-top:.5rem}
+.tcardrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap)}
+.tcard{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 4px;padding:8px 8px 12px 14px;border-radius:var(--r-card);background:var(--surface-2);transition:background-color .15s}
+.tcard:hover{background:var(--row-h)}
+.tcard .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tcard .t::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.tcard .spark{display:block;width:100%;height:36px}.tcard .spark path{vector-effect:non-scaling-stroke}
+.tcard>:nth-child(n+3){grid-column:1/-1;margin-right:6px}
+.tstar{position:relative;z-index:1;display:grid;place-items:center;width:32px;height:32px;min-height:0;padding:0;background:none;color:var(--text-secondary)}
+.tstar:hover,.tstar:focus-visible{color:var(--star)}.tstar svg{width:16px;height:16px}
+@media (pointer:coarse){.tstar{width:44px;height:44px;margin:-4px}}
+@media (max-width:900px){.tcardrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (pointer:coarse){.tsugrow{min-height:44px}}
 @media (max-width:640px){.tsugform{width:100%}.tsug{left:0;right:0}}
 ul.changes{list-style:none;margin:0;padding:0}

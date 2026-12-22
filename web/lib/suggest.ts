@@ -3,7 +3,7 @@ import { toks } from "../../src/check";
 import { CHECK } from "../../src/config";
 import type { TermIndex } from "../../src/types";
 
-/** users: of its biggest new extension. gain: what that one gained in the last week. call: G, W or S. */
+/** users: of its biggest new extension. gain: what that one gained in the last week, from the first day there was one. call: G, W or S. */
 export interface Suggestion { term: string; users: number; gain: number; call: string }
 
 const WEEK = 7, MIN_READINGS = 3;
@@ -11,8 +11,8 @@ const before = (day: string, n: number) => new Date(Date.parse(day) - n * 864e5)
 const newest = (idx: TermIndex) => Object.values(idx).reduce((d, days) => Object.keys(days).reduce((a, b) => (b > a ? b : a), d), "");
 
 function look(idx: TermIndex, term: string, from: string): Suggestion & { last: string; n: number; entrants: number; taken: boolean } {
-  const at = idx[term], days = Object.keys(at).sort(), last = days[days.length - 1], week = days.filter((d) => d >= from), now = at[last];
-  return { term, users: now[2], gain: week.length ? now[2] - at[week[0]][2] : 0, call: now[4], last, n: week.length, entrants: now[0], taken: now[3] > 0 };
+  const at = idx[term], days = Object.keys(at).sort(), last = days[days.length - 1], week = days.filter((d) => d >= from && at[d][0] > 0), now = at[last];
+  return { term, users: now[2], gain: week.length ? now[2] - at[week[0]][2] : 0, call: now[4], last, n: week.length, entrants: now[0], taken: week.some((d) => at[d][3] > 0) };
 }
 const plain = ({ term, users, gain, call }: Suggestion): Suggestion => ({ term, users, gain, call });
 const others = (idx: TermIndex, followed: string[]) => {
@@ -20,7 +20,7 @@ const others = (idx: TermIndex, followed: string[]) => {
   return Object.keys(idx).filter((t) => !had.has(toks(t).join(" ")));
 };
 
-/** Nothing typed: what the last scans call Build now or Watch, then the terms whose biggest new extension gained the most users in a week. Not one that is taken, or read too few times to tell. */
+/** Nothing typed: what the last scans call Build now or Watch, then the terms whose biggest new extension gained the most users in a week. Not one that was taken in that week, as its number falls when the big one leaves the readings, or one read too few times to tell. */
 export function worthFollowing(idx: TermIndex, followed: string[], n: number): Suggestion[] {
   const day = newest(idx);
   if (!day) return [];
@@ -28,6 +28,12 @@ export function worthFollowing(idx: TermIndex, followed: string[], n: number): S
   return others(idx, followed).map((t) => look(idx, t, from))
     .filter((x) => x.last >= before(day, 2) && x.entrants > 0 && !x.taken && (called(x) > 0 || (x.n >= MIN_READINGS && x.gain > 0)))
     .sort((a, b) => called(b) - called(a) || b.gain - a.gain || b.users - a.users).slice(0, n).map(plain);
+}
+
+/** The n terms on the cards after one of them is followed: the others stay where they were, and the next best takes the place that is free. */
+export function inPlace(best: Suggestion[], shown: string[], n: number): Suggestion[] {
+  const by = new Map(best.map((x) => [x.term, x])), next = best.filter((x) => !shown.includes(x.term));
+  return Array.from({ length: n }, (_, i) => by.get(shown[i]) ?? next.shift()).filter((x) => !!x);
 }
 
 /** The terms that have what is typed: at their start, then at the start of a word, then anywhere; of equals the one with more users first. */

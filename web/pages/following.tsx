@@ -3,17 +3,19 @@ import type { TermIndex } from "../../src/types";
 import { itemEntries, sortEntries, termDays, termEntries, type FollowEntry, type FollowItem } from "../../src/follow";
 import { toast } from "../../lean";
 import { CopyButton } from "../components/copy";
-import { About, TermBox } from "../components/suggest";
+import { TermBox, TermCards } from "../components/suggest";
 import { Help, Icon, VerdictChip } from "../components/ui";
 import { feedUrl, following, settled, toggleFollow, type Followed } from "../lib/follow";
 import { me } from "../lib/me";
 import { TERMS, DAYS } from "../lib/files";
-import { termOf, worthFollowing } from "../lib/suggest";
+import { termOf } from "../lib/suggest";
 import { feedKey, fmt, load, q, redraw, request, show, title } from "../lib/site";
 
 /** Read with the page's code when a link to it is pointed at. */
 export const reads = () => [TERMS, DAYS];
 
+/** With this many terms the page is their list alone; the box still offers others. */
+const ENOUGH = 5;
 const VERDICT: Record<string, string> = { G: "GO", W: "WATCH", S: "SKIP" };
 const signed = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v));
 
@@ -32,12 +34,14 @@ export default async function followingPage() {
   const unfollow = (kind: keyof Followed, key: string) => () => {
     toggleFollow(kind, key);
     toast("No longer following");
+    // the last one of its table: the page without that table, or the one of who follows nothing
+    if (!following.peek()[kind].length) redraw();
   };
   // a row goes with its term, and comes back when the account did not take the change
   const left = (kind: keyof Followed, key: string) => () => !following.value[kind].includes(key);
   const Stop = ({ kind, k }: { kind: keyof Followed; k: string }) => <button type="button" class="linkbtn" title="Stop following" onClick={unfollow(kind, k)}>Unfollow</button>;
 
-  const add = async (typed: string) => {
+  const add = async (typed: string, from: "box" | "card" = "box") => {
     if (!typed.trim()) return;
     const t = termOf(typed);
     if (!t) return void toast("Use letters and digits, two at least and six words at most");
@@ -47,7 +51,7 @@ export default async function followingPage() {
     }
     await redraw();
     // ready for the next one
-    document.querySelector<HTMLInputElement>(".tsugform input")?.focus({ preventScroll: true });
+    if (from === "box") document.querySelector<HTMLInputElement>(".tsugform input")?.focus({ preventScroll: true });
   };
   const head = (
     <div class="phead">
@@ -59,12 +63,10 @@ export default async function followingPage() {
       <TermBox idx={idx} onPick={add} />
     </div>
   );
+  // above the lists, so that a star stays under the pointer while the lists below it grow
+  const offers = f.t.length < ENOUGH ? <TermCards idx={idx} onPick={(t) => add(t, "card")} /> : null;
   if (!f.t.length && !f.i.length) {
-    const some = worthFollowing(idx, [], 6);
-    return show(head, <div class="card"><p>You follow nothing yet.</p><p class="meta">Open a term or an extension and press <b>Follow</b>, or type a term above. Its changes then show here: a new call, more entrants, a leader that grows, an extension that gains users or leaves the store.</p></div>, some.length ? <>
-      <h2>Worth a look this week</h2>
-      <div class="card scroll"><table class="tsugtable"><tbody>{some.map((x) => <tr><td><a class="t" href={`/term?t=${q(x.term)}`}>{x.term}</a></td><td><About x={x} gain /></td><td><button type="button" class="btn" aria-label={`Follow ${x.term}`} onClick={() => add(x.term)}>Follow</button></td></tr>)}</tbody></table></div>
-    </> : null);
+    return show(head, offers, <div class="card"><p>You follow nothing yet.</p><p class="meta">Press the star of a term above, type a term, or open a term or an extension and press <b>Follow</b>. Its changes then show here: a new call, more entrants, a leader that grows, an extension that gains users or leaves the store.</p></div>);
   }
 
   const key = await feedKey(), feed = () => feedUrl(following.value, key);
@@ -106,6 +108,7 @@ export default async function followingPage() {
 
   show(
     head,
+    offers,
     <div class="fbar">
       <span class="meta">{() => `${fmt(following.value.t.length)} terms, ${fmt(following.value.i.length)} extensions`}</span>
       <CopyButton text={feed} label="Copy feed address" said="Feed address copied" />

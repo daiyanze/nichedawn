@@ -6,7 +6,7 @@ import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEnt
 import { limitFor } from "../src/limit";
 import type { Db } from "../src/items";
 import type { TermIndex } from "../src/types";
-import { matching, termOf, worthFollowing } from "../web/lib/suggest";
+import { inPlace, matching, termOf, worthFollowing } from "../web/lib/suggest";
 import { zh } from "../web/shell/zh";
 
 const id = (c: string) => c.repeat(32);
@@ -81,6 +81,13 @@ test("the terms offered: worth a look when nothing is typed, else what matches, 
   expect(worthFollowing(idx, [], 9).map((x) => [x.term, x.gain])).toEqual([["called today", 0], ["muse export", 80], ["gpt-6.1", 50]]);
   expect(worthFollowing(idx, ["gpt 6.1"], 2).map((x) => x.term)).toEqual(["called today", "muse export"]);
   expect(worthFollowing({}, [], 9)).toEqual([]);
+  // a first extension that is already big gained nothing yet, and a big one that left is no gain
+  expect(worthFollowing({ first: { ...days([0, 3000, 3000, 3000]), "2026-12-20": [0, 0, 0, 0, "S", 0] }, left: { ...days([10, 1e6, 1e6, 1000]), "2026-12-21": [2, 1e6, 1e6, 1, "S", 0] } }, [], 9)).toEqual([]);
+  // the one followed gives its place to the next, and the others stay
+  const best = worthFollowing(idx, ["called today"], 9);
+  expect(inPlace(worthFollowing(idx, [], 9), [], 2).map((x) => x.term)).toEqual(["called today", "muse export"]);
+  expect(inPlace(best, ["called today", "muse export"], 2).map((x) => x.term)).toEqual(["gpt-6.1", "muse export"]);
+  expect(inPlace(best, ["called today", "muse export", "gpt-6.1"], 3).map((x) => x.term)).toEqual(["muse export", "gpt-6.1"]);
   expect(matching(idx, " Muse", [], 9).map((x) => x.term)).toEqual(["muse export", "export muse chats"]);
   expect(matching(idx, "xpor", ["muse export"], 9).map((x) => x.term)).toEqual(["export muse chats"]);
   expect([matching(idx, "?", [], 9), matching({}, "a", [], 9)]).toEqual([[], []]);

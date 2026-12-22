@@ -14,13 +14,14 @@ import { lookoutsSvg } from "./landing";
 import { docHref, frontMatter, markdown } from "../lean/markdown";
 import type { DocFile } from "../lean/docs";
 import { ORIGIN } from "./summary";
+import { zhHref } from "../web/lib/twins";
 import { zh } from "../web/shell/zh";
 
 export type BlogLang = "en" | "zh";
 export const BLOG = "/blog";
 export const BLOG_LANGS: BlogLang[] = ["en", "zh"];
 const REPO = "https://github.com/daiyanze/nichedawn/blob/main/docs/blog";
-const TAG = { en: "en", zh: "zh-CN" };
+export const TAG = { en: "en", zh: "zh-CN" };
 
 export interface Post extends DocFile { day: string; updated: string }
 export type Posts = Record<BlogLang, Post[]>;
@@ -60,20 +61,26 @@ export function frame(landing: string, lang: BlogLang): { header: string; footer
     return lang === "en" ? m[0] : m[0]
       .replace(/>([^<>]*\p{L}[^<>]*)</gu, (all, t: string) => { const to = zh(t.trim()); return to === null ? all : `>${to}<`; })
       .replace(/ (aria-label|title)="([^"]+)"/g, (all, a: string, t: string) => { const to = zh(t); return to === null ? all : ` ${a}="${to}"`; })
-      .replaceAll(`href="${BLOG}"`, `href="${blogPath(lang)}"`)
-      .replaceAll('href="/legal/', `href="/legal/${lang}/`);
+      .replace(/ href="([^"]+)"/g, (_, h: string) => ` href="${zhHref(h)}"`);
   };
   return { header: cut(/<header class="lptop">[\s\S]*?<\/header>/, "header"), footer: cut(/<footer class="foot">[\s\S]*?<\/footer>/, "footer").replace("{{lookouts}}", lookoutsSvg) };
 }
 
-interface Page { lang: BlogLang; path: string; title: string; description: string; main: Raw; head: Raw; alternates: Partial<Record<BlogLang, string>> }
+interface Page { lang: BlogLang; path: string; title: string; description: string; main: Raw; head: Raw; alternates: Partial<Record<BlogLang, string>>; /** room for columns beside the text (the manual) */ wide?: boolean }
 
-/** One page, of the blog or of legal.ts: the template (web/blog/index.html) with everything filled in. ORIGIN stands for the site's address, which the Worker knows. */
+/** Facts about a page for search engines, as a script tag (schema.org). */
+export const jsonLd = (ld: object): Raw => raw(`<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`);
+
+/** The link of the bar a page belongs to, marked: "page" on its list, "true" below it. */
+const here = (header: string, path: string) => header.replace(/<a href="(\/(?:blog|manual|record|weekly)(?:\/zh)?)">/g, (a, root: string) =>
+  (path === root || (path.startsWith(`${root}/`) && !path.startsWith(`${root}/zh`)) ? a.replace(">", ` aria-current="${path === root ? "page" : "true"}">`) : a));
+
+/** One page, of the blog or of legal.ts, manual.ts, recordpage.ts and report.ts: the template (web/blog/index.html) with everything filled in. ORIGIN stands for the site's address, which the Worker knows. */
 export function page(tpl: string, landing: string, p: Page): string {
   const other = BLOG_LANGS.filter((l) => p.alternates[l]);
   const { header, footer } = frame(landing, p.lang);
   const fill: Record<string, string> = {
-    lang: TAG[p.lang], header: !p.path.startsWith(BLOG) ? header : header.replace(`<a href="${blogPath(p.lang)}">`, (a) => a.replace(">", ` aria-current="${p.path === blogPath(p.lang) ? "page" : "true"}">`)), footer, main: p.main.value,
+    lang: TAG[p.lang], header: here(header, p.path), footer, main: p.main.value, cls: p.wide ? "bg wide" : "bg",
     // where the language menu leads: this page in the other language, or that language's list
     goto: JSON.stringify(Object.fromEntries(BLOG_LANGS.map((l) => [l, p.alternates[l] ?? blogPath(l)]))).replace(/"/g, "&quot;"),
     head: html`<title>${p.title}</title>
@@ -83,7 +90,8 @@ export function page(tpl: string, landing: string, p: Page): string {
 <meta property="og:url" content="${ORIGIN + p.path}">
 <link rel="canonical" href="${ORIGIN + p.path}">
 ${other.length > 1 ? other.map((l) => html`<link rel="alternate" hreflang="${TAG[l]}" href="${ORIGIN + p.alternates[l]!}">
-`) : null}${p.path.startsWith(BLOG) ? html`<link rel="alternate" type="application/atom+xml" title="Nichedawn ${WORDS[p.lang].blog}" href="${blogPath(p.lang)}/feed.xml">
+`) : null}${other.length > 1 && html`<link rel="alternate" hreflang="x-default" href="${ORIGIN + p.alternates.en!}">
+`}${p.path.startsWith(BLOG) ? html`<link rel="alternate" type="application/atom+xml" title="Nichedawn ${WORDS[p.lang].blog}" href="${blogPath(p.lang)}/feed.xml">
 ` : null}${p.head}`.value,
   };
   return tpl.replace(/\{\{(\w+)\}\}/g, (all, k: string) => fill[k] ?? all);
@@ -116,7 +124,7 @@ function postPage(tpl: string, landing: string, posts: Posts, lang: BlogLang, i:
     alternates: Object.fromEntries(BLOG_LANGS.filter(has).map((l) => [l, blogPath(l, p.slug)])),
     head: html`<meta property="og:type" content="article">
 <meta property="article:published_time" content="${p.day}">
-<script type="application/ld+json">${raw(JSON.stringify(ld).replace(/</g, "\\u003c"))}</script>`,
+${jsonLd(ld)}`,
     main: html`<article class="bgpost">
 <header class="bghead"><h1>${p.title}</h1><p>${p.description}</p>
 <p class="bgfacts">${time(p.day)}${p.updated && html`<span>${w.updated} ${time(p.updated)}</span>`}</p></header>

@@ -7,7 +7,7 @@ description: What Nichedawn does, and the three pages to open first
 
 Nichedawn reads the Chrome Web Store once a day and looks for **terms**: phrases that keep turning up in the names of new extensions. For each term it makes a call: **Build now**, **Watch** or **Skip**. The idea is to see a niche while it is still young, before the first extensions in it grow big.
 
-Everything comes from public store pages. You do not need an account, and nothing here asks you for one.
+Everything comes from public store pages. Some pages are open to everyone, the others ask you to log in. An account is free.
 
 ## Your first five minutes
 

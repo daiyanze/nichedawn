@@ -21,6 +21,12 @@ import { readings } from "../src/readings";
 import { readDocs, writeDocs } from "../lean/docs";
 import { blogFiles, blogUrls, toPosts, type Posts } from "../src/blog";
 import { legalFiles, legalUrls, type Legal } from "../src/legal";
+import { llmsText } from "../src/llms";
+import { manualFiles, manualUrls, type Manual } from "../src/manual";
+import { recordFiles, recordUrls } from "../src/recordpage";
+import { weeklyFiles, weeklyUrls, type Report } from "../src/report";
+import type { Payoff, TrackRecord } from "../src/record";
+import { readReports } from "./reports";
 import { writeRoutes } from "../lean/fsroutes";
 import { docVars } from "../web/lib/docvars";
 import { withIcons } from "../web/components/icons";
@@ -66,6 +72,12 @@ console.log(`blog: ${posts.en.length} en, ${posts.zh.length} zh`);
 // the terms and the privacy policy: docs/legal/<lang>/*.md in the same frame (src/legal.ts)
 const legal: Legal = { en: await readDocs("docs/legal/en", docVars()), zh: await readDocs("docs/legal/zh", docVars()) };
 for (const [f, text] of Object.entries(legalFiles(plainTpl, landingTpl, legal))) await Bun.write(`public/legal/${f}`, text);
+// the User Manual once more as plain pages (src/manual.ts)
+const manual: Manual = { en: await readDocs("docs/guide/en", docVars()), zh: await readDocs("docs/guide/zh", docVars()) };
+for (const [f, text] of Object.entries(manualFiles(plainTpl, landingTpl, manual))) await Bun.write(`public/manual/${f}`, text);
+// the plain pages made from the scan's data, filled in below: the track record and the weekly reports, linking the keywords that have a page
+let reports: Report[] = [];
+const hasPage = new Set<string>();
 // Inter, the one typeface of the site, served from here so no page waits on another host
 await cp("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", "public/inter.woff2");
 for (const o of [...worker.outputs, ...web.outputs]) console.log(o.path.replace(process.cwd() + "/", ""), `${(o.size / 1024).toFixed(1)} KB`);
@@ -112,7 +124,10 @@ if (existsSync(join(data, "index"))) {
   const mapTerms = Object.entries(termIndex).map(([term, byDay]) => ({ term, day: Object.keys(byDay).sort().pop() ?? "" }))
     .filter(({ term, day }) => { const b = briefs.get(day)?.[term]; return !!b && termIndexed(b); });
   const mapItems = [...known.values()].filter((x) => itemIndexed(x) && (!snap.size || snap.has(x.id))).sort((a, b) => (b.users ?? 0) - (a.users ?? 0)).map((x) => x.id);
-  await Bun.write("public/data/sitemap.xml", sitemap(mapTerms, mapItems, [...blogUrls(posts), ...legalUrls(legal)]));
+  for (const t of mapTerms) hasPage.add(t.term);
+  reports = (await readReports(data)).all;
+  const plain = [...manualUrls(manual), ...recordUrls(dayData[dayData.length - 1]?.day), ...weeklyUrls(reports), ...blogUrls(posts), ...legalUrls(legal)];
+  await Bun.write("public/data/sitemap.xml", sitemap(mapTerms, mapItems, plain));
   console.log(`sitemap: ${mapTerms.length} terms, ${mapItems.length} extensions`);
   // the home page: platforms, what is rising, old needs left open and what moved on the latest scan
   const last = dayData[dayData.length - 1]?.day;
@@ -140,6 +155,16 @@ if (existsSync(join(data, "index"))) {
   await Bun.write("public/data/devs.json", "[]");
   await Bun.write("public/data/names/index.json", JSON.stringify({ day: "", shards: 0 }));
   console.log(`data: none found in ${data}`);
+}
+
+// the track record, the weekly reports and llms.txt as plain files (src/recordpage.ts, report.ts, llms.ts)
+{
+  const read = async <T>(f: string) => (existsSync(`public/data/${f}`) ? (JSON.parse(await Bun.file(`public/data/${f}`).text()) as T | null) : null);
+  const has = (t: string) => hasPage.has(t);
+  for (const [f, text] of Object.entries(recordFiles(plainTpl, landingTpl, await read<TrackRecord>("record.json"), await read<Payoff>("index/payoff.json"), has))) await Bun.write(`public/record/${f}`, text);
+  for (const [f, text] of Object.entries(weeklyFiles(plainTpl, landingTpl, reports, has))) await Bun.write(`public/weekly/${f}`, text);
+  await Bun.write("public/llms.txt", llmsText(manual.en, posts.en, reports));
+  console.log(`plain pages: ${manual.en.length + manual.zh.length} manual, ${reports.length} weekly report(s)`);
 }
 
 // the landing page (/): its template with the latest scan's numbers written in (src/landing.ts)

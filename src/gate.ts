@@ -3,7 +3,7 @@
  * file does not know needs a login: a new path is closed until someone opens it here on purpose.
  *
  * Open to everyone: the landing page, the app's shell (it is the same for all and holds no data), the public summaries of
- * the term and extension pages (written into that shell), the form for corrections and removals, the link in a mail that stops such mails, the User Manual, the blog, the terms and the privacy policy, robots.txt, the sitemap, icons, code and styles.
+ * the term and extension pages (written into that shell), the form for corrections and removals, the link in a mail that stops such mails, the User Manual, the plain page of the track record, the weekly report, the blog, the terms and the privacy policy, robots.txt, llms.txt, the sitemap, icons, code and styles.
  */
 import { APP } from "./config";
 
@@ -16,8 +16,11 @@ import { APP } from "./config";
  */
 export type Need = "open" | "login" | "feed" | "account" | "admin";
 
-const FILES = /^\/(manifest\.webmanifest|robots\.txt|sitemap\.xml|inter\.woff2|agent\.md|landing|(app|landing|blog|chunk-[\w-]+)\.(js|css|js\.map))$/;
-const FOLDERS = /^\/(docs|icons|icon|panel|blog|legal)\/[\w./-]*$/;
+const FILES = /^\/(manifest\.webmanifest|robots\.txt|sitemap\.xml|llms\.txt|inter\.woff2|agent\.md|landing|(app|landing|blog|chunk-[\w-]+)\.(js|css|js\.map))$/;
+const FOLDERS = /^\/(docs|icons|icon|panel|blog|legal|manual|record|weekly)\/[\w./-]*$/;
+
+/** The first pages of the plain folders. */
+const PLAIN = new Set(["/blog", "/manual", "/record", "/weekly"]);
 
 export function needs(path: string): Need {
   // The file store reads "%2f" and "%64ata" as the letters they stand for, and none of our addresses has a "%":
@@ -27,7 +30,7 @@ export function needs(path: string): Need {
   if (path === "/api/account" || path.startsWith("/api/account/")) return "account";
   if (path === "/api/me" || path.startsWith("/api/auth/") || path === "/api/request" || path === "/api/request/confirm" || path === "/api/mail-off") return "open";
   if (path === "/feed.xml" || path === "/follow.xml") return "feed";
-  if (path === "/" || path === "/blog" || path === APP || path.startsWith(`${APP}/`) || FILES.test(path) || FOLDERS.test(path)) return "open";
+  if (path === "/" || PLAIN.has(path) || path === APP || path.startsWith(`${APP}/`) || FILES.test(path) || FOLDERS.test(path)) return "open";
   return "login";
 }
 

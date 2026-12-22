@@ -5,7 +5,7 @@
  *
  * DATA_DIR keeps: snap/ (the last 2 store snapshots, to find what is new), catalog/items.json (every
  * extension read so far), runs/<day>/ (evidence.json, report.csv, judged.csv, new.csv, summary.md,
- * new.txt, day.json; 30 days), index/ (days.json, terms.json; 90 days).
+ * new.txt, day.json; 30 days), index/ (days.json, terms.json; 90 days), reports/ (one file a week, kept).
  *
  * Before anything else it reads a few well-known extensions (src/health.ts) and stops when they do not read as
  * known; at the end it writes runs/<day>/health.json.
@@ -20,6 +20,7 @@ import { DirStore } from "../src/store";
 import { readFollowed } from "./followed";
 import { leave } from "./ran";
 import { takeRemoved } from "./removed";
+import { keepReports } from "./reports";
 
 const HEADERS = { "User-Agent": USER_AGENT, "Accept-Language": "en-US" };
 async function fetchText(url: string) {
@@ -67,6 +68,8 @@ const out = await runScan(runner, c).catch(async (e) => {
   throw e;
 });
 console.log("done", out);
+// a week that is over is written down while its scans are still here (src/report.ts); a problem with it is not a problem of the scan
+console.log("weekly reports", await keepReports(data).catch((e) => { console.log(`::warning::the weekly report could not be written: ${e}`); return []; }));
 {
   const n = out.health.counts;
   await leave({ steps, facts: { day, ids: out.ids, new: out.new, gone: out.gone, checked: out.checked, go: out.go, reread: n.refresh.read, errors: n.details.errors + n.lookups.errors + n.refresh.errors, problems: out.health.problems } });

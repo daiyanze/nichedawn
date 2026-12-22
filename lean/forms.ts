@@ -12,6 +12,7 @@
  * <small class="lean-error"> added after the field. The field gets aria-invalid and aria-describedby.
  */
 import { el } from "./ui/dom";
+import { setQuery } from "./url";
 
 export type Values = Record<string, string | string[] | boolean>;
 /** A rule returns the message to show, or nothing when the value is fine. It sees every value, for rules across fields. */
@@ -138,8 +139,8 @@ export function syncQuery(form: HTMLFormElement, onChange?: (values: Values) => 
   for (const f of fields(form)) if (f instanceof HTMLInputElement && f.type === "checkbox" && !lists.includes(f.name) && !(f.name in fromUrl) && location.search) fromUrl[f.name] = false;
   fillForm(form, fromUrl);
   const write = () => {
-    const values = readForm(form), q = toQuery(values);
-    history.replaceState(history.state, "", location.pathname + (q ? `?${q}` : ""));
+    const values = readForm(form);
+    setQuery(new URLSearchParams(toQuery(values)));
     onChange?.(values);
   };
   form.addEventListener("input", write);

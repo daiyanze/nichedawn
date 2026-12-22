@@ -7,7 +7,7 @@
  * Written in JSX (lean/jsx-runtime.ts): the table is made once, and what changes is marked where it changes:
  * the rows, the sort marks, the "none match" line and the filter boxes each follow a signal.
  */
-import { signal, type Child, type Signal } from "../../lean";
+import { setQuery, signal, type Child, type Signal } from "../../lean";
 import { Html } from "../../lean/jsx-runtime";
 import { daysBetween, rangePicker, typedDay } from "./datepick";
 import { drawBar, pageSize } from "./pager";
@@ -43,8 +43,7 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
   const filtered = () => Object.values(view.filter).some(Boolean);
 
   const save = () => {
-    const q = viewToUrl(view, new URLSearchParams(location.search), o.order, o.dir).toString();
-    history.replaceState(history.state, "", `${location.pathname}${q ? `?${q}` : ""}${location.hash}`);
+    setQuery(viewToUrl(view, new URLSearchParams(location.search), o.order, o.dir));
   };
   const redraw = () => { save(); void draw(); };
 

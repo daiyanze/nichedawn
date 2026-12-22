@@ -7,6 +7,10 @@
  * left before it has drawn, its waiting reads reject with an AbortError and it stops there. The file itself is
  * still read and kept for whoever asks next. Code that is not a page (a sidebar, the palette) passes
  * { signal: null } to stay out of that.
+ *
+ * maxAge (ms): an answer older than this is read again at the next ask, so a page left open overnight shows the
+ * next day's data once it moves to another page. The server's own caching still applies (an unchanged file is a
+ * short "not modified"). Without maxAge an answer is kept until clear().
  */
 export interface Loader {
   /** The parsed JSON at url, fetched once and shared. signal: give up waiting when it aborts (null: never). */
@@ -30,22 +34,37 @@ function until<T>(p: Promise<T>, signal: AbortSignal | null | undefined): Promis
   });
 }
 
-export function createLoader(opts: { fetch?: (url: string) => Promise<Response>; signal?: () => AbortSignal | undefined } = {}): Loader {
+export interface LoaderOptions {
+  fetch?: (url: string) => Promise<Response>;
+  signal?: () => AbortSignal | undefined;
+  maxAge?: number;
+  /** The clock, for tests. */
+  now?: () => number;
+}
+
+export function createLoader(opts: LoaderOptions = {}): Loader {
   const get = opts.fetch ?? ((url: string) => fetch(url));
-  const cache = new Map<string, Promise<unknown>>();
+  const now = opts.now ?? Date.now, maxAge = opts.maxAge ?? Infinity;
+  /** each answer with the time its read began */
+  const cache = new Map<string, { p: Promise<unknown>; at: number }>();
   function load<T>(url: string, o: { signal?: AbortSignal | null } = {}): Promise<T> {
     return until(read<T>(url), o.signal === undefined ? opts.signal?.() : o.signal);
   }
   function read<T>(url: string): Promise<T> {
-    if (!cache.has(url))
-      cache.set(url, get(url).then((r) => {
+    const had = cache.get(url);
+    if (had && now() - had.at < maxAge) return had.p as Promise<T>;
+    const entry = {
+      at: now(),
+      p: get(url).then((r) => {
         if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
         return r.json();
       }).catch((e) => {
-        cache.delete(url);
+        if (cache.get(url) === entry) cache.delete(url);
         throw e;
-      }));
-    return cache.get(url) as Promise<T>;
+      }),
+    };
+    cache.set(url, entry);
+    return entry.p as Promise<T>;
   }
   return {
     load,

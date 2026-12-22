@@ -4,7 +4,7 @@
  * left, the page in the middle, its headings on the right (the one being read is marked). Narrow screens keep the
  * middle only, with the pages as a row above it.
  */
-import { docHref, markdown, notFound, onCleanup, type DocEntry, type MdDoc } from "../../lean";
+import { docHref, markdown, notFound, onCleanup, rewrite, type DocEntry, type MdDoc } from "../../lean";
 import { lang } from "../shell/i18n";
 import { OLD_ANCHORS } from "../lib/docvars";
 import { app, esc, load, request, title } from "../lib/site";
@@ -43,7 +43,7 @@ export async function docPage(slug?: string) {
     const old = OLD_ANCHORS[decodeURIComponent(location.hash.slice(1))];
     const to = old ?? list[0]?.slug;
     if (!to) notFound();
-    history.replaceState(history.state, "", `${BASE}/${to}`);
+    rewrite(`${BASE}/${to}`);
     slug = to.split("#")[0];
   }
   const at = list.findIndex((d) => d.slug === slug);

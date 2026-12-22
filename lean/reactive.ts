@@ -10,7 +10,9 @@
  * bindValue(input, sig) keeps a form control and a signal in step both ways.
  * An effect returns a stop function; one made inside a page stops on its own when the page is left (see scope()).
  */
-type Fx = { run: () => void; deps: Set<Set<Fx>>; stopped: boolean };
+import { oops } from "./dev";
+
+type Fx = { run: () => void; deps: Set<Set<Fx>>; stopped: boolean; depth: number };
 
 let current: Fx | null = null;
 let batching = 0;
@@ -61,14 +63,17 @@ export function computed<T>(fn: () => T): ReadSignal<T> {
 
 export function effect(fn: () => void): () => void {
   const fx: Fx = {
-    deps: new Set(), stopped: false,
+    deps: new Set(), stopped: false, depth: 0,
     run() {
       if (fx.stopped) return;
+      // an effect that writes a signal it also reads starts itself again, without end
+      if (fx.depth > 50) throw oops("an effect changed a signal it also reads, so it kept running itself again. Read that signal with .peek() inside the effect, or move the write out of it.");
       for (const d of fx.deps) d.delete(fx);
       fx.deps.clear();
       const prev = current;
       current = fx;
-      try { fn(); } finally { current = prev; }
+      fx.depth++;
+      try { fn(); } finally { current = prev; fx.depth--; }
     },
   };
   fx.run();

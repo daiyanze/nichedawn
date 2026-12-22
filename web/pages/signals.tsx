@@ -5,7 +5,7 @@
  */
 import type { Signal, SignalKind, Signals } from "../../src/signals";
 import { SIGNAL } from "../../src/signals";
-import { effect, signal, untrack } from "../../lean";
+import { effect, setQuery, signal, untrack } from "../../lean";
 import { dataTable, localRows, type Col } from "../components/datatable";
 import { Help, Icon } from "../components/ui";
 import { fmt, kept, request, show, title } from "../lib/site";
@@ -76,7 +76,7 @@ export default async function signalsPage() {
   effect(() => kept.set("signalview", view.value));
   const open = (v: SignalKind) => {
     if (v === view.value) return;
-    history.replaceState(history.state, "", `${location.pathname}?view=${v}${location.hash}`);
+    setQuery({ view: v });
     view.value = v;
   };
   const Tab = ({ v }: { v: SignalKind }) => (

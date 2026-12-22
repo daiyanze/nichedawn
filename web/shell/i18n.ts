@@ -6,7 +6,7 @@
  */
 import { ic } from "../components/icons";
 import { zh } from "./zh";
-import { kept } from "../../lean";
+import { dropdown, kept } from "../../lean";
 import { APP } from "../../src/config";
 
 export type Lang = "en" | "zh";
@@ -106,7 +106,7 @@ export function bindLangButton(btn: HTMLElement) {
     it.lang = l.tag;
     it.innerHTML = `<span>${l.name}</span>${l.id === lang ? CHECK : ""}`;
     it.onclick = () => {
-      close();
+      p.close();
       if (l.id === lang) return;
       kept.set("lang", l.id);
       location.reload();
@@ -114,36 +114,5 @@ export function bindLangButton(btn: HTMLElement) {
     menu.append(it);
   }
   box.append(menu);
-  const items = () => [...menu.querySelectorAll<HTMLButtonElement>("button")];
-
-  const onDoc = (e: Event) => { if (!box.contains(e.target as Node)) close(); };
-  function open(focus: "current" | "first" | "last" = "current") {
-    menu.hidden = false;
-    btn.setAttribute("aria-expanded", "true");
-    document.addEventListener("pointerdown", onDoc);
-    const all = items();
-    (focus === "first" ? all[0] : focus === "last" ? all[all.length - 1] : all.find((b) => b.getAttribute("aria-checked") === "true") ?? all[0]).focus();
-  }
-  function close(refocus = false) {
-    if (menu.hidden) return;
-    menu.hidden = true;
-    btn.setAttribute("aria-expanded", "false");
-    document.removeEventListener("pointerdown", onDoc);
-    if (refocus) btn.focus();
-  }
-  btn.onclick = () => (menu.hidden ? open() : close());
-  btn.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown") { e.preventDefault(); open("first"); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); open("last"); }
-  });
-  menu.addEventListener("keydown", (e) => {
-    const all = items(), i = all.indexOf(document.activeElement as HTMLButtonElement);
-    const go = (n: number) => { e.preventDefault(); all[(n + all.length) % all.length].focus(); };
-    if (e.key === "ArrowDown") go(i + 1);
-    else if (e.key === "ArrowUp") go(i - 1);
-    else if (e.key === "Home") go(0);
-    else if (e.key === "End") go(all.length - 1);
-    else if (e.key === "Escape") { e.preventDefault(); close(true); }
-    else if (e.key === "Tab") close();
-  });
+  const p = dropdown({ button: btn, panel: menu, inside: box, current: () => menu.querySelector<HTMLElement>('[aria-checked="true"]') });
 }

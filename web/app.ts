@@ -4,7 +4,7 @@
  * lean/fsroutes.ts); its code is downloaded the first time it is opened. Pages are drawn in the browser from small JSON files the scan wrote in advance, so the
  * server only hands out files. Moving between pages, reading files and the shared widgets come from lean/.
  */
-import { hideTip, startRouter, stripBase, type RouteDef, startSelectMenus, themeButton, watchExternal } from "../lean";
+import { hideTip, setQuery, startRouter, stripBase, type RouteDef, startSelectMenus, themeButton, watchExternal } from "../lean";
 import type { DayMeta } from "../src/types";
 import { routes } from "./routes.gen";
 import { app, BASE, data, esc, go, kept, load, q, useRouter } from "./lib/site";
@@ -39,7 +39,7 @@ function startPages() {
       if (ctx.path.split("?")[0] === "/trends") {
         // Keyword trends lives on in Explore: its Compare view, over all terms
         const to = new URLSearchParams([["scope", "all"], ["view", "compare"], ...new URLSearchParams(location.search).getAll("t").map((t) => ["t", t] as [string, string])]);
-        history.replaceState(null, "", "/terms?" + to.toString());
+        setQuery(to, "/terms");
       }
       const p = stripBase(location.pathname, BASE);
       document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", stripBase((a as HTMLAnchorElement).pathname, BASE) === (p.startsWith("/day/") ? "/stats" : p.startsWith("/method/") ? "/method" : p === "/dev" ? "/devs" : p === "/item" || p === "/store" ? "/items" : p)));

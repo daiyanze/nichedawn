@@ -10,7 +10,7 @@ import {
   apply, applyBase, brushText, plain, fromQuery, inBrush, markMoves, mostSimilar, noFilters, partsText, STATUSES, SWEET_SPOT, tagLabel, termsFromCsv, toQuery,
   type Brush, type Filters, type Status, type Term,
 } from "../lib/model";
-import { computed, effect, Html, signal, type Child } from "../../lean";
+import { computed, effect, Html, setQuery, signal, type Child } from "../../lean";
 import { Facts, Help, plural } from "../components/ui";
 import { pager } from "../components/pager";
 import { cls, DuCell, LANE_RULE, Meter, Spark, StatusChip, TermLink, termTable, type TermSort } from "../components/termtable";
@@ -311,14 +311,13 @@ export default async function termsPage() {
     if (view.value === "compare") { sel.value.forEach((t) => p.append("t", t)); if (metric.value !== "u") p.set("m", metric.value); }
     if (scopeAll) p.set("scope", "all");
     else if (day !== latest) p.set("day", day);
-    const qs = p.toString();
-    history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
+    setQuery(p);
   });
 
   // ------------------------------------------------------------ the page
 
   const reopen = (p: URLSearchParams) => {
-    history.replaceState(null, "", "/terms" + (p.toString() ? "?" + p.toString() : ""));
+    setQuery(p, "/terms");
     termsPage();
   };
   const scope = (to: "day" | "all") => {

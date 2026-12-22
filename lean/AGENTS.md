@@ -137,7 +137,12 @@ n.peek();                                                       // read without 
 - Read data with the app's `load()` or `request()`: they carry the page's abort signal, so a page left half way
   stops reading. Code that is not a page (sidebar, palette) passes `{ signal: null }`.
 - Links are plain `<a href="/x">`: the router takes every link to the app. Move in code with `go(href)`. A change
-  of view on the same page (a filter, a tab) is written with `history.replaceState`, not `go`.
+  of view on the same page (a filter, a tab) is written with `setQuery({ view: v })` or
+  `setParam("m", null)` (url.ts), not `go` and not `history.replaceState` by hand: they keep the hash and the
+  history entry's state.
+- A menu, picker or small box that a button opens: `popover({ button, panel })`, or `dropdown(...)` for a menu of
+  buttons (ui/popover.ts). Do not write the outside-press, Escape and focus code again.
+- `createLoader({ maxAge })` reads a file again once its answer is older than that; the site's `load()` uses ten minutes.
 - A page that finds its address names nothing calls `notFound()`.
 
 ## While developing

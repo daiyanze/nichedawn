@@ -4,7 +4,7 @@ import { FollowButton } from "../components/follow";
 import type { DayMeta, TermIndex } from "../../src/types";
 import type { TermHistory } from "../lib/model";
 import { MEASURES, statusChanges, statusCls, termChart, trendDays, type Measure } from "../components/termchart";
-import { effect, signal } from "../../lean";
+import { effect, setParam, signal } from "../../lean";
 import { Help } from "../components/ui";
 import { app, bindTips, fmt, load, q, show, summaryOf, title } from "../lib/site";
 import { BriefView, loadBrief } from "../components/brief";
@@ -22,9 +22,7 @@ function Trend({ term, idx, hist, scanDays }: { term: string; idx: TermIndex; hi
   const changes = statusChanges(trendDays(term, idx, hist, scanDays, "u"));
   const pick = (k: Measure) => {
     m.value = k;
-    const u = new URL(location.href);
-    if (k === "u") u.searchParams.delete("m"); else u.searchParams.set("m", k);
-    history.replaceState(history.state, "", u);
+    setParam("m", k === "u" ? null : k);
   };
   const plot = <div class="tplot"></div> as HTMLElement;
   // the chart is an SVG string: drawn again, with its tips, whenever the measure changes

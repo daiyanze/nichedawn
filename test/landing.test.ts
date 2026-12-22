@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { LANDING_ROWS, landingHtml } from "../src/landing";
+import { LANDING_ROWS, LANDING_SPARKS, landingHtml } from "../src/landing";
 import type { Today } from "../src/today";
 import { zh } from "../web/shell/zh";
 
@@ -9,9 +9,10 @@ const t: Today = { day: "2026-12-21", n90: 74890, hit: 382, platforms: [{ key: "
 
 test("the latest scan's numbers and extensions are written into the page", () => {
   const html = landingHtml(tpl, t, { "2026-12-20": { new: 509 }, "2026-12-21": { ids: 416750, new: 1018, gone: 143, top: "a <b>", checked: 424 } });
-  expect(html).toContain('<li style="--h:50%;--i:0"><b>509</b><i></i><span>12-20</span></li>');
-  expect(html).toContain('<li class="on" style="--h:100%;--i:1"><b>1,018</b>');
-  expect(html).toContain("a &lt;b&gt;");
+  // the hero's picture: the five biggest risers float over the sun, each a link to its page
+  expect(html.match(/<a href="\/item\?id=a+\d" style="--i:\d">/g)?.length).toBe(LANDING_SPARKS);
+  expect(html).toContain("<title>Ext &lt;0&gt;, 2,000 users</title>");
+  expect(html).toContain('<a href="/day/2026-12-21">Scan of 2026-12-21</a>');
   expect(html).toContain("<b data-count>416,750</b>");
   expect(html).toContain("<b data-count>382</b><span>of 74,890 launches in 90 days reached 1,000 users</span>");
   expect(html).toContain("See all 9 on today's page");

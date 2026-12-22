@@ -41,7 +41,7 @@ const PHRASES: Record<string, string> = {
   "extensions read": "个插件已读", "new today": "今天新上架",
   "Every call is kept": "每个判定都留着", "The rules are open": "规则是公开的",
   'The <a href="/record">Track record</a> page shows how past calls turned out': '<a href="/record">战绩</a>页能看到过去的判定后来怎么样',
-  "New extensions per scan": "每次扫描的新插件", "Top keyword of the scan": "这次扫描排第一的关键词", "keywords checked": "个关键词已查", "Biggest new extension": "起量最大的新插件", "Free, no account, open source": "免费，不用注册，开源",
+  "Every tile is an extension, orange ones are taking off": "每块方块是一个插件，橙色的正在起量", "keywords checked": "个关键词已查", "Free, no account, open source": "免费，不用注册，开源",
   "gone from the store": "今天下架", "The latest scan": "最近一次扫描的数字",
   "How many of the new launches on each platform made it": "各平台的新插件里有多少做起来了",
   "A keyword to check": "要查的关键词", "Claude or a script can read the same data": "Claude 或脚本能读到同一份数据",

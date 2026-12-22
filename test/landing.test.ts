@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { LANDING_ROWS, LANDING_SPARKS, landingHtml } from "../src/landing";
 import type { Today } from "../src/today";
+import { judge } from "../src/judge";
+import { samples, statOf } from "../src/sample";
 import { zh } from "../web/shell/zh";
 
 const tpl = await Bun.file("web/landing/index.html").text();
@@ -26,7 +28,7 @@ test("the latest scan's numbers and extensions are written into the page", () =>
 test("with no scan, the part that shows extensions is left out and nothing is left unfilled", () => {
   for (const none of [null, { ...t, rising: [] }]) {
     const html = landingHtml(tpl, none);
-    expect(html).not.toContain("<table");
+    expect(html).not.toContain('<table class="rows"');
     expect(html).not.toContain("lpstats");
     expect(html).not.toContain("lpart");
     expect(html).toContain("bn-rise");
@@ -46,21 +48,34 @@ test("the landing page's lines with numbers have Chinese wording", () => {
   expect(zh("40 days ago")).not.toBeNull();
 });
 
-test("the ways to use it: the top keyword's brief is the example, and without one the words stand alone", () => {
-  const brief = { term: "a <b>", verdict: "WATCH", score: 34, reasons: "first entrant 10 days ago", host: null, category: null, matched: 1, entrants: 1, wave_days: 10, days_left: 4,
-    rivals: [{ id: "r".repeat(32), name: "Rival <1>", users: 64, age: 10, rating: 5, ratings: 1, updated_days: 10, site: null, publisher: null, publisher_id: null }], weak: [], hints: [] };
+test("the ways to use it: the side panel is the extension's own page, for the top keyword or its other screen", () => {
+  const brief = { term: "a <b>", verdict: "WATCH", score: 34, reasons: "first entrant 10 days ago", host: null, category: null, matched: 1, entrants: 1, wave_days: 10, days_left: 4, rivals: [], weak: [], hints: [] };
   const html = landingHtml(tpl, t, { "2026-12-21": { ids: 1, top: "a <b>" } }, brief as never);
-  expect(html).toContain('<a href="/app/term?t=a%20%3Cb%3E" translate="no">a &lt;b&gt;</a><span class="chipst" style="--dot:var(--watch)"><i></i>Watch</span>');
-  expect(html).toContain("<dt>Days left</dt><dd>4</dd>");
-  expect(html).toContain('translate="no">Rival &lt;1&gt;</a><b>64</b>');
-  expect(html).toContain("chromewebstore.google.com/search/a &lt;b&gt;");
-  expect(html.match(/<li translate="no">Use nichedawn/g)?.length).toBe(2);
-  const bare = landingHtml(tpl, t, { "2026-12-21": { ids: 1 } });
-  expect(bare).not.toMatch(/lpterm|\{\{/);
-  // the side panel is the extension's own page in a frame: the search for the top keyword, or its other screen
   expect(html).toContain('<iframe class="lppanel" src="/panel/sidepanel.html?url=https%3A%2F%2Fchromewebstore.google.com%2Fsearch%2Fa%20%3Cb%3E"');
+  const bare = landingHtml(tpl, t, { "2026-12-21": { ids: 1 } });
   expect(bare).toContain('src="/panel/sidepanel.html?url=https%3A%2F%2Fchromewebstore.google.com"');
-  expect(bare).toContain("A call on every new keyword");
-  // every line of the part is in the Chinese table
+  expect(bare).not.toMatch(/\{\{/);
   for (const s of ["Use it the way you work", "Ask your agent", "Chrome side panel: the call beside your store search", "Not in the store yet, for now you load it from the source", "Search and keyboard"]) expect(zh(s)).not.toBeNull();
+});
+
+test("the examples to try: made-up keywords judged by the scan's own rules, one of each call, and said to be samples", () => {
+  const all = samples();
+  // the rules, not this file, decide what each example is called
+  for (const x of all) expect(x.v).toEqual(judge({ ...statOf(x) }));
+  expect(new Set(all.map((x) => x.v.verdict))).toEqual(new Set(["GO", "WATCH", "SKIP"]));
+  expect(new Set(all.map((x) => x.v.status)).size).toBeGreaterThanOrEqual(5);
+  const html = landingHtml(tpl, null);
+  expect(html.match(/Sample data, made up to show how it works/g)?.length).toBe(3);
+  // check an idea: four keywords to pick, the first one's reading shown
+  expect(html.match(/<div class="lpdemo lpreading" data-panel="\d"( hidden)?>/g)).toEqual(['<div class="lpdemo lpreading" data-panel="0">', ...[1, 2, 3].map((i) => `<div class="lpdemo lpreading" data-panel="${i}" hidden>`)]);
+  expect(html).toContain('<b translate="no">lumen chat export</b><span class="chipst" style="--dot:var(--go)"><i></i>Build now</span>');
+  // the table: a body a keyword, with what it is filtered and sorted by
+  expect(html.match(/<tbody data-call="(GO|WATCH|SKIP)"/g)?.length).toBe(all.length);
+  expect(html).toContain('data-term="pdf to markdown" data-order="2"');
+  expect(html.match(/<svg class="tchart"/g)?.length).toBe(all.length);
+  // the agent: three questions, each with an answer in both languages
+  expect(html.match(/<div class="lpans" data-panel="\d"/g)?.length).toBe(3);
+  expect(html).toContain("Build a Chrome extension for the search term &quot;orbit sidebar&quot;.");
+  expect(html).not.toContain("/app/item?id=sample");
+  for (const s of ["Try it: check an idea", "Sample data, made up to show how it works", "Click a row for its trend", "Check your own keyword"]) expect(zh(s)).not.toBeNull();
 });

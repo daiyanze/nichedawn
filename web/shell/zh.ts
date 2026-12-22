@@ -10,6 +10,12 @@
  */
 
 const PHRASES: Record<string, string> = {
+  // landing: the examples to try
+  "Try it: check an idea": "试一试：查一个想法",
+  "Pick a keyword and see the answer you would get: the call, the reason, and who is already there": "选一个关键词，看你会得到的回答：判定、理由，以及谁已经在做",
+  "Sample data, made up to show how it works": "示例数据，为演示而编，不是今天的扫描结果",
+  "Sample keywords": "示例关键词", "Keyword": "关键词", "Check your own keyword": "查你自己的关键词", "Click a row for its trend": "点一行看它的走势",
+  "First extension": "首个插件", "Extensions in": "已有插件", "Days left": "剩余天数", "Biggest with this keyword": "用这个词的最大插件",
   // landing: the ways to use it
   "Use it the way you work": "按你的习惯来用",
   "A call on every new keyword": "每个新关键词都有判定",
@@ -37,8 +43,6 @@ const PHRASES: Record<string, string> = {
   "Keyboard and desktop app": "键盘和桌面应用",
   "One search box finds any page, keyword or extension, and every page has a shortcut. It installs as a desktop app": "一个搜索框能找到任何页面、关键词和插件，每个页面都有快捷键。还能安装成桌面应用",
   "Search and keyboard": "搜索和键盘",
-  "Today's top keyword": "今天排第一的关键词", "First extension": "首个插件", "Extensions in": "已有插件", "Days left": "剩余天数",
-  "Biggest with this keyword": "用这个词的最大插件", "Copy build brief": "复制开工简报",
   // ---- rail and shared parts
   "Decide": "决策", "Evidence": "证据", "Data": "数据",
   // footer

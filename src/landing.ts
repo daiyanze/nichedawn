@@ -4,8 +4,10 @@
  * <!--/proof--> shows real numbers and extensions from the latest scan; a build with no data leaves those parts out.
  */
 import { TODAY, type Today } from "./today";
-import { ASKS } from "./agent";
-import type { Brief } from "./brief";
+import { prototypePrompt, type Brief } from "./brief";
+import { samples, type Sample } from "./sample";
+import { statusCls, termChart } from "../web/components/termchart";
+import { zh } from "../web/shell/zh";
 
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const num = (n: number) => n.toLocaleString("en-US");
@@ -105,17 +107,71 @@ export function dawnSvg(rising: Today["rising"]): string {
 const CALL: Record<string, [string, string]> = { GO: ["Build now", "go"], WATCH: ["Watch", "watch"], SKIP: ["Skip", "dorm"] };
 const call = (v: string) => { const [word, dot] = CALL[v] ?? CALL.SKIP!; return `<span class="chipst" style="--dot:var(--${dot})"><i></i>${word}</span>`; };
 const ago = (n: number | null) => (n === null ? "" : `${num(n)} ${n === 1 ? "day" : "days"} ago`);
-const facts = (b: Brief) =>
-  `<dl><div><dt>First extension</dt><dd>${ago(b.wave_days)}</dd></div><div><dt>Extensions in</dt><dd>${num(b.entrants)}</dd></div>` +
-  `<div><dt>Days left</dt><dd>${b.days_left === null ? "" : num(b.days_left)}</dd></div></dl>`;
 
-/** The keyword part's example: the day's top keyword as its page shows it. */
-function termDemo(b: Brief): string {
-  const rivals = b.rivals.slice(0, 3).map((r) => `<li><a href="/app/item?id=${esc(r.id)}" translate="no">${esc(r.name)}</a><b>${num(r.users)}</b></li>`).join("");
-  return `<figure class="lpdemo lpterm"><figcaption>Today's top keyword</figcaption>` +
-    `<p class="lpdemohead"><a href="/app/term?t=${encodeURIComponent(b.term)}" translate="no">${esc(b.term)}</a>${call(b.verdict)}</p>` +
-    `<p class="lpwhy">${esc(b.reasons)}</p>${facts(b)}` +
-    (rivals ? `<p class="lpsub"><span>Biggest with this keyword</span><span>Users</span></p><ul class="lprivals">${rivals}</ul>` : "") + `</figure>`;
+const stat = (s: string) => `<span class="chipst ${statusCls(s)}"><i></i>${esc(s)}</span>`;
+const left = (b: Brief) => (b.days_left === null ? "" : num(b.days_left));
+/** Shown wherever made-up keywords stand in for the scan's. */
+const SAMPLE_NOTE = `<p class="lpsample">Sample data, made up to show how it works</p>`;
+
+/** One example keyword as the check page answers it: the call, why, the numbers behind it, who is there. */
+function reading(x: Sample): string {
+  const b = x.brief;
+  const rivals = b.rivals.slice(0, 3).map((r) => `<li><span translate="no">${esc(r.name)}</span><span class="lpwhen">${ago(r.age)}</span><b>${num(r.users)}</b></li>`).join("");
+  return `<p class="lpdemohead"><b translate="no">${esc(x.term)}</b>${call(x.v.verdict)}</p><p class="lpwhy">${esc(x.v.reasons)}</p>` +
+    `<dl><div><dt>Status</dt><dd>${stat(x.v.status)}</dd></div><div><dt>First extension</dt><dd>${ago(b.wave_days)}</dd></div><div><dt>Extensions in</dt><dd>${num(b.entrants)}</dd></div>` +
+    `<div><dt>Days left</dt><dd>${left(b)}</dd></div><div><dt>Early score</dt><dd>${x.v.early}<span class="lpof"> /100</span></dd></div></dl>` +
+    `<p class="lpsub"><span>Biggest with this keyword</span><span>Users</span></p><ul class="lprivals">${rivals}</ul>`;
+}
+
+/** Check an idea, to try: a keyword to pick, and the answer the check page would give for it. */
+function checkDemo(all: Sample[]): string {
+  const picks = ["lumen chat export", "reel captions offline", "pdf to markdown", "recipe unit converter"].map((t) => all.find((x) => x.term === t)).filter((x): x is Sample => !!x);
+  return `<div class="lptry" data-pick>${SAMPLE_NOTE}<div class="lppicks" role="group" aria-label="Sample keywords">` +
+    picks.map((x, i) => `<button type="button" data-show="${i}" aria-pressed="${i === 0}" translate="no">${esc(x.term)}</button>`).join("") + `</div>` +
+    picks.map((x, i) => `<div class="lpdemo lpreading" data-panel="${i}"${i ? " hidden" : ""}>${reading(x)}</div>`).join("") + `</div>`;
+}
+
+const ORDER: Record<string, number> = { GO: 0, WATCH: 1, SKIP: 2 };
+/** The keyword table, to try: filter by call, sort by a column, open a row for its trend. */
+function tableDemo(all: Sample[]): string {
+  const rows = [...all].sort((a, b) => ORDER[a.v.verdict]! - ORDER[b.v.verdict]! || b.v.early - a.v.early).map((x) => {
+    const b = x.brief, lead = b.rivals.filter((r) => (r.age ?? 999) <= 120)[0]?.users ?? 0;
+    return `<tbody data-call="${x.v.verdict}" data-term="${esc(x.term)}" data-order="${ORDER[x.v.verdict]}" data-age="${b.wave_days ?? 0}" data-n="${b.entrants}" data-users="${lead}">` +
+      `<tr class="main"><td><button type="button" class="lprowbtn" aria-expanded="false" translate="no">${esc(x.term)}</button></td><td>${call(x.v.verdict)}</td>` +
+      `<td class="n">${ago(b.wave_days)}</td><td class="n hide-s">${num(b.entrants)}</td><td class="n">${num(lead)}</td></tr>` +
+      `<tr class="more" hidden><td colspan="5"><p class="lpwhy">${esc(x.v.reasons)}</p>` +
+      `<p class="lpfacts">${stat(x.v.status)}<span>Early score <b>${x.v.early}</b></span>${b.days_left === null ? "" : `<span>Days left <b>${num(b.days_left)}</b></span>`}</p>` +
+      `<div class="lpchart">${termChart(x.days.map((d) => ({ ...d, status: x.v.status })), num, 560)}</div></td></tr></tbody>`;
+  }).join("");
+  const th = (key: string, label: string, cls = "") => `<th${cls ? ` class="${cls}"` : ""}><button type="button" data-sort="${key}">${label}</button></th>`;
+  return `<figure class="lpdemo lptable" data-table>${SAMPLE_NOTE}` +
+    `<div class="seg" role="group" aria-label="Call">` + [["", "All"], ["GO", "Build now"], ["WATCH", "Watch"], ["SKIP", "Skip"]].map(([k, l], i) => `<button type="button" data-filter="${k}" aria-pressed="${i === 0}">${l}</button>`).join("") + `</div>` +
+    `<div class="lpscroll"><table><thead><tr>${th("term", "Keyword")}${th("order", "Call")}${th("age", "First extension", "n")}${th("n", "Extensions", "n hide-s")}${th("users", "Leader users", "n")}</tr></thead>${rows}</table></div>` +
+    `<p class="lptablefoot">Click a row for its trend</p></figure>`;
+}
+
+/** The questions of the agent part, and what an agent with the MCP server would answer from the example keywords. */
+function agentDemo(all: Sample[]): string {
+  const ranked = [...all].sort((a, b) => ORDER[a.v.verdict]! - ORDER[b.v.verdict]! || b.v.score - a.v.score);
+  const best = ranked[0]!, watch = all.find((x) => x.term === "reel captions offline") ?? ranked[2]!;
+  const callZh: Record<string, string> = { GO: "现在做", WATCH: "观察", SKIP: "跳过" }, callEn: Record<string, string> = { GO: "Build now", WATCH: "Watch", SKIP: "Skip" };
+  const why = (x: Sample, cn: boolean) => esc(cn ? (zh(x.v.reasons) ?? x.v.reasons) : x.v.reasons);
+  const both = (en: string, cn: string) => `<div lang="en">${en}</div><div lang="zh-CN">${cn}</div>`;
+  const top = (cn: boolean) => `<ol>` + ranked.slice(0, 3).map((x) => `<li><b>${esc(x.term)}</b> ${cn ? callZh[x.v.verdict] : callEn[x.v.verdict]}${cn ? "：" : ": "}${why(x, cn)}</li>`).join("") + `</ol>`;
+  const who = watch.brief.rivals.slice(0, 2).map((r) => `${esc(r.name)} (${num(r.users)})`);
+  const prompt = prototypePrompt(best.brief).split("\n").slice(0, 9).join("\n");
+  const qa: [string, string, string][] = [
+    ["Use nichedawn: what should I build this week? Give me the top three terms and why.", "get_week",
+      both(`<p>The three best this week:</p>${top(false)}`, `<p>这周最值得做的三个：</p>${top(true)}`)],
+    [`Use nichedawn to check the term "${watch.term}". Is it worth building, and who is there already?`, "get_brief",
+      both(`<p><b>Watch</b>, not Build now: ${why(watch, false)}.</p><p>Already there: ${who.join(", ")}. About ${left(watch.brief)} days are left to be early.</p>`,
+        `<p><b>观察</b>，还不到现在做：${why(watch, true)}。</p><p>已经在做的：${who.join("、")}。大约还剩 ${left(watch.brief)} 天算早。</p>`)],
+    ["Get the nichedawn brief for the best GO term today and build a first version of the extension from its prompt.", "get_brief",
+      both(`<p>The best is <b>${esc(best.term)}</b>. Its brief comes with this prompt, and I am building from it:</p>`, `<p>最好的是 <b>${esc(best.term)}</b>。它的简报带着这段提示词，我照着开始做：</p>`) + `<pre>${esc(prompt)}\n…</pre>`],
+  ];
+  return `<figure class="lpdemo lpask" data-pick>${SAMPLE_NOTE}<figcaption>Things to ask</figcaption><ul>` +
+    qa.map(([q], i) => `<li><button type="button" data-show="${i}" aria-pressed="${i === 0}" translate="no">${esc(q)}</button></li>`).join("") + `</ul>` +
+    qa.map(([, tool, a], i) => `<div class="lpans" data-panel="${i}" translate="no"${i ? " hidden" : ""}><p class="lptool"><span>MCP</span>${tool}</p>${a}</div>`).join("") + `</figure>`;
 }
 
 /**
@@ -133,11 +189,11 @@ function panelDemo(term: string): string {
 
 /** t is /data/today.json; scans is days.json: every scan by its day; top is the brief of the latest scan's top keyword. */
 export function landingHtml(tpl: string, t: Today | null, scans: Record<string, ScanMeta> = {}, top: Brief | null = null): string {
+  const tried = samples();
   const always: Record<string, string> = {
-    asks: [ASKS[0], ASKS[1], ASKS[4]].map((a) => `<li translate="no">${esc(a ?? "")}</li>`).join("\n"),
-    termdemo: top ? termDemo(top) : "", paneldemo: panelDemo(top?.term ?? ""),
+    checkdemo: checkDemo(tried), termdemo: tableDemo(tried), agentdemo: agentDemo(tried), paneldemo: panelDemo(top?.term ?? ""),
   };
-  tpl = tpl.replace(/\{\{(asks|termdemo|paneldemo)\}\}/g, (_, k: string) => always[k]!);
+  tpl = tpl.replace(/\{\{(checkdemo|termdemo|agentdemo|paneldemo)\}\}/g, (_, k: string) => always[k]!);
   if (!t || !t.rising.length || !t.n90) return tpl.replace(PROOF, "");
   const days = Object.keys(scans).sort(), scan = scans[days[days.length - 1]] ?? {};
   // the platforms where most launches made it

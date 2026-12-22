@@ -24,3 +24,41 @@ document.querySelectorAll<HTMLImageElement>("img.ico").forEach((img) => { if (im
 
 bindLangButton(document.getElementById("lang")!);
 startI18n();
+
+// ---- the examples to try (src/landing.ts wrote them, with made-up keywords): what is shown follows the clicks
+// one of several: a keyword's reading, an answer to a question
+for (const box of document.querySelectorAll<HTMLElement>("[data-pick]")) {
+  box.addEventListener("click", (e) => {
+    const btn = (e.target as Element).closest<HTMLElement>("[data-show]");
+    if (!btn) return;
+    for (const b of box.querySelectorAll<HTMLElement>("[data-show]")) b.setAttribute("aria-pressed", String(b === btn));
+    for (const p of box.querySelectorAll<HTMLElement>("[data-panel]")) p.hidden = p.dataset.panel !== btn.dataset.show;
+  });
+}
+// the keyword table: a call to keep, a column to sort by (again for the other way), a row to open
+for (const box of document.querySelectorAll<HTMLElement>("[data-table]")) {
+  const table = box.querySelector("table")!, bodies = () => [...table.tBodies];
+  let sorted = "", down = false;
+  box.addEventListener("click", (e) => {
+    const t = e.target as Element;
+    const filter = t.closest<HTMLElement>("[data-filter]"), sort = t.closest<HTMLElement>("[data-sort]"), row = t.closest<HTMLElement>("tr.main");
+    if (filter) {
+      for (const b of box.querySelectorAll<HTMLElement>("[data-filter]")) b.setAttribute("aria-pressed", String(b === filter));
+      for (const b of bodies()) b.hidden = !!filter.dataset.filter && b.dataset.call !== filter.dataset.filter;
+    } else if (sort) {
+      const key = sort.dataset.sort!;
+      // words and calls start from the top of their order, numbers from the biggest
+      down = sorted === key ? !down : key !== "term" && key !== "order";
+      sorted = key;
+      const val = (b: HTMLElement) => (key === "term" ? b.dataset.term! : Number(b.dataset[key]));
+      const list = bodies().sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * (down ? -1 : 1); });
+      table.append(...list);
+      for (const h of table.querySelectorAll("th")) h.removeAttribute("aria-sort");
+      sort.closest("th")!.setAttribute("aria-sort", down ? "descending" : "ascending");
+    } else if (row) {
+      const more = row.nextElementSibling as HTMLElement, open = more.hidden;
+      more.hidden = !open;
+      row.querySelector(".lprowbtn")!.setAttribute("aria-expanded", String(open));
+    }
+  });
+}

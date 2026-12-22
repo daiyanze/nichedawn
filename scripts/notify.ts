@@ -5,14 +5,15 @@
  *   bun run notify [DATA_DIR] [--day YYYY-MM-DD] [--dry]
  *
  *   SLACK_WEBHOOK_URL                               a Slack incoming webhook (or anything that takes {"text": …})
- *   RESEND_API_KEY, ALERT_EMAIL_FROM, ALERT_EMAIL_TO   e-mail through Resend; ALERT_EMAIL_TO is a comma-separated list
+ *   ALERT_EMAIL_TO                                  addresses for the e-mail, separated by commas. It goes through Cloudflare, with
+ *                                                   CLOUDFLARE_ACCOUNT_ID and a CLOUDFLARE_API_TOKEN that may edit Email Sending
  *   SITE_URL                                        the site's address, to link each alert (optional)
  */
 import { existsSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { alertMail, dayAlerts, slackBody } from "../src/alerts";
-import { addresses, sendMail } from "../src/mail";
+import { addresses, postMail } from "../src/mail";
 import { today } from "../src/pipeline";
 import type { DayData } from "../src/types";
 
@@ -41,7 +42,7 @@ async function over(name: string, body: unknown, send: () => Promise<string | nu
   if (error) failed = true;
   console[error ? "error" : "log"](`${name}: ${error ?? "sent"}`);
 }
-const { SLACK_WEBHOOK_URL, RESEND_API_KEY, ALERT_EMAIL_FROM, ALERT_EMAIL_TO } = process.env;
+const { SLACK_WEBHOOK_URL, ALERT_EMAIL_TO, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN } = process.env;
 if (SLACK_WEBHOOK_URL) {
   const body = slackBody(day, alerts, origin);
   await over("slack", body, async () => {
@@ -49,9 +50,9 @@ if (SLACK_WEBHOOK_URL) {
     return r.ok ? null : `HTTP ${r.status} ${(await r.text()).slice(0, 200)}`;
   });
 }
-if (RESEND_API_KEY && ALERT_EMAIL_FROM && ALERT_EMAIL_TO) {
+if (ALERT_EMAIL_TO) {
   const mail = alertMail(scanned, alerts, origin);
-  await over("email", { subject: mail.subject, text: mail.text }, () => sendMail(RESEND_API_KEY, { from: ALERT_EMAIL_FROM, to: addresses(ALERT_EMAIL_TO), ...mail }));
+  await over("email", { subject: mail.subject, text: mail.text }, () => (CLOUDFLARE_ACCOUNT_ID && CLOUDFLARE_API_TOKEN ? postMail(CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN, addresses(ALERT_EMAIL_TO), mail) : Promise.resolve("CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN is missing")));
 }
-if (!SLACK_WEBHOOK_URL && !RESEND_API_KEY) console.log("no channel configured (SLACK_WEBHOOK_URL or RESEND_API_KEY)");
+if (!SLACK_WEBHOOK_URL && !ALERT_EMAIL_TO) console.log("no channel configured (SLACK_WEBHOOK_URL or ALERT_EMAIL_TO)");
 if (failed) process.exit(1);

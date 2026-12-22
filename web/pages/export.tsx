@@ -24,7 +24,7 @@ export default async function exportPage() {
     <div class="card">
       <p>An alert is a term the scan newly called Build now or Watch, or a new opening (a leader delisted or gone stale), compared with the day before.</p>
       <p><b>Feed</b>: <a href={feed} target="_blank">{feed}</a> (Atom, last 30 days).</p>
-      <p><b>Slack and e-mail</b>: sent once a day after the scan when the repository has the secrets <code>SLACK_WEBHOOK_URL</code>, or <code>RESEND_API_KEY</code> with <code>ALERT_EMAIL_FROM</code> and <code>ALERT_EMAIL_TO</code>.</p>
+      <p><b>Slack and e-mail</b>: sent once a day after the scan when the repository has the secrets <code>SLACK_WEBHOOK_URL</code> or <code>ALERT_EMAIL_TO</code>.</p>
     </div>,
     <h2>Latest alerts</h2>,
     table,

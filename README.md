@@ -279,7 +279,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 │   ├── agent.ts          how an agent adds it: the /agent page's texts and /agent.md
 │   ├── limit.ts          per-visitor limits on the API paths
 │   ├── health.ts         sentinels and the day's health (is the scan to be trusted?)
-│   ├── mail.ts           every mail the site sends: the shared frame, the login code, sending through Resend
+│   ├── mail.ts           every mail the site sends: the shared frame, the login code, sending through Cloudflare
 │   ├── watch.ts          the Worker's daily check that the scan arrived
 │   ├── store.ts, csv.ts  where the files go, and CSV both ways
 │   ├── config.ts         watch terms, User-Agent, removal list and every threshold
@@ -392,7 +392,7 @@ An alert is a term that became Build now or Watch (or went from Watch to Build n
 
 - **Feed**: `/feed.xml` (Atom, last 30 days).
 - **Slack**: set the secret `SLACK_WEBHOOK_URL` to an incoming webhook.
-- **E-mail**: set `RESEND_API_KEY`, `ALERT_EMAIL_FROM` and `ALERT_EMAIL_TO` (comma-separated); mail goes through [Resend](https://resend.com), which needs a verified sender domain. The templates are in [`src/mail.ts`](src/mail.ts); `bun run mails` writes each one to a folder to look at.
+- **E-mail**: set `ALERT_EMAIL_TO` (comma-separated); mail goes through [Cloudflare Email Service](https://developers.cloudflare.com/email-service/). Set up the sender domain once in the Cloudflare dashboard (Email Sending, Onboard Domain) and give `CLOUDFLARE_API_TOKEN` the permission Email Sending Edit, which only the deploy job's daily alerts need. The sender is `FROM` in [`src/mail.ts`](src/mail.ts). The templates are there too; `bun run mails` writes each one to a folder to look at.
 
 The deploy job sends both once a day after the pages are up. Set the variable `SITE_URL` so alerts link back to the site.
 
@@ -431,7 +431,7 @@ The variable `LOGIN` in `wrangler.jsonc` decides how much of this is on: `off` (
 
 The addresses in the secret `ADMIN_EMAILS` become administrators when they log in. They get the admin pages at `/app/admin` ([`src/admin.ts`](src/admin.ts)); the right is read from the database on every request, and each change they make is written to the table `admin_log`. The data pipeline page reads the table `runs` of the scan's database: the last step of the scan, Firefox, deploy and backup workflows writes down when it ran, how long each step took and what it found ([`scripts/ran.ts`](scripts/ran.ts)). The monitoring page reads the Worker's own counts of requests, errors, limited requests, database queries and mails, by the hour and without who asked ([`src/traffic.ts`](src/traffic.ts)); once a day the same counts can raise an alarm over the channels below ([`src/alarm.ts`](src/alarm.ts)). The usage page shows how often each feature and MCP tool was used, from Workers Analytics Engine ([`src/usage.ts`](src/usage.ts)). Turn Analytics Engine on once in the Cloudflare dashboard before the first deploy, or take its two bindings out of `wrangler.jsonc`: the site works without them.
 
-- A way to log in is offered once its keys are there. Callback addresses for the OAuth apps: `<site>/api/auth/callback/google` and `<site>/api/auth/callback/github`.
+- A way to log in is offered once its keys are there. Codes by e-mail need no key, only the sender domain set up in Cloudflare (see [Alerts](#alerts)). Callback addresses for the OAuth apps: `<site>/api/auth/callback/google` and `<site>/api/auth/callback/github`.
 - The extension and MCP clients send a personal token (`Authorization: Bearer nd_…`), feed readers use an address with a read-only key (`/feed.xml?k=ndf_…`). Both are made on the account page.
 - Addresses in `ADMIN_EMAILS` become administrators when they log in.
 
@@ -446,12 +446,11 @@ Set under repository **Settings → Secrets and variables → Actions** (needed 
 | Name | Needed for |
 | --- | --- |
 | `DATA_REPO_TOKEN` | fine-grained token with Contents read/write on the data repository only; the scan fails without it |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Workers Scripts Edit and D1 Edit (plus Workers R2 Storage Edit for the weekly backup); without them D1 and deploy are skipped |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Workers Scripts Edit and D1 Edit (plus Workers R2 Storage Edit for the weekly backup and Email Sending Edit for the daily alerts by e-mail); without them D1 and deploy are skipped |
 | `VIEW_PASSWORD` + variable `KEEP_PASSWORD=true` (optional) | keeps a copy private: every page and answer then needs the password (HTTP Basic with any user name, or `Authorization: Bearer <password>`). Without `KEEP_PASSWORD` the deploy removes any password and the site is public |
 | `SLACK_WEBHOOK_URL` (optional) | daily alerts to Slack |
-| `RESEND_API_KEY`, `ALERT_EMAIL_FROM`, `ALERT_EMAIL_TO` (optional) | daily alerts by e-mail |
+| `ALERT_EMAIL_TO` (optional) | daily alerts by e-mail (see [Alerts](#alerts)) |
 | `LOGIN_GOOGLE_ID`, `LOGIN_GOOGLE_SECRET`, `LOGIN_GITHUB_ID`, `LOGIN_GITHUB_SECRET` (optional) | logging in with Google and GitHub (see [Accounts](#accounts)) |
-| `RESEND_API_KEY`, `LOGIN_EMAIL_FROM` (optional) | logging in with a code by e-mail; without `LOGIN_EMAIL_FROM` the codes come from `ALERT_EMAIL_FROM` |
 | `ADMIN_EMAILS` (optional) | who becomes an administrator, separated by commas |
 | `RUN_JOBS_TOKEN` (optional) | a fine-grained GitHub token for this repository with Actions read and write: the admin pages can then start a scan, the Firefox comparison, a site update or a backup |
 | `SITE_URL` (variable, optional) | the site's address, used for links in alerts (default `https://nichedawn.com`) |

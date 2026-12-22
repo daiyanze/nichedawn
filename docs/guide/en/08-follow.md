@@ -18,7 +18,7 @@ Press **Follow** on a term's page or an extension's page, or type a term on [Fol
 An alert is a term the scan newly called Build now or Watch, or a new opening (a leader delisted or gone stale), compared with the day before.
 
 - **Feed**: [/feed.xml](/feed.xml) is an Atom feed of the last 30 days. Add it to any feed reader.
-- **Slack and e-mail**: if you run your own copy of the scan, alerts are sent once a day after it when the repository has the secrets `SLACK_WEBHOOK_URL`, or `RESEND_API_KEY` with `ALERT_EMAIL_FROM` and `ALERT_EMAIL_TO`.
+- **Slack and e-mail**: if you run your own copy of the scan, alerts are sent once a day after it when the repository has the secrets `SLACK_WEBHOOK_URL` or `ALERT_EMAIL_TO`.
 
 [Alerts and data](/export) lists the latest alerts.
 

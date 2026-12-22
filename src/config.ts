@@ -4,8 +4,9 @@ import type { Feature, Limit } from "./me";
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
 
-/** The pages offered to search engines (summary.ts, the sitemap): extensions with fewer users than this say too little to be worth listing. */
-export const INDEX = { users: 1000 };
+/** The pages offered to search engines (summary.ts, the sitemap): extensions with fewer users than this say too little to be worth listing.
+ * The sitemap names only those with `listed` users: tens of thousands of short pages alike would make the whole site look thin. Lower it when most of these are indexed. */
+export const INDEX = { users: 1000, listed: 20_000 };
 
 /** The weekly report (report.ts): how many keywords it lists, and how young the first extension of one has to be. */
 export const REPORT = { top: 10, newDays: 60 };

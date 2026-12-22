@@ -6,5 +6,6 @@
 /** The Chinese address of a link to a public page; any other link as it is. A blog post may exist in English only, so only the blog's list is led over. */
 export function zhHref(href: string): string {
   if (href === "/blog") return "/blog/zh";
+  if (href === "/" || href.startsWith("/#")) return `/zh${href.slice(1)}`;
   return href.replace(/^\/(legal|manual|record|weekly)(?!\/zh(?:[/?#]|$))(?=[/?#]|$)/, "/$1/zh");
 }

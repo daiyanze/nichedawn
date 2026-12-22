@@ -12,9 +12,9 @@ import { devIndex } from "../src/devs";
 import { nameShards } from "../src/names";
 import { record } from "../src/record";
 import { weekly } from "../src/weekly";
-import { itemIndexed, sitemap, termIndexed } from "../src/summary";
+import { itemListed, sitemap, termIndexed } from "../src/summary";
 import { today, type Today } from "../src/today";
-import { landingHtml, type ScanMeta } from "../src/landing";
+import { landingHtml, landingZh, type ScanMeta } from "../src/landing";
 import type { Brief } from "../src/brief";
 import { SAMPLE_DAY, samples } from "../src/sample";
 import { readings } from "../src/readings";
@@ -123,7 +123,7 @@ if (existsSync(join(data, "index"))) {
   const briefs = new Map(await Promise.all(days.map(async (d) => [d, await read<Record<string, Brief>>(`runs/${d}/briefs.json`, {})] as const)));
   const mapTerms = Object.entries(termIndex).map(([term, byDay]) => ({ term, day: Object.keys(byDay).sort().pop() ?? "" }))
     .filter(({ term, day }) => { const b = briefs.get(day)?.[term]; return !!b && termIndexed(b); });
-  const mapItems = [...known.values()].filter((x) => itemIndexed(x) && (!snap.size || snap.has(x.id))).sort((a, b) => (b.users ?? 0) - (a.users ?? 0)).map((x) => x.id);
+  const mapItems = [...known.values()].filter((x) => itemListed(x) && (!snap.size || snap.has(x.id))).sort((a, b) => (b.users ?? 0) - (a.users ?? 0)).map((x) => x.id);
   for (const t of mapTerms) hasPage.add(t.term);
   reports = (await readReports(data)).all;
   const plain = [...manualUrls(manual), ...recordUrls(dayData[dayData.length - 1]?.day), ...weeklyUrls(reports), ...blogUrls(posts), ...legalUrls(legal)];
@@ -184,4 +184,8 @@ for (const f of ["sidepanel.html", "panel.css"]) await Bun.write(`public/panel/$
 }
 await Bun.write("public/panel/inter.woff2", Bun.file("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"));
 
-await Bun.write("public/landing.html", landingHtml(landingTpl, latest, scans));
+{
+  const landing = landingHtml(landingTpl, latest, scans);
+  await Bun.write("public/landing.html", landing);
+  await Bun.write("public/landing-zh.html", landingZh(landing));
+}

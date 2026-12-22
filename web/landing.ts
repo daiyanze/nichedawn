@@ -5,7 +5,7 @@
 import { themeButton, watchExternal } from "../lean";
 import type { Me } from "../src/me";
 import { EXTERNAL_REL } from "./lib/links";
-import { bindLangButton, startI18n } from "./shell/i18n";
+import { bindLangButton, lang, startI18n } from "./shell/i18n";
 
 const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 // the side panel in its frame (the extension's own page) takes the theme chosen here
@@ -27,7 +27,8 @@ document.querySelectorAll<HTMLImageElement>("img.ico").forEach((img) => { if (im
 const login = document.getElementById("login");
 if (login) void fetch("/api/me").then((r) => r.json() as Promise<Me>).then((m) => { login.hidden = m.login === "off" || !!m.user; }).catch(() => { /* it stays out of sight */ });
 
-bindLangButton(document.getElementById("lang")!);
+// each language has its own address
+bindLangButton(document.getElementById("lang")!, lang, (l) => location.assign(l === "zh" ? "/zh" : "/"));
 startI18n();
 
 // ---- the examples to try (src/landing.ts wrote them, with made-up keywords): what is shown follows the clicks

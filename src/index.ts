@@ -150,15 +150,15 @@ async function summaryPage(url: URL, env: Env, ctx: ExecutionContext): Promise<R
   const answer = (body: string) => new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
   const isTerm = url.pathname.startsWith(`${APP}/term`);
   // as the pages read their address (web/pages/term.tsx, item.tsx)
-  const what = isTerm ? (url.searchParams.get("t") ?? "").trim().toLowerCase() : url.searchParams.get("id") ?? "";
+  const what = isTerm ? (url.searchParams.get("t") ?? "").trim().toLowerCase() : url.searchParams.get("id") ?? "", lang = isTerm && url.searchParams.get("lang") === "zh" ? "zh" : "en";
   try {
-    const key = new Request(`${url.origin}/_internal/summary/${isTerm ? "term" : "item"}?v=1&of=${encodeURIComponent(what)}`);
+    const key = new Request(`${url.origin}/_internal/summary/${isTerm ? "term" : "item"}?v=2&lang=${lang}&of=${encodeURIComponent(what)}`);
     const hit = await caches.default.match(key);
     if (hit) return answer(withSummary(shell, (await hit.json()) as Summary, url.origin));
     let s: Summary | null = null;
     if (isTerm) {
       const b = what ? await briefOf(env, url.origin, what) : null;
-      s = b && termSummary(b.brief, b.day);
+      s = b && termSummary(b.brief, b.day, lang);
     } else {
       if (!env.DB) return answer(shell);
       const x = await itemBrief(env.DB, what);
@@ -443,8 +443,11 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   }
   // a missing data file is a 404, not the app shell
   if (url.pathname.startsWith("/data/")) return (await file(env, url.origin, url.pathname)) ?? new Response("Not found", { status: 404 });
-  // the landing page: plain HTML the build wrote (src/landing.ts)
-  if (url.pathname === "/") return env.ASSETS.fetch(new Request(url.origin + "/landing", { headers: req.headers }));
+  // the landing page, and the Chinese one: plain HTML the build wrote (src/landing.ts)
+  if (url.pathname === "/" || url.pathname === "/zh") {
+    const page = await env.ASSETS.fetch(new Request(url.origin + (url.pathname === "/" ? "/landing" : "/landing-zh")));
+    return new Response((await page.text()).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
+  }
   // the blog, the manual, the track record, the weekly report, the terms and the privacy policy: pages and a feed the build wrote, with a stand-in for the site's own address in them
   if (/^\/(blog|manual|record|weekly)\//.test(url.pathname) && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\/+$/, "") + url.search, 301);
   const plain = legalFile(url.pathname) ?? manualFile(url.pathname) ?? recordFile(url.pathname) ?? weeklyFile(url.pathname);

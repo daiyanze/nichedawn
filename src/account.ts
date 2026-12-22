@@ -9,6 +9,7 @@ import { changeList, cleanList, listOf } from "./follows";
 import type { Need } from "./gate";
 import { visitor } from "./limit";
 import { loginCode, sendMail } from "./mail";
+import { mailboxOf } from "./mailbox";
 import { setMails } from "./mailing";
 import { closedTo, limitOf, rulesOf, usesToday } from "./rules";
 import type { AccountPage, Me } from "./me";
@@ -125,12 +126,12 @@ export async function authApi(req: Request, url: URL, env: AuthEnv): Promise<Res
 
 const ADDRESS = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/;
 
-/** POST /api/auth/code { email, lang }: makes a code and mails it. How many go out is limited by address, by visitor and in all. */
+/** POST /api/auth/code { email, lang }: makes a code and mails it. How many go out is limited by mailbox, by visitor and in all. */
 async function sendCode(req: Request, url: URL, env: AuthEnv, now = Date.now()): Promise<Response> {
   if (!ways(env).includes("email")) return fail(404, "Codes by mail are not set up.");
   const b = await body(req), email = str(b.email).toLowerCase(), lang = b.lang === "zh" ? "zh" : "en";
   if (email.length > 254 || !ADDRESS.test(email)) return fail(400, "That is not an e-mail address.");
-  const db = env.ACCOUNTS!, address = await sha256(`${env.AUTH_SECRET}:${email}`), from = await sha256(`${env.AUTH_SECRET}:${visitor(req)}`);
+  const db = env.ACCOUNTS!, address = await sha256(`${env.AUTH_SECRET}:${mailboxOf(email)}`), from = await sha256(`${env.AUTH_SECRET}:${visitor(req)}`);
   const [n] = (await db.prepare("SELECT count(*) AS day, coalesce(sum(address = ? AND at > ?), 0) AS address, coalesce(sum(visitor = ?), 0) AS visitor FROM codes WHERE at > ?")
     .bind(address, now - 3600_000, from, now - 86400_000).all<{ day: number; address: number; visitor: number }>()).results;
   if (n.address >= LOGIN.codesPerHour) return fail(429, "Too many codes to this address. Try again in an hour.");

@@ -402,6 +402,7 @@ const PHRASES: Record<string, string> = {
   "This account has been closed": "这个账号已被关闭",
   "That login already belongs to another account here": "这个登录方式已经属于另一个账号",
   "That account has no confirmed e-mail address. Confirm it there first, or log in with a code": "那个账号没有已验证的邮箱。先去验证，或者用验证码登录",
+  "This mailbox already has an account. Log in with the address you used the first time, perhaps without the part after +": "这个邮箱已经有账号了。请用第一次登录时的地址登录，比如去掉 + 后面的部分",
   "The login did not go through. Try again": "登录没有成功，请再试一次",
   "That code is not right, or it is too old": "验证码不对，或已过期",
   "Good morning, today's store has been read": "早上好，今天的商店读完了",

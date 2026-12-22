@@ -9,10 +9,12 @@
  *   on    the data needs a login or a token (gate.ts says which addresses)
  */
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { admin, emailOTP } from "better-auth/plugins";
 import { APP, LOGIN } from "./config";
 import type { Db } from "./items";
 import type { MailBinding } from "./mail";
+import { mailboxOf } from "./mailbox";
 import type { LoginMode, Way } from "./me";
 
 /** The part of D1 used for accounts. */
@@ -80,12 +82,22 @@ function make(env: AuthEnv, origin: string) {
       // the keys Google and GitHub give are not used after the login
       encryptOAuthTokens: true,
     },
-    user: { deleteUser: { enabled: true, afterDelete: async (u) => { await forget(db, u.id); } } },
+    user: {
+      // the mailbox behind the address (mailbox.ts); the database lets each have one account
+      additionalFields: { mailbox: { type: "string", required: false, unique: true, input: false, returned: false } },
+      deleteUser: { enabled: true, afterDelete: async (u) => { await forget(db, u.id); } },
+    },
     databaseHooks: {
       user: {
         create: {
           // An address nobody proved is not let in: its real owner would later log in by code and share the account with whoever claimed it first.
-          before: async (u) => (u.emailVerified ? { data: { ...u, image: null, role: isAdmin(env, u.email) ? "admin" : "user" } } : false),
+          before: async (u) => {
+            if (!u.emailVerified) return false;
+            const mailbox = mailboxOf(u.email);
+            // said only now, to somebody who has proved that they read this mailbox. The login page knows the code (web/components/login.tsx).
+            if ((await db.prepare("SELECT 1 FROM user WHERE mailbox = ?").bind(mailbox).all()).results.length) throw new APIError("CONFLICT", { code: "MAILBOX_TAKEN", message: "mailbox taken" });
+            return { data: { ...u, image: null, role: isAdmin(env, u.email) ? "admin" : "user", mailbox } };
+          },
         },
       },
       session: {

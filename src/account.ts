@@ -8,7 +8,7 @@ import { LOGIN } from "./config";
 import type { Need } from "./gate";
 import { visitor } from "./limit";
 import { loginCode, sendMail } from "./mail";
-import type { AccountPage, Me, ScanFacts } from "./me";
+import type { AccountPage, Feature, Me, ScanFacts } from "./me";
 import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
 
 export interface Person { id: string; name: string; email: string; role?: string | null }
@@ -70,6 +70,11 @@ export async function count(db: AccountsDb, c: Caller, now = Date.now()) {
     .bind(c.person.id, new Date(now).toISOString().slice(0, 10), web, 1 - web, now).all();
 }
 
+/** Counts one use of a feature (usage.ts) for the person: its name and nothing else, shown on the admin's page of them. */
+export async function countFeature(db: AccountsDb, c: Caller, feature: Feature, now = Date.now()) {
+  await db.prepare("INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, ?, ?, 1) ON CONFLICT (user_id, day, feature) DO UPDATE SET n = n + 1").bind(c.person.id, new Date(now).toISOString().slice(0, 10), feature).all();
+}
+
 /** Counts a request the rate limit stopped (limit.ts), when it says who sent it. */
 export async function countLimited(req: Request, url: URL, env: AuthEnv, need: Need, now = Date.now()) {
   if (loginMode(env) === "off" || (need !== "login" && need !== "feed")) return;
@@ -93,11 +98,13 @@ const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 /** Once a day (the cron trigger): what is no longer needed goes. */
 export async function sweep(db: AccountsDb, now = Date.now()) {
   const iso = new Date(now).toISOString();
+  const usesFrom = new Date(now - LOGIN.keepUsesDays * 86400_000).toISOString().slice(0, 10);
   await db.batch([
     db.prepare("DELETE FROM codes WHERE at < ?").bind(now - 2 * 86400_000),
     db.prepare('DELETE FROM verification WHERE "expiresAt" < ?').bind(iso),
     db.prepare('DELETE FROM session WHERE "expiresAt" < ?').bind(iso),
-    db.prepare("DELETE FROM uses WHERE day < ?").bind(new Date(now - LOGIN.keepUsesDays * 86400_000).toISOString().slice(0, 10)),
+    db.prepare("DELETE FROM uses WHERE day < ?").bind(usesFrom),
+    db.prepare("DELETE FROM feature_uses WHERE day < ?").bind(usesFrom),
   ] as unknown as D1PreparedStatement[]);
 }
 

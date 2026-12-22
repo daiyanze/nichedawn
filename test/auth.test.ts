@@ -143,12 +143,12 @@ describe("administrators and bans", () => {
 test("the daily sweep drops old codes, dead logins and old counts, and leaves the rest", async () => {
   const s = site(), b = s.browser();
   await b.byCode("a@x.test");
-  await b.ask("/data/today.json");
+  await b.ask("/feed.xml");
   await s.settle();
   await sweep(s.db);
-  expect(["codes", "session", "uses"].map((t) => s.rows(`SELECT * FROM ${t}`).length)).toEqual([1, 1, 1]);
+  expect(["codes", "session", "uses", "feature_uses"].map((t) => s.rows(`SELECT * FROM ${t}`).length)).toEqual([1, 1, 1, 1]);
   await sweep(s.db, Date.now() + 500 * 86400_000);
-  expect(["codes", "session", "uses", "verification"].map((t) => s.rows(`SELECT * FROM ${t}`).length)).toEqual([0, 0, 0, 0]);
+  expect(["codes", "session", "uses", "feature_uses", "verification"].map((t) => s.rows(`SELECT * FROM ${t}`).length)).toEqual([0, 0, 0, 0, 0]);
   expect(s.rows("SELECT * FROM user")).toHaveLength(1);
 });
 
@@ -230,7 +230,7 @@ describe("tokens and the account page", () => {
     expect(await b.json<object>("/api/account/delete", { body: {} })).toMatchObject({ again: true });
     await b.byCode("a@x.test");
     expect((await b.ask("/api/account/delete", { body: {} })).status).toBe(200);
-    for (const t of ["user", "session", "account", "token", "uses"]) expect([t, s.rows(`SELECT * FROM ${t}`)]).toEqual([t, []]);
+    for (const t of ["user", "session", "account", "token", "uses", "feature_uses"]) expect([t, s.rows(`SELECT * FROM ${t}`)]).toEqual([t, []]);
     expect((await b.json<Me>("/api/me")).user).toBeNull();
   });
 });

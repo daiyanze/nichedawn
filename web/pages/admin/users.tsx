@@ -3,6 +3,7 @@ import type { AdminUser, AdminUserPage, AdminUsers, UserState } from "../../../s
 import { action, computed, For, Html, setQuery, signal, type PageCtx } from "../../../lean";
 import { ic } from "../../components/icons";
 import { bars } from "../../components/bars";
+import { FEATURE } from "../../lib/features";
 import { ago } from "../../lib/when";
 import { data, fmt, load, q, send, show, title } from "../../lib/site";
 
@@ -63,6 +64,7 @@ export default async function usersPage(ctx: PageCtx) {
         <p class="meta">{`${waysOf(u)}, joined ${u.created.slice(0, 10)}`}</p>
         <dl class="adfacts">{rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         {u.days.length > 0 && <figure class="adbars"><Html html={bars(lastDays(u))} /><figcaption class="meta">Requests a day</figcaption></figure>}
+        {u.features.length > 0 && <><h3>Features used in 14 days</h3><dl class="adfacts">{u.features.map((f) => <div><dt>{FEATURE[f.id] ?? f.id}</dt><dd>{fmt(f.n)}</dd></div>)}</dl></>}
         {u.state === "odd" && <p><span class="chipst u-odd"><i></i>{times > 1 ? `${times} times what people usually read in a day` : "Far more than people usually read in a day"}</span></p>}
         {u.state !== "admin" && (
           <p class="acts">

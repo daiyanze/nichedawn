@@ -96,6 +96,23 @@ test("the file for a spreadsheet: a name that looks like a formula is only text"
   expect(text).toContain(`ann@x.test,"'=HYPERLINK(""http://evil"")"`);
 });
 
+test("what a person uses is counted for them by the feature's name, through a login or a token, before the data needs a login too", async () => {
+  for (const LOGIN of ["try", "on"]) {
+    const s = site({ LOGIN }), boss = s.browser(), ann = s.browser();
+    await boss.byCode("boss@x.test");
+    await ann.byCode("ann@x.test");
+    const { token } = await ann.json<{ token: string }>("/api/account/token", { body: { name: "t" } });
+    await ann.ask("/feed.xml?q=secret");
+    await s.browser().ask("/mcp", { headers: { Authorization: `Bearer ${token}` }, body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_days", arguments: {} } } });
+    if (LOGIN === "try") expect((await s.browser().ask("/feed.xml")).status).toBe(200); // nobody's: only in the site's own counts
+    await s.settle();
+    const id = String(s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'ann@x.test'")[0].id), page = await boss.json<AdminUserPage>(`/api/admin/user?id=${id}`);
+    expect([LOGIN, page.features, page.days.map((d) => [d.web, d.token])]).toEqual([LOGIN, [{ id: "feed", n: 1 }, { id: "mcp", n: 1 }], [[1, 1]]]);
+    expect(s.rows("SELECT user_id, day, feature, n FROM feature_uses")).toHaveLength(2);
+    expect(JSON.stringify(s.rows("SELECT * FROM feature_uses"))).not.toContain("secret");
+  }
+});
+
 test("a request the limit stopped is counted for the person who sent it", async () => {
   const s = site({ LIMIT_API: { limit: async () => ({ success: false }) } }), ann = s.browser();
   await ann.byCode("ann@x.test");

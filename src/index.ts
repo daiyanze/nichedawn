@@ -15,7 +15,7 @@
  * The site is at nichedawn.com; its earlier addresses send pages there (home.ts).
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
-import { accountApi, allowed, authApi, count, countLimited, identify, me, sweep, withCookies, type Caller } from "./account";
+import { accountApi, allowed, authApi, count, countFeature, countLimited, identify, me, sweep, withCookies, type Caller } from "./account";
 import { adminApi, type AdminEnv } from "./admin";
 import { atom, type Alert } from "./alerts";
 import { loginMode, type AuthEnv } from "./auth";
@@ -34,7 +34,7 @@ import { signals } from "./signals";
 import { storePage } from "./storepage";
 import { overdue, requestApi, sweepRequests } from "./requests";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
-import type { ScanFacts } from "./me";
+import type { Feature, ScanFacts } from "./me";
 import { digest } from "./digest";
 import { HOME, moved } from "./home";
 import { handleMcp, type Tool } from "./mcp";
@@ -345,15 +345,22 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   if (need === "account" || need === "admin" || (mode === "on" && need !== "open")) {
     caller = await identify(req, url, env, need);
     if (!allowed(need, caller)) return refusal(need, url.pathname, url.origin, !!caller);
-    if (caller && need !== "account" && need !== "admin") ctx.waitUntil(count(env.ACCOUNTS!, caller).catch((e) => console.error("count:", e)));
+  } else if (mode === "try" && need !== "open") {
+    // anybody may read; who is logged in is only counted, so no trouble with an account may stop the answer
+    caller = await identify(req, url, env, need).catch((e) => { console.error("identify:", e); return null; });
   }
-  const res = await answer(req, url, env, ctx, caller), feature = res.ok && featureOf(req, url.pathname);
-  if (feature) used(env, feature);
+  if (caller && need !== "account" && need !== "admin") ctx.waitUntil(count(env.ACCOUNTS!, caller).catch((e) => console.error("count:", e)));
+  const use = (feature: Feature, tool?: string) => {
+    used(env, feature, tool);
+    if (caller) ctx.waitUntil(countFeature(env.ACCOUNTS!, caller, feature).catch((e) => console.error("count:", e)));
+  };
+  const res = await answer(req, url, env, ctx, caller, use), feature = res.ok && featureOf(req, url.pathname);
+  if (feature) use(feature);
   return withCookies(res, caller?.cookies ?? []);
 }
 
 /** The answer to a request that was let in. */
-async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null): Promise<Response> {
+async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null, use: (feature: Feature, tool?: string) => void): Promise<Response> {
   if (url.pathname === "/api/me") return me(req, url, env, () => lastScan(env, url.origin));
   if (url.pathname.startsWith("/api/auth/")) return authApi(req, url, env);
   if (url.pathname === "/api/request" || url.pathname === "/api/request/confirm") return requestApi(req, url, env, (p) => ctx.waitUntil(p));
@@ -370,7 +377,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
   if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
-  if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx).map((t) => ({ ...t, run: (a) => { used(env, "mcp", t.name); return t.run(a); } })));
+  if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx).map((t) => ({ ...t, run: (a) => { use("mcp", t.name); return t.run(a); } })));
   if (url.pathname === "/agent.md")
     return new Response(agentMarkdown(url.origin, tools(env, url.origin, ctx), loginMode(env) === "on" ? TOKEN : ""), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
   if (url.pathname === "/feed.xml")

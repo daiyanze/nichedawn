@@ -1,15 +1,12 @@
 /** /admin/usage: which features people use, and how often. Who comes to the site is on /admin/visitors. ?range= is the state of the page. */
-import type { AdminUsage, Feature, MonitorRange } from "../../../src/me";
+import type { AdminUsage, MonitorRange } from "../../../src/me";
 import { action, setQuery, signal, type PageCtx } from "../../../lean";
 import { Cols } from "../../components/cols";
 import { RangePick, rangeFrom } from "../../components/range";
+import { FEATURE } from "../../lib/features";
 import { clock } from "../../lib/when";
 import { load, q, show, title } from "../../lib/site";
 
-const NAME: Record<Feature, string> = {
-  check: "Instant checks", term: "Term pages", extension: "Extension pages", search: "Extension searches", lists: "Extension lists", publisher: "Publisher pages",
-  ports: "Port gaps", signals: "Warning signs", following: "Following", feed: "Feed reads", download: "Files downloaded", mcp: "MCP calls",
-};
 const n = (v: number) => Math.round(v).toLocaleString("en-US");
 
 const Body = ({ u }: { u: AdminUsage }) => {
@@ -17,7 +14,7 @@ const Body = ({ u }: { u: AdminUsage }) => {
   return (
     <>
       <ul class="adsmall aduse">{u.features.map((f) => (
-        <li><span>{NAME[f.id]}</span><b>{n(f.n)}</b><Cols points={f.points} from={u.from} step={u.step} now={u.now} /></li>
+        <li><span>{FEATURE[f.id]}</span><b>{n(f.n)}</b><Cols points={f.points} from={u.from} step={u.step} now={u.now} /></li>
       ))}</ul>
       <p class="meta aduses"><span>{clock(u.from, u.now)}</span><span>Now</span></p>
       {u.tools.length > 0 && <section class="adsec"><h2>MCP calls by tool</h2>

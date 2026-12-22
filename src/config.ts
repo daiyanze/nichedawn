@@ -138,10 +138,4 @@ export const AMO = {
 /** Words a term may not begin or end with to count as open elsewhere: such a term is a piece of a longer name, not a thing to build. */
 export const PORT_EDGE_WORDS = ["a", "an", "the", "for", "to", "from", "of", "in", "on", "at", "by", "as", "and", "or", "with", "that", "it", "any", "no", "vs", "before", "you", "your", "my", "is"];
 
-export const PORT = {
-  minChromeUsers: 1000,
-  low: { firefox: 100 } as Record<string, number>,
-  termsPerSelect: 5, // D1 allows 5 SELECTs joined by UNION ALL in one statement
-  termsPerCall: 25, // terms sent to D1 in one call, as several statements
-  listMax: 500,
-};
+export const PORT = { minChromeUsers: 1000, low: { firefox: 100 } as Record<string, number>, termsPerQuery: 25, itemsPerPage: 20_000, listMax: 500 };

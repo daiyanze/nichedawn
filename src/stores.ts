@@ -46,6 +46,13 @@ export function storeItemsSql(store: StoreName, items: Iterable<StoreItem>, day:
   return files;
 }
 
+/** What matching a term needs of an extension. */
+export interface MatchItem { id: string; slug: string; name: string; users: number | null; created: string | null; nt: string; st: string }
+
+/** One page of a store's extensions, in the order of their ids; the next page starts after the last id of this one. */
+export const itemsPageSql = (store: StoreName, after: string, limit: number = PORT.itemsPerPage) =>
+  `SELECT id, slug, name, users, created, nt, st FROM store_items WHERE store = ${lit(store)} AND id > '${after.replaceAll("'", "''")}' ORDER BY id LIMIT ${limit}`;
+
 /** SQL that drops the extensions of a store that no read has seen since `before` (they left the store). */
 export const staleSql = (store: StoreName, before: string) => `DELETE FROM store_items WHERE store = ${lit(store)} AND read < ${lit(before)};`;
 
@@ -72,19 +79,18 @@ export function matchWhere(term: string, alias = "s"): string | null {
 }
 
 /**
- * Queries for several terms: per term, how many of the store's extensions have it (matchWhere), the
- * earliest creation day among them, and the one with most users. Each query takes at most
- * PORT.termsPerSelect terms, since D1 refuses more SELECTs joined in one statement.
+ * One query for several terms: per term, how many of the store's extensions have it (matchWhere), the
+ * earliest creation day among them, and the one with most users. For the SQLite of scripts/match.ts, not for D1:
+ * it reads every extension once per term, which D1 cuts off as too much work, and D1 joins 5 SELECTs at most.
  */
-export function matchSql(store: StoreName, terms: string[]): string[] {
+export function matchSql(store: StoreName, terms: string[]): string {
   const parts = terms.map((t) => [t, matchWhere(t)] as const).filter((v): v is [string, string] => !!v[1])
     .map(([t, w]) => `SELECT ${lit(t)} AS term, s.id, s.slug, s.name, s.users, s.created FROM store_items s WHERE s.store = ${lit(store)} AND ${w}`);
-  const sql: string[] = [];
-  for (let i = 0; i < parts.length; i += PORT.termsPerSelect) sql.push(`SELECT term, n, first, slug, name, users FROM (
+  if (!parts.length) return "SELECT NULL AS term WHERE 0";
+  return `SELECT term, n, first, slug, name, users FROM (
   SELECT term, slug, name, users, count(*) OVER (PARTITION BY term) AS n, min(created) OVER (PARTITION BY term) AS first,
     row_number() OVER (PARTITION BY term ORDER BY users DESC, id) AS rn
-  FROM (${parts.slice(i, i + PORT.termsPerSelect).join("\n  UNION ALL ")})) WHERE rn = 1;`);
-  return sql;
+  FROM (${parts.join("\n  UNION ALL ")})) WHERE rn = 1`;
 }
 
 /**

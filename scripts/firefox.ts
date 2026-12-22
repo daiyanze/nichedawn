@@ -12,8 +12,9 @@ import { resolve } from "node:path";
 import { amoPages, readAll } from "../src/amo";
 import { AMO, PORT } from "../src/config";
 import { today } from "../src/pipeline";
-import { matchSql, staleSql, storeItemsSql, termStoresSql, type Match, type TermIn } from "../src/stores";
+import { itemsPageSql, staleSql, storeItemsSql, termStoresSql, type MatchItem, type TermIn } from "../src/stores";
 import { cli, d1 } from "./d1";
+import { matchTerms } from "./match";
 
 const { day, local } = cli();
 const plus = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
@@ -49,11 +50,15 @@ try {
 } catch (e) {
   console.log(`no judged terms to compare: ${String((e as Error).message).slice(0, 200)}`);
 }
-const matches: Match[] = [];
-for (let i = 0; i < terms.length; i += PORT.termsPerCall) {
-  const sql = matchSql("firefox", terms.slice(i, i + PORT.termsPerCall).map((t) => t.term));
-  if (sql.length) matches.push(...rows<Match>(await d1(local, { command: sql.join("\n") })));
+// the extensions come back from D1 page by page, and the matching runs here (scripts/match.ts)
+const items: MatchItem[] = [];
+for (let page: MatchItem[] = [], after = ""; terms.length; after = page.at(-1)?.id ?? "") {
+  page = rows<MatchItem>(await d1(local, { command: itemsPageSql("firefox", after) }));
+  items.push(...page);
+  if (page.length < PORT.itemsPerPage) break;
 }
+if (terms.length && items.length < count) throw new Error(`D1 gave ${items.length} Firefox extensions back, at least ${count} expected`);
+const matches = matchTerms("firefox", items, terms.map((t) => t.term));
 const file = resolve(".wrangler/firefox-terms.sql");
 await Bun.write(file, termStoresSql("firefox", day, terms, matches));
 await d1(local, { file });

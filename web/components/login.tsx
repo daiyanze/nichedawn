@@ -4,8 +4,8 @@
  */
 import type { Way } from "../../src/me";
 import { action, handleSubmit, Html, HttpError, onCleanup, onMount, signal, stripBase, type PageCtx } from "../../lean";
-import { me, readMe } from "../lib/me";
-import { BASE, data, fmt, redraw, send, show, summaryOf, title } from "../lib/site";
+import { me } from "../lib/me";
+import { BASE, fmt, send, show, summaryOf, title } from "../lib/site";
 import { lang } from "../shell/i18n";
 import { underSummary } from "./summary";
 
@@ -41,10 +41,10 @@ export function LoginForm({ heading, lede, next }: { heading: string; lede: stri
   const mail = action((email: string) => send("/api/auth/code", { email, lang }), { done: (_, email) => { mailed.value = email; wait.value = RESEND_SECONDS; } });
   const enter = action(async (otp: string) => {
     await send("/api/auth/sign-in/email-otp", { email: mailed.peek(), otp });
-    data.clear();
-    await readMe();
+    // a new page load, not a redraw: what the browser fetched ahead for this page was refused, and would be used again
     if (next) location.href = next;
-    else redraw();
+    else location.reload();
+    await new Promise((r) => setTimeout(r, 8000));
   }, { failed: (e) => (e instanceof HttpError && /banned/i.test(JSON.stringify(e.body)) ? "This account has been closed" : e instanceof HttpError && e.status < 429 ? "That code is not right, or it is too old" : undefined) });
 
   const tick = setInterval(() => { if (wait.peek() > 0) wait.value--; }, 1000);

@@ -1,6 +1,6 @@
 /**
  * The one address the extension talks to: the public Nichedawn site. Every request goes here and
- * nowhere else (manifest.json grants this origin and no other). No password or key is ever sent.
+ * nowhere else (manifest.json grants this origin and no other), with the person's token when they connected one.
  * `bun run ext:build` writes this origin into the manifest; NICHEDAWN_SITE=<origin> builds a copy
  * against another site (a local `wrangler dev`), for testing only.
  */

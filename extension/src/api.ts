@@ -1,15 +1,19 @@
 /**
- * Requests to the site, with the three ways they can fail told apart: no network, the instant check's
- * rate limit (429, shown as "try again later" and never retried by itself), and any other error answer.
+ * Requests to the site, with the ways they can fail told apart: no network, no token where the site asks for one (401),
+ * the instant check's rate limit (429, shown as "try again later" and never retried by itself), and any other error answer.
  * The data files (/data/...) are static and not rate limited; /api/check is limited to 10 a minute.
  */
 import type { Brief } from "../../src/brief";
 import type { CheckResult } from "../../src/live";
 import type { DayMeta, TermIndex } from "../../src/types";
 import { termsFromCsv, type Term, type TermHistory } from "../../web/lib/model";
-import { CHECKS_PER_MINUTE, SITE } from "./config";
+import { CHECKS_PER_MINUTE, INSTALLED, SITE } from "./config";
 
-export type Failure = "offline" | "busy" | "error";
+export type Failure = "offline" | "login" | "busy" | "error";
+
+/** Where the token comes from: the panel and the service worker each say once (token.ts). */
+let token: () => Promise<string | null> = async () => null;
+export const useToken = (from: () => Promise<string | null>) => { token = from; };
 
 export class ApiError extends Error {
   constructor(public kind: Failure, public status = 0, message = "") {
@@ -19,11 +23,14 @@ export class ApiError extends Error {
 
 async function get(path: string): Promise<Response> {
   let r: Response;
+  const mine = await token();
   try {
-    r = await fetch(SITE + path, { credentials: "omit" });
+    // shown by the site as a page, the person's own login on the site counts
+    r = await fetch(SITE + path, { credentials: INSTALLED ? "omit" : "same-origin", ...(mine ? { headers: { Authorization: `Bearer ${mine}` } } : {}) });
   } catch {
     throw new ApiError("offline");
   }
+  if (r.status === 401) throw new ApiError("login", 401);
   if (r.status === 429) throw new ApiError("busy", 429);
   if (!r.ok) {
     let msg = "";

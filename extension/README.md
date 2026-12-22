@@ -2,7 +2,7 @@
 
 While you search the Chrome Web Store, a side panel shows Nichedawn's reading of the term you searched,
 without leaving the page. Anywhere else it lists the terms the newest scan found and takes any term you
-type. Manifest V3, one side panel, no popup, no options page, no sign-in. Not published to the store.
+type. Manifest V3, one side panel, no popup, no options page. Not published to the store.
 
 ## Load it in Chrome
 
@@ -29,6 +29,9 @@ To try it against a local copy of the site (`bun run dev` serves on http://local
 - **Anywhere else**: a box to check any term, and today's new terms (first checked by the newest scan),
   each with status, age, entrants and window left. The icon's badge shows how many there are.
 
+- **When the site asks for a login**: how to make a personal token on the account page, and a box to paste it in.
+  The panel stays connected until you press **Disconnect** under today's terms or revoke the token.
+
 ## Where the numbers come from
 
 All from the public site in `src/config.ts` (`SITE`), the same files and answers the pages use:
@@ -48,12 +51,13 @@ and on install.
 ## Privacy and permissions
 
 `sidePanel`, `tabs` (to read the active tab's address), `storage`, `alarms`, and the site's own origin.
-No content script, no page is read, no browsing history is kept or sent, no remote code, no password or
-key. The only thing sent is the term, to the Nichedawn site.
+No content script, no page is read, no browsing history is kept or sent, no remote code. What is sent is
+the term and, once you connect your account, your token, to the Nichedawn site and nowhere else. The token
+is kept in this browser (`chrome.storage.local`).
 
 ## Code
 
 `src/url.ts` (address to term), `src/model.ts` (a reading from the scan or the instant check),
 `src/words.ts` (conclusion and build brief), `src/i18n.ts` (English and Chinese, from the browser's
-language; the site's terms and its `web/shell/zh.ts`), `src/cache.ts`, `src/api.ts`, `src/data.ts`,
+language; the site's terms and its `web/shell/zh.ts`), `src/cache.ts`, `src/api.ts`, `src/token.ts`, `src/data.ts`,
 `src/panel.ts` (the panel), `src/background.ts` (badge). Tests: `bun test extension`.

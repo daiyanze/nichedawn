@@ -111,6 +111,15 @@ h2{font-size:12px;font-weight:500;color:var(--muted);margin:0}
 .terms .c.off{color:var(--muted)}
 .emptyline{padding:8px 0}
 
+/* connecting the account: two numbered steps */
+.connect{display:grid;gap:16px}.connect h1{font-size:18px;margin:0}
+.connect ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:16px}
+.connect li{counter-increment:s;display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px 4px;justify-items:start}.connect li::before{content:counter(s);color:var(--muted);font-variant-numeric:tabular-nums}
+.connect li>:nth-child(n+2){grid-column:2}.connect li a{display:inline-flex;align-items:center;gap:4px}.connect li a .ic{width:14px;height:14px;color:var(--muted)}
+.paste{display:flex;gap:8px;width:100%}.paste input{flex:1;min-width:0;height:30px;border:1px solid var(--axis);border-radius:var(--r);background:none;padding:0 10px;font:inherit;color:inherit}
+.bad{color:var(--bad)}.bad:empty{display:none}
+.link{border:0;background:none;padding:0;cursor:pointer;color:inherit;text-decoration:underline;text-underline-offset:3px}.link:hover{color:var(--text)}
+
 /* loading and failure */
 .state{display:grid;gap:10px;justify-items:start}
 .state.offline p,.state.error p,.state.busy p{font-weight:500}

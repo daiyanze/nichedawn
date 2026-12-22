@@ -9,6 +9,7 @@
  * /app/term and /app/item come with a public summary written in (summary.ts), and /sitemap.xml lists them.
  * /blog is plain HTML and an Atom feed the build made from Markdown (blog.ts).
  * /legal/terms and /legal/privacy are made the same way (legal.ts).
+ * /api/request takes a publisher's request to have an entry corrected or removed (requests.ts).
  * Accounts: /api/me, /api/auth/* and /api/account* (account.ts), and /api/admin/* for administrators (admin.ts). With LOGIN "on" the data needs a login or a personal token, and gate.ts
  * says which addresses do not.
  * The site is at nichedawn.com; its earlier addresses send pages there (home.ts).
@@ -19,18 +20,19 @@ import { adminApi, type AdminEnv } from "./admin";
 import { atom, type Alert } from "./alerts";
 import { loginMode, type AuthEnv } from "./auth";
 import { prototypePrompt, type Brief } from "./brief";
-import { APP, CHECK, SCAN, USER_AGENT } from "./config";
-import { blobs, parseItems } from "./cws";
+import { APP, CHECK } from "./config";
 import { allBoard, board, boardQuery } from "./boards";
 import { devItems, ensureTables, iconUrl, itemBrief, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
 import { authorized, needs, OPEN_FILE, PANEL_PAGE, refusal } from "./gate";
-import { checkTerm, CheckError, cleanTerm, StoreBusy, type CheckDeps, type CheckResult } from "./live";
+import { checkTerm, CheckError, cleanTerm, type CheckDeps, type CheckResult } from "./live";
 import { limited, SUMMARY_PAGE, type LimitEnv } from "./limit";
 import { itemSummary, ORIGIN, termSummary, withSummary, type Summary } from "./summary";
 import { agentMarkdown, TOKEN } from "./agent";
 import { blogFile } from "./blog";
 import { legalFile } from "./legal";
 import { signals } from "./signals";
+import { storePage } from "./storepage";
+import { overdue, requestApi, sweepRequests } from "./requests";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
 import type { ScanFacts } from "./me";
 import { moved } from "./home";
@@ -195,16 +197,8 @@ async function followFeed(req: Request, url: URL, env: Env, ctx: ExecutionContex
   return res;
 }
 
-/** One store page. 429, 503 or a page with no data (a block or captcha page) means the store is throttling us: StoreBusy. */
-async function detail(id: string): Promise<Item | null> {
-  const r = await fetch(`${SCAN.storeBase}/detail/x/${id}?hl=en`, { headers: { "User-Agent": USER_AGENT, "Accept-Language": "en-US" }, signal: AbortSignal.timeout(10_000) });
-  if (r.status === 429 || r.status === 503) throw new StoreBusy(`HTTP ${r.status}`);
-  if (!r.ok) return null;
-  const html = await r.text();
-  if (!blobs(html).length) throw new StoreBusy("no store data");
-  const x = parseItems(html).get(id);
-  return x ? { ...x, desc: null } : null; // names only, as in the daily scan
-}
+/** One store page for the instant check: names only, as in the daily scan. */
+const detail = async (id: string): Promise<Item | null> => { const x = await storePage(id); return x && { ...x, desc: null }; };
 
 /** Set for CHECK.busyMinutes after the store throttled a check; per Cloudflare location, like the cache. */
 const busyKey = (origin: string) => new Request(`${origin}/_internal/store-busy`);
@@ -316,7 +310,8 @@ export default {
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(watch(env));
     if (!env.ACCOUNTS) return;
-    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS)]));
+    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepRequests(env)]));
+    ctx.waitUntil(overdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(monitor(env, "24h").then((m) => alarm(m)).then((note) => note && send(env, note)));
   },
 } satisfies ExportedHandler<Env>;
@@ -359,6 +354,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
 async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null): Promise<Response> {
   if (url.pathname === "/api/me") return me(req, url, env, () => lastScan(env, url.origin));
   if (url.pathname.startsWith("/api/auth/")) return authApi(req, url, env);
+  if (url.pathname === "/api/request" || url.pathname === "/api/request/confirm") return requestApi(req, url, env, (p) => ctx.waitUntil(p));
   if (caller && (url.pathname === "/api/account" || url.pathname.startsWith("/api/account/"))) return accountApi(req, url, env, caller);
   if (caller && url.pathname.startsWith("/api/admin/")) return adminApi(req, url, env, caller);
   if (url.pathname === "/api/check") {

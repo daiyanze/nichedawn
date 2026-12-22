@@ -280,9 +280,11 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 │   ├── limit.ts          per-visitor limits on the API paths
 │   ├── health.ts         sentinels and the day's health (is the scan to be trusted?)
 │   ├── mail.ts           every mail the site sends: the shared frame, the login code, sending through Cloudflare
+│   ├── requests.ts       corrections and removals asked for by publishers: the form and its admin page
+│   ├── removed.ts        taking an extension off the site, and putting it back
 │   ├── watch.ts          the Worker's daily check that the scan arrived
 │   ├── store.ts, csv.ts  where the files go, and CSV both ways
-│   ├── config.ts         watch terms, User-Agent, removal list and every threshold
+│   ├── config.ts         watch terms, User-Agent and every threshold
 │   └── index.ts          Worker: password check, then pages, /data/, /api/*, /icon/<id>, /feed.xml and /mcp
 ├── lean/                 the small front-end kit the site runs on: router, data, palette, keys (lean/README.md)
 ├── web/                  the site (bundled by Bun, built on lean/)
@@ -312,6 +314,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 │   ├── backfill-import.ts  bun run backfill:import
 │   ├── d1.ts             bun run d1, and the D1 tables
 │   ├── accounts.ts       bun run accounts: the accounts database
+│   ├── removed.ts        bun run removed: takes removed extensions out of the data files
 │   └── build.ts          bun run build
 ├── migrations/accounts/  the tables of the accounts database
 ├── test/                 bun test
@@ -437,7 +440,9 @@ The addresses in the secret `ADMIN_EMAILS` become administrators when they log i
 
 ### Removal requests
 
-A publisher can ask for an extension to be left out. Add its store id to `REMOVED` in [`src/config.ts`](src/config.ts): from the next scan the id is dropped wherever the store is read (sitemap, detail pages, the extra source), it leaves the catalog, and `bun run d1` deletes its rows from D1. Day files already written keep it until they age out after 30 days; delete them from the data repository by hand if it has to be gone at once.
+A publisher asks for a correction or a removal with the form at `/app/removal` ([`src/requests.ts`](src/requests.ts)). A mail asks them to confirm the address, whoever runs the site is told over the channels below, and an administrator answers at `/app/admin/requests`. The form is open while `LOGIN` is not `off` and `ADMIN_EMAILS` is set, because nobody could see the requests otherwise; until then the page points to GitHub.
+
+Removing an extension writes it to the table `removed` of the scan's database and deletes its rows there ([`src/removed.ts`](src/removed.ts)); they are kept for 30 days so that it can be put back. Before each scan and deploy, `bun run removed` writes that list to `removed.json` in the data folder and takes the extensions out of the files there; the scan then leaves them out wherever it reads the store. The history of the data repository still has the older files.
 
 ### Secrets
 

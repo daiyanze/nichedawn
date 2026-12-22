@@ -19,10 +19,9 @@ export const WATCH_TERMS: string[] = ["claude duet", "duet usage", "duet export"
 export const BUILT: { id: string; term: string; note?: string }[] = [];
 
 /**
- * Extensions whose publisher asked to be left out (see the User Manual, "Corrections and removal"): store ids.
- * An id listed here is dropped wherever the scan reads the store (the sitemap and every page), is taken out of the
- * catalog, and its rows are deleted from D1 by the next `bun run d1`. Day files already written keep it until they
- * age out (SCAN.keepRunsDays); delete them from the data repository by hand when it has to be gone at once.
+ * Extensions left out of everything the scan reads from the store: store ids. The ones whose publisher asked are in D1
+ * (src/removed.ts; the admin page adds them) and `bun run removed` brings them here for a run: this list stays empty,
+ * and is for leaving one out without the database.
  */
 export const REMOVED: string[] = [];
 
@@ -163,6 +162,18 @@ export const ADMIN = {
   userDays: 14, // days of requests shown for one person
   oddTimes: 20, // a person stands out from this many times a usual day's requests
   oddAtLeast: 2000, // and never under this many
+};
+
+/** Corrections and removals asked for by publishers (requests.ts). */
+export const REQUESTS = {
+  days: 7, // the promise: handled within this many days
+  remindDays: 4, // an open one this old is mentioned to whoever runs the site, once a day
+  undoDays: 30, // what was taken off the site can be put back whole for this long
+  keepDays: 90, // a handled one is deleted after this
+  words: 2000, // letters
+  perDayPerVisitor: 5,
+  perDayPerAddress: 3,
+  perDay: 30, // from everyone: each one sends a mail
 };
 
 /** Counting the site's own answers (traffic.ts). */

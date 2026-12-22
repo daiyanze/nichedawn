@@ -71,6 +71,9 @@ jobs:
           git diff --cached --quiet || { git commit -qm "judge $day with extra data"; git push; }
           cd ..
           bun run d1 data --day "$day"
+      - name: Leave out what publishers asked to have removed
+        if: steps.gate.outputs.go == 'true' && env.DATA_REPO_TOKEN != ''
+        run: bun run removed data
       - name: Bring the accounts database up to date
         if: steps.gate.outputs.go == 'true'
         run: bun run accounts

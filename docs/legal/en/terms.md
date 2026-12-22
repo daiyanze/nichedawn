@@ -40,7 +40,7 @@ The code is open under the MIT license: [{{repo}}]({{repo}}). That license cover
 
 ## Your extension is listed here
 
-If you publish an extension and want its entry corrected or removed, see [Corrections and removal](/app/method/removal).
+If you publish an extension and want its entry corrected or removed, see [Corrections and removal](/app/removal).
 
 ## Changes and questions
 

@@ -15,6 +15,7 @@ import { join, resolve } from "node:path";
 import { ITEMS_SCHEMA, MIN_COLS, upsertSql } from "../src/backfill";
 import { parseCsv } from "../src/csv";
 import { REMOVED } from "../src/config";
+import { REMOVED_FROM, REMOVED_SCHEMA } from "../src/removed";
 import { today } from "../src/pipeline";
 import type { DayData, Evidence, Extra } from "../src/types";
 import type { DetailLine } from "../src/pipeline";
@@ -103,7 +104,11 @@ export async function daySql(dataDir: string, day: string) {
   for (let i = 0; i < gone.length; i += 200) sql.push(`INSERT OR REPLACE INTO items_gone (id, day) VALUES ${gone.slice(i, i + 200).map((g) => `('${g}',${lit(day)})`).join(",")};`);
   const detailsFile = Bun.file(join(R, "details.jsonl"));
   if (await detailsFile.exists()) sql.push(...detailsSql(day, parseDetails(await detailsFile.text())));
-  sql.push(...removedSql(REMOVED));
+  // the table is asked here, not the list the scan began with: one may have been taken out since
+  sql.push(REMOVED_SCHEMA, ...REMOVED_FROM.map((t) => `DELETE FROM ${t} WHERE id IN (SELECT id FROM removed);`), ...removedSql(REMOVED),
+    // the tables that name an extension without its id: by its name, as the scan cuts it
+    `DELETE FROM entrants WHERE name IN (SELECT substr(name, 1, 80) FROM removed WHERE name <> '');`,
+    `UPDATE judged SET leader = '' WHERE EXISTS (SELECT 1 FROM removed r WHERE r.name <> '' AND instr(judged.leader, substr(r.name, 1, 50) || ' (') = 1);`);
   return sql.join("\n");
 }
 
@@ -149,10 +154,10 @@ export function detailsSql(day: string, lines: DetailLine[]): string[] {
   ];
 }
 
-/** SQL that deletes every row about the extensions taken out on request (config.REMOVED). */
+/** SQL that deletes every row about the extensions of config.REMOVED. */
 export function removedSql(ids: string[]): string[] {
   const list = ids.filter((i) => /^[a-p]{32}$/.test(i)).map((i) => `'${i}'`).join(",");
-  return list ? ["items", "items_gone", "icons", "users", "new_items", "gaps", "details", "changes", "ratings"].map((t) => `DELETE FROM ${t} WHERE id IN (${list});`) : [];
+  return list ? REMOVED_FROM.map((t) => `DELETE FROM ${t} WHERE id IN (${list});`) : [];
 }
 
 /** Every user count the scan read that day: new extensions, the extensions counted for a term, and the extra source's. */

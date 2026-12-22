@@ -6,8 +6,9 @@
  */
 import { join } from "node:path";
 import { alertMail, dayAlerts } from "../src/alerts";
+import { REQUESTS } from "../src/config";
 import { HOME } from "../src/home";
-import { loginCode, notice, type Mail } from "../src/mail";
+import { loginCode, notice, requestAnswer, requestReceived, type Mail } from "../src/mail";
 import type { DayData, Gap, Verdict } from "../src/types";
 import { SCAN_RUNS, staleMessage } from "../src/watch";
 
@@ -34,6 +35,9 @@ const day = (await read(file)) ?? sample;
 const mails: Record<string, Mail> = {
   "login-code-en": loginCode("en", "482913", host),
   "login-code-zh": loginCode("zh", "482913", host),
+  "request-received-en": requestReceived("en", { kind: "remove", name: "Sample Tab Saver", days: REQUESTS.days, href: `${HOME}/app/removal?confirm=sample` }),
+  "request-received-zh": requestReceived("zh", { kind: "correct", name: "Sample Tab Saver", days: REQUESTS.days, href: `${HOME}/app/removal?confirm=sample` }),
+  "request-answer-en": requestAnswer("en", { name: "Sample Tab Saver", text: "Hello,\n\nSample Tab Saver is no longer on Nichedawn, and the daily scan leaves it out from now on." }),
   alerts: alertMail(day, dayAlerts(day, await read(before)), HOME),
   "scan-missing": notice({ ...staleMessage("2026-12-20", Date.parse("2026-12-22T00:30:00Z"))!, action: { label: "See the scan's runs on GitHub", href: SCAN_RUNS } }),
 };

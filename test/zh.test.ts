@@ -101,3 +101,9 @@ test("logging in and the account page", () => {
   expect(zh("Chrome on Mac")).toBe("Mac 上的 Chrome");
   expect(zh("You have 10 tokens already. Revoke one first.")).toBe("已有 10 个令牌，请先撤销一个。");
 });
+
+test("the requests of publishers", () => {
+  expect(zh("Asks for removal, sent on 2026-12-20")).toBe("申请移除，2026-12-20 提交");
+  expect(zh("Removed 5 hours ago")).toBe("5 小时前已移除");
+  expect(zh("1 request is waiting")).toBe("1 个申请待处理");
+});

@@ -1,12 +1,12 @@
 /** /wins: extensions built from terms found here, with their users over time. */
 import type { TermIndex, Win } from "../../src/types";
+import { storePage } from "../lib/links";
 import { fmt, load, q, show, title } from "../lib/site";
 import { TERMS } from "../lib/files";
 
 /** Read with the page's code when a link to it is pointed at. */
 export const reads = () => ["/data/index/wins.json", TERMS];
 
-const storePage = (id: string) => `https://chromewebstore.google.com/detail/x/${id}`;
 
 /** /wins: extensions built from a term found here (config.BUILT), with their users since the scan started following them. */
 export default async function winsPage() {

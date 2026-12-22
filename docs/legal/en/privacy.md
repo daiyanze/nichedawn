@@ -36,7 +36,7 @@ Whoever runs the site can see your account details and request counts in order t
 
 ## Who else handles it
 
-- **Cloudflare** runs the site, stores its database, counts its visitors and delivers login codes by e-mail, so it also receives your address and the mail.
+- **Cloudflare** runs the site, stores its database, counts its visitors and delivers our e-mails, such as login codes and answers to requests, so it also receives your address and the mail.
 - **Google** or **GitHub**, when you log in with one of them, learns that you logged in here.
 
 These companies may handle the data in countries other than yours. Beyond them, data is passed on only when the law requires it.
@@ -61,7 +61,13 @@ You can also ask what is kept about you, or have it corrected.
 
 ## Extension publishers
 
-The site shows what stores publish about extensions, including the publisher's name. E-mail and postal addresses of publishers are not kept. To have an entry corrected or removed, see [Corrections and removal](/app/method/removal).
+The site shows what stores publish about extensions, including the publisher's name. E-mail and postal addresses of publishers are not kept. To have an entry corrected or removed, [send the form](/app/removal); [Corrections and removal](/app/method/removal) says what happens then.
+
+When you send that form, we keep:
+
+- **The request**: the extension, what you ask for, what you wrote, your e-mail address, the language, when it was sent, whether you confirmed the address, and our answer. It is used to check that you publish the extension and to answer you, and is deleted {{requestKeepDays}} days after it was handled.
+- **A fingerprint of your IP address**, so that nobody can flood the form. This is deleted after about two days.
+- **The ID and name of a removed extension**, for as long as it should stay off the site. A copy of its entry is kept for {{undoDays}} days in case the removal was a mistake.
 
 ## Changes and questions
 

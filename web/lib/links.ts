@@ -7,3 +7,6 @@ export const isExternal = (href: string, origin: string) => {
 
 /** The rel every outside link carries: it passes no ranking to the site it points at. */
 export const EXTERNAL_REL = "nofollow noopener";
+
+/** An extension's page in the store; the store puts the name in the address itself. */
+export const storePage = (id: string) => `https://chromewebstore.google.com/detail/x/${id}`;

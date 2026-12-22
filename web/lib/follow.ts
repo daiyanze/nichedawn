@@ -72,7 +72,8 @@ export function toggleFollow(kind: keyof Followed, key: string): boolean {
   const has = f[kind].includes(key);
   if (!has && f[kind].length >= FOLLOW_MAX) return false;
   save({ ...f, [kind]: has ? f[kind].filter((x) => x !== key) : [key, ...f[kind]] });
-  if (me.peek().user) void tell({ [has ? "drop" : "add"]: { [kind]: [key] } }).catch(() => {
+  // settled only once a change that failed is taken back, so that a page drawn after it shows the list as it is
+  if (me.peek().user) last = tell({ [has ? "drop" : "add"]: { [kind]: [key] } }).catch(() => {
     if (!me.peek().user) return; // the login ended, and the copy went with it
     // as it was: the account does not have the change
     const now = read(), rest = now[kind].filter((x) => x !== key);

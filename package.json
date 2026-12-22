@@ -16,6 +16,7 @@
     "d1": "bun run scripts/d1.ts",
     "accounts": "bun run scripts/accounts.ts",
     "removed": "bun run scripts/removed.ts",
+    "followed": "bun run scripts/followed.ts",
     "ran": "bun run scripts/ran.ts",
     "backfill": "bun run scripts/backfill.ts",
     "backfill:import": "bun run scripts/backfill-import.ts",

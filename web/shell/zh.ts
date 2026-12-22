@@ -119,6 +119,9 @@ const PHRASES: Record<string, string> = {
   "Follow a term, e.g. chatgpt dots": "关注一个词，例如 chatgpt dots", "A term to follow": "要关注的词",
   "The terms and extensions you follow, kept in this browser only: no account, nothing stored on the site. Follow one with the Follow button on its page. The feed below gives the same changes to a feed reader; its address holds your list, so it keeps working in any reader.":
     "你关注的词和插件，只存在这个浏览器里：不用账号，网站上不存任何东西。在词或插件的页面点“关注”即可。下面的订阅源把同样的变化给到阅读器；你的列表就在订阅地址里，所以在任何阅读器里都能用。",
+  "The terms and extensions you follow, kept with your account: the same on every device where you log in. Follow one with the Follow button on its page. The daily scan checks the terms you follow, from the next scan on; one that no extension uses yet has no reading until the first appears. The feed below gives the same changes to a feed reader; its address holds the list as it is now, so copy it again when you change the list.":
+    "你关注的词和插件，存在你的账号里，在任何登录的设备上都一样。在词或插件的页面点“关注”即可。每天的扫描会检查你关注的词，从下一次扫描开始；还没有插件使用的词，要等第一个插件出现才有数据。下面的订阅源把同样的变化给到阅读器；地址里是当前的列表，改了列表后请重新复制。",
+  "no reading yet": "还没有数据", "Not saved to your account. Try again": "没有存到账号，请再试一次",
   "You follow nothing yet.": "还没有关注任何东西。",
   "Open a term or an extension and press <b>Follow</b>, or type a term above. Its changes then show here: a new call, more entrants, a leader that grows, an extension that gains users or leaves the store.":
     "打开一个词或插件，点<b>关注</b>，或在上面输入一个词。之后它的变化会显示在这里：判定变了、进场的多了、领头在涨、插件用户数变化或下架。",
@@ -647,6 +650,7 @@ const CALL_ZH: Record<string, string> = { "Build now": "现在做", Watch: "观�
 
 const RULES: Rule[] = [
   // corrections and removal
+  [/^Your account follows (\d+) already, (\d+) from this browser left out$/, (m) => `账号里已关注 ${m[1]} 个，这个浏览器里的 ${m[2]} 个没有加入`],
   [/^We handle requests within (\d+) days$/, (m) => `我们会在 ${m[1]} 天内处理`],
   [/^We handle requests within (\d+) days and answer by e-mail\. The (<a [^>]*>)privacy policy<\/a> says what we keep\. You can also (<a [^>]*>)open an issue on GitHub<\/a>, in public$/, (m) => `我们会在 ${m[1]} 天内处理，并用邮件回复。保存哪些信息见${m[2]}隐私政策</a>。也可以${m[3]}在 GitHub 提 issue</a>，那里是公开的`],
   [/^(\d+) requests? (?:is|are) waiting$/, (m) => `${m[1]} 个申请待处理`],

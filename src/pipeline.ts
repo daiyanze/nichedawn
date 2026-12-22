@@ -15,6 +15,7 @@ import { csv, parseCsv } from "./csv";
 import { blobs, parseItems, shardEntries, shardUrls, slugName } from "./cws";
 import { entrants, hasPhrase, stat, toks } from "./check";
 import { loadExtra } from "./extra";
+import { followedTerms } from "./follows";
 import { findGaps } from "./gaps";
 import { followUps, payoff } from "./record";
 import { replay } from "./replay";
@@ -44,6 +45,8 @@ export interface Ctx {
   base: string;
   day: string;
   run: string;
+  /** the terms people follow, the most followed first (scripts/followed.ts) */
+  followed?: string[];
 }
 
 /** Today in Tokyo (the scan runs at 06:00 JST, which is still yesterday in UTC). */
@@ -476,11 +479,15 @@ export async function findTerms(c: Ctx, nDetails: number) {
 
   // the extensions of each term: every id in the store whose name has the term, then those whose summary has it
   // plus the terms flagged earlier that are due for a 7, 30 or 90 day reading (the track record)
-  const due = followUps(await getJson<TermIndex>(c.store, "index/terms.json", {}), c.day);
-  const terms = [...new Set([...cand.slice(0, SCAN.maxTerms).map((t) => t.term), ...WATCH_TERMS, ...due])];
+  const idx = await getJson<TermIndex>(c.store, "index/terms.json", {});
+  const own = [...new Set([...cand.slice(0, SCAN.maxTerms).map((t) => t.term), ...WATCH_TERMS, ...followUps(idx, c.day)])];
   const names: [string, string][] = [...snap].map(([id, slug]) => [id, toks(known.get(id)?.name ?? slugName(slug)).join(" ")]);
   const sums = new Map(await loadSummaries(c.store));
   for (const v of fresh.values()) if (v.desc) sums.set(v.id, toks(v.desc).join(" "));
+  // and the terms people follow. The day's files are public, so a term no extension uses stays out of them: it could be
+  // anything a person typed
+  const followed = followedTerms((c.followed ?? []).filter((t) => matchTerm(t, names, sums).ids.length), own, idx, c.day, SCAN.maxFollowed);
+  const terms = [...own, ...followed];
   const match: Record<string, string[]> = {};
   const capped: Record<string, number> = {};
   const need = new Set<string>();
@@ -508,7 +515,7 @@ export async function findTerms(c: Ctx, nDetails: number) {
   await putJson(c.store, tmp(c, "terms.json"), { now, terms, match, capped });
   const cats = new Map<string, number>();
   for (const x of fresh.values()) cats.set(niceCat(x.cat), (cats.get(niceCat(x.cat)) ?? 0) + 1);
-  return { terms: terms.length, catalog: catalog.size, known: known.size, fresh: fresh.size, detailErrors, lookups: need.size, kept: Object.keys(kept).length,
+  return { terms: terms.length, followed: followed.length, catalog: catalog.size, known: known.size, fresh: fresh.size, detailErrors, lookups: need.size, kept: Object.keys(kept).length,
     cats: [...cats].sort((a, b) => b[1] - a[1]).slice(0, 12) as [string, number][] };
 }
 

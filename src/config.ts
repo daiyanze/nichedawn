@@ -33,6 +33,7 @@ export const SCAN = {
   minIds: 300_000, // fewer ids than this = incomplete sitemap, the run fails
   maxNew: 6000, // details read per day at most
   maxTerms: 400, // detected terms checked per day at most
+  maxFollowed: 300, // terms people follow checked per day at most, besides the scan's own; past that they take turns
   shardsPerBatch: 4,
   // The store rebuilds its sitemap once a day, on 2026-12-21 between 06:09 and 07:04 JST. A scan that finds the
   // previous day's list reads it again every staleEveryMinutes, for staleMaxMinutes at most.

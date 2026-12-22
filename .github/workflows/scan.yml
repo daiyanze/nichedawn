@@ -36,6 +36,9 @@ jobs:
       - name: Leave out what publishers asked to have removed
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         run: bun run removed data
+      - name: Read which terms people follow
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: bun run followed
       - name: Scan
         run: bun run scan data
       - name: Save to the data repository

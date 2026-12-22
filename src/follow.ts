@@ -1,6 +1,6 @@
 /**
- * Following, without an account: a visitor keeps the terms and extensions they follow in their own browser
- * (web/lib/follow.ts) and the site answers for that list. /api/follow?i= gives the followed extensions with
+ * Following: the terms and extensions a visitor follows are kept in their browser (web/lib/follow.ts) and, once they log
+ * in, with their account (follows.ts). The site answers for the list it is given. /api/follow?i= gives the followed extensions with
  * their recent readings (D1), and /follow.xml?t=&i= is an Atom feed of what changed for the list: a term's
  * call, entrants or leader on a scan day (index/terms.json), an extension's user count or its leaving the
  * store. The list travels in the address, so a feed reader can poll it with nothing kept on the server.
@@ -15,13 +15,13 @@ export const FOLLOW_MAX = 50;
 /** Days of changes the feed and the page look back. */
 export const FOLLOW_DAYS = 30;
 
-const ID = /^[a-p]{32}$/;
+export const ITEM_ID = /^[a-p]{32}$/;
 
 /** The list in an address: t=term,term and i=id,id. Unknown or broken parts are dropped. */
 export function parseFollow(sp: URLSearchParams): { terms: string[]; ids: string[] } {
   const split = (k: string) => (sp.get(k) ?? "").split(",");
   const terms = [...new Set(split("t").map((t) => toks(t).join(" ")).filter((t) => t && t.length <= 80))].slice(0, FOLLOW_MAX);
-  const ids = [...new Set(split("i").map((i) => i.trim()).filter((i) => ID.test(i)))].slice(0, FOLLOW_MAX);
+  const ids = [...new Set(split("i").map((i) => i.trim()).filter((i) => ITEM_ID.test(i)))].slice(0, FOLLOW_MAX);
   return { terms, ids };
 }
 
@@ -83,6 +83,13 @@ export const CALL: Record<string, string> = { G: "Build now", W: "Watch", S: "Sk
 const n = (v: number) => v.toLocaleString("en-US");
 const signed = (v: number) => (v >= 0 ? "+" : "−") + n(Math.abs(v));
 
+/** A term's days in the index, however it is spelled there: "gpt 6.1" is "gpt-6.1". */
+export function termDays(idx: TermIndex, term: string): TermIndex[string] {
+  if (Object.hasOwn(idx, term)) return idx[term];
+  const key = toks(term).join(" "), same = Object.keys(idx).find((t) => toks(t).join(" ") === key);
+  return same === undefined ? {} : idx[same];
+}
+
 /**
  * What changed for each followed term on each scan day of the last `keep` days (index/terms.json: per day
  * entrants, their users, the leader's users, 10,000+ ones, the call and the score). The first day a term was
@@ -92,11 +99,11 @@ export function termEntries(idx: TermIndex, terms: string[], today: string, keep
   const from = new Date(Date.parse(today) - keep * 864e5).toISOString().slice(0, 10);
   const out: FollowEntry[] = [];
   for (const term of terms) {
-    const days = Object.keys(idx[term] ?? {}).sort();
+    const at = termDays(idx, term), days = Object.keys(at).sort();
     days.forEach((day, i) => {
       if (day < from) return;
-      const [ents, , lead, , call] = idx[term][day];
-      const was = i ? idx[term][days[i - 1]] : null;
+      const [ents, , lead, , call] = at[day];
+      const was = i ? at[days[i - 1]] : null;
       const path = `/term?t=${encodeURIComponent(term)}`;
       if (!was) {
         out.push({ day, kind: "term", key: term, path, title: `${term}: first checked, ${CALL[call] ?? call}`,

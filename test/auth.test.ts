@@ -224,13 +224,14 @@ describe("tokens and the account page", () => {
     const s = site(), b = s.browser();
     await b.byCode("a@x.test");
     await b.ask("/api/account/token", { body: { name: "t" } });
+    await b.ask("/api/account/follow", { body: { add: { t: ["muse export"] } } });
     await b.ask("/data/today.json");
     await s.settle();
     s.raw.exec(`UPDATE session SET "createdAt" = '2020-01-01T00:00:00.000Z'`);
     expect(await b.json<object>("/api/account/delete", { body: {} })).toMatchObject({ again: true });
     await b.byCode("a@x.test");
     expect((await b.ask("/api/account/delete", { body: {} })).status).toBe(200);
-    for (const t of ["user", "session", "account", "token", "uses", "feature_uses"]) expect([t, s.rows(`SELECT * FROM ${t}`)]).toEqual([t, []]);
+    for (const t of ["user", "session", "account", "token", "uses", "feature_uses", "follows"]) expect([t, s.rows(`SELECT * FROM ${t}`)]).toEqual([t, []]);
     expect((await b.json<Me>("/api/me")).user).toBeNull();
   });
 });

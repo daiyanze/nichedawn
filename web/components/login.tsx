@@ -159,6 +159,7 @@ export function overNote() {
       <h1>That was all for today</h1>
       <p class="lgused"><span>{FEATURE[o.feature]}</span><b>{`${fmt(o.limit)} a day`}</b></p>
       <p class="meta">{`The next ones come at ${at}, your time`}</p>
+      {!o.member && <p class="lgsmall"><a href={`${BASE}/account#uses`}>See what you have left today</a></p>}
       {more && <LoginForm heading={o.member!.limit === null ? "Log in to go on without a limit" : `Log in for ${fmt(o.member!.limit)} a day`} lede="You stay on this page" />}
     </div>
   );

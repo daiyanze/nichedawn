@@ -9,7 +9,7 @@ import { changeList, cleanList, listOf } from "./follows";
 import type { Need } from "./gate";
 import { visitor } from "./limit";
 import { loginCode, sendMail } from "./mail";
-import { closedTo, limitOf, rulesOf } from "./rules";
+import { closedTo, limitOf, rulesOf, usesToday } from "./rules";
 import type { AccountPage, Me } from "./me";
 import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
 
@@ -162,6 +162,7 @@ export async function accountApi(req: Request, url: URL, env: AuthEnv, c: Caller
     };
     return done(page, c.cookies);
   }
+  if (req.method === "GET" && what === "uses") return done(await usesToday(env, c), c.cookies);
   if (req.method !== "POST") return fail(405, "Use POST.");
   if (!sameSite(req, url)) return fail(403, "Not from this site.");
   const b = await body(req);

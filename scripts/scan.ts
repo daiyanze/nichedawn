@@ -36,6 +36,7 @@ const data = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--day")
 const c: Ctx = { store: new DirStore(data), fetchText, base: process.env.CWS_BASE ?? SCAN.storeBase, day, run: `scan-${day}` };
 
 const runner: Runner = {
+  sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
   async step(name, fn) {
     const t = performance.now();
     const r = await fn();

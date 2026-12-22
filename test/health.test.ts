@@ -6,7 +6,7 @@ import type { Item } from "../src/types";
 
 const s = SENTINELS[0];
 const good: Item = { id: s.id, name: "Bitwarden Password Manager", rating: 2.7, nr: 8318, site: null, cat: "make_chrome_yours/privacy", users: 7_000_000, created: s.created, updated: 1797538163, pub: { id: s.pub, name: "Bitwarden Inc." } };
-const counts = (over: Partial<DayCounts> = {}): DayCounts => ({ ids: 415_000, prevIds: 414_500, details: { pages: 1244, errors: 42 }, lookups: { pages: 241, errors: 10 }, refresh: { pages: 25_000, read: 24_300, errors: 120 }, ...over });
+const counts = (over: Partial<DayCounts> = {}): DayCounts => ({ ids: 415_000, prevIds: 414_500, new: 1244, details: { pages: 1244, errors: 42 }, lookups: { pages: 241, errors: 10 }, refresh: { pages: 25_000, read: 24_300, errors: 120 }, ...over });
 
 describe("sentinels", () => {
   test("a page read as known has no faults", () => expect(sentinelFaults(s, good)).toEqual([]));
@@ -34,6 +34,10 @@ describe("day health", () => {
     expect(shrinkFault(380_000, 415_000)).toContain("partial");
     expect(shrinkFault(414_000, 415_000)).toBeNull();
     expect(shrinkFault(415_000, 0)).toBeNull();
+  });
+  test("a day with nothing new is a problem, except the first one", () => {
+    expect(dayHealth("d", counts({ new: 0 })).problems[0]).toContain("no new extensions");
+    expect(dayHealth("d", counts({ new: 0, prevIds: 0 })).ok).toBe(true);
   });
   test("failed pages over 10% and a refused re-read are problems; running out of time is a note", () => {
     expect(dayHealth("d", counts({ details: { pages: 1000, errors: 150 } })).problems[0]).toContain("new extensions");

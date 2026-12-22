@@ -97,7 +97,7 @@ For each term the scan looks up the extensions whose name contains it (from the 
 
 | When (JST) | What | Where |
 | --- | --- | --- |
-| 06:00 | `bun run scan` checks the sentinels, runs the whole scan, then the rolling re-read | GitHub Actions, [`scan.yml`](.github/workflows/scan.yml) |
+| 06:00 | `bun run scan` checks the sentinels, waits for the store's new sitemap (up to an hour), runs the whole scan, then the rolling re-read | GitHub Actions, [`scan.yml`](.github/workflows/scan.yml) |
 | right after | results committed to the private data repository | `daiyanze/nichedawn-data` |
 | right after | the same day written to Cloudflare D1 | database `nichedawn` |
 | 08:00 | extra data taken in (if any), pages rebuilt and deployed | Worker `nichedawn`, [`deploy.yml`](.github/workflows/deploy.yml) |
@@ -111,7 +111,7 @@ The parser finds its fields by their place in the store's data, so a store redes
 
 - **Sentinels.** Before anything else the scan reads six old, well-known extensions and compares launch date, publisher and user count with what is known. Fewer than four reading as known stops the scan; nothing is saved.
 - **Sitemap.** A list more than 5% shorter than the previous snapshot is a partial answer (everything missing would count as delisted). The scan stops.
-- **The day.** After the results are written, `runs/<day>/health.json` lists the problems: more than 10% of the pages of one kind failed, the sitemap grew more than 5% in one step, or the store refused the re-read. The results are kept, and the last step of `scan.yml` (`bun run health`) fails the run.
+- **The day.** After the results are written, `runs/<day>/health.json` lists the problems: nothing new (the store's sitemap was still the previous day's), more than 10% of the pages of one kind failed, the sitemap grew more than 5% in one step, or the store refused the re-read. The results are kept, and the last step of `scan.yml` (`bun run health`) fails the run.
 
 A failed run is the alarm: GitHub e-mails the repository owner. Two more checks catch a scan that never ran: the daily deploy fails when today's results are missing, and the Worker's cron trigger looks for today in D1 and posts to Slack or by e-mail (the same secrets as the alerts; without them it only writes to the Worker's log).
 

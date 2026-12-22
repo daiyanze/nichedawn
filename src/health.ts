@@ -6,8 +6,8 @@
  *    would not fail: it would write wrong numbers. If the sentinels do not read as known, the scan stops.
  *  - the sitemap (in pipeline.ts, diff): a list much shorter than yesterday's is a partial answer, and
  *    everything missing from it would count as delisted. The scan stops.
- *  - the day (after the results are written): how many pages failed, and whether the store refused the
- *    re-read. The results are kept; runs/<day>/health.json lists the problems and the workflow fails on
+ *  - the day (after the results are written): whether anything was new, how many pages failed, and whether
+ *    the store refused the re-read. The results are kept; runs/<day>/health.json lists the problems and the workflow fails on
  *    them, which is how the owner hears about it.
  */
 import type { Item } from "./types";
@@ -86,6 +86,8 @@ export interface DayCounts {
   ids: number;
   /** extensions in the previous snapshot; 0 when there is none */
   prevIds: number;
+  /** extensions listed today and not in the previous snapshot */
+  new: number;
   /** pages asked for and pages that failed, per kind of fetch */
   details: { pages: number; errors: number };
   lookups: { pages: number; errors: number };
@@ -106,6 +108,8 @@ const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 export function dayHealth(day: string, c: DayCounts): Health {
   const problems: string[] = [], notes: string[] = [];
   if (c.prevIds > 0 && c.ids > c.prevIds * (1 + HEALTH.maxGrowth)) problems.push(`the sitemap grew from ${c.prevIds} to ${c.ids} extensions in one step`);
+  // every day has hundreds of new extensions: none means the store's list was still the previous one
+  if (c.prevIds > 0 && c.new === 0) problems.push("no new extensions: the sitemap was still the previous day's, they will be counted with the next scan (run this one again the same day to count them now)");
   const rate = (what: string, pages: number, errors: number) => {
     if (pages >= HEALTH.minPages && errors / pages > HEALTH.maxErrorRate) problems.push(`${what}: ${errors} of ${pages} pages failed (${pct(errors / pages)})`);
   };

@@ -1,6 +1,6 @@
 // Openings, alerts, the name list, the instant check and the MCP endpoint: all without network.
 import { describe, expect, test } from "bun:test";
-import { atom, dayAlerts, emailBody, feedAlerts, slackBody } from "../src/alerts";
+import { alertMail, atom, dayAlerts, feedAlerts, slackBody } from "../src/alerts";
 import { stat } from "../src/check";
 import { CHECK, GAP } from "../src/config";
 import { parseItems } from "../src/cws";
@@ -76,8 +76,9 @@ describe("alerts", () => {
     expect(xml).toContain('href="https://n.example/app/term?t=d"');
     expect(xml).not.toContain("X & Tool");
     expect(slackBody("2026-12-19", alerts, "https://n.example").text).toContain("<https://n.example/app/term?t=a|a>");
-    const m = emailBody("2026-12-19", alerts);
-    expect(m.subject).toBe("Nichedawn 2026-12-19: 3 new (GO: a)");
+    const m = alertMail("2026-12-19", alerts);
+    expect(m.subject).toBe("Build now: a, and 2 more (2026-12-19)");
+    expect(m.html).toContain("x &lt;tool&gt;");
     expect(m.html).toContain("X &amp; Tool");
   });
 });

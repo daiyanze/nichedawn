@@ -61,13 +61,13 @@ describe("watchdog", () => {
     expect(await watch({ DB: db("2026-12-20") }, at)).toEqual({ stale: false, sent: [] });
   });
   test("a missing day is said over every channel there is", async () => {
-    expect(staleMessage("2026-12-18", at)).toContain("2 days old");
+    expect(staleMessage("2026-12-18", at)?.text).toContain("2 days old");
     const calls: string[] = [];
     const post = (async (url: string | URL | Request) => { calls.push(String(url)); return new Response("ok"); }) as typeof fetch;
     const r = await watch({ DB: db("2026-12-19"), SLACK_WEBHOOK_URL: "https://hooks.example/x", RESEND_API_KEY: "k", ALERT_EMAIL_FROM: "a@example.com", ALERT_EMAIL_TO: "b@example.com" }, at, post);
     expect(r).toEqual({ stale: true, sent: ["slack", "email"] });
     expect(calls).toEqual(["https://hooks.example/x", "https://api.resend.com/emails"]);
     expect((await watch({ DB: db(null, true) }, at, post)).stale).toBe(true);
-    expect(await send({}, "x", post)).toEqual([]);
+    expect(await send({}, { title: "x", text: "y" }, post)).toEqual([]);
   });
 });

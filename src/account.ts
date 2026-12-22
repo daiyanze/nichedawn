@@ -7,6 +7,7 @@ import { auth, loginMode, mailFrom, ways, type AccountsDb, type AuthEnv } from "
 import { LOGIN } from "./config";
 import type { Need } from "./gate";
 import { visitor } from "./limit";
+import { loginCode, sendMail } from "./mail";
 import type { AccountPage, Me, ScanFacts } from "./me";
 import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
 
@@ -112,11 +113,6 @@ export async function authApi(req: Request, url: URL, env: AuthEnv, post: typeof
 
 const ADDRESS = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/;
 
-const MAIL = {
-  en: (code: string) => ({ subject: `${code} is your Nichedawn code`, text: `Your code is ${code}\n\nIt works for ${LOGIN.codeMinutes} minutes. If you did not ask for it, ignore this mail: nobody can log in without the code.\n` }),
-  zh: (code: string) => ({ subject: `${code} 是你的 Nichedawn 验证码`, text: `你的验证码是 ${code}\n\n${LOGIN.codeMinutes} 分钟内有效。如果不是你要的，忽略这封邮件就好：没有验证码谁也登录不了。\n` }),
-};
-
 /** POST /api/auth/code { email, lang }: makes a code and mails it. How many go out is limited by address, by visitor and in all. */
 async function sendCode(req: Request, url: URL, env: AuthEnv, post: typeof fetch, now = Date.now()): Promise<Response> {
   if (!ways(env).includes("email")) return fail(404, "Codes by mail are not set up.");
@@ -128,16 +124,7 @@ async function sendCode(req: Request, url: URL, env: AuthEnv, post: typeof fetch
   if (n.address >= LOGIN.codesPerHour) return fail(429, "Too many codes to this address. Try again in an hour.");
   if (n.visitor >= LOGIN.codesPerDayPerVisitor || n.day >= LOGIN.codesPerDay) return fail(429, "Too many codes today. Log in another way, or try tomorrow.");
   const code = await auth(env, url.origin).api.createVerificationOTP({ body: { email, type: "sign-in" } });
-  let error: string | null = null;
-  try {
-    const r = await post("https://api.resend.com/emails", {
-      method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: mailFrom(env), to: [email], ...MAIL[lang](code) }), signal: AbortSignal.timeout(10_000),
-    });
-    if (!r.ok) error = `HTTP ${r.status} ${(await r.text()).slice(0, 200)}`;
-  } catch (e) {
-    error = String((e as Error)?.message ?? e).slice(0, 200);
-  }
+  const error = await sendMail(env.RESEND_API_KEY!, { from: mailFrom(env), to: [email], ...loginCode(lang, code, url.host) }, post);
   await db.prepare("INSERT INTO codes (at, address, visitor, ok, error) VALUES (?, ?, ?, ?, ?)").bind(now, address, from, error ? 0 : 1, error).all();
   if (!error) return done();
   console.error("login code not sent:", error);

@@ -11,7 +11,8 @@
 import { existsSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { dayAlerts, emailBody, slackBody } from "../src/alerts";
+import { alertMail, dayAlerts, slackBody } from "../src/alerts";
+import { addresses, sendMail } from "../src/mail";
 import { today } from "../src/pipeline";
 import type { DayData } from "../src/types";
 
@@ -32,22 +33,25 @@ const alerts = dayAlerts(await read(day), prev ? await read(prev) : null);
 console.log(`${day}: ${alerts.length} alert(s) compared with ${prev ?? "nothing"}`);
 if (!alerts.length) process.exit(0);
 
-async function post(name: string, url: string, body: unknown, headers: Record<string, string> = {}) {
-  if (dry) return void console.log(`[dry] ${name}:`, JSON.stringify(body).slice(0, 400));
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error(`${name}: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`);
-  console.log(`${name}: sent`);
-}
-
 let failed = false;
-const tryPost = (...a: Parameters<typeof post>) => post(...a).catch((e) => { failed = true; console.error(String(e)); });
+/** One channel: `send` answers what went wrong, or null. */
+async function over(name: string, body: unknown, send: () => Promise<string | null>) {
+  if (dry) return void console.log(`[dry] ${name}:`, JSON.stringify(body).slice(0, 400));
+  const error = await send().catch((e) => String(e));
+  if (error) failed = true;
+  console[error ? "error" : "log"](`${name}: ${error ?? "sent"}`);
+}
 const { SLACK_WEBHOOK_URL, RESEND_API_KEY, ALERT_EMAIL_FROM, ALERT_EMAIL_TO } = process.env;
-if (SLACK_WEBHOOK_URL) await tryPost("slack", SLACK_WEBHOOK_URL, slackBody(day, alerts, origin));
+if (SLACK_WEBHOOK_URL) {
+  const body = slackBody(day, alerts, origin);
+  await over("slack", body, async () => {
+    const r = await fetch(SLACK_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    return r.ok ? null : `HTTP ${r.status} ${(await r.text()).slice(0, 200)}`;
+  });
+}
 if (RESEND_API_KEY && ALERT_EMAIL_FROM && ALERT_EMAIL_TO) {
-  const m = emailBody(day, alerts, origin);
-  await tryPost("email", "https://api.resend.com/emails",
-    { from: ALERT_EMAIL_FROM, to: ALERT_EMAIL_TO.split(",").map((s: string) => s.trim()).filter(Boolean), subject: m.subject, html: m.html, text: m.text },
-    { Authorization: `Bearer ${RESEND_API_KEY}` });
+  const mail = alertMail(day, alerts, origin);
+  await over("email", { subject: mail.subject, text: mail.text }, () => sendMail(RESEND_API_KEY, { from: ALERT_EMAIL_FROM, to: addresses(ALERT_EMAIL_TO), ...mail }));
 }
 if (!SLACK_WEBHOOK_URL && !RESEND_API_KEY) console.log("no channel configured (SLACK_WEBHOOK_URL or RESEND_API_KEY)");
 if (failed) process.exit(1);

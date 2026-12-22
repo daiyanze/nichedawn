@@ -4,8 +4,8 @@
  */
 import type { Way } from "../../src/me";
 import { action, handleSubmit, Html, HttpError, onCleanup, onMount, signal, stripBase, type PageCtx } from "../../lean";
-import { me } from "../lib/me";
-import { BASE, fmt, send, show, summaryOf, title } from "../lib/site";
+import { me, readMe } from "../lib/me";
+import { BASE, data, fmt, send, show, summaryOf, title } from "../lib/site";
 import { lang } from "../shell/i18n";
 import { underSummary } from "./summary";
 
@@ -130,6 +130,23 @@ const AfterSummary = ({ kind }: { kind: "term" | "item" }) => (
     <LoginForm heading="Log in" lede="You stay on this page" />
   </div>
 );
+
+/** Logs out; what the login could read is forgotten with it. */
+export const logOut = async () => { await send("/api/auth/sign-out"); data.clear(); await readMe(); };
+
+/** Where an admin page would be, for someone who is logged in with another account: says which one, and offers to change it. */
+const NotAdmin = () => {
+  const change = action(logOut, { done: () => location.reload() });
+  return (
+    <div class="lgpage"><div class="lgcard">
+      <div class="lghead"><h1>This account is not an administrator</h1><p><span>You are logged in as</span> <b translate="no">{me.peek().user?.email}</b></p></div>
+      <button type="button" class="lgbtn primary" disabled={() => change.busy.value} onClick={() => change.run()}>Log in with another account</button>
+      {() => change.error.value && <p class="ferr" role="alert">{change.error.value}</p>}
+      <p class="lgsmall"><a href={BASE}>Back to the app</a></p>
+    </div></div>
+  );
+};
+export const showNotAdmin = () => { title("Admin"); show(<NotAdmin />); };
 
 /** The pages anyone may open: the guide, the login and the form for publishers. */
 const OPEN = /^\/(login|removal|method(\/.*)?)$/;

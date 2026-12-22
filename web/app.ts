@@ -15,7 +15,7 @@ import { startKeyboard } from "./shell/palette";
 import { startInstall } from "./shell/install";
 import { startAccount } from "./shell/account";
 import { readWaiting, startAdmin } from "./shell/admin";
-import { loginInstead } from "./components/login";
+import { loginInstead, showNotAdmin } from "./components/login";
 import { me, needsLogin, ready } from "./lib/me";
 
 type Days = Record<string, DayMeta>;
@@ -65,7 +65,8 @@ function startPages() {
       document.documentElement.toggleAttribute("data-admin", inAdmin() && !!user?.admin);
       if (needsLogin() || (inAdmin() && !user && login !== "off")) return loginInstead(ctx);
       if (inAdmin() && user?.admin) void readWaiting();
-      return inAdmin() && !user?.admin ? () => notFound() : undefined;
+      if (!inAdmin() || user?.admin) return undefined;
+      return user ? showNotAdmin : () => notFound();
     },
   }));
 }

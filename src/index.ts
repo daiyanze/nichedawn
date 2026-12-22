@@ -40,6 +40,7 @@ import { ports, STORES_SCHEMA, termStores } from "./stores";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { alarm } from "./alarm";
 import { counted, monitor, sweepTraffic, tally } from "./traffic";
+import { featureOf, used } from "./usage";
 import { send, watch, type WatchEnv } from "./watch";
 
 export interface Env extends WatchEnv, LimitEnv, AuthEnv, AdminEnv {
@@ -349,7 +350,9 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     if (!allowed(need, caller)) return refusal(need, url.pathname, url.origin, !!caller);
     if (caller && need !== "account" && need !== "admin") ctx.waitUntil(count(env.ACCOUNTS!, caller).catch((e) => console.error("count:", e)));
   }
-  return withCookies(await answer(req, url, env, ctx, caller), caller?.cookies ?? []);
+  const res = await answer(req, url, env, ctx, caller), feature = res.ok && featureOf(req, url.pathname);
+  if (feature) used(env, feature);
+  return withCookies(res, caller?.cookies ?? []);
 }
 
 /** The answer to a request that was let in. */
@@ -369,7 +372,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
   if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
-  if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx));
+  if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx).map((t) => ({ ...t, run: (a) => { used(env, "mcp", t.name); return t.run(a); } })));
   if (url.pathname === "/agent.md")
     return new Response(agentMarkdown(url.origin, tools(env, url.origin, ctx), loginMode(env) === "on" ? TOKEN : ""), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
   if (url.pathname === "/feed.xml")

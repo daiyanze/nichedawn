@@ -107,6 +107,11 @@ export const sweepTraffic = (db: AccountsDb, now = Date.now()) => Promise.all([
 
 /** A range's length and the width of one point of its chart, in hours. */
 const RANGES: Record<MonitorRange, [hours: number, step: number]> = { "24h": [24, 1], "7d": [168, 6], "30d": [720, 24] };
+/** A range's points, in hours: how many hours, how many to a point, and the first one. */
+export function spanOf(range: MonitorRange, now: number) {
+  const [hours, step] = RANGES[range];
+  return { hours, step, first: Math.floor(now / HOUR) - hours + 1 };
+}
 export const rangeOf = (s: string | null): MonitorRange => (s && Object.hasOwn(RANGES, s) ? (s as MonitorRange) : "24h");
 
 type Row = { hour: number; what: string; n: number };
@@ -138,7 +143,7 @@ async function quotas(env: Env, now: number): Promise<AdminMonitor["quotas"]> {
 }
 
 export async function monitor(env: Env, range: MonitorRange, now = Date.now()): Promise<AdminMonitor> {
-  const db = env.ACCOUNTS!, [hours, step] = RANGES[range], last = Math.floor(now / HOUR), first = last - hours + 1, from = first * HOUR;
+  const db = env.ACCOUNTS!, { hours, step, first } = spanOf(range, now), last = first + hours - 1, from = first * HOUR;
   const [rows, faults, one, begun, quota] = await Promise.all([
     db.prepare("SELECT hour, what, n FROM traffic WHERE hour >= ?").bind(first).all<Row>(),
     db.prepare("SELECT path, message, sum(n) AS n, max(last) AS last FROM errors WHERE last >= ? GROUP BY path, message ORDER BY last DESC LIMIT 10").bind(from).all<Fault>(),

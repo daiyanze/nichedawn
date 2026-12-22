@@ -521,6 +521,11 @@ const PHRASES: Record<string, string> = {
   "Recent errors": "最近的报错", "Error": "报错", "Times": "次数", "Last": "最近一次", "No errors": "没有报错", "Unknown error": "未知错误",
   "This month's allowance": "这个月的额度", "Item": "项目", "Used": "用了", "Included": "包含", "Share": "占", "Database storage": "数据库大小", "Mails": "邮件", "Database rows read": "读的数据行",
   "Checked once a day. A mail goes out when more than 1% of a day's requests fail, or when 80% of an allowance is used": "每天检查一次。一天里报错超过 1%，或额度用到 80%，就发邮件",
+  // usage
+  "Usage": "使用情况", "Instant checks": "即时查词", "Term pages": "关键词页", "Extension pages": "插件页", "Extension searches": "搜索插件", "Extension lists": "插件列表", "Publisher pages": "发布者页",
+  "Feed reads": "读取订阅源", "Files downloaded": "下载文件", "MCP calls": "MCP 调用", "MCP calls by tool": "各工具的 MCP 调用次数", "Tool": "工具", "Visitors in Cloudflare": "去 Cloudflare 看访客统计",
+  "The counts could not be read": "读不到次数", "Cloudflare did not answer, or nothing has been counted yet": "Cloudflare 没有回应，或者还没有记录",
+  "A page opened again within an hour comes from the browser and is not counted": "一小时内重复打开的页面直接用浏览器里存的内容，不计入次数",
   // the data pipeline
   "Data pipeline": "数据管道", "Scan again today": "重跑今天的扫描", "Yes, start it": "确认开始", "Open on GitHub": "在 GitHub 查看",
   "Started. It shows here once it is done": "已开始，跑完会显示在这里",

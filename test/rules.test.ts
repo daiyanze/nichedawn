@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { LIMITS } from "../src/config";
 import { FEATURES, featuresOf, pageFeatures } from "../src/features";
-import type { AdminLimits, DayOver, Feature, Limit, Me, Rules } from "../src/me";
+import type { AdminLimits, AdminUserPage, DayOver, Feature, Limit, Me, Rules } from "../src/me";
 import { network, nextDay, readRules, sweepVisitors } from "../src/rules";
 import { site } from "./help/site";
 
@@ -140,4 +140,20 @@ describe("the settings", () => {
     await sweepVisitors(db, Date.parse("2026-12-22T05:00:00Z"));
     expect(rows("SELECT day FROM visitor_uses")).toEqual([{ day: "2026-12-09" }]);
   });
+});
+
+test("the page of a person: today and two weeks of every feature, next to what they may; saved numbers show before they are in force", async () => {
+  const { s, boss, ann, save } = await start(open({ feed: [1, 3], record: [0, 0] }, false));
+  await ann.ask("/feed.xml");
+  await ann.ask("/feed.xml");
+  await s.settle();
+  const id = (e: string) => s.rows<{ id: string }>("SELECT id FROM user WHERE email = ?", e)[0].id, page = (e = "ann@x.test") => boss.json<AdminUserPage>(`/api/admin/user?id=${id(e)}`);
+  s.rows("INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, ?, 'mcp', 9), (?1, '2020-01-01', 'mcp', 50)", id("ann@x.test"), new Date(Date.now() - 86400_000).toISOString().slice(0, 10));
+  const p = await page(), of = (f: Feature) => p.features.find((x) => x.id === f);
+  expect(p.features).toHaveLength(FEATURES.length);
+  expect(p.features.slice(0, 2)).toEqual([{ id: "feed", n: 2, today: 2, limit: 3 }, { id: "mcp", n: 9, today: 0, limit: null }]);
+  expect([p.inForce, of("record")!.limit, p.resets > Date.now()]).toEqual([false, 0, true]);
+  await save(open({ feed: [1, 3] }));
+  expect((await page()).inForce).toBe(true);
+  expect((await page("boss@x.test")).features.every((f) => f.limit === null)).toBe(true);
 });

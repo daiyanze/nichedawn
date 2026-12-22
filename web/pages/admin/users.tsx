@@ -4,7 +4,7 @@ import { action, computed, For, Html, setQuery, signal, type PageCtx } from "../
 import { ic } from "../../components/icons";
 import { bars } from "../../components/bars";
 import { FEATURE } from "../../lib/features";
-import { ago } from "../../lib/when";
+import { ago, clock } from "../../lib/when";
 import { data, fmt, load, q, send, show, title } from "../../lib/site";
 
 const LIST = "/api/admin/users", ONE = "/api/admin/user";
@@ -40,7 +40,25 @@ export default async function usersPage(ctx: PageCtx) {
   const pick = (id: string | null) => { picked.value = id; one.value = null; keep(); if (id) void open.run(id); };
   if (picked.peek()) await open.run(picked.peek()!);
 
-  const sure = signal(false);
+  const sure = signal(false), every = signal(false);
+  /** What one person did with each feature, next to what they may. */
+  const Uses = ({ u }: { u: AdminUserPage }) => {
+    const used = u.features.filter((f) => f.n > 0), limited = u.features.some((f) => f.limit !== null);
+    return (
+      <section class="adperf">
+        <h3>Use of each feature</h3>
+        {() => (every.value || used.length > 0) && <table>
+          <thead><tr><th>Feature</th><th class="n">Today</th><th class="n">14 days</th></tr></thead>
+          <tbody>{(every.value ? u.features : used).map((f) => (
+            <tr class={{ full: !!f.limit && f.today >= f.limit }}><td>{FEATURE[f.id]}</td><td class="n">{f.limit === 0 ? "Closed" : f.limit ? `${fmt(f.today)} / ${fmt(f.limit)}` : fmt(f.today)}</td><td class="n">{fmt(f.n)}</td></tr>
+          ))}</tbody>
+        </table>}
+        {!used.length && <p class="meta">Nothing used in 14 days</p>}
+        {used.length < u.features.length && <button type="button" class="linkbtn" onClick={() => { every.value = !every.value; }}>{() => (every.value ? "Only what was used" : `Show all ${u.features.length}`)}</button>}
+        <p class="meta">{u.state === "admin" ? "Administrators have no limits" : !limited ? "No feature has a limit" : u.inForce ? `The number after the slash is the limit a day. It starts again at ${clock(u.resets, u.resets)}` : "The number after the slash is the limit a day. Uses are only counted for now, nobody is stopped"}</p>
+      </section>
+    );
+  };
   const act = action((what: "logout" | "tokens" | "ban" | "unban", id: string) => send<AdminUserPage>(`/api/admin/user-${what}`, { id }), {
     done: (u) => {
       data.clear();
@@ -64,7 +82,7 @@ export default async function usersPage(ctx: PageCtx) {
         <p class="meta">{`${waysOf(u)}, joined ${u.created.slice(0, 10)}`}</p>
         <dl class="adfacts">{rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         {u.days.length > 0 && <figure class="adbars"><Html html={bars(lastDays(u))} /><figcaption class="meta">Requests a day</figcaption></figure>}
-        {u.features.length > 0 && <><h3>Features used in 14 days</h3><dl class="adfacts">{u.features.map((f) => <div><dt>{FEATURE[f.id] ?? f.id}</dt><dd>{fmt(f.n)}</dd></div>)}</dl></>}
+        <Uses u={u} />
         {u.state === "odd" && <p><span class="chipst u-odd"><i></i>{times > 1 ? `${times} times what people usually read in a day` : "Far more than people usually read in a day"}</span></p>}
         {u.state !== "admin" && (
           <p class="acts">

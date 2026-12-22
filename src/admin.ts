@@ -6,13 +6,14 @@ import { sameSite, type Caller } from "./account";
 import type { AccountsDb, AuthEnv } from "./auth";
 import { ADMIN } from "./config";
 import { nearlyFull, tooManyErrors } from "./alarm";
+import { FEATURES } from "./features";
 import { missingTable, type Db } from "./items";
 import type { AdminHome, AdminPipeline, AdminUser, AdminUserPage, AdminUsers, UserState } from "./me";
 import { freshOf, isBehind, isJob, JOBS, runOf, RUNS_SQL, scansOf, type RunRow } from "./runs";
 import { isBanned } from "./tokens";
 import { monitor, rangeOf } from "./traffic";
 import { countOpen, handle, listRequests, reread, RequestError } from "./requests";
-import { limitsPage, readRules, saveRules } from "./rules";
+import { limitsPage, nextDay, readRules, rulesOf, saveRules, setFor } from "./rules";
 import { testMail } from "./digest";
 import { tokyoDay } from "./watch";
 import { usage, type UsageEnv } from "./usage";
@@ -67,17 +68,20 @@ async function users(db: AccountsDb, url: URL, now: number, limit: number): Prom
   return { users: rows.map((r) => user(r, odd, now)), found: n.n, all: all_.n, odd: odds.n };
 }
 
-async function one(db: AccountsDb, id: string, now: number): Promise<AdminUserPage | null> {
-  const day = dayOf(now), { usual, odd } = await measure(db, now);
-  const [[r], tokens, sessions, days, features, log] = await Promise.all([
+async function one(env: AuthEnv, id: string, now: number): Promise<AdminUserPage | null> {
+  const db = env.ACCOUNTS!, day = dayOf(now), { usual, odd } = await measure(db, now);
+  const [{ rules }, [r], tokens, sessions, days, used, log] = await Promise.all([
+    rulesOf(env, now, true),
     all<Row>(db, `SELECT ${COLS} FROM user u WHERE u.id = ?`, day, id),
     all<AdminUserPage["tokenList"][number]>(db, "SELECT name, tail, used FROM token WHERE user_id = ? AND kind = 'full' ORDER BY created DESC", id),
     all<{ n: number }>(db, 'SELECT count(*) AS n FROM session WHERE "userId" = ? AND "expiresAt" > ?', id, new Date(now).toISOString()),
     all<AdminUserPage["days"][number]>(db, "SELECT day, web, token, limited FROM uses WHERE user_id = ? AND day > ? ORDER BY day", id, dayOf(now - ADMIN.userDays * 86400_000)),
-    all<AdminUserPage["features"][number]>(db, "SELECT feature AS id, sum(n) AS n FROM feature_uses WHERE user_id = ? AND day > ? GROUP BY feature ORDER BY n DESC, feature", id, dayOf(now - ADMIN.userDays * 86400_000)),
+    all<{ id: string; n: number; today: number }>(db, "SELECT feature AS id, sum(n) AS n, sum(CASE WHEN day = ? THEN n ELSE 0 END) AS today FROM feature_uses WHERE user_id = ? AND day > ? GROUP BY feature", day, id, dayOf(now - ADMIN.userDays * 86400_000)),
     all<AdminUserPage["log"][number]>(db, "SELECT l.at, l.what, u.email AS admin FROM admin_log l LEFT JOIN user u ON u.id = l.admin WHERE l.target = ? ORDER BY l.at DESC LIMIT 5", id),
   ]);
-  return r ? { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, features, log } : null;
+  if (!r) return null;
+  const features = FEATURES.map((f) => { const x = used.find((u) => u.id === f); return { id: f, n: x?.n ?? 0, today: x?.today ?? 0, limit: setFor(rules, f, r.role === "admin") }; }).sort((a, b) => b.today - a.today || b.n - a.n);
+  return { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, features, inForce: rules.on, resets: nextDay(now), log };
 }
 
 /** What the scan's database says; a table that is not there yet is empty. */
@@ -149,7 +153,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (what === "requests") return done(await listRequests(db, now));
     if (what === "users") return done(await users(db, url, now, ADMIN.page));
     if (what === "user") {
-      const u = await one(db, url.searchParams.get("id") ?? "", now);
+      const u = await one(env, url.searchParams.get("id") ?? "", now);
       return u ? done(u) : fail(404, "No such user.");
     }
     if (what === "users.csv") {
@@ -187,7 +191,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
   const log = () => db.prepare("INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, ?, ?)").bind(now, c.person.id, what, id);
   const run = async (...sql: string[]) => {
     await db.batch([...sql.map((s) => db.prepare(s).bind(id)), log()] as unknown as D1PreparedStatement[]);
-    return done((await one(db, id, now))!);
+    return done((await one(env, id, now))!);
   };
   const OUT = 'DELETE FROM session WHERE "userId" = ?';
   if (!target) return fail(404, "No such user.");

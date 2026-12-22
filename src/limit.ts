@@ -16,6 +16,7 @@ export interface LimitEnv {
   LIMIT_CHECK?: Limiter;
   LIMIT_API?: Limiter;
   LIMIT_PAGE?: Limiter;
+  LIMIT_LOGIN?: Limiter;
 }
 
 /**
@@ -25,6 +26,9 @@ export interface LimitEnv {
  */
 export function limitFor(path: string): keyof LimitEnv | null {
   if (path === "/api/check") return "LIMIT_CHECK";
+  if (path.startsWith("/api/auth/")) return "LIMIT_LOGIN";
+  // read once by every page that is opened, and cheap
+  if (path === "/api/me") return null;
   if (path.startsWith("/api/") || path === "/mcp" || path === "/follow.xml") return "LIMIT_API";
   if (SUMMARY_PAGE.test(path)) return "LIMIT_PAGE";
   return null;

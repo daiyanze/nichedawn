@@ -213,12 +213,12 @@ export async function databaseId(name = DB) {
 }
 
 /** `wrangler d1 execute` on the database, local or remote; give a SQL file or one command. */
-export async function d1(local: boolean, what: { file: string } | { command: string }, db = DB) {
+export async function d1(local: boolean, what: { file: string } | { command: string }, db = { binding: "DB", name: DB }) {
   await mkdir(".wrangler", { recursive: true });
-  // local: no id and the state folder of `wrangler dev`, so `bun run dev` serves the pages from the same local database
+  // local: no id (the database is then found by its binding, as wrangler.jsonc names it) and the state folder of `wrangler dev`, so `bun run dev` serves the pages from the same local database
   const cfg = resolve(".wrangler/d1.jsonc");
-  await Bun.write(cfg, JSON.stringify({ name: "nichedawn-d1", compatibility_date: "2026-12-01", d1_databases: [{ binding: "DB", database_name: db, ...(local ? {} : { database_id: await databaseId(db) }) }] }));
-  const base = ["bunx", "wrangler", "d1", "execute", db, "-c", cfg, ...(local ? ["--local", "--persist-to", resolve(".wrangler/state")] : ["--remote"])];
+  await Bun.write(cfg, JSON.stringify({ name: "nichedawn-d1", compatibility_date: "2026-12-01", d1_databases: [{ binding: db.binding, database_name: db.name, ...(local ? {} : { database_id: await databaseId(db.name) }) }] }));
+  const base = ["bunx", "wrangler", "d1", "execute", db.name, "-c", cfg, ...(local ? ["--local", "--persist-to", resolve(".wrangler/state")] : ["--remote"])];
   return "file" in what ? sh([...base, "--file", what.file, "-y"]) : sh([...base, "--json", "--command", what.command]);
 }
 

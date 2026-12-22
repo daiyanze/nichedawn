@@ -20,7 +20,7 @@ export async function readFollowed(path = FOLLOWED): Promise<string[]> {
 if (import.meta.main) {
   let terms: string[] = [];
   try {
-    terms = (JSON.parse(await d1(process.argv.includes("--local"), { command: FOLLOWED_SQL }, "nichedawn-accounts"))[0]?.results as { term: string }[]).map((r) => r.term);
+    terms = (JSON.parse(await d1(process.argv.includes("--local"), { command: FOLLOWED_SQL }, { binding: "ACCOUNTS", name: "nichedawn-accounts" }))[0]?.results as { term: string }[]).map((r) => r.term);
   } catch {
     // the day's scan does not depend on it. Not the message: it could quote the answer
     console.log("::warning::the followed terms could not be read; the scan goes on without them");

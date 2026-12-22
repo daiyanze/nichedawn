@@ -686,6 +686,10 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
 .adlist{overflow-x:auto}.adlist td{height:40px;box-sizing:border-box;white-space:nowrap}.adlist tbody tr{cursor:default}.adlist tbody tr:hover,.adlist tr[aria-selected=true]{background:var(--row-h)}
 .adlist .linkbtn{padding:0;font-weight:500;color:var(--text-primary);text-decoration:none}.adlist>button{margin-top:12px}
 .adusers.on .adlist :is(th,td):is(:nth-child(2),:nth-child(3)){display:none}
+/* a person over the list, from the right edge of the window */
+.adside{position:fixed;z-index:30;inset:8px 8px 8px auto;width:min(460px,100vw - 16px);box-sizing:border-box;padding:20px 24px;overflow-y:auto;overscroll-behavior:contain;border-radius:12px;background:var(--surface-1);box-shadow:0 0 0 1px var(--line),-12px 0 40px rgb(0 0 0/.14);outline:0;visibility:hidden;transform:translateX(calc(100% + 16px));transition:transform .2s ease,visibility 0s .2s}
+.adside.on{visibility:visible;transform:none;transition:transform .2s ease}.adside .adone h2{padding-right:40px}
+.adsideX,.adsideX:hover{position:absolute;top:14px;right:16px;display:grid;place-items:center;width:32px;min-height:32px;padding:0;background:none}.adsideX:hover{background:var(--row-h)}.adsideX svg{width:16px;height:16px}
 .u-odd{--dot:var(--warn-dot,#d08700)}.u-banned{--dot:var(--spam)}
 .adone h2{margin:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}.adone>.meta{margin:4px 0 16px}
 .adfacts{margin:0 0 16px}.adfacts div{display:flex;justify-content:space-between;gap:16px;padding:6px 0}.adfacts dt{color:var(--text-secondary)}.adfacts dd{margin:0;font-weight:500;font-variant-numeric:tabular-nums}
@@ -739,5 +743,6 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
  .adsteps .gt,.adruns :is(th,td):nth-child(3){display:none}.adsteps :is(th,td):is(:nth-child(4),:nth-child(5)){display:none}.adruns :is(th,td):nth-child(4){display:none}.adlist .adruns td:last-child,.adruns .chipst{white-space:normal}
  .adlimits thead{display:none}.adlimits tr{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0;border-bottom:1px solid var(--grid)}.adlist .adlimits td{padding:0;border:0}.adlimits td:first-child{grid-column:1/-1}.adlimwho{display:block;margin-bottom:4px;font-size:12px;color:var(--text-secondary)}
  .adlimset{flex-wrap:wrap}.adlimset :is(.selbtn,input){min-height:44px}
+ .adside{inset:0;width:100%;border-radius:0;padding:16px}.adsideX{width:44px;min-height:44px;top:6px;right:6px}
  .adfind input{width:100%}.adseg button,.adone .acts button{min-height:44px}
 }

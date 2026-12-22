@@ -1,11 +1,11 @@
 /** /admin/users: everyone with an account, who stands out, and what can be done about them. ?q= ?show= ?id= are the state of the page. */
 import type { AdminUser, AdminUserPage, AdminUsers, UserState } from "../../../src/me";
-import { action, computed, For, Html, setQuery, signal, type PageCtx } from "../../../lean";
+import { action, computed, For, Html, listen, setQuery, signal, type PageCtx } from "../../../lean";
 import { ic } from "../../components/icons";
 import { bars } from "../../components/bars";
 import { FEATURE } from "../../lib/features";
 import { ago, clock } from "../../lib/when";
-import { data, fmt, load, q, send, show, title } from "../../lib/site";
+import { app, data, fmt, load, q, send, show, title } from "../../lib/site";
 
 const LIST = "/api/admin/users", ONE = "/api/admin/user";
 const SHOW: [id: string, label: string][] = [["all", "All"], ["odd", "Stand out"], ["banned", "Banned"], ["admin", "Administrators"]];
@@ -35,12 +35,24 @@ export default async function usersPage(ctx: PageCtx) {
   });
   const again = () => { keep(); asked++; clearTimeout(timer); timer = window.setTimeout(() => void more.run(0), 200); };
 
-  const one = signal<AdminUserPage | null>(null);
-  const open = action(async (id: string) => { const u = await load<AdminUserPage>(`${ONE}?id=${q(id)}`); if (picked.peek() === id) one.value = u; });
-  const pick = (id: string | null) => { picked.value = id; one.value = null; keep(); if (id) void open.run(id); };
+  const one = signal<AdminUserPage | null>(null), sure = signal(false);
+  const open = action(async (id: string) => { const url = `${ONE}?id=${q(id)}`; data.clear(url); const u = await load<AdminUserPage>(url); if (picked.peek() === id) one.value = u; });
+  // the person slides in over the list from the right. A press on another row changes who it is, one beside it closes it
+  let from: Element | null = null;
+  const pick = (id: string | null) => {
+    if (id === picked.peek()) return;
+    if (id && !picked.peek()) from = document.activeElement;
+    picked.value = id;
+    sure.value = false;
+    keep();
+    if (id) { one.value = null; side.scrollTop = 0; side.focus({ preventScroll: true }); void open.run(id); }
+    else if (side.contains(document.activeElement) && from instanceof HTMLElement && from.isConnected) from.focus({ preventScroll: true });
+  };
+  listen(document, "keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && picked.peek() && (document.activeElement === document.body || app.contains(document.activeElement))) pick(null); });
+  listen(document, "click", (e) => { const at = e.composedPath(); if (picked.peek() && at.includes(app) && !at.includes(side) && !at.some((x) => x instanceof HTMLTableRowElement)) pick(null); });
   if (picked.peek()) await open.run(picked.peek()!);
 
-  const sure = signal(false), every = signal(false);
+  const every = signal(false);
   /** What one person did with each feature, next to what they may. */
   const Uses = ({ u }: { u: AdminUserPage }) => {
     const used = u.features.filter((f) => f.n > 0), limited = u.features.some((f) => f.limit !== null);
@@ -69,7 +81,7 @@ export default async function usersPage(ctx: PageCtx) {
   });
 
   const person = (u: AdminUserPage | null, failed: string | null) => {
-    if (!u) return failed ? <p class="ferr" role="alert">{failed}</p> : <p class="meta">Loading</p>;
+    if (!u) return !picked.peek() ? null : failed ? <p class="ferr" role="alert">{failed}</p> : <p class="meta">Loading</p>;
     const stopped = u.days.at(-1)?.limited ?? 0, times = u.usual ? Math.round(u.today / u.usual) : 0;
     const rows: [string, string][] = [
       ["Last used", u.last ? ago(u.last) : "Not yet"], ["Requests today", fmt(u.today)], ["Stopped by the limit", fmt(stopped)],
@@ -77,7 +89,6 @@ export default async function usersPage(ctx: PageCtx) {
     ];
     return (
       <>
-        <button type="button" class="linkbtn adclose" onClick={() => pick(null)}>Everyone</button>
         <h2 translate="no">{u.email}</h2>
         <p class="meta">{`${waysOf(u)}, joined ${u.created.slice(0, 10)}`}</p>
         <dl class="adfacts">{rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
@@ -101,6 +112,13 @@ export default async function usersPage(ctx: PageCtx) {
     );
   };
 
+  const side = (
+    <aside class={() => (picked.value ? "adside on" : "adside")} inert={() => !picked.value} tabindex={-1} aria-label="Account">
+      <button type="button" class="adsideX" aria-label="Close" title="Close" onClick={() => pick(null)}><Html html={ic("close")} /></button>
+      <div class="adone">{() => person(one.value, open.error.value)}</div>
+    </aside>
+  ) as HTMLElement;
+
   const rows = computed(() => list.value.users);
   show(
     <div class="phead"><h1>People</h1><a class="btn" href={() => `/api/admin/users.csv?show=${q(kind.value)}&q=${q(find.value.trim())}`} download><Html html={ic("download")} />Export CSV</a></div>,
@@ -110,7 +128,7 @@ export default async function usersPage(ctx: PageCtx) {
         <button type="button" aria-pressed={() => String(kind.value === id)} onClick={() => { kind.value = id; again(); }}>{label}{() => (id === "odd" && list.value.odd ? <span class="n">{list.value.odd}</span> : null)}</button>
       ))}</span>
     </div>,
-    <div class={() => (picked.value ? "adusers on" : "adusers")}>
+    <div class="adusers">
       <div class="adlist">
         <table>
           <thead><tr><th>Address</th><th>Login</th><th>Joined</th><th>Last used</th><th class="n">Today</th><th class="n">Tokens</th><th>State</th></tr></thead>
@@ -129,7 +147,7 @@ export default async function usersPage(ctx: PageCtx) {
         {() => list.value.users.length > 0 && list.value.users.length < list.value.found && <button type="button" disabled={() => more.busy.value} onClick={() => more.run(list.peek().users.length)}>{`Show more, ${fmt(list.value.found - list.value.users.length)} left`}</button>}
         {() => more.error.value && <p class="ferr" role="alert">{more.error.value}</p>}
       </div>
-      {() => picked.value && <aside class="adone">{() => person(one.value, open.error.value)}</aside>}
     </div>,
+    side,
   );
 }

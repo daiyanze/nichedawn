@@ -59,10 +59,12 @@ function Trend({ term, idx, hist, scanDays }: { term: string; idx: TermIndex; hi
 /** /term?t=: the brief from the latest scan that checked the term; when no scan did, from the instant check. */
 export default async function termPage() {
   const term = (new URLSearchParams(location.search).get("t") ?? "").trim().toLowerCase();
-  title(term || "Term");
+  if (!term) title("Term");
   if (!term) return show(<h1>Term</h1>, <p class="meta">No term given. <a href="/check">Check a term</a>.</p>);
   // opened by its address: the Worker's summary is on screen and stays until everything is in
   const first = summaryOf(term);
+  // the Worker's title says more to a search engine than the term alone
+  if (!first) title(term);
   if (!first) show(<h1>{term}</h1>, <p class="loading">Reading the store…</p>);
   const [got, stores, payoff, idx, hist, days] = await Promise.all([
     first ? loadBrief(term).catch((e) => ({ error: String(e) })) : loadBrief(term), loadStores(term), load<Payoff | null>("/data/index/payoff.json").catch(() => null),

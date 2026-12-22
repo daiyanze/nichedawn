@@ -20,7 +20,7 @@ const FILES = /^\/(manifest\.webmanifest|robots\.txt|sitemap\.xml|llms\.txt|inte
 const FOLDERS = /^\/(docs|icons|icon|panel|blog|legal|manual|record|weekly)\/[\w./-]*$/;
 
 /** The first pages of the plain folders. */
-const PLAIN = new Set(["/blog", "/manual", "/record", "/weekly"]);
+const PLAIN = new Set(["/zh", "/blog", "/manual", "/record", "/weekly"]);
 
 export function needs(path: string): Need {
   // The file store reads "%2f" and "%64ata" as the letters they stand for, and none of our addresses has a "%":

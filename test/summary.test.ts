@@ -7,7 +7,7 @@ import { INDEX } from "../src/config";
 import worker, { type Env } from "../src/index";
 import type { Db, ItemRow } from "../src/items";
 import { limitFor } from "../src/limit";
-import { itemSummary, ORIGIN, sitemap, termSummary, withSummary } from "../src/summary";
+import { itemListed, itemSummary, ORIGIN, sitemap, termSummary, withSummary } from "../src/summary";
 import { zh } from "../web/shell/zh";
 
 const O = "https://x.test", ID = "a".repeat(32), DAY = "2026-12-22";
@@ -20,12 +20,12 @@ const brief = (over: Partial<Brief> = {}): Brief => ({
 const item: ItemRow = { id: ID, name: "Tabs $& \"Co\" <i>", users: 12345, rating: 4.56, ratings: 78, category: "productivity/tools", created: "2026-01-02", updated: "2026-11-03", site: "x.example", publisher: "u1", summary: "Tidy & quick", read: DAY };
 
 /** The words on the page that the language switch has to know: everything but names and figures. */
-const words = (body: string) => [...body.replace(/<(\w+)[^>]*translate="no"[^>]*>[\s\S]*?<\/\1>/g, "").matchAll(/>([^<]+)</g)].map((m) => m[1].replace(/&#39;/g, "'").trim()).filter((t) => /[A-Za-z]/.test(t));
+const words = (body: string) => [...body.replace(/<(\w+)[^>]*translate="no"[^>]*>[\s\S]*?<\/\1>/g, "").matchAll(/>([^<]+)</g)].map((m) => m[1].replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim()).filter((t) => /[A-Za-z]/.test(t));
 
 describe("summary", () => {
   test("a term: the call and key figures, nothing about the rivals", () => {
     const s = termSummary(brief(), DAY), page = withSummary(shell, s, O);
-    expect(page).toContain("<title>pdf &lt;b&gt; tool | Nichedawn</title>");
+    expect(page).toContain("<title>pdf &lt;b&gt; tool: Chrome extension keyword, demand and competition | Nichedawn</title>");
     expect(page).toContain(`<link rel="canonical" href="${O}/app/term?t=pdf%20%3Cb%3E%20tool">`);
     for (const t of ["Watch", "+84 users a day", "biggest has 420 users", "9 days left", "7 extensions have the term in their name"]) expect(s.body).toContain(t);
     expect(page).not.toContain("noindex");
@@ -47,16 +47,33 @@ describe("summary", () => {
     expect(withSummary(shell, null, O)).toContain("noindex");
   });
   test("every phrase has its Chinese", () => {
-    const bodies = [termSummary(brief(), DAY), termSummary(brief({ matched: 1, entrants: 0, rivals: [], verdict: "SKIP" }), DAY),
+    const bodies = [termSummary(brief(), DAY), termSummary(brief({ matched: 1, entrants: 0, rivals: [], verdict: "SKIP" }), DAY), termSummary(brief({ verdict: "GO", big: 1 }), DAY), termSummary(brief({ verdict: "SKIP", days_left: 0, big: 2 }), DAY),
       itemSummary({ item, latest: { day: DAY, users: 5 }, gone: DAY }), itemSummary({ item: { ...item, rating: null, ratings: null }, latest: null, gone: null })].map((s) => s.body);
     // "From the scan of <a>…</a>" is known as a whole
     const missing = bodies.flatMap(words).filter((t) => t !== "From the scan of" && zh(t) === null);
     expect(missing).toEqual([]);
   });
+  test("a term in Chinese: an address, a head and words of its own", () => {
+    const s = termSummary(brief(), DAY, "zh"), page = withSummary(shell, s, O), at = `${O}/app/term?t=pdf%20%3Cb%3E%20tool`;
+    expect(page).toContain('<html lang="zh-CN" class="i18n" data-lang="zh">');
+    expect(page).toContain("<title>pdf &lt;b&gt; tool：Chrome 插件关键词的需求和竞争 | Nichedawn</title>");
+    expect(page).toContain(`<link rel="canonical" href="${at}&amp;lang=zh">`);
+    for (const p of [page, withSummary(shell, termSummary(brief(), DAY), O)]) {
+      expect(p).toContain(`hreflang="en" href="${at}">`);
+      expect(p).toContain(`hreflang="zh-CN" href="${at}&amp;lang=zh">`);
+    }
+    // nothing but the term, names and units stays in English
+    expect(s.body.replaceAll("pdf &lt;b&gt; tool", "").replace(/<[^>]+>/g, "").replace(/Chrome|Nichedawn/g, "")).not.toMatch(/[A-Za-z]/);
+    expect(s.body).toContain('href="/manual/zh/verdict"');
+    expect(page).toContain("今日");
+  });
+  test("no questions and answers where no extension has the term", () => expect(termSummary(brief({ matched: 0, entrants: 0, rivals: [] }), DAY).body).not.toContain("faq"));
   test("the sitemap holds full addresses, escaped", () => {
     const m = sitemap([{ term: "a & b", day: DAY }], [ID]);
     expect(m).toContain(`<loc>${ORIGIN}/app/term?t=a%20%26%20b</loc><lastmod>${DAY}</lastmod>`);
+    expect(m).toContain(`<loc>${ORIGIN}/app/term?t=a%20%26%20b&amp;lang=zh</loc>`);
     expect(m).toContain(`<loc>${ORIGIN}/app/item?id=${ID}</loc>`);
+    expect([itemListed({ users: INDEX.listed }), itemListed({ users: INDEX.listed - 1 })]).toEqual([true, false]);
   });
 });
 
@@ -86,8 +103,10 @@ describe("the Worker", () => {
   };
 
   test("writes the summary, and answers the second visitor from the cache", async () => {
-    for (let i = 0; i < 2; i++) expect(await (await get("/app/term?t=PDF%20tool")).text()).toContain("<title>pdf tool | Nichedawn</title>");
+    for (let i = 0; i < 2; i++) expect(await (await get("/app/term?t=PDF%20tool")).text()).toContain("<title>pdf tool: Chrome extension keyword, demand and competition | Nichedawn</title>");
     expect(kept.size).toBe(1);
+    expect(await (await get("/app/term?t=pdf%20tool&lang=zh")).text()).toContain('data-lang="zh"');
+    expect(kept.size).toBe(2);
     const page = await (await get(`/app/item?id=${ID}`)).text();
     expect(page).toContain("3,000");
     expect(page).toContain(`users on ${DAY}`);

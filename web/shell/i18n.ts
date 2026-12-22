@@ -11,7 +11,18 @@ import { dropdown, kept } from "../../lean";
 import { APP } from "../../src/config";
 
 export type Lang = "en" | "zh";
-export const lang: Lang = kept.get("lang") === "zh" ? "zh" : "en";
+/** A page at a Chinese address of its own (/zh, a keyword with &lang=zh) is in Chinese for everyone. It does not change a choice made before, and is the choice of who made none. */
+const addressed = document.documentElement.dataset.lang === "zh";
+export const lang: Lang = addressed || kept.get("lang") === "zh" ? "zh" : "en";
+if (addressed && !kept.get("lang")) kept.set("lang", "zh");
+
+/** Draws the page again in the language just chosen: the same address, or the English one of a page that is at its Chinese address. */
+function again() {
+  const url = new URL(location.href);
+  if (!url.searchParams.has("lang")) return location.reload();
+  url.searchParams.delete("lang");
+  location.assign(url);
+}
 
 /** Another language chosen by hand. The next page of the app tells the account (lib/me.ts), wherever on the site it was chosen. */
 export const chooseLang = (l: Lang) => { kept.set("lang", l); kept.set("langNew", "1"); };
@@ -91,7 +102,7 @@ const LANGS: { id: Lang; short: string; name: string; tag: string }[] = [
  * The language menu in the rail: a small pill naming the current language opens a list of all of them. The blog's
  * pages are in one language each: they say which one (now) and what a choice does (go) instead of drawing again.
  */
-export function bindLangButton(btn: HTMLElement, now: Lang = lang, go: (l: Lang) => void = () => location.reload()) {
+export function bindLangButton(btn: HTMLElement, now: Lang = lang, go: (l: Lang) => void = again) {
   const box = btn.parentElement!;
   const cur = LANGS.find((l) => l.id === now)!;
   btn.innerHTML = `<span lang="${cur.tag}">${cur.short}</span>${CHEVRON}`;

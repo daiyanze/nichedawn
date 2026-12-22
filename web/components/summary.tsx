@@ -7,7 +7,8 @@ export function underSummary(el: HTMLElement, note: Child) {
   // the note that the day's uses are used up is not replaced by one that says less
   if (over.peek() && el.querySelector(".lgover")) return;
   el.querySelector(".rest")?.remove();
-  el.append(<div class="rest">{note}</div>);
+  // before the questions and answers of a term: what the reader can do next comes first
+  el.insertBefore(<div class="rest">{note}</div>, el.querySelector(".faq"));
 }
 
 /** The usual note; `href` is the page's own address, from the app's root. */

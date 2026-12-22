@@ -405,6 +405,7 @@ form.grow{flex:1 1 320px}
 /* ---- verdict first: the call, the three signs, the odds, the plan (home, term page, check) ---- */
 .call{display:inline-flex;align-items:center;font-weight:500;padding:.2rem .6rem;border-radius:6px;white-space:nowrap;background:var(--bg);color:var(--fg)}
 .c-go{--bg:var(--go);--fg:var(--raised)}.c-watch{--bg:var(--watch-bg);--fg:var(--watch)}.c-skip{--bg:var(--dorm-bg);--fg:var(--dorm-fg)}
+.faq{max-width:720px;margin-top:28px}.faq h2{font-size:16px;line-height:24px;margin:24px 0 6px}.faq p{margin:0}.faq .facts{margin-top:16px}
 .leadhead{display:flex;flex-wrap:wrap;gap:.5rem .7rem;align-items:center}.leadhead h2{margin:0;font-size:15px;flex:1;min-width:0;overflow-wrap:anywhere}.leadhead h2 a{text-decoration:none}
 .leadhead .why{flex:1;min-width:14rem}.leadhead>.meta{margin-left:auto}
 .why{margin:0;color:var(--text-secondary)}

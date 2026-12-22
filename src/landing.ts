@@ -9,6 +9,8 @@ import { samples, type Sample } from "./sample";
 import { statusCls, termChart } from "../web/components/termchart";
 import { COATS, place, point, r1, sit, stand } from "./meerkat";
 import { zh } from "../web/shell/zh";
+import { ORIGIN } from "./summary";
+import { toZh } from "./tozh";
 
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const num = (n: number) => n.toLocaleString("en-US");
@@ -218,3 +220,12 @@ export function landingHtml(tpl: string, t: Today | null, scans: Record<string, 
   };
   return tpl.replace(/<!--\/?proof-->/g, "").replace(/\{\{(\w+)\}\}/g, (all, k: string) => fill[k] ?? all);
 }
+
+/** The landing page in Chinese (/zh), from the finished English one. */
+export const landingZh = (page: string): string => {
+  const one = (html: string, re: RegExp) => html.replace(re, (all, a: string, t: string, b: string) => { const to = zh(t); return to === null ? all : a + to + b; });
+  let out = toZh(page).replace('<html lang="en">', '<html lang="zh-CN" class="i18n" data-lang="zh">')
+    .replace(`<link rel="canonical" href="${ORIGIN}/">`, `<link rel="canonical" href="${ORIGIN}/zh">`).replace(`property="og:url" content="${ORIGIN}/"`, `property="og:url" content="${ORIGIN}/zh"`);
+  for (const p of ['name="description"', 'property="og:title"', 'property="og:description"']) out = one(out, new RegExp(`(<meta ${p} content=")([^"]+)(">)`));
+  return out;
+};

@@ -15,7 +15,7 @@ import { startKeyboard } from "./shell/palette";
 import { startInstall } from "./shell/install";
 import { startAccount } from "./shell/account";
 import { readWaiting, startAdmin } from "./shell/admin";
-import { loginInstead, showNotAdmin } from "./components/login";
+import { loginInstead } from "./components/login";
 import { me, needsLogin, ready } from "./lib/me";
 
 type Days = Record<string, DayMeta>;
@@ -61,12 +61,12 @@ function startPages() {
     // no login yet: the login where the page would be, on every page but the open ones
     guard: async (ctx) => {
       await ready;
-      const { user, login } = me.peek();
+      const { user } = me.peek();
       document.documentElement.toggleAttribute("data-admin", inAdmin() && !!user?.admin);
-      if (needsLogin() || (inAdmin() && !user && login !== "off")) return loginInstead(ctx);
+      if (needsLogin()) return loginInstead(ctx);
       if (inAdmin() && user?.admin) void readWaiting();
-      if (!inAdmin() || user?.admin) return undefined;
-      return user ? showNotAdmin : () => notFound();
+      // to anyone else these addresses are like any that does not exist: nothing says that there is an admin
+      return inAdmin() && !user?.admin ? () => notFound() : undefined;
     },
   }));
 }

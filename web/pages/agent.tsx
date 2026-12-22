@@ -24,7 +24,7 @@ async function copy(from: HTMLElement) {
 const Copy = () => <Html html={ic("copy")} />;
 
 export default function agentPage() {
-  const o = location.origin, closed = me.peek().login === "on";
+  const o = location.origin, closed = !!me.peek().mcpToken;
   // where the site asks for a login, the texts carry a token: a word in its place until one is made here
   const token = signal(closed ? TOKEN : "");
   const make = action(() => send<{ token: string }>("/api/account/token", { name: "AI agent" }, { clears: ["/api/account"] }), { done: (r) => { token.value = r.token; } });

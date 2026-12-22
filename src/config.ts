@@ -1,4 +1,5 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
+import type { Feature, Limit } from "./me";
 
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
@@ -152,6 +153,21 @@ export const LOGIN = {
   codesPerDay: 90, // to everyone
   keepUsesDays: 400, // counts of requests per person and day
   tokens: 10, // personal tokens a person can have
+};
+
+/**
+ * Who may use each feature and how often a day, until the administrator saves settings of their own (rules.ts, /app/admin/limits).
+ * 0: closed, null: no limit. The numbers are a first guess, and stop nobody before the rules are turned on.
+ */
+const DATA = { visitor: 0, member: 500 }, READ = { visitor: 0, member: null };
+export const LIMITS = {
+  first: {
+    today: READ, check: { visitor: 3, member: 50 }, term: READ, terms: DATA, extension: READ, search: DATA, lists: DATA, publisher: DATA, ports: DATA, signals: DATA,
+    reports: READ, record: { visitor: null, member: null }, replay: READ, following: READ, feed: READ, download: { visitor: 0, member: 20 }, mcp: { visitor: 0, member: 300 },
+  } as Record<Feature, { visitor: Limit; member: Limit }>,
+  most: 100_000, // the highest number that can be set
+  cacheMs: 20_000, // how long a Worker keeps the settings before it reads them again
+  keepVisitorDays: 14, // counts of people without a login
 };
 
 /** The admin pages (admin.ts). */

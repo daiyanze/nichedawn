@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { AdminUsage } from "../src/me";
-import { FEATURES, featureOf, usage } from "../src/usage";
+import { FEATURES } from "../src/features";
+import { featureOf, usage } from "../src/usage";
 import { site } from "./help/site";
 
 const book = () => { const points: string[][] = []; return { points, USAGE: { writeDataPoint: (p?: AnalyticsEngineDataPoint) => { points.push(p!.blobs as string[]); } } }; };
@@ -32,7 +33,7 @@ describe("counting", () => {
   test("a write that fails, or no dataset, breaks nothing", async () => {
     for (const USAGE of [undefined, { writeDataPoint() { throw new Error("no"); } }]) expect((await site({ LOGIN: "off", USAGE }).browser().ask("/feed.xml")).status).toBe(200);
   });
-  test("a name from Object's own is no feature", () => expect(featureOf(new Request("https://x.test/constructor"), "constructor")).toBeNull());
+  test("a name from Object's own is no feature", () => expect(featureOf(new Request("https://x.test/constructor"), new URL("x:constructor"))).toBeNull());
 });
 
 describe("reading it back", () => {

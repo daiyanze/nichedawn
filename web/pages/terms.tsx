@@ -50,7 +50,7 @@ export default async function termsPage() {
   const day = ds.includes(params.get("day") ?? "") ? params.get("day")! : ds[ds.length - 1];
   const before = ds[ds.indexOf(day) - 1];
   const [csv, prevCsv, idx] = await Promise.all([
-    text(scopeAll ? "/data/index/latest.csv" : `/data/runs/${day}/judged.csv`),
+    text(`${scopeAll ? "/data/index/latest.csv" : `/data/runs/${day}/judged.csv`}?for=terms`),
     !scopeAll && before ? text(`/data/runs/${before}/judged.csv`).catch(() => null) : null,
     load<TermIndex>("/data/index/terms.json").catch(() => ({} as TermIndex)),
   ]);

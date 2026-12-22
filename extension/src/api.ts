@@ -1,6 +1,6 @@
 /**
  * Requests to the site, with the ways they can fail told apart: no network, no token where the site asks for one (401),
- * the instant check's rate limit (429, shown as "try again later" and never retried by itself), and any other error answer.
+ * the instant check's limits (429, one a minute and one a day, shown as "try again later" and never retried by itself), and any other error answer.
  * The data files (/data/...) are static and not rate limited; /api/check is limited to 10 a minute.
  */
 import type { Brief } from "../../src/brief";
@@ -10,7 +10,7 @@ import type { DayMeta, TermIndex } from "../../src/types";
 import { termsFromCsv, type Term, type TermHistory } from "../../web/lib/model";
 import { CHECKS_PER_MINUTE, INSTALLED, SITE } from "./config";
 
-export type Failure = "offline" | "login" | "busy" | "error";
+export type Failure = "offline" | "login" | "busy" | "spent" | "error";
 
 /** Where the token comes from: the panel and the service worker each say once (token.ts). */
 let token: () => Promise<string | null> = async () => null;
@@ -32,7 +32,8 @@ async function get(path: string): Promise<Response> {
     throw new ApiError("offline");
   }
   if (r.status === 401) throw new ApiError("login", 401);
-  if (r.status === 429) throw new ApiError("busy", 429);
+  // the limit per minute says to come back in a minute, the one per day when the next day begins
+  if (r.status === 429) throw new ApiError(((await r.json().catch(() => null)) as { resets?: number } | null)?.resets ? "spent" : "busy", 429);
   if (!r.ok) {
     let msg = "";
     try {

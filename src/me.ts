@@ -8,8 +8,14 @@ export type Way = "google" | "github" | "email";
 export interface ScanFacts { day: string; new: number; gone: number; checked: number; go: number; ids: number }
 /** What a person follows: terms (t) and extensions by their id (i), the newest first. */
 export interface Followed { t: string[]; i: string[] }
-/** The answer of /api/me. */
-export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; follows: Followed } | null; scan?: ScanFacts | null }
+/** How often a day a feature may be used. 0: not at all, null: as often as they like. */
+export type Limit = number | null;
+/** Who may use what (rules.ts). on: false when nobody is stopped and uses are only counted. */
+export interface Rules { on: boolean; features: Record<Feature, { visitor: Limit; member: Limit }> }
+/** The 429 of somebody who used up a day's uses. resets: when the next day begins, in ms. member: what a login gives, for somebody without one. */
+export interface DayOver { error: string; feature: Feature; limit: number; resets: number; member: { limit: Limit } | null }
+/** The answer of /api/me. closed: the features this person may not use now. mcpToken: the MCP server wants a personal token. */
+export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; follows: Followed } | null; scan?: ScanFacts | null; closed?: Feature[]; mcpToken?: boolean }
 
 /** The answer of /api/account. */
 export interface AccountPage {
@@ -66,7 +72,7 @@ export interface AdminMonitor {
   quotas: { id: "size" | "mail" | "rows" | "requests"; used: number; of: number }[];
 }
 
-export type Feature = "check" | "term" | "extension" | "search" | "lists" | "publisher" | "ports" | "signals" | "following" | "feed" | "download" | "mcp";
+export type Feature = "today" | "terms" | "reports" | "record" | "replay" | "check" | "term" | "extension" | "search" | "lists" | "publisher" | "ports" | "signals" | "following" | "feed" | "download" | "mcp";
 /** /api/admin/usage (usage.ts): how often each feature was used, and each MCP tool. step: ms between two points. ready: false when the counts could not be read. */
 export interface AdminUsage { now: number; range: MonitorRange; step: number; from: number; ready: boolean; features: { id: Feature; n: number; points: number[] }[]; tools: { name: string; n: number }[] }
 
@@ -79,6 +85,9 @@ export interface AdminVisits extends Record<VisitList, { name: string; n: number
   now: number; range: MonitorRange; step: number; from: number; state: "ok" | "off" | "failed";
   visits: number; views: number; was: { visits: number; views: number }; online: number; points: number[]; seen: number[];
 }
+
+/** /api/admin/limits. at: when the settings were saved, null when they never were. days, used: of the last days, how many times somebody used a feature n times in one day, as [n, times]. seconds: how long until the settings hold everywhere. */
+export interface AdminLimits { rules: Rules; at: number | null; days: number; most: number; resets: number; seconds: number; used: Record<Feature, { visitor: [number, number][]; member: [number, number][] }> }
 
 /** /api/admin/home. today: the runs since midnight in Tokyo. waiting: how many things each page has to look at. people.week, people.token: who used the site, or a token, in the last 7 days. */
 export interface AdminHome {

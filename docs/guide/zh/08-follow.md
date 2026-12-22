@@ -35,7 +35,9 @@ description: 不打开网站也能跟进，下载全部数据，或交给 AI age
 | `feed.json` | 提醒 |
 | `runs/<day>/…` | 单次扫描：`day.json`、`judged.csv`、`report.csv`、`new.csv`、`gaps.json`、`summary.md` |
 
-都是普通的 JSON、CSV 和 Markdown 文件，不需要密钥。
+都是普通的 JSON、CSV 和 Markdown 文件。
+
+网站的某些部分可能要求登录，或者每天只能用一定次数。遇到时页面会说明，并告诉你什么时候恢复。
 
 ## AI agent
 

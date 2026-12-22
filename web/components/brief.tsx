@@ -7,7 +7,7 @@ import type { TermIndex } from "../../src/types";
 import { kitSlug, starterKit, zipStore } from "../lib/kit";
 import { checks, evidenceOfBrief, lateBand, reading } from "../lib/reading";
 import { Call, Checks, Facts, Help, Icon, Odds, plural, Signs } from "./ui";
-import { esc, fmt, load, q } from "../lib/site";
+import { esc, fmt, load, q, request } from "../lib/site";
 
 export type H = { esc: typeof esc; fmt: typeof fmt };
 
@@ -143,7 +143,7 @@ export async function loadBrief(term: string): Promise<{ brief: Brief; day?: str
     if (b) return { brief: b, day };
   }
   try {
-    const r = (await (await fetch(`/api/check?term=${q(term)}`)).json()) as CheckResult & { error?: string };
+    const r = (await (await request(`/api/check?term=${q(term)}`)).json()) as CheckResult & { error?: string };
     return r.error ? { error: r.error } : { brief: r.brief, live: r };
   } catch (e) {
     return { error: String(e) };

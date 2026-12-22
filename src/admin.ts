@@ -12,6 +12,7 @@ import { freshOf, isBehind, isJob, JOBS, runOf, RUNS_SQL, scansOf, type RunRow }
 import { isBanned } from "./tokens";
 import { monitor, rangeOf } from "./traffic";
 import { countOpen, handle, listRequests, reread, RequestError } from "./requests";
+import { limitsPage, readRules, saveRules } from "./rules";
 import { testMail } from "./digest";
 import { tokyoDay } from "./watch";
 import { usage, type UsageEnv } from "./usage";
@@ -144,6 +145,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (what === "monitor") return done(await monitor(env, rangeOf(url.searchParams.get("range")), now));
     if (what === "visits") return done(await visits(env, rangeOf(url.searchParams.get("range")), filterOf(url.searchParams), now));
     if (what === "usage") return done(await usage(env, rangeOf(url.searchParams.get("range")), now));
+    if (what === "limits") return done(await limitsPage(env, now));
     if (what === "requests") return done(await listRequests(db, now));
     if (what === "users") return done(await users(db, url, now, ADMIN.page));
     if (what === "user") {
@@ -164,6 +166,12 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
   if (what === "test-mail") {
     const r = await testMail(env);
     return "error" in r ? fail(502, r.error) : done(r);
+  }
+  if (what === "limits") {
+    const rules = readRules(b);
+    if (typeof rules === "string") return fail(400, rules);
+    await saveRules(env, c.person.id, rules, now);
+    return done(await limitsPage(env, now));
   }
   if (what === "run") return start(env, c, b?.job, now);
   if (what.startsWith("request-")) {

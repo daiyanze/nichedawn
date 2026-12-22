@@ -1,0 +1,143 @@
+// Who may use what and how often a day, as set on /admin/limits: through the Worker's own fetch, on an in-memory database.
+import { describe, expect, test } from "bun:test";
+import { LIMITS } from "../src/config";
+import { FEATURES, featuresOf, pageFeatures } from "../src/features";
+import type { AdminLimits, DayOver, Feature, Limit, Me, Rules } from "../src/me";
+import { network, nextDay, readRules, sweepVisitors } from "../src/rules";
+import { site } from "./help/site";
+
+const LIST = "/api/admin/limits";
+const open = (over: Partial<Record<Feature, [Limit, Limit]>> = {}, on = true): Rules => ({ on, features: Object.fromEntries(FEATURES.map((f) => { const [visitor, member] = over[f] ?? [null, null]; return [f, { visitor, member }]; })) as Rules["features"] });
+const ip = (a: string) => ({ headers: { "CF-Connecting-IP": a } });
+
+async function start(rules?: Rules, over: Parameters<typeof site>[0] = { LOGIN: "try" }) {
+  const s = site(over), boss = s.browser(), ann = s.browser();
+  await boss.byCode("boss@x.test");
+  await ann.byCode("ann@x.test");
+  const save = async (r: unknown) => boss.ask(LIST, { body: r });
+  if (rules) expect((await save(rules)).status).toBe(200);
+  return { s, boss, ann, out: s.browser(), save };
+}
+const status = async (r: Promise<Response>) => (await r).status;
+
+describe("before anything is in force", () => {
+  test("nobody is stopped, and uses are counted without who it was", async () => {
+    const { s, out, boss } = await start();
+    for (let i = 0; i < 5; i++) expect(await status(out.ask("/data/today.json?secret", ip("9.9.9.9")))).toBe(200);
+    expect(await status(out.ask("/feed.xml", { headers: { "User-Agent": "Googlebot/2.1" } }))).toBe(200);
+    await s.settle();
+    const rows = s.rows<{ visitor: string; feature: string; n: number }>("SELECT * FROM visitor_uses");
+    expect(rows.map((r) => [r.feature, r.n])).toEqual([["today", 5]]);
+    expect(JSON.stringify(rows)).not.toMatch(/9\.9\.9\.9|secret/);
+    const p = await boss.json<AdminLimits>(LIST);
+    expect([p.rules.on, p.at, p.used.today.visitor]).toEqual([false, null, [[5, 1]]]);
+    expect(await out.json<Me>("/api/me")).toMatchObject({ login: "try", closed: [], mcpToken: false });
+  });
+  test("saved numbers that are not in force stop nobody either", async () => {
+    const { out } = await start(open({ today: [1, 1], feed: [0, 0] }, false));
+    for (let i = 0; i < 3; i++) expect(await status(out.ask("/data/today.json"))).toBe(200);
+    expect(await status(out.ask("/feed.xml"))).toBe(200);
+  });
+});
+
+describe("in force", () => {
+  test("a day's uses: counted by connection without a login and by person with one, and told what comes next", async () => {
+    const { s, out, ann, boss } = await start(open({ today: [2, 3] }));
+    const read = (who: typeof out, a: string) => who.ask("/data/today.json", ip(a));
+    expect([await status(read(out, "1.1.1.1")), await status(read(out, "1.1.1.1"))]).toEqual([200, 200]);
+    const r = await read(s.browser(), "1.1.1.1"), b = (await r.json()) as DayOver;
+    expect([r.status, b.feature, b.limit, b.member]).toEqual([429, "today", 2, { limit: 3 }]);
+    expect(b.resets).toBe(nextDay(Date.now()));
+    expect(Number(r.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect(await status(read(out, "2.2.2.2"))).toBe(200);
+    for (let i = 0; i < 3; i++) expect(await status(read(ann, `3.3.3.${i}`))).toBe(200);
+    expect(((await (await read(ann, "4.4.4.4")).json()) as DayOver).member).toBeNull();
+    for (let i = 0; i < 6; i++) expect(await status(read(boss, "1.1.1.1"))).toBe(200); // an administrator
+    await s.settle();
+    expect(s.rows<{ limited: number }>("SELECT limited FROM uses WHERE limited > 0")).toEqual([{ limited: 1 }]);
+  });
+  test("many requests at once cannot pass the limit, and a robot's name does not either", async () => {
+    const { out } = await start(open({ today: [3, null] }));
+    const got = await Promise.all(Array.from({ length: 10 }, () => status(out.ask("/data/today.json", { headers: { "User-Agent": "Googlebot/2.1" } }))));
+    expect(got.filter((x) => x === 200)).toHaveLength(3);
+  });
+  test("a use without an answer is given back", async () => {
+    const { s, out } = await start(open({ search: [1, null] }));
+    for (let i = 0; i < 3; i++) { expect(await status(out.ask("/api/items?q=x"))).toBe(503); await s.settle(); }
+  });
+  test("closed without a login: a login or a token opens it; closed to all: neither does", async () => {
+    const { s, out, ann } = await start(open({ feed: [0, null], today: [0, 0] }));
+    const { token } = await ann.json<{ token: string }>("/api/account/token", { body: { name: "t" } });
+    const by = { headers: { Authorization: `Bearer ${token}` } };
+    expect([await status(out.ask("/feed.xml")), await status(ann.ask("/feed.xml")), await status(s.browser().ask("/feed.xml", by))]).toEqual([401, 200, 200]);
+    expect([await status(out.ask("/data/today.json")), await status(ann.ask("/data/today.json")), await status(s.browser().ask("/data/today.json", by))]).toEqual([401, 403, 403]);
+    expect((await out.json<Me>("/api/me")).closed).toEqual(["today", "feed"]);
+    expect((await ann.json<Me>("/api/me")).closed).toEqual(["today"]);
+    expect(await status(out.ask("/app/"))).toBe(200);
+  });
+  test("whatever is set: an address of no feature needs a login, and the account and the admin pages stay as closed as ever", async () => {
+    const { out, ann } = await start(open());
+    for (const p of ["/data/names/0.txt", "/data/listed.bin", "/data/sitemap.xml", "/api/new-thing", "/api/account"]) expect([p, await status(out.ask(p))]).toEqual([p, 401]);
+    expect(await status(out.ask(LIST))).toBe(401);
+    expect(await status(ann.ask(LIST))).toBe(403);
+    expect(await status(ann.ask(LIST, { body: open() }))).toBe(403);
+    expect(await status(out.ask("/feed.xml", { headers: { Authorization: "Bearer nd_wrong" } }))).toBe(401);
+  });
+  test("a file shared by features is open while one of them is; taking it away is a download", async () => {
+    const { out } = await start(open({ ...Object.fromEntries(FEATURES.map((f) => [f, [0, null]])), term: [null, null] }));
+    expect(await status(out.ask("/data/index/terms.json"))).toBe(200);
+    expect(await status(out.ask("/data/index/terms.json", { headers: { "Sec-Fetch-Mode": "navigate" } }))).toBe(401);
+    expect(await status(out.ask("/data/record.json"))).toBe(401);
+  });
+  test("MCP is counted by the tool call, and an instant check made there is a check too", async () => {
+    const { s, out } = await start(open({ mcp: [3, null], check: [1, null] }));
+    const call = async (name: string, args = {}) => ((await out.json("/mcp", { body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } } })) as { result: { isError?: boolean; content: { text: string }[] } }).result;
+    for (let i = 0; i < 5; i++) expect(await status(out.ask("/mcp", { body: { jsonrpc: "2.0", id: 1, method: "tools/list" } }))).toBe(200);
+    s.rows("INSERT INTO visitor_uses SELECT day, visitor, 'check', 1 FROM visitor_uses");
+    await call("list_days");
+    s.rows("INSERT INTO visitor_uses SELECT day, visitor, 'check', 1 FROM visitor_uses WHERE feature = 'mcp'");
+    const second = await call("check_term", { term: "tab sorter" });
+    expect([second.isError, second.content[0].text]).toEqual([true, "That was all for today: 1 a day. It starts again at 00:00 UTC."]);
+    expect((await call("list_days")).isError).toBeUndefined();
+    expect((await call("list_days")).content[0].text).toContain("3 a day");
+  });
+});
+
+describe("the settings", () => {
+  test("what cannot be is refused, and says why", () => {
+    expect(readRules(null)).toContain("not complete");
+    expect(readRules({ on: true, features: {} })).toContain("whole number");
+    for (const n of [-1, 1.5, "3", LIMITS.most + 1]) expect(readRules(open({ check: [n as number, null] }))).toContain("whole number");
+    expect(readRules(open({ check: [5, 4] }))).toContain("cannot get less");
+    expect(readRules(open({ check: [null, 4] }))).toContain("cannot get less");
+    expect(readRules(open({ check: [0, 0] }))).toEqual(open({ check: [0, 0] }));
+    expect(readRules({ on: false, features: LIMITS.first })).toEqual({ on: false, features: LIMITS.first });
+  });
+  test("a change is written down, needs this site's page, and goes over LOGIN", async () => {
+    const { s, boss, out, save } = await start(undefined, { LOGIN: "on" });
+    expect(await status(out.ask("/feed.xml"))).toBe(401);
+    expect(await status(boss.ask(LIST, { body: open(), headers: { Origin: "https://evil.test" } }))).toBe(403);
+    expect(await status(save({ on: true }))).toBe(400);
+    expect(await status(save(open({}, false)))).toBe(200);
+    expect(await status(out.ask("/feed.xml"))).toBe(200);
+    expect(s.rows("SELECT what, target FROM admin_log")).toEqual([{ what: "limits", target: "off" }]);
+  });
+  test("every feature has a first setting, and every page of the app's rail belongs to one", async () => {
+    expect(Object.keys(LIMITS.first).sort()).toEqual([...FEATURES].sort());
+    const rail = [...(await Bun.file("web/index.html").text()).matchAll(/href="\/app(\/[\w/]*)?"/g)].map((m) => m[1] || "/").filter((p) => !/^\/(method|account|login|removal)/.test(p));
+    expect(rail.length).toBeGreaterThan(8);
+    for (const p of rail) expect([p, pageFeatures(p).length > 0]).toEqual([p, true]);
+    expect(featuresOf("/data/runs/2026-12-22/day.json")).toContain("reports");
+    expect(featuresOf("/constructor")).toEqual([]);
+  });
+  test("visitors: one IPv6 connection is one, and the counts go after two weeks", async () => {
+    expect(network("2001:db8:0:1::5")).toBe(network("2001:0db8:0:1:ffff:1:2:3"));
+    expect(network("2001:db8::1")).toBe("2001:db8:0:0");
+    expect(network("::1")).toBe("0:0:0:0");
+    expect(network("1.2.3.4")).toBe("1.2.3.4");
+    const { db, rows } = site();
+    rows("INSERT INTO visitor_uses VALUES ('2026-12-01', 'a', 'check', 1), ('2026-12-09', 'a', 'check', 1)");
+    await sweepVisitors(db, Date.parse("2026-12-22T05:00:00Z"));
+    expect(rows("SELECT day FROM visitor_uses")).toEqual([{ day: "2026-12-09" }]);
+  });
+});

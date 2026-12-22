@@ -3,7 +3,7 @@
  * the pages cannot drift from the rules. The build fills them in (lean/docs.ts); a name not listed here fails it.
  * Also where the sections of the old one-page Method now live. No DOM in this file: the build and the tests read it.
  */
-import { DEVS, JUDGE, LOGIN, RECORD, REFRESH, REQUESTS, SCAN, TRAFFIC, USER_AGENT } from "../../src/config";
+import { DEVS, JUDGE, LIMITS, LOGIN, RECORD, REFRESH, REQUESTS, SCAN, TRAFFIC, USER_AGENT } from "../../src/config";
 import { NEW_DAYS } from "../../src/score";
 
 const n = (v: number) => v.toLocaleString("en-US");
@@ -27,6 +27,7 @@ export function docVars(): Record<string, string> {
     devsBulkUsers: n(DEVS.bulkMedianUsers),
     sessionDays: n(LOGIN.sessionDays),
     usesDays: n(LOGIN.keepUsesDays),
+    visitorDays: n(LIMITS.keepVisitorDays),
     trafficDays: n(TRAFFIC.keepDays),
     requestDays: n(REQUESTS.days),
     requestKeepDays: n(REQUESTS.keepDays),

@@ -1,5 +1,6 @@
 /** Who is using the site: read once from /api/me as the app starts, and kept in a signal that the rail and the pages follow. */
-import type { Me } from "../../src/me";
+import { pageFeatures } from "../../src/features";
+import type { DayOver, Feature, Me } from "../../src/me";
 import { signal } from "../../lean";
 
 export type { Me };
@@ -15,15 +16,29 @@ export const readMe = async (): Promise<Me> => {
 /** Settles once the first answer is in. */
 export const ready = readMe();
 
-/** The data is closed to this visitor until they log in. */
-export const needsLogin = () => me.peek().login === "on" && !me.peek().user;
+const shut = (f: Feature) => !!me.peek().closed?.includes(f);
+/** What stands in the way of a page (its address from the app's root): a login, or that it is closed to everybody for now. Null: nothing. */
+export function closedPage(path: string): "login" | "off" | null {
+  const { login, user } = me.peek(), of = pageFeatures(path);
+  if (login !== "on" || (of.length ? !of.every(shut) : user)) return null;
+  return user ? "off" : "login";
+}
+
+/** Set once a day's uses of what the page needs are used up, until the next page: site.ts then shows that in place of the page. */
+export const over = signal<DayOver | null>(null);
+let onOver = () => {};
+export const whenOver = (fn: () => void) => { onOver = fn; };
 
 let onEnd = () => {};
 /** What to do when the login ends while the app is open (app.ts draws the page again, which is then the login). */
 export const whenEnded = (fn: () => void) => { onEnd = fn; };
 
-/** Every answer of the site passes here: a 401 to someone who was logged in means the login is over. */
-export function seen(r: Response): Response {
+/** Every answer of the site passes here: a 401 to someone who was logged in means the login is over, and a 429 that says when it resets that the day's uses are. */
+export async function seen(r: Response): Promise<Response> {
+  if (r.status === 429) {
+    const b = (await r.clone().json().catch(() => null)) as DayOver | null;
+    if (b?.resets) { over.value = b; onOver(); }
+  }
   if (r.status === 401 && me.peek().login === "on" && me.peek().user) {
     me.value = { ...me.peek(), user: null };
     onEnd();

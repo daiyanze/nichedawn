@@ -9,7 +9,8 @@ import { changeList, cleanList, listOf } from "./follows";
 import type { Need } from "./gate";
 import { visitor } from "./limit";
 import { loginCode, sendMail } from "./mail";
-import type { AccountPage, Feature, Me, ScanFacts } from "./me";
+import { closedTo, limitOf, rulesOf } from "./rules";
+import type { AccountPage, Me, ScanFacts } from "./me";
 import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
 
 export interface Person { id: string; name: string; email: string; role?: string | null }
@@ -37,14 +38,16 @@ export function withCookies(res: Response, cookies: string[]): Response {
   return out;
 }
 
+/** The token or key a request carries. A feed reader and some AI apps can be given an address and nothing else: there the key is part of it. */
+export const givenToken = (req: Request, url: URL, need: Need): string | null =>
+  /^Bearer\s+(\S+)$/i.exec(req.headers.get("Authorization") ?? "")?.[1] ?? (need === "feed" || url.pathname === "/mcp" ? url.searchParams.get("k") : null);
+
 /** Who sent this request, when it says so in a way `need` takes: a token in the header, a feed key in the address, or the login cookie. */
 export async function identify(req: Request, url: URL, env: AuthEnv, need: Need, now = Date.now()): Promise<Caller | null> {
   if (loginMode(env) === "off") return null;
   const db = env.ACCOUNTS!;
   if (need === "login" || need === "feed") {
-    const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.get("Authorization") ?? "")?.[1];
-    // a feed reader and some AI apps can be given an address and nothing else: there the key is part of it
-    const given = bearer ?? (need === "feed" || url.pathname === "/mcp" ? url.searchParams.get("k") : null);
+    const given = givenToken(req, url, need);
     // a token that is no good is not made up for by a cookie: the caller should hear that it stopped working
     if (given) {
       const person = await ownerOf(db, given, need === "feed", now);
@@ -71,16 +74,9 @@ export async function count(db: AccountsDb, c: Caller, now = Date.now()) {
     .bind(c.person.id, new Date(now).toISOString().slice(0, 10), web, 1 - web, now).all();
 }
 
-/** Counts one use of a feature (usage.ts) for the person: its name and nothing else, shown on the admin's page of them. */
-export async function countFeature(db: AccountsDb, c: Caller, feature: Feature, now = Date.now()) {
-  await db.prepare("INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, ?, ?, 1) ON CONFLICT (user_id, day, feature) DO UPDATE SET n = n + 1").bind(c.person.id, new Date(now).toISOString().slice(0, 10), feature).all();
-}
-
-/** Counts a request the rate limit stopped (limit.ts), when it says who sent it. */
-export async function countLimited(req: Request, url: URL, env: AuthEnv, need: Need, now = Date.now()) {
-  if (loginMode(env) === "off" || (need !== "login" && need !== "feed")) return;
-  const c = await identify(req, url, env, need, now);
-  if (c) await env.ACCOUNTS!.prepare("INSERT INTO uses (user_id, day, limited) VALUES (?, ?, 1) ON CONFLICT (user_id, day) DO UPDATE SET limited = limited + 1").bind(c.person.id, new Date(now).toISOString().slice(0, 10)).all();
+/** Counts a request that a limit stopped, the one per minute (limit.ts) or the one per day (rules.ts). */
+export async function countLimited(env: AuthEnv, c: Caller, now = Date.now()) {
+  await env.ACCOUNTS!.prepare("INSERT INTO uses (user_id, day, limited) VALUES (?, ?, 1) ON CONFLICT (user_id, day) DO UPDATE SET limited = limited + 1").bind(c.person.id, new Date(now).toISOString().slice(0, 10)).all();
 }
 
 /** A change must come from a page of this site: the browser says where from, and a page elsewhere cannot lie about it. */
@@ -112,10 +108,9 @@ export async function sweep(db: AccountsDb, now = Date.now()) {
 // ---------------------------------------------------------------- /api/me and /api/auth/*
 
 export async function me(req: Request, url: URL, env: AuthEnv, scan: () => Promise<ScanFacts | null>): Promise<Response> {
-  const mode = loginMode(env);
-  if (mode === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
-  const c = await identify(req, url, env, "open");
-  const out: Me = { login: mode, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", follows: await listOf(env.ACCOUNTS!, c.person.id) } };
+  if (loginMode(env) === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
+  const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]);
+  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", follows: await listOf(env.ACCOUNTS!, c.person.id) } };
   if (!c) out.scan = await scan().catch(() => null);
   return done(out, c?.cookies);
 }

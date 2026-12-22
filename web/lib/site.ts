@@ -5,14 +5,14 @@
 import { APP } from "../../src/config";
 import { bindTips, createLoader, createSender, esc, Fragment, kept, pageSignal, type Child, type Router } from "../../lean";
 import type { AccountPage } from "../../src/me";
-import { me, seen } from "./me";
+import { me, over, seen } from "./me";
 
 export { bindTips, esc, kept };
 
 /** Where pages are drawn. */
 export const app = document.getElementById("app")!;
-/** Puts a page made with JSX on screen, in place of what was there. Empty parts (null, "", false) are left out. */
-export const show = (...parts: Child[]) => app.replaceChildren(Fragment({ children: parts }));
+/** Puts a page made with JSX on screen, in place of what was there. Empty parts (null, "", false) are left out. Once the day's uses are used up, the note that says so stays (components/login.tsx). */
+export const show = (...parts: Child[]) => { if (!over.peek()) app.replaceChildren(Fragment({ children: parts })); };
 
 /**
  * The summary the Worker wrote into the page for this term or extension (src/summary.ts), while it is on screen: the

@@ -9,6 +9,7 @@ You can read this site without giving your name or e-mail address. It has no ads
 
 - **Technical logs.** Cloudflare, which runs the site, records requests: the address opened (with what you searched for, if it is part of the address), the time, your IP address and what your browser says about itself. They are used to keep the site working and to stop abuse. The logs we can read are deleted after 7 days at the latest.
 - **Request limits.** Your IP address is used to count requests per minute, so that one visitor cannot slow the site down for others.
+- **Uses per day.** While you are not logged in, the site counts how often a day your connection uses each feature, such as checking a term, but not what was looked up. This is how a daily limit can work without an account, and it shows us which limits are fair. Your IP address is not stored with it: the count is kept under a fingerprint of the address that changes every day, so the counts of two days are not linked. The counts are deleted after {{visitorDays}} days.
 - **Counts without names.** The site counts its requests, errors and database queries by the hour, without who asked. It also counts how often each feature is used, such as checking a term or opening an extension's page, without what was looked up. What is counted for each account is listed below. The counts without names are kept for about {{trafficDays}} days.
 - **Visitor counts.** Cloudflare Web Analytics adds a small script to the pages. It reports the page opened, the page you came from, your kind of browser and device, your country and how fast the page loaded, so that we can see how many people come and what they read. It sets no cookies, stores nothing in your browser and, as Cloudflare states, does not recognise people by IP address or browser. We can look back six months. The site works the same when you block it.
 - **Extension icons.** They come from Google's image server, so your browser asks Google for them, and Google sees your IP address as it does for any picture it serves.
@@ -31,7 +32,7 @@ This part applies once you have an account. We keep:
 
 ## What it is used for
 
-To log you in, to show you your account and what changed for what you follow, to choose terms for the daily scan, to keep the site up and to stop abuse. What we get from Google and GitHub is used for the login and your account only. None of it is sold, used for advertising or used to train AI models.
+To log you in, to show you your account and what changed for what you follow, to choose terms for the daily scan, to keep the site up, to set and keep daily limits and to stop abuse. What we get from Google and GitHub is used for the login and your account only. None of it is sold, used for advertising or used to train AI models.
 
 Whoever runs the site can see your account details, your list and these counts in order to do this work.
 

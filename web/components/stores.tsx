@@ -1,11 +1,11 @@
 /** What another browser's store has under a term: the line on /term, read from /api/stores. */
 import { storeUrl, STORE_LABEL, type TermStore } from "../../src/stores";
 import { Chip, Help, plural } from "./ui";
-import { fmt, q } from "../lib/site";
+import { fmt, q, request } from "../lib/site";
 
 export const loadStores = async (term: string): Promise<TermStore[]> => {
   try {
-    const r = await fetch(`/api/stores?term=${q(term)}`);
+    const r = await request(`/api/stores?term=${q(term)}`);
     return r.ok ? (((await r.json()) as { stores?: TermStore[] }).stores ?? []) : [];
   } catch {
     return [];

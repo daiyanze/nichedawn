@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { readDocs } from "../lean/docs";
 import { frontMatter, markdown } from "../lean/markdown";
 import { BLOG_LANGS } from "../src/blog";
-import { LOGIN } from "../src/config";
+import { LIMITS, LOGIN } from "../src/config";
 import worker, { type Env } from "../src/index";
 import { LEGAL_PAGES, legalFiles, legalPath, legalUrls, type Legal } from "../src/legal";
 import { ORIGIN } from "../src/summary";
@@ -34,6 +34,7 @@ describe("the pages", () => {
       const text = docs[l].find((d) => d.slug === "privacy")!.text;
       expect(text).toContain(String(LOGIN.sessionDays));
       expect(text).toContain(String(LOGIN.keepUsesDays));
+      expect(text).toMatch(new RegExp(`${LIMITS.keepVisitorDays} (days|天)`));
     }
   });
   test("a page keeps to its language and names the other", () => {

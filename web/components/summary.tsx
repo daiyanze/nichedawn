@@ -1,8 +1,11 @@
 /** What stays when a term or extension page opened by its address cannot read its data: the Worker's summary, and a way to try again. */
 import type { Child } from "../../lean";
+import { over } from "../lib/me";
 
 /** Puts `note` under a summary that is on screen (summaryOf), in place of an earlier one. */
 export function underSummary(el: HTMLElement, note: Child) {
+  // the note that the day's uses are used up is not replaced by one that says less
+  if (over.peek() && el.querySelector(".lgover")) return;
   el.querySelector(".rest")?.remove();
   el.append(<div class="rest">{note}</div>);
 }

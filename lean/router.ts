@@ -13,10 +13,14 @@
  *   (its errors, its effects, the scroll). So a slow page cannot land on top of the one clicked after it.
  * - A link with #part lands on that part of the page once it is drawn.
  *
+ * - With base ("/app"), the app lives under that folder of the site: pages and routes go on writing addresses
+ *   from their own root ("/terms"), and the router puts the base in front of every link, form and address it or
+ *   the page writes to the address bar. ctx.path and here() are the address inside the app.
+ *
  * The server must answer every unknown address with index.html (Cloudflare assets:
  * "not_found_handling": "single-page-application"), so a reload or a shared link lands on the right page.
  */
-import { isAppLink } from "./links";
+import { isAppLink, stripBase, watchBase, withBase } from "./links";
 import { matchRoute, type Params, type Route } from "./routes";
 import { openScope } from "./reactive";
 import { routeDef, type RouteDef, type RouteEntry } from "./feature";
@@ -49,6 +53,8 @@ export interface RouterOptions {
   onError?: (err: unknown, ctx: PageCtx) => void;
   /** Runs before every page is drawn: mark the current nav link, close menus, rewrite an old address. */
   before?: (ctx: PageCtx) => void;
+  /** The folder of the site the app lives under, e.g. "/app". Default: the site's root. */
+  base?: string;
   /** Addresses the server answers, never the router, e.g. /^\/(api|data)(\/|$)/. Files (.ext) always are. */
   serverPaths?: RegExp;
   /** The files a page will read, from its address alone: read when the pointer rests on a link to it. */
@@ -88,7 +94,18 @@ export function startRouter(o: RouterOptions): Router {
     if (o.onError) o.onError(e, ctx);
     else outlet.textContent = `Could not load this page: ${e instanceof Error ? e.message : e}`;
   };
-  const here = () => location.pathname + location.search;
+  const base = o.base ?? "";
+  /** The real address for one written inside the app. */
+  const real = (href: string) => withBase(href, base, o.serverPaths);
+  const here = () => stripBase(location.pathname, base) + location.search;
+  if (base) {
+    watchBase(base, o.serverPaths);
+    // a page that writes its own address (a filter kept in the query) writes it from the app's root too
+    for (const k of ["pushState", "replaceState"] as const) {
+      const was = history[k].bind(history);
+      history[k] = (state, unused, url) => was(state, unused, typeof url === "string" ? real(url) : url);
+    }
+  }
   /** Puts the part named by the address's #hash in view; false when there is none on the page. */
   const toHash = () => {
     let id = location.hash.slice(1);
@@ -118,7 +135,7 @@ export function startRouter(o: RouterOptions): Router {
       // before() may have rewritten the address
       ctx.query = new URLSearchParams(location.search);
       ctx.path = here();
-      const m = matchRoute(routes, location.pathname);
+      const m = matchRoute(routes, stripBase(location.pathname, base));
       route = m?.page ?? (o.notFound ? { page: o.notFound } : undefined);
       ctx.params = m?.params ?? {};
       const [stop, close] = openScope();
@@ -169,7 +186,7 @@ export function startRouter(o: RouterOptions): Router {
 
   function go(href: string) {
     scrolls.set(here(), scrollPos());
-    history.pushState(null, "", href);
+    history.pushState(null, "", real(href));
     current = here();
     show(0);
   }
@@ -180,6 +197,9 @@ export function startRouter(o: RouterOptions): Router {
   document.addEventListener("click", (e) => {
     if (e.defaultPrevented) return;
     const a = linkAt(e.target);
+    // a link written before the base was put on it (drawn this instant) still counts as the app's
+    if (a) a.pathname = new URL(real(a.pathname), location.origin).pathname;
+    if (a && base && a.pathname !== base && !a.pathname.startsWith(base + "/")) return;
     if (!a || !isAppLink({ ...a, modified: e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 }, location, o.serverPaths)) return;
     e.preventDefault();
     go(a.pathname + a.search + a.hash);
@@ -188,7 +208,7 @@ export function startRouter(o: RouterOptions): Router {
   document.addEventListener("pointerover", (e) => {
     const a = e.pointerType !== "touch" && linkAt(e.target);
     if (!a || a.origin !== location.origin || a.target) return;
-    const url = new URL(a.pathname + a.search, location.origin);
+    const url = new URL(stripBase(a.pathname, base) + a.search, location.origin);
     const read = (files: Iterable<string> | undefined) => { for (const f of files ?? []) o.load?.(f).catch(() => { /* the page reports it when opened */ }); };
     // a lazy page's code, then the files its reads() names; and the files the app's prefetch names
     const m = matchRoute(routes, url.pathname), def = m?.page;

@@ -1,0 +1,134 @@
+/* The landing page (/, web/landing/index.html): a document that scrolls, not the app window. It uses the tokens,
+   buttons, table and menu of app.css; everything here is under body.lp or a class that starts with lp, bn or foot.
+   Layout: a bar that stays, a split hero (words, the lookout), the latest scan in four numbers, what the site
+   gives as tiles of different sizes with real data in them, how a call is made in three steps, the footer. */
+body.lp{position:relative;isolation:isolate;overflow:visible;height:auto;min-height:100%;background-color:var(--surface-1);background-image:none;font-size:15px;line-height:1.55}
+.lpwrap{box-sizing:border-box;max-width:1168px;margin:0 auto;padding:0 24px}
+/* 中文 chosen: wait for the words instead of showing English for a moment */
+html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
+
+/* ---- the bar: stays at the top */
+.lptop{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:4px;height:60px;margin:0 -24px;padding:0 24px;
+ background:var(--surface-1);box-shadow:0 1px 0 var(--line)}
+.lptop .brand{font-size:16px}.lptop .brand .mark{width:26px;height:26px}
+.lpnav{display:flex;gap:20px;margin-right:16px;font-size:14px}.lpnav a{color:var(--text-secondary);text-decoration:none}.lpnav a:hover{color:var(--text-primary);text-decoration:none}
+.lptop button{background:none}.lptop button:hover{background:var(--row-h)}
+.lp .btn.cta,.lp .btn.cta:hover{background:var(--accent);color:var(--on-accent)}
+.lp .btn.cta:hover{opacity:.86}
+.lp a.btn{cursor:pointer}
+.lptop .cta{margin-left:8px;line-height:26px;font-size:13px}
+.lp .btn.big{min-height:44px;padding:0 20px;font-size:15px;font-weight:500;border-radius:11px;line-height:42px}
+
+/* ---- hero */
+.lphero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:center;gap:32px 40px;padding:64px 0 72px}
+.lphero:not(:has(.lpart)){grid-template-columns:1fr}
+.lphero h1{margin:0;font-size:clamp(34px,4.6vw,54px);line-height:1.06;font-weight:500;letter-spacing:-.03em;text-wrap:balance}
+.lplede{margin:24px 0 0;max-width:600px;font-size:18px;line-height:1.5;color:var(--text-secondary);text-wrap:pretty}
+.lpact{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0 0}
+
+/* ---- the hero's picture: a sun built of tiles, an extension each, rising over the horizon while three meerkats
+   watch; the extensions taking off today float above it in the accent. It sits straight on the page, in the page's
+   text colour. The sun rises once when the page opens, then some of its tiles twinkle and the floating ones bob. */
+.lpart{position:relative}
+.lpdawn{margin:0;color:var(--text-primary)}
+.lpdawn svg{display:block;width:100%;height:auto;overflow:visible}
+.lpsun rect{fill:currentColor}.lpsun .gl{fill:var(--surface-1);opacity:.55}
+:root:not([data-theme="dark"]) .lpsun{opacity:.82}
+.lpdawn figcaption{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin-top:16px;font-size:13px;line-height:1.4;color:var(--text-secondary)}
+.lpdawn figcaption a{color:var(--text-primary);text-decoration:none;white-space:nowrap}.lpdawn figcaption a:hover{text-decoration:underline}
+.lpsparks text{font-size:12px;fill:currentColor}.lpsparks .nm{font-weight:500}.lpsparks .us{fill:var(--text-secondary);font-size:10.5px;font-variant-numeric:tabular-nums}
+.lpsparks a:is(:hover,:focus-visible) .nm{text-decoration:underline}
+.lpsun{animation:lp-rise .7s cubic-bezier(.2,.8,.2,1) both}
+.lpsun .tw{animation:lp-tw var(--d) ease-in-out var(--o) infinite alternate}
+.lpsparks a{animation:lp-pop .3s ease-out both;animation-delay:calc(.5s + var(--i)*70ms)}
+.lpsparks a>g>rect{animation:lp-bob var(--d) ease-in-out calc(var(--i)*-.9s) infinite alternate}
+.lpsparks a:is(:hover,:focus-visible) rect{fill:#ffa45c}.lpsparks a:focus-visible{outline:none}.lpsparks a:focus-visible rect{stroke:currentColor;stroke-width:2}
+/* on a phone the picture is too small for the names: the tiles stay, and say their names when pointed at */
+@media (max-width:760px){.lpsparks text{display:none}}
+@keyframes lp-rise{from{translate:0 48px;opacity:0}}
+@keyframes lp-tw{to{opacity:.25}}
+@keyframes lp-bob{from{translate:0 -3px}to{translate:0 4px}}
+@keyframes lp-pop{from{opacity:0}to{opacity:1}}
+
+/* ---- the latest scan in four numbers, one band */
+.lpstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:16px;background:var(--surface-1);overflow:hidden}
+.lpstats>div{display:grid;gap:6px;align-content:start;padding:20px 24px;border-left:1px solid var(--line)}.lpstats>div:first-child{border-left:0}
+.lpstats b{font:500 clamp(24px,2.6vw,32px)/1.1 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.lpstats span{font-size:13px;line-height:1.4;color:var(--text-secondary)}
+
+/* ---- sections */
+.lpsec{padding:96px 0 0}
+.lpsec>h2{margin:0 0 32px;font-size:clamp(26px,3.2vw,36px);line-height:1.12;font-weight:500;letter-spacing:-.025em}
+
+/* ---- what the site gives: tiles of different sizes, each with a piece of the real thing in it */
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.bn{position:relative;display:flex;flex-direction:column;min-width:0;padding:24px;border-radius:16px;background:var(--surface-2);transition:box-shadow .15s ease-out}
+.bn:hover{box-shadow:0 0 0 1px var(--axis)}
+.bn h3{margin:0 0 4px;font-size:18px;font-weight:500}.bn h3 a{text-decoration:none}
+/* the whole tile leads where its title does */
+.bn h3 a::after{content:"";position:absolute;inset:0;border-radius:16px}
+.bn :is(table,form,.bnmore a){position:relative;z-index:1}
+.bn>p{margin:0;max-width:44ch;font-size:14px;line-height:1.5;color:var(--text-secondary)}
+.bn-rise{grid-column:span 2;grid-row:span 2}.bn-terms,.bn-check,.bn-agent{grid-column:span 2}
+.bn-rise table{margin-top:16px}
+.bn.home .rows th{border-bottom-color:var(--line)}
+.bn .rows td{padding-top:10px;padding-bottom:10px}.bn .rows :is(td,th):not(:first-child){white-space:nowrap}.bn .rows :is(td,th):last-child{padding-right:0;padding-left:12px}
+.bn .bnmore{margin:auto 0 0;padding-top:14px;font-size:13px}.bnmore a{color:var(--text-secondary)}
+.bncalls{display:flex;gap:12px 40px;flex-wrap:wrap;margin-top:auto;padding-top:20px}
+.bncalls>span{display:grid;gap:4px}.bncalls b,.bnbig b{font:500 32px/1 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.bn .bnbig{margin:8px 0 12px;color:var(--text-primary)}
+.bnlist{list-style:none;margin:auto 0 0;padding:16px 0 0;display:grid;font-size:13px}
+.bnlist li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.bnlist b{font:12px/1.5 var(--mono);font-weight:400;color:var(--text-secondary);white-space:nowrap}
+.bnform{display:flex;gap:8px;margin-top:auto;padding-top:20px}
+.bnform input{flex:1;min-width:0;min-height:40px;background:var(--surface-1);box-shadow:0 0 0 1px var(--line)}
+.bnform button{min-height:40px;padding:0 18px;cursor:pointer}
+.bncode{margin:auto 0 0;padding-top:20px;font:13px/1.9 var(--mono);color:var(--text-primary);white-space:pre;overflow-x:auto}
+.bncode span{color:var(--text-secondary);margin-right:8px}
+
+/* ---- how a call is made: three steps on one line, then the two things that let a reader check it */
+.lpsteps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 40px;counter-reset:step}
+.lpsteps li{padding-top:20px;border-top:1px solid var(--line);counter-increment:step}
+.lpsteps h3{margin:0 0 8px;font-size:20px;font-weight:500}
+.lpsteps h3::before{content:counter(step);margin-right:12px;font:400 14px/1 var(--mono);color:var(--text-secondary)}
+.lpsteps p{margin:0;font-size:15px;color:var(--text-secondary);max-width:34ch}
+.lptrust{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:48px}
+.lptrust p{margin:0;display:grid;gap:4px;padding:20px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);font-size:14px;color:var(--text-secondary)}
+.lptrust strong{font-size:15px;font-weight:500;color:var(--text-primary)}.lptrust a{text-decoration-line:underline}
+
+
+@media (prefers-reduced-motion:reduce){.lpsun,.lpsun .tw,.lpsparks a,.lpsparks a>g>rect{animation:none}}
+:is(.lp a,.lp button,.lp input):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* ---- the footer in columns: the brand, then the pages by group, then the small print */
+.lp .foot{display:block;margin-top:112px;padding:40px 0 24px;border-top:1px solid var(--line);color:var(--text-secondary);font-size:13px}
+.footgrid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:32px 24px;padding-bottom:32px}
+.footbrand .brand{display:inline-flex;margin:0 0 12px}
+.footbrand p{margin:0 0 8px;max-width:34ch;line-height:1.5}
+.footcol h2{margin:0 0 12px;font-size:13px;font-weight:500;color:var(--text-primary)}
+.footcol ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lp .foot a{text-decoration:none}
+.footbrand .brand,.footbrand .brand:hover{color:var(--text-primary)}
+.lp .footnote{padding-top:16px;border-top:1px solid var(--line);font-size:12px}
+@media (max-width:1000px){
+ .lphero{grid-template-columns:1fr}.lpart{max-width:640px;width:100%}
+ .lpstats{grid-template-columns:repeat(2,minmax(0,1fr))}.lpstats>div:nth-child(odd){border-left:0}.lpstats>div:nth-child(n+3){border-top:1px solid var(--line)}
+ .bento{grid-template-columns:repeat(2,minmax(0,1fr))}.bn-rise{grid-row:auto}
+ .footgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.footbrand{grid-column:1/-1}
+}
+@media (max-width:760px){
+ .lpnav{display:none}.lptop .brand{margin-right:auto}
+ .lphero{padding:36px 0 48px}.lplede{font-size:16px}
+ .lpsec{padding-top:72px}
+ .lpsteps,.lptrust{grid-template-columns:1fr}.lpsteps{gap:28px}
+ .bento{grid-template-columns:1fr}.bn,.bn-rise,.bn-terms,.bn-check,.bn-agent{grid-column:auto}.bn{padding:20px}
+ .lpstats>div{padding:16px}
+ .lp .foot{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+}
+@media (max-width:600px){.footgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.lptop .cta{display:none}}
+@media (max-width:480px){.bn .rows :is(td,th):nth-child(3){display:none}}
+/* 中文: the strokes are dense, so headings are heavier than in English and lines a little looser */
+html[lang="zh-CN"] body.lp{line-height:1.65;line-break:strict}
+html[lang="zh-CN"] :is(.lphero h1,.lpsec>h2,.bn h3,.lpsteps h3,.lptrust strong){font-weight:600;letter-spacing:0}
+html[lang="zh-CN"] .lphero h1{line-height:1.2}
+.lphero>*{min-width:0}

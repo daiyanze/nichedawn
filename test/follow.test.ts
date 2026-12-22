@@ -58,7 +58,7 @@ test("a term's entries: the first check, then only the days that changed", () =>
   expect(termEntries(idx, ["chatgpt dots"], "2026-12-21", 3).length).toBe(1);
   const xml = followAtom(sortEntries(e), "https://n.example", "https://n.example/follow.xml?t=chatgpt%20dots");
   expect(xml).toContain("<title>chatgpt dots: Watch to Skip, new extensions 1 to 2, biggest 23 to 64 users</title>");
-  expect(xml).toContain('<link href="https://n.example/term?t=chatgpt%20dots"/>');
+  expect(xml).toContain('<link href="https://n.example/app/term?t=chatgpt%20dots"/>');
   expect(xml).toContain("<updated>2026-12-18T08:00:00+09:00</updated>");
 });
 

@@ -2,8 +2,8 @@
   "name": "Nichedawn",
   "short_name": "Nichedawn",
   "description": "New Chrome extension terms worth building, scanned every day.",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "/app",
+  "scope": "/app",
   "display": "standalone",
   "display_override": [
     "window-controls-overlay",
@@ -32,11 +32,11 @@
   "shortcuts": [
     {
       "name": "Explore",
-      "url": "/terms"
+      "url": "/app/terms"
     },
     {
       "name": "Check an idea",
-      "url": "/check"
+      "url": "/app/check"
     }
   ]
 }

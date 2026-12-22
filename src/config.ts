@@ -1,5 +1,8 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
 
+/** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
+export const APP = "/app";
+
 /** Well-known host products. The Terms page groups terms by them; the scan itself does not use this list. */
 export const HOSTS: string[] = ["chatgpt", "claude", "gemini", "grok", "notebooklm", "copilot", "perplexity", "deepseek", "meta ai", "muse", "claude duet", "codex", "claude code", "cursor", "antigravity", "opencode", "google flow", "veo", "sora", "google vids", "ai mode", "ai studio", "manus", "lovable", "kimi", "qwen", "mistral", "whatsapp", "youtube", "twitter", "instagram", "tiktok", "linkedin", "reddit", "discord", "twitch", "netflix", "spotify", "amazon", "shopify", "temu", "etsy", "ebay", "figma", "canva", "notion", "github", "gmail", "google docs", "google sheets", "google meet", "google maps", "google drive", "google calendar", "zoom", "slack", "teams", "telegram", "facebook", "threads", "bluesky", "pinterest", "substack", "medium", "upwork", "indeed", "stripe", "quickbooks", "salesforce", "hubspot", "jira", "trello", "airtable", "obsidian", "kindle", "udemy", "coursera", "duolingo", "chess.com", "roblox", "steam", "tradingview", "polymarket", "binance", "zillow", "airbnb", "booking", "vinted", "mercari", "rakuten", "shein", "aliexpress", "tiktok shop", "suno", "midjourney", "elevenlabs", "heygen", "kling", "runway", "hugging face", "ollama", "openrouter", "mcp", "agent"];
 

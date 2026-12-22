@@ -61,6 +61,7 @@ const router = startRouter({
   ],
   notFound: () => { app.textContent = "Not found"; },
   serverPaths: /^\/(api|data)(\/|$)/,           // the server answers these; files (.ext) always go to the server
+  base: "/app",                                 // optional: the app lives under this folder; pages still write "/terms"
   prefetch: (url) => url.pathname.startsWith("/item/") ? [`/data/items/${url.pathname.slice(6)}.json`] : [],
   load: data.load,
 });

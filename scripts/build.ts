@@ -12,7 +12,8 @@ import { devIndex } from "../src/devs";
 import { nameShards } from "../src/names";
 import { record } from "../src/record";
 import { weekly } from "../src/weekly";
-import { today } from "../src/today";
+import { today, type Today } from "../src/today";
+import { landingHtml, type ScanMeta } from "../src/landing";
 import { readings } from "../src/readings";
 import { writeDocs } from "../lean/docs";
 import { writeRoutes } from "../lean/fsroutes";
@@ -32,11 +33,12 @@ await mkdir("public/data", { recursive: true });
 if (await writeRoutes("web/pages", "web/routes.gen.ts")) console.log("web/routes.gen.ts: written again from web/pages");
 const worker = await Bun.build({ entrypoints: ["src/index.ts"], outdir: "dist", target: "browser", format: "esm", minify: true, sourcemap: "linked" });
 // splitting: each page's code is its own file (web/routes.gen.ts loads it when first opened), shared code goes into chunk-<hash>.js
-const web = await Bun.build({ entrypoints: ["web/app.ts"], outdir: "public", target: "browser", format: "esm", minify: true, splitting: true, naming: { entry: "[name].[ext]", chunk: "chunk-[hash].[ext]" } });
+const web = await Bun.build({ entrypoints: ["web/app.ts", "web/landing.ts"], outdir: "public", target: "browser", format: "esm", minify: true, splitting: true, naming: { entry: "[name].[ext]", chunk: "chunk-[hash].[ext]" } });
 for (const r of [worker, web]) if (!r.success) { for (const l of r.logs) console.error(l); process.exit(1); }
 // the page shell names its icons; the drawings come from web/components/icons.ts
 await Bun.write("public/index.html", withIcons(await Bun.file("web/index.html").text()));
 await cp("web/app.css", "public/app.css");
+await cp("web/landing/landing.css", "public/landing.css");
 // what a browser needs to install the site as an app: the manifest and the icons, and robots.txt (always served, src/index.ts)
 await cp("web/manifest.webmanifest", "public/manifest.webmanifest");
 await cp("web/robots.txt", "public/robots.txt");
@@ -104,3 +106,8 @@ if (existsSync(join(data, "index"))) {
   await Bun.write("public/data/names/index.json", JSON.stringify({ day: "", shards: 0 }));
   console.log(`data: none found in ${data}`);
 }
+
+// the landing page (/): its template with the latest scan's numbers written in (src/landing.ts)
+const latest = JSON.parse(await Bun.file("public/data/today.json").text()) as Today | null;
+const scans = JSON.parse(await Bun.file("public/data/index/days.json").text()) as Record<string, ScanMeta>;
+await Bun.write("public/landing.html", landingHtml(withIcons(await Bun.file("web/landing/index.html").text()), latest, scans));

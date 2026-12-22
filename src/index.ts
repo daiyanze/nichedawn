@@ -10,7 +10,7 @@
  */
 import { atom, type Alert } from "./alerts";
 import { prototypePrompt, type Brief } from "./brief";
-import { CHECK, SCAN, USER_AGENT } from "./config";
+import { APP, CHECK, SCAN, USER_AGENT } from "./config";
 import { blobs, parseItems } from "./cws";
 import { allBoard, board, boardQuery } from "./boards";
 import { devItems, ensureTables, iconUrl, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
@@ -294,7 +294,13 @@ export default {
       return new Response(atom(await json<Alert[]>(env, url.origin, "/data/feed.json", []), url.origin), { headers: { "Content-Type": "application/atom+xml; charset=utf-8" } });
     // a missing data file is a 404, not the app shell
     if (url.pathname.startsWith("/data/")) return (await file(env, url.origin, url.pathname)) ?? new Response("Not found", { status: 404 });
-    return env.ASSETS.fetch(req);
+    // the landing page: plain HTML the build wrote (src/landing.ts)
+    if (url.pathname === "/") return env.ASSETS.fetch(new Request(url.origin + "/landing", { headers: req.headers }));
+    // the app lives under /app: every address there is the app shell, which draws the page in the browser
+    if (url.pathname === APP || url.pathname.startsWith(APP + "/")) return env.ASSETS.fetch(req);
+    // a file (app.js, an icon, a guide page's Markdown) is itself; any other address is nothing, not the app shell
+    if (/\.[a-z0-9]+$/i.test(url.pathname)) return env.ASSETS.fetch(req);
+    return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   },
   /** The cron trigger (wrangler.jsonc): is today's scan in the database? (watch.ts) */
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {

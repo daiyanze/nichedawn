@@ -38,4 +38,4 @@ The store is read on the spot, so the first check of a term can take a few secon
 - **A first look only**: the term matches so many extensions that only part of them were counted. Add a word to narrow it.
 - **The store is limiting how fast we can read it**: the numbers come from the scan's last reading of each extension instead of a new one.
 
-The term stays in the address (`/check?t=…`), so the link can be shared.
+The term stays in the address (`/app/check?t=…`), so the link can be shared.

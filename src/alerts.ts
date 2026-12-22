@@ -3,6 +3,7 @@
  * from WATCH to GO), and every new opening (see gaps.ts). The feed (/feed.xml), the Slack message and
  * the e-mail are all written from this list (scripts/notify.ts sends the last two).
  */
+import { APP } from "./config";
 import type { DayData, Gap } from "./types";
 
 export interface Alert {
@@ -50,7 +51,7 @@ export function atom(alerts: Alert[], origin: string): string {
   // the scan finishes around 07:40 JST
   const at = (day: string) => `${day}T08:00:00+09:00`;
   const entries = alerts.map((a) => `<entry><id>tag:nichedawn,${a.day}:${x(a.kind)}:${x(a.term)}:${a.id ?? ""}</id><title>${x(alertTitle(a))}</title>
-<updated>${at(a.day)}</updated><link href="${x(origin + alertPath(a))}"/><summary>${x(a.text)}${a.score !== undefined ? ` (score ${a.score})` : ""}</summary></entry>`);
+<updated>${at(a.day)}</updated><link href="${x(origin + APP + alertPath(a))}"/><summary>${x(a.text)}${a.score !== undefined ? ` (score ${a.score})` : ""}</summary></entry>`);
   return `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom"><title>Nichedawn alerts</title><id>${x(origin)}/feed.xml</id>
 <link rel="self" href="${x(origin)}/feed.xml"/><link href="${x(origin)}/"/><author><name>Nichedawn</name></author>
@@ -60,7 +61,7 @@ ${entries.join("\n")}
 `;
 }
 
-const link = (a: Alert, origin: string) => (origin ? origin + alertPath(a) : "");
+const link = (a: Alert, origin: string) => (origin ? origin + APP + alertPath(a) : "");
 
 /** A Slack incoming-webhook body (mrkdwn). */
 export function slackBody(day: string, alerts: Alert[], origin = ""): { text: string } {
@@ -80,7 +81,7 @@ export function emailBody(day: string, alerts: Alert[], origin = ""): { subject:
   });
   return {
     subject: `Nichedawn ${day}: ${alerts.length} new${top ? ` (${alertTitle(top)})` : ""}`.slice(0, 150),
-    html: `<p>What changed in the Chrome Web Store scan of ${day}.</p><table style="border-collapse:collapse;font:14px system-ui,sans-serif">${rows.join("")}</table>${origin ? `<p><a href="${x(origin)}/day/${day}">Open the day</a></p>` : ""}`,
+    html: `<p>What changed in the Chrome Web Store scan of ${day}.</p><table style="border-collapse:collapse;font:14px system-ui,sans-serif">${rows.join("")}</table>${origin ? `<p><a href="${x(origin + APP)}/day/${day}">Open the day</a></p>` : ""}`,
     text: alerts.map((a) => `${LABEL[a.kind]}: ${a.term || a.text}${a.term ? ` - ${a.text}` : ""}`).join("\n"),
   };
 }

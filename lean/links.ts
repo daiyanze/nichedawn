@@ -23,6 +23,51 @@ export function isAppLink(a: LinkClick, here: { origin: string; pathname: string
   return !/\.[a-z0-9]+$/i.test(a.pathname);
 }
 
+/** The address inside an app that lives under base ("/app"): "/app/terms" is "/terms", "/app" is "/". Other addresses come back as they are. */
+export function stripBase(pathname: string, base = ""): string {
+  if (!base) return pathname;
+  if (pathname === base || pathname === base + "/") return "/";
+  return pathname.startsWith(base + "/") ? pathname.slice(base.length) : pathname;
+}
+
+/**
+ * The address to put in the address bar for one written inside the app: "/terms?x" becomes "/app/terms?x" and "/"
+ * becomes "/app". Left as written: an address already under base, one the server answers (serverPaths), a file
+ * (.ext), and anything that is not a path from the root (another site, "#part", "?q", a relative path).
+ */
+export function withBase(href: string, base = "", serverPaths?: RegExp): string {
+  if (!base || !href.startsWith("/") || href.startsWith("//")) return href;
+  const cut = href.search(/[?#]/), path = cut < 0 ? href : href.slice(0, cut), rest = cut < 0 ? "" : href.slice(cut);
+  if (path === base || path.startsWith(base + "/")) return href;
+  if (serverPaths?.test(path) || /\.[a-z0-9]+$/i.test(path)) return href;
+  return base + (path === "/" ? "" : path) + rest;
+}
+
+/**
+ * Every link (and form) under root that is written as an address inside the app gets the app's base in front, so
+ * its real address is right for a new tab, a copied link and a reader without scripts. watchBase() does it for the
+ * whole document, now and for everything added or changed later.
+ */
+export function markBase(root: Element | Document, base: string, serverPaths?: RegExp) {
+  const els = [...root.querySelectorAll("a[href],form[action]")];
+  if (root instanceof Element && root.matches("a[href],form[action]")) els.push(root);
+  for (const el of els) {
+    const attr = el.localName === "form" ? "action" : "href", was = el.getAttribute(attr);
+    if (was === null) continue;
+    const now = withBase(was, base, serverPaths);
+    if (now !== was) el.setAttribute(attr, now);
+  }
+}
+export function watchBase(base: string, serverPaths?: RegExp) {
+  markBase(document, base, serverPaths);
+  new MutationObserver((list) => {
+    for (const m of list) {
+      if (m.type === "attributes") { if (m.target instanceof Element) markBase(m.target, base, serverPaths); }
+      else m.addedNodes.forEach((n) => { if (n instanceof Element) markBase(n, base, serverPaths); });
+    }
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["href", "action"] });
+}
+
 /** True when href leaves this site: another origin, over http or https. */
 export function isExternal(href: string, origin: string) {
   try {

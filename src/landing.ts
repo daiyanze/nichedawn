@@ -1,0 +1,117 @@
+/**
+ * The landing page (/): web/landing/index.html with the latest scan's numbers and the hero's picture written into it by the build, so
+ * the page is plain HTML a search engine reads without running anything. The part between <!--proof--> and
+ * <!--/proof--> shows real numbers and extensions from the latest scan; a build with no data leaves those parts out.
+ */
+import { TODAY, type Today } from "./today";
+
+const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+const num = (n: number) => n.toLocaleString("en-US");
+/** Extensions shown on the landing page. */
+export const LANDING_ROWS = 6;
+/** Platforms shown on the landing page. */
+export const LANDING_PLATFORMS = 4;
+const PROOF = /<!--proof-->[\s\S]*?<!--\/proof-->/g;
+
+/** One extension that took off: its name, users, age and how many extensions its publisher has. */
+const row = (x: Today["rising"][number]) =>
+  `<tr><td><a class="nm" href="/app/item?id=${esc(x.id)}"><img class="ico" src="/icon/${esc(x.id)}?s=64" width="18" height="18" alt="" loading="lazy"><span translate="no">${esc(x.name)}</span></a></td>` +
+  `<td class="n">${num(x.users)}</td><td class="n">${x.age === null ? "" : `${num(x.age)} ${x.age === 1 ? "day" : "days"} ago`}</td>` +
+  `<td class="meta hide-s">${x.pubN > 1 ? `${num(x.pubN)} extensions` : "first extension"}</td></tr>`;
+
+/** One scan as days.json has it. */
+export interface ScanMeta { ids?: number; new?: number; gone?: number; checked?: number; go?: number; watch?: number; skip?: number; top?: string }
+/** Extensions that float above the sun in the hero, in the accent. */
+export const LANDING_SPARKS = 5;
+
+/**
+ * A meerkat standing with its feet at x,y, drawn the way the logo draws its face: a domed head, round ears in a
+ * darker shade, black oval eyes with a highlight, a white muzzle and rounded paws. Head and body are about the same
+ * size. The three differ in coat, size and pose only.
+ */
+interface Kat { body: string; ear: string; belly: string; turn: number; tilt: number; pose: "stand" | "point" | "sit" }
+/** Where each stands (x, size, mirrored or not) and how it looks: two left of the sun, the tall one right of it. */
+const KATS: [number, number, boolean, Kat][] = [
+  [46, 1.9, false, { body: "#f2cf9c", ear: "#c99a5b", belly: "#fff3e0", turn: 1.2, tilt: -7, pose: "sit" }],
+  [118, 2.35, false, { body: "#d99a5b", ear: "#a36a33", belly: "#f3d2a8", turn: 1.6, tilt: -4, pose: "point" }],
+  [582, 2.9, true, { body: "#ff7a1a", ear: "#c9540a", belly: "#ffc089", turn: 1.4, tilt: 3, pose: "stand" }],
+];
+const r1 = (n: number) => Math.round(n * 10) / 10;
+function kat(x: number, y: number, k: number, flip: boolean, o: Kat): string {
+  const { body: B, ear: E, belly: L, turn: t } = o, sit = o.pose === "sit", H = sit ? 14 : 23, w = sit ? 10.5 : 8.6;
+  // paws are the logo's: rounded, in the coat's colour, edged in the page's colour so they read against the body
+  const paw = (px: number, py: number, rot = 0) => `<rect x="${px - 3.6}" y="${py - 4.2}" width="7.2" height="8.4" rx="3.6" fill="${B}" stroke="var(--surface-1)" stroke-width=".9"${rot ? ` transform="rotate(${rot} ${px} ${py})"` : ""}/>`;
+  const tail = `<path d="M${sit ? 9 : -8} -3q${sit ? 16 : -16} 3 ${sit ? 22 : -22} -8" fill="none" stroke="${B}" stroke-width="3.4" stroke-linecap="round"/>`;
+  const held = sit ? `<rect x="-5.2" y="-14.6" width="10.4" height="10.4" rx="2.3" fill="#ff7a1a" stroke="var(--surface-1)" stroke-width=".8" transform="rotate(8 0 -9.4)"/>` : "";
+  const arms = sit ? held + paw(-5.6, -8) + paw(5.6, -8)
+    : o.pose === "point" ? paw(-4.6, -H + 10) + `<path d="M${w - 2} ${-H + 5}L${w + 9} ${-H - 3}" stroke="var(--surface-1)" stroke-width="7.4" stroke-linecap="round"/><path d="M${w - 2} ${-H + 5}L${w + 9} ${-H - 3}" stroke="${B}" stroke-width="5.6" stroke-linecap="round"/>`
+    : paw(-4.6, -H + 10) + paw(4.6, -H + 10);
+  return `<g transform="translate(${x} ${y}) scale(${flip ? -k : k} ${k})">${tail}<ellipse cx="-5.5" cy="-1.4" rx="5" ry="2.6" fill="${B}"/><ellipse cx="5.5" cy="-1.4" rx="5" ry="2.6" fill="${B}"/>` +
+    `<path d="M${-w} -2V${-H - 4}H${w}V-2a${w} 3 0 0 1 ${-2 * w} 0z" fill="${B}"/><ellipse cx="0" cy="${r1(-H * 0.45)}" rx="${r1(w * 0.58)}" ry="${r1(H * 0.4)}" fill="${L}"/>` +
+    `<g transform="translate(0 ${-H}) rotate(${o.tilt})"><circle cx="-12" cy="-16" r="3.2" fill="${E}"/><circle cx="12" cy="-16" r="3.2" fill="${E}"/>` +
+    `<path d="M-12.5 -5V-14a12.5 12.5 0 0 1 25 0V-5a12.5 8 0 0 1 -25 0z" fill="${B}"/>` +
+    `<ellipse cx="${r1(-5.2 + t)}" cy="-14" rx="4" ry="4.8" fill="#0b0b0b"/><ellipse cx="${r1(5.2 + t)}" cy="-14" rx="4" ry="4.8" fill="#0b0b0b"/>` +
+    `<circle cx="${r1(-4.4 + t * 1.3)}" cy="-15" r="1.5" fill="#fff"/><circle cx="${r1(6 + t * 1.3)}" cy="-15" r="1.5" fill="#fff"/>` +
+    `<ellipse cx="${r1(t * 1.5)}" cy="-6" rx="4.6" ry="3.6" fill="#fff"/><ellipse cx="${r1(t * 1.8)}" cy="-7.4" rx="1.8" ry="1.3" fill="#0b0b0b"/></g>` +
+    arms + `</g>`;
+}
+
+/**
+ * The hero's picture: a sun rising over the horizon, built of small tiles, an extension each, with the extensions
+ * taking off today floating above it in the accent (each named, and a link to its page), an acacia far off on the
+ * horizon, and three meerkats watching.
+ * It is drawn in the page's own text colour on the page's own background. A third of the tiles twinkle and the
+ * floating ones bob, each at its own pace. The shades and paces come from a fixed sequence, so the same build
+ * draws the same picture.
+ */
+export function dawnSvg(rising: Today["rising"]): string {
+  let seed = 97;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const cx = 292, gy = 330, cy = gy - 48, R = 152, step = 16, z = 13, glyphs = ["", `<circle r="2.6"/>`, `<rect x="-2.6" y="-1.1" width="5.2" height="2.2" rx=".8"/>`, `<path d="M-2.6 2.6L0-2.6l2.6 5.2z"/>`];
+  let tiles = "";
+  for (let y = gy - step / 2 - 2; y > cy - R - 8; y -= step) for (let x = cx - R + 4; x <= cx + R; x += step) {
+    const d = Math.hypot(x - cx, y - cy);
+    if (d > R) continue;
+    const op = r1(Math.min(1, 0.36 + 0.55 * rnd() * (1.6 - d / R))), g = glyphs[Math.floor(rnd() * 4)];
+    const tw = rnd() < 0.34 ? ` class="tw" style="--d:${r1(2.4 + rnd() * 3.6)}s;--o:${r1(-rnd() * 6)}s"` : "";
+    tiles += `<g transform="translate(${r1(x)} ${r1(y)})"><g${tw}><rect x="${-z / 2}" y="${-z / 2}" width="${z}" height="${z}" rx="2.9" opacity="${op}"/>${g ? `<g class="gl">${g}</g>` : ""}</g></g>`;
+  }
+  const spots: [number, number, number][] = [[-70, -16, -12], [6, -32, 8], [84, -12, 20], [-140, 40, -20], [144, 46, 14]];
+  // each floating tile carries its extension's name and users, set on the side away from the sun
+  const short = (s: string) => (s.length > 18 ? s.slice(0, 17).trimEnd() + "…" : s);
+  const sparks = rising.slice(0, LANDING_SPARKS).map((x, i) => {
+    const [dx, dy, rot] = spots[i], sx = cx + dx, sy = cy - R + dy, side = dx < -40 ? -1 : dx > 40 ? 1 : 0;
+    const tx = sx + side * 14, ty = side ? sy - 1 : sy - 26, anchor = side < 0 ? "end" : side > 0 ? "start" : "middle";
+    return `<a href="/app/item?id=${esc(x.id)}" style="--i:${i};--d:${r1(3 + rnd() * 2)}s"><title>${esc(x.name)}, ${num(x.users)} users</title><g transform="translate(${sx} ${sy}) rotate(${rot})"><rect x="-8" y="-8" width="16" height="16" rx="3.5" fill="#ff7a1a"/></g>` +
+      `<text x="${tx}" y="${ty}" text-anchor="${anchor}"><tspan class="nm" translate="no">${esc(short(x.name))}</tspan><tspan class="us" x="${tx}" dy="13">${num(x.users)} users</tspan></text></a>`;
+  }).join("");
+  // an acacia far off on the horizon, its crown made of the same tiles
+  const crown = [[-27, 0], [-18, 0], [-9, 0], [0, 0], [9, 0], [18, 0], [27, 0], [-13.5, -9], [-4.5, -9], [4.5, -9], [13.5, -9], [36, 0]]
+    .map(([ax, ay]) => `<rect x="${506 + ax - 3.5}" y="${gy - 62 + ay - 3.5}" width="7" height="7" rx="1.6" opacity="${r1(0.35 + rnd() * 0.45)}"/>`).join("");
+  const tree = `<g class="lptree"><path d="M506 ${gy}V${gy - 40}M506 ${gy - 30}L486 ${gy - 54}M506 ${gy - 38}L528 ${gy - 55}M506 ${gy - 40}V${gy - 56}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".6"/><g fill="currentColor">${crown}</g></g>`;
+  let grass = "";
+  for (let i = 0; i < 40; i++) {
+    const x = r1(6 + rnd() * 640), h = r1(4 + rnd() * 9), lean = r1((rnd() - 0.5) * 5);
+    if (x < 160 || (x > 496 && x < 516) || x > 550) continue;
+    grass += `<path d="M${x} ${gy}l${lean} ${-h}"/>`;
+  }
+  return `<svg viewBox="0 56 652 286" role="img" aria-label="A sun built of small tiles rises over the horizon while three meerkats watch">` +
+    `<g class="lpsun">${tiles}</g><g class="lpsparks">${sparks}</g><path d="M0 ${gy}H652" stroke="currentColor" stroke-width="1.5"/>${tree}` +
+    `<g stroke="currentColor" stroke-opacity=".45">${grass}</g>${[KATS[1], KATS[0], KATS[2]].map(([x, k, flip, o]) => kat(x, gy, k, flip, o)).join("")}</svg>`;
+}
+
+/** t is /data/today.json; scans is days.json: every scan by its day. */
+export function landingHtml(tpl: string, t: Today | null, scans: Record<string, ScanMeta> = {}): string {
+  if (!t || !t.rising.length || !t.n90) return tpl.replace(PROOF, "");
+  const days = Object.keys(scans).sort(), scan = scans[days[days.length - 1]] ?? {};
+  // the platforms where most launches made it
+  const plats = t.platforms.filter((p) => p.n90).sort((a, b) => b.hit / b.n90 - a.hit / a.n90).slice(0, LANDING_PLATFORMS);
+  const bar = (p: Today["platforms"][number]) => `<li><span translate="no">${esc(p.label)}</span><b>${num(p.hit)} of ${num(p.n90)}</b></li>`;
+  const fill: Record<string, string> = {
+    n90: num(t.n90), hit: num(t.hit), hitUsers: num(TODAY.hitUsers), days: String(TODAY.launchDays), day: esc(t.day),
+    rising: num(t.rising.length), ids: num(scan.ids ?? 0), new: num(scan.new ?? 0), gone: num(scan.gone ?? 0),
+    dawn: dawnSvg(t.rising), top: esc(scan.top ?? ""), checked: num(scan.checked ?? 0),
+    go: num(scan.go ?? 0), watch: num(scan.watch ?? 0), skip: num(scan.skip ?? 0), open: num(t.open.length), platforms: plats.map(bar).join("\n"), rows: t.rising.slice(0, LANDING_ROWS).map(row).join("\n"),
+  };
+  return tpl.replace(/<!--\/?proof-->/g, "").replace(/\{\{(\w+)\}\}/g, (all, k: string) => fill[k] ?? all);
+}

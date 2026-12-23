@@ -209,6 +209,9 @@ export const REQUESTS = {
   perDay: 30, // from everyone: each one sends a mail
 };
 
+/** Where people write with a question about the site, their data or these terms (docs/legal). Sponsors have an address of their own. */
+export const CONTACT = "support@nichedawn.com";
+
 /** Sponsorships (sponsors.ts). first: the prices in US dollars until the administrator saves others at /app/admin/sponsors, and closed to everybody else until then. */
 export const SPONSOR = {
   first: { on: false, places: { table: { price: 49, open: true }, rail: { price: 29, open: true }, blog: { price: 29, open: true }, github: { price: 19, open: false } }, all: { price: 89, open: true }, mail: 19 } as SponsorPrices,

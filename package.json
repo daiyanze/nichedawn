@@ -7,6 +7,8 @@
     "routes": "bun lean/fsroutes.ts web/pages web/routes.gen.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p web && tsc --noEmit -p lean && tsc --noEmit -p extension",
+    "status": "bun run scripts/status.ts",
+    "status:deploy": "bun run scripts/status.ts --deploy",
     "scan": "bun run scripts/scan.ts",
     "judge": "bun run scripts/judge.ts",
     "rescore": "bun run scripts/rescore.ts",

@@ -14,6 +14,7 @@
  * /api/sponsor* is who sponsors the site, and how to become one (sponsors.ts).
  * Accounts: /api/me, /api/auth/* and /api/account* (account.ts), and /api/admin/* for administrators (admin.ts). rules.ts says who may use which feature
  * of the data and how often a day, as set on /app/admin/limits; gate.ts says which addresses are open to all whatever is set there.
+ * /api/health says whether the databases answer (healthz.ts), for the status page: a Worker of its own (src/status), where /status leads.
  * The site is at nichedawn.com; its earlier addresses send pages there (home.ts).
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
@@ -44,8 +45,9 @@ import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEnt
 import { featuresOf, useAt } from "./features";
 import type { Feature, Rules } from "./me";
 import { dayOver, limitOf, mcpNeedsToken, overText, rulesOf, sweepVisitors, Use } from "./rules";
+import { health } from "./healthz";
 import { digest } from "./digest";
-import { HOME, moved } from "./home";
+import { HOME, moved, STATUS_PAGE } from "./home";
 import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
@@ -418,6 +420,8 @@ async function appShell(req: Request, url: URL, env: Env): Promise<Response> {
 
 /** The answer to a request that was let in. */
 async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null, spend: Spend): Promise<Response> {
+  if (url.pathname === "/api/health") return health(env, async () => Object.keys(await json<Record<string, unknown>>(env, url.origin, "/data/index/days.json", {})).sort().pop());
+  if (url.pathname === "/status") return Response.redirect(STATUS_PAGE, 302);
   if (url.pathname === "/api/me") return me(req, url, env);
   if (url.pathname.startsWith("/api/auth/")) return authApi(req, url, env);
   if (url.pathname === "/api/request" || url.pathname === "/api/request/confirm") return requestApi(req, url, env, (p) => ctx.waitUntil(p));

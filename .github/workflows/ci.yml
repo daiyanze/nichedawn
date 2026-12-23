@@ -15,4 +15,5 @@ jobs:
       # lean's DOM tests again, in the Chrome the runner has: focus, input methods, the real HTML parser
       - run: bun lean/test/chrome.ts
       - run: bun run build
+      - run: bun run status
       - run: bun run ext:build

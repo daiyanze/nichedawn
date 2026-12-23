@@ -455,6 +455,12 @@ Until an administrator opens it under "Places and prices" there, the pages, the 
 
 The place on this page is above "How it works". The picture and the link there never change: `/api/sponsor/github.svg` draws the sponsor of the day, or nothing, and `/api/sponsor/github` leads to them.
 
+### Status page
+
+The status page is a Worker of its own, `nichedawn-status` ([`src/status`](src/status), [`status.jsonc`](status.jsonc)), with its own D1 database, so a broken deploy of the site does not take it down too. Every minute it asks the site as a visitor would: the pages, `/api/health` (do the two databases answer, and which day of data is shown) and `/mcp`. A part counts as down after two failed checks in a row, each asked twice. Late data is shown, but not counted as time down. The page has the last 90 days of each part, the incidents and an Atom feed (`/feed.xml`), in English and Chinese (`/zh`).
+
+[`status.yml`](.github/workflows/status.yml) uploads it when its files change; `bun run status:deploy` does the same by hand and makes the database the first time. For an address on your own domain, add it to the Worker under Settings, Domains & Routes, and set `STATUS_PAGE` in [`src/home.ts`](src/home.ts), where the site's `/status` leads.
+
 ### Secrets
 
 Set under repository **Settings → Secrets and variables → Actions** (needed only to run the scheduled scan and deploy in your own fork).

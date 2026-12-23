@@ -27,8 +27,8 @@ export interface LimitEnv {
 export function limitFor(path: string): keyof LimitEnv | null {
   if (path === "/api/check") return "LIMIT_CHECK";
   if (path.startsWith("/api/auth/") || path.startsWith("/api/request")) return "LIMIT_LOGIN";
-  // read once by every page that is opened, and cheap
-  if (path === "/api/me") return null;
+  // read once by every page that is opened, or every minute by the status page, and cheap
+  if (path === "/api/me" || path === "/api/health") return null;
   // so is who sponsors the site, and each page counts that it was seen
   if (path === "/api/sponsor" || path === "/api/sponsor/seen" || path.startsWith("/api/sponsor/github") || path.startsWith("/api/sponsor/logo/")) return "LIMIT_PAGE";
   if (path.startsWith("/api/") || path === "/mcp" || path === "/follow.xml") return "LIMIT_API";

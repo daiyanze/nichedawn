@@ -1,0 +1,31 @@
+/* The status page. Its colours are the site's (the :root rules of web/app.css, taken in by page.ts); nothing is loaded from the site. */
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface-1);color:var(--text-primary);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px 56px}
+a{color:inherit;text-underline-offset:3px}a:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+.top{display:flex;align-items:center;gap:20px;padding:20px 0}
+.brand{display:flex;align-items:center;gap:8px;margin-right:auto;font-weight:600;text-decoration:none}.brand img{display:block;width:24px;height:24px}
+.top a:not(.brand),.foot a{color:var(--text-secondary);font-size:14px;padding:10px 0}.top a:hover,.foot a:hover{color:var(--text-primary)}
+.head{padding:56px 0 48px}
+h1{display:flex;align-items:baseline;gap:14px;margin:0;font-size:clamp(26px,5vw,36px);line-height:1.2;font-weight:500;letter-spacing:-.02em;text-wrap:balance}
+.dot{flex:none;width:.42em;height:.42em;border-radius:50%;background:var(--dorm);transform:translateY(-.12em)}
+.dot.up{background:var(--go)}.dot.late{background:var(--star)}.dot.down{background:var(--spam)}
+.head p{margin:12px 0 0;color:var(--text-secondary)}
+.parts{list-style:none;margin:0;padding:0}.parts li{padding:22px 0;border-top:1px solid var(--line)}
+.row{display:flex;align-items:baseline;gap:16px}.row h2{margin:0 auto 0 0;font-size:16px;font-weight:500}
+.state{display:flex;align-items:baseline;gap:8px;font-size:14px;white-space:nowrap}.state .dot{width:8px;height:8px;transform:none}
+.bars{position:relative;display:flex;gap:2px;margin-top:12px;padding-bottom:26px;font-size:13px;line-height:18px;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.d{flex:1 1 0;min-width:0;height:30px;border-radius:1.5px;background:var(--pill);font-style:normal}
+.d.up{background:var(--go)}.d.some{background:var(--star)}.d.much{background:var(--heat)}.d.most{background:var(--spam)}
+.cap{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between}
+/* the day under the pointer is told in the line below the bars, in place of what stands there */
+.d:hover{box-shadow:0 0 0 1.5px var(--surface-1),0 0 0 3px var(--text-primary)}
+.d::after{content:attr(data-l);position:absolute;z-index:1;left:0;right:0;bottom:0;background:var(--surface-1);color:var(--text-primary);text-align:center;visibility:hidden;pointer-events:none}
+.d:hover::after{visibility:visible}
+.short{display:none}
+.past{margin-top:40px}.past>h2{margin:0;font-size:20px;font-weight:500;letter-spacing:-.01em}.past>p{margin:12px 0 0;color:var(--text-secondary)}
+.past ul{list-style:none;margin:16px 0 0;padding:0}.past li{padding:16px 0;border-top:1px solid var(--line)}
+.past h3{margin:0;font-size:15px;font-weight:500}.past li p{margin:2px 0 0;font-size:14px;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.foot{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:48px;padding-top:12px;border-top:1px solid var(--line)}
+@media (max-width:560px){.head{padding:32px 0 36px}.old,.long{display:none}.short{display:inline}.d{height:34px}}
+html[lang="zh-CN"] :is(h1,h2,h3){font-weight:600;letter-spacing:0}

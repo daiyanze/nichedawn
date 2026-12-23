@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The status page (src/status): a Worker apart from the site's, with its own database. `bun run status:deploy` builds and
+  // uploads it (.github/workflows/status.yml). Its address is set in the Cloudflare dashboard, like the site's.
+  "name": "nichedawn-status",
+  "main": "dist-status/index.js",
+  "no_bundle": true,
+  "compatibility_date": "2026-12-01",
+  // asks nichedawn.com through its public address, as a visitor would, and not from inside Cloudflare
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": true,
+  "d1_databases": [{ "binding": "DB", "database_name": "nichedawn-status" }],
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": true }
+}

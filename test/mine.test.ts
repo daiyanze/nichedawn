@@ -18,9 +18,10 @@ import { site } from "./help/site";
 
 const id = (c: string) => c.repeat(32), A = id("a"), B = id("b"), NEW = id("n"), LINK = `https://chromewebstore.google.com/detail/x/${A}`;
 const day = (ago: number) => new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10);
-(globalThis as { caches?: unknown }).caches ??= { default: { match: async () => undefined, put: async () => {} } };
 
 function start(store: (id: string) => Response = () => new Response("", { status: 404 })) {
+  // one that keeps nothing: another test file may have left a real one, which would remember that the store was busy
+  (globalThis as { caches?: unknown }).caches = { default: { match: async () => undefined, put: async () => {} } };
   const d = new Database(":memory:");
   d.exec(SCHEMA + ITEMS_SCHEMA + REMOVED_SCHEMA);
   const put = (i: string, name: string, users: number | null, ago = 20, more: { summary?: string; pub?: string; cat?: string } = {}) =>

@@ -1,5 +1,5 @@
 /** Who is using the site: read once from /api/me as the app starts, and kept in a signal that the rail and the pages follow. */
-import { pageFeatures } from "../../src/features";
+import { pageFeatures, useAt } from "../../src/features";
 import type { DayOver, Feature, Me } from "../../src/me";
 import { signal } from "../../lean";
 
@@ -33,8 +33,13 @@ let onEnd = () => {};
 /** What to do when the login ends while the app is open (app.ts draws the page again, which is then the login). */
 export const whenEnded = (fn: () => void) => { onEnd = fn; };
 
+let onUse = () => {};
+/** What to do once a feature has been used: the count of what is left has moved. */
+export const whenUsed = (fn: () => void) => { onUse = fn; };
+
 /** Every answer of the site passes here: a 401 to someone who was logged in means the login is over, and a 429 that says when it resets that the day's uses are. */
 export async function seen(r: Response): Promise<Response> {
+  if (r.url && useAt(new Request(r.url), new URL(r.url))) onUse();
   if (r.status === 429) {
     const b = (await r.clone().json().catch(() => null)) as DayOver | null;
     if (b?.resets) { over.value = b; onOver(); }

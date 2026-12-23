@@ -51,7 +51,7 @@ The landing page is at `/`; every page of the app lives under `/app`, with Today
 - **Instant check** at `/app/check`. Type any term and get the scan's verdict for it now: the extensions with the term in their name, how new they are and how fast they grow.
 - **Term page** at `/app/term?t=<term>`. One page per term: timing, who is there, what they leave open, the words rivals use, all read off the store data. A trend chart shows one measure day by day (users of new entrants, new entrants, leader users or early score) over a band with the term's status on each scanned day, and lists the days the status changed. Term names across the site lead here.
 - **Prototype prompt.** One button on every brief copies a prompt for a coding agent (Claude Code, Cursor, …) with the term, the rivals and the limits that keep a new extension reviewable.
-- **Wins** at `/app/wins`. Extensions built from a term found here, with their users day by day.
+- **Wins** at `/app/wins`. Extensions people built from a term found here, sent in by their authors and looked at by an administrator before they are shown, with their users day by day. Open to everybody.
 - **Openings.** A term is flagged when its biggest extension left the store, has had no update for a year, or is rated under 3.5.
 - **Track record** at `/app/record`. Every term the scan flagged, with its leader's users 7, 30 and 90 days later, hits and misses alike, and a table of what entrants got by how late they launched. Nothing on it is picked by hand.
 - **This week** at `/app/week`. The last seven days on one page: new Build now and Watch terms, the leaders that grew most, the openings.
@@ -335,7 +335,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 | `catalog/items.json` | every extension whose detail page has been read, with when it was first seen | rolling |
 | `runs/<day>/` | `evidence.json` (the extensions found for each term), `report.csv`, `judged.csv`, `new.csv` (every new extension with details), `summary.md`, `new.txt`, `gaps.json` (openings), `briefs.json`, `day.json` | 30 days |
 | `extra/<day>.json` | optional extra evidence, `{ "<term>": [Item, ...] }` | as written |
-| `index/days.json`, `index/terms.json`, `index/wins.json` | what the overview, Explore, term and Wins pages read | 90 days |
+| `index/days.json`, `index/terms.json` | what the overview, Explore and term pages read | 90 days |
 | `runs/<day>/refresh.csv`, `gone.txt` | the extensions the rolling re-read got that day (the backfill's columns), and the ids that left the sitemap | 30 days |
 | `backfill/items-<a..p>.csv` | every extension read by `bun run backfill`: name, users, rating, category, created, updated, site, publisher id, the one-line summary, day read | until the next backfill |
 
@@ -359,7 +359,7 @@ The prototype prompt is the same data in a fixed template, with the limits spell
 
 ### Wins
 
-List the extensions built from a term in `BUILT` in [`src/config.ts`](src/config.ts) (`{ id, term, note? }`). The scan reads each one's page daily and keeps its user count in `index/wins.json`; `/app/wins` shows when the term was first seen, when the extension launched and how its users moved.
+People send in what they built at `/app/wins/new` with a login; an administrator shows or declines it at `/app/admin/wins` ([`src/wins.ts`](src/wins.ts), table `wins` of the accounts database). The page keeps apart what the store says (launch day, users), what the scan says (the day the term was first checked, its call before the launch) and what the author says. `bun run followed` gives the scan the ids that are shown: it reads them every day and keeps their users in `runs/<day>/wins.json`, which `bun run d1` puts into `users`.
 
 ### Openings
 
@@ -424,7 +424,7 @@ Everything tunable lives in [`src/config.ts`](src/config.ts).
 | `USER_AGENT` | how the scan names itself to the store; **change it in a fork** to point at your own repository |
 | `SCAN` | batch sizes, requests in flight, retries, the daily caps (`maxNew`, `maxTerms`, `maxFollowed`, `matchCap`), retention days |
 | `JUDGE` | every verdict threshold (taken, fresh, late, spam, crowded, …) |
-| `BUILT` | extensions built from a term found here, followed on the Wins page |
+| `WINS` | limits of what people send in for the Wins page, and how many it shows |
 | `GAP`, `DEVS`, `CHECK` | thresholds for openings and bulk publishers; limits of the instant check |
 | `OFF_LIMITS`, `NEEDS_DEVICE` | categories that are always skipped, or capped at Watch |
 

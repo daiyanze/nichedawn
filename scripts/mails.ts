@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { alertMail, dayAlerts } from "../src/alerts";
 import { REQUESTS } from "../src/config";
 import { HOME } from "../src/home";
-import { letter, loginCode, notice, requestAnswer, requestReceived, type Mail } from "../src/mail";
+import { letter, loginCode, notice, requestAnswer, requestReceived, winAnswer, type Mail } from "../src/mail";
 import { addDays, lastDay } from "../src/places";
 import { sponsorMail, type SponsorFacts, type SponsorNews } from "../src/sponsormail";
 import type { DayData, Gap, Verdict } from "../src/types";
@@ -40,6 +40,8 @@ const mails: Record<string, Mail> = {
   "request-received-en": requestReceived("en", { kind: "remove", name: "Sample Tab Saver", days: REQUESTS.days, href: `${HOME}/app/removal?confirm=sample` }),
   "request-received-zh": requestReceived("zh", { kind: "correct", name: "Sample Tab Saver", days: REQUESTS.days, href: `${HOME}/app/removal?confirm=sample` }),
   "request-answer-en": requestAnswer("en", { name: "Sample Tab Saver", text: "Hello,\n\nSample Tab Saver is no longer on Nichedawn, and the daily scan leaves it out from now on." }),
+  "win-answer-en": winAnswer("en", { name: "Sample Tab Saver", text: "Hello,\n\nSample Tab Saver is on the Wins page now." }),
+  "win-answer-zh": winAnswer("zh", { name: "Sample Tab Saver", text: "你好，\n\nSample Tab Saver 已经展示在成果页上。" }),
   "letter-en": letter({ lang: "en", subject: "Nichedawn will be down for a short while on 5 January", body: "Hello {name},\n\nNichedawn will be down on **5 January** from 02:00 to 02:30 (UTC).\n\n# What stays\n\n- Your account\n- The list you follow\n\nMore on the [blog](https://nichedawn.com/blog)." }, { name: "Dana", email: "dana@example.com" }, { page: `${HOME}/app/mail-off?k=sample`, press: `${HOME}/api/mail-off?k=sample` }),
   alerts: alertMail(day, dayAlerts(day, await read(before)), HOME),
   "scan-missing": notice({ ...staleMessage("2026-12-20", Date.parse("2026-12-22T00:30:00Z"))!, action: { label: "See the scan's runs on GitHub", href: SCAN_RUNS } }),

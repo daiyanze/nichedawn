@@ -1,31 +1,39 @@
 /**
- * The terms people follow (src/follows.ts), for the scan to check every day: writes them to FOLLOWED. Only the terms are asked
- * for, not whose they are, and the file is not in the data folder, whose files are kept and published. The log of a run can be
- * read by anyone, so it says how many there are and nothing else.
+ * What the scan takes from the accounts: the terms people follow (src/follows.ts), to check every day, and the extensions on
+ * the Wins page (src/wins.ts), to read every day. Only the terms and ids are asked for, not whose they are, and the files are
+ * not in the data folder, whose files are kept and published. The log of a run can be read by anyone, so it says how many
+ * there are and nothing else.
  *
  *   bun run followed [--local]
  */
 import { mkdir } from "node:fs/promises";
 import { FOLLOWED_SQL } from "../src/follows";
+import { WINS_SQL } from "../src/wins";
 import { d1 } from "./d1";
 
-const FOLLOWED = ".wrangler/followed.json";
+const FOLLOWED = ".wrangler/followed.json", WINS = ".wrangler/wins.json";
 
-/** The list `bun run followed` wrote; none when it did not run. */
-export async function readFollowed(path = FOLLOWED): Promise<string[]> {
+const list = async (path: string): Promise<string[]> => {
   const f = Bun.file(path);
   return (await f.exists()) ? (JSON.parse(await f.text()) as string[]) : [];
-}
+};
+/** The lists `bun run followed` wrote; none when it did not run. */
+export const readFollowed = (path = FOLLOWED) => list(path);
+export const readWins = (path = WINS) => list(path);
 
 if (import.meta.main) {
-  let terms: string[] = [];
-  try {
-    terms = (JSON.parse(await d1(process.argv.includes("--local"), { command: FOLLOWED_SQL }, { binding: "ACCOUNTS", name: "nichedawn-accounts" }))[0]?.results as { term: string }[]).map((r) => r.term);
-  } catch {
-    // the day's scan does not depend on it. Not the message: it could quote the answer
-    console.log("::warning::the followed terms could not be read; the scan goes on without them");
-  }
+  const ask = async (command: string, what: string): Promise<string[]> => {
+    try {
+      return (JSON.parse(await d1(process.argv.includes("--local"), { command }, { binding: "ACCOUNTS", name: "nichedawn-accounts" }))[0]?.results as Record<string, string>[]).map((r) => Object.values(r)[0]);
+    } catch {
+      // the day's scan does not depend on it. Not the message: it could quote the answer
+      console.log(`::warning::the ${what} could not be read; the scan goes on without them`);
+      return [];
+    }
+  };
+  const terms = await ask(FOLLOWED_SQL, "followed terms"), wins = await ask(WINS_SQL, "extensions on the Wins page");
   await mkdir(".wrangler", { recursive: true });
   await Bun.write(FOLLOWED, JSON.stringify(terms));
-  console.log(`followed terms: ${terms.length}`);
+  await Bun.write(WINS, JSON.stringify(wins));
+  console.log(`followed terms: ${terms.length}, extensions on the Wins page: ${wins.length}`);
 }

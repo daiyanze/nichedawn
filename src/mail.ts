@@ -101,6 +101,13 @@ export function requestAnswer(lang: MailLang, r: { name: string; text: string })
   return { subject, html: frame({ lang, title: subject, preview: r.text.slice(0, 150), body: r.text.split(/\n+/).map(para).join("") + link(end, form) }), text: `${r.text}\n\n${end}: ${form}\n` };
 }
 
+/** What became of an extension sent in for the Wins page, in the administrator's own words. */
+export function winAnswer(lang: MailLang, r: { name: string; text: string }): Mail {
+  const subject = (lang === "zh" ? `关于你提交的作品“${r.name}”` : `“${r.name}” on the Wins page`).slice(0, 150), page = `${HOME}/app/wins`;
+  const end = lang === "zh" ? "打开成果页" : "Open the Wins page";
+  return { subject, html: frame({ lang, title: subject, preview: r.text.slice(0, 150), body: r.text.split(/\n+/).map(para).join("") + link(end, page) }), text: `${r.text}\n\n${end}: ${page}\n` };
+}
+
 const LINK = /(\[[^\]\n]+\]\(https?:\/\/[^\s()<>]+\)|https?:\/\/(?:(?![<>])[\x21-\x7e])*[\w/=&#%~-]|\*\*[^*\n]+\*\*)/;
 /** One line of a letter: [words](address), a bare address and **bold**; the rest is text. */
 const inline = (s: string) => s.split(LINK).map((p, i) => {

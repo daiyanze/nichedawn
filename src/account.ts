@@ -14,6 +14,7 @@ import { setMails } from "./mailing";
 import { proApi, ProError, proUntil, offerFor, type ProEnv } from "./pro";
 import { closedTo, limitOf, rulesOf, usesToday } from "./rules";
 import type { AccountPage, Me, Tongue } from "./me";
+import { myWins, sendWin, WinError, withdrawWin } from "./wins";
 import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
 
 export interface Person { id: string; name: string; email: string; role?: string | null }
@@ -172,6 +173,7 @@ export async function accountApi(req: Request, url: URL, env: ProEnv, c: Caller,
   }
   if (req.method === "GET" && what === "uses") return done(await usesToday(env, c), c.cookies);
   if (req.method === "GET" && what === "pro") return done(await proApi(env, url, c, "", {}, later), c.cookies);
+  if (req.method === "GET" && what === "wins") return done(await myWins(db, id), c.cookies);
   if (req.method !== "POST") return fail(405, "Use POST.");
   if (!sameSite(req, url)) return fail(403, "Not from this site.");
   const b = await body(req);
@@ -180,6 +182,14 @@ export async function accountApi(req: Request, url: URL, env: ProEnv, c: Caller,
       return done(await proApi(env, url, c, what.slice(4), b, later), c.cookies);
     } catch (e) {
       if (e instanceof ProError) return fail(e.status, e.message);
+      throw e;
+    }
+  }
+  if (what === "win-send" || what === "win-withdraw") {
+    try {
+      return done(what === "win-send" ? await sendWin(env, c.person, b, later) : await withdrawWin(db, c.person, str(b.id)), c.cookies);
+    } catch (e) {
+      if (e instanceof WinError) return fail(e.status, e.message);
       throw e;
     }
   }

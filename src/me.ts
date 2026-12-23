@@ -114,7 +114,7 @@ export interface AdminHome {
   now: number; day: string; fresh: AdminFresh[]; today: AdminRun[];
   site: { requests: number; errors: number; failing: boolean; full: AdminMonitor["quotas"] };
   people: { all: number; odd: number; week: number; token: number; days: { day: string; n: number }[] };
-  waiting: { pipeline: number; monitor: number; users: number; requests: number; sponsors: number; pro: number };
+  waiting: { pipeline: number; monitor: number; users: number; requests: number; wins: number; sponsors: number; pro: number };
 }
 
 /** What a publisher asks for with the form (requests.ts). */
@@ -133,6 +133,25 @@ export interface AdminRequest {
 export interface AdminRequests { now: number; days: number; undoDays: number; list: AdminRequest[] }
 /** What a change on that page answers. error: why the reply did not go out. */
 export interface AdminRequestDone { request: AdminRequest; error: string | null }
+
+// ---------------------------------------------------------------- wins (wins.ts)
+
+/** One on the page. found: the first day the scan checked the term. said: its call up to the launch, null when the term came later. history: oldest first. gone: the day it left the store. words, by, site: the author's, "" when not given. */
+export interface WinShown {
+  id: string; name: string; term: string; found: string; said: { call: string; day: string } | null; launched: string | null;
+  words: string; by: string; site: string; history: { day: string; users: number }[]; latest: { day: string; users: number } | null; gone: string | null;
+}
+/** GET /api/wins. open: people can send theirs in. */
+export interface WinsPage { open: boolean; list: WinShown[] }
+export type WinState = "open" | "shown" | "declined";
+export interface MyWin { id: string; at: number; item: string; name: string; term: string; state: WinState; reply: string | null }
+/** GET /api/account/wins, and the answer to every change there. */
+export interface MyWins { list: MyWin[] }
+export interface AdminWin extends MyWin { found: string; said: string | null; saidDay: string | null; words: string; by: string; site: string; proof: string; lang: Tongue; done: number | null; replied: boolean; email: string; launched: string | null; users: number | null }
+/** /api/admin/wins: the ones that wait first. */
+export interface AdminWins { list: AdminWin[] }
+/** error: why the mail to the author did not go out. */
+export interface AdminWinDone extends AdminWins { error: string | null }
 
 /** A mail to people with an account (mailing.ts), as it is written. must: it also goes to those who turned these mails off. */
 export interface Words { subject: string; body: string }

@@ -11,7 +11,7 @@ const USES: Record<string, Feature> = {
   "/api/signals": "signals", "/api/follow": "following", "/feed.xml": "feed", "/follow.xml": "feed",
   // every opened term page asks this once; the rest of what it reads is shared with other pages
   "/api/stores": "term",
-  "/data/today.json": "today", "/data/record.json": "record", "/data/index/replay.json": "replay", "/data/weekly.json": "reports", "/data/index/wins.json": "reports",
+  "/data/today.json": "today", "/data/record.json": "record", "/data/index/replay.json": "replay", "/data/weekly.json": "reports",
 };
 const DAY_FILE = /^\/data\/runs\/[\d-]+\/([\w-]+\.\w+)$/;
 
@@ -54,7 +54,7 @@ export function featuresOf(path: string): Feature[] {
 /** A page of the app (its address from the app's root), and the features it is for: open to whoever may use one of them. */
 const PAGES: Record<string, Feature[]> = {
   "/": ["today"], "/check": ["check"], "/term": ["term"], "/terms": ["terms"], "/trends": ["terms"], "/item": ["extension"], "/items": ["lists", "search"], "/store": ["lists"],
-  "/dev": ["publisher"], "/devs": ["publisher"], "/ports": ["ports"], "/signals": ["signals"], "/stats": ["reports"], "/week": ["reports"], "/wins": ["reports"],
+  "/dev": ["publisher"], "/devs": ["publisher"], "/ports": ["ports"], "/signals": ["signals"], "/stats": ["reports"], "/week": ["reports"],
   "/record": ["record"], "/replay": ["replay"], "/following": ["following"], "/export": ["download", "feed"], "/agent": ["mcp"],
 };
 export const pageFeatures = (path: string): Feature[] => (Object.hasOwn(PAGES, path) ? PAGES[path] : path.startsWith("/day/") ? ["reports"] : []);

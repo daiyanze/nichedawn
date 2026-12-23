@@ -24,4 +24,10 @@ A call is only worth something if it can be checked. These three pages check it.
 
 ## Wins
 
-[Wins](/wins) lists extensions built from a term found here, with their users since the scan started following them.
+[Wins](/wins) shows extensions people built from a term they found here. Everybody can see it, and whoever built one can [send it in](/wins/new) with a login. We look at each one before it is shown.
+
+- **From the store**: the launch day and the users, read every day once an entry is on the page.
+- **From the scan**: the day the term was first checked, and the call on it before the launch.
+- **From the author**: the description, and that the extension was built because of the term. We cannot check that part.
+
+Only those who sent theirs in are here, so the page shows what is possible, not how often it works out. That is what the track record is for.

@@ -1,5 +1,6 @@
 {
   "name": "nichedawn",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -28,6 +29,7 @@
     "deploy": "bun run build && wrangler deploy",
     "ext:build": "bun run extension/build.ts",
     "icons": "bun run scripts/icons.ts",
+    "release": "bun run scripts/release.ts",
     "firefox": "bun run scripts/firefox.ts"
   },
   "devDependencies": {

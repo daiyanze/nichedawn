@@ -13,6 +13,7 @@ counts the extensions already named after each one, and scores how early you sti
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178c6?logo=typescript&logoColor=white)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1-f38020?logo=cloudflare&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/schedule-daily%2007%3A30%20JST-2088ff?logo=githubactions&logoColor=white)
+[![Release](https://img.shields.io/github/v/release/daiyanze/nichedawn?color=c2410c)](https://github.com/daiyanze/nichedawn/releases)
 ![License: MIT](https://img.shields.io/badge/license-MIT-c2410c)
 
 [How it works](#how-it-works) · [Using the site](#using-the-site) · [Quick start](#quick-start) · [Self-hosting](#self-hosting) · [Configuration](#configuration) · [Roadmap](#roadmap) · [Contributing](#contributing)
@@ -317,10 +318,11 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 │   ├── accounts.ts       bun run accounts: the accounts database
 │   ├── followed.ts       bun run followed: the terms people follow, for the scan
 │   ├── removed.ts        bun run removed: takes removed extensions out of the data files
+│   ├── release.ts        bun run release: the next version and its changelog
 │   └── build.ts          bun run build
 ├── migrations/accounts/  the tables of the accounts database
 ├── test/                 bun test
-└── .github/workflows/    scan, deploy, rescore (by hand), ci
+└── .github/workflows/    scan, deploy, release, rescore (by hand), ci
 ```
 
 ## Data
@@ -527,6 +529,22 @@ Issues and pull requests are welcome.
 - Keep pull requests focused; run `bun run typecheck && bun test && bun run build` before pushing (CI runs the same).
 - Rule changes in `src/judge.ts` or `web/lib/model.ts` need a test in `test/` and a sentence on the store evidence behind them.
 - Do not commit scan data or secrets.
+
+## Releases
+
+Every merge to `main` goes live by itself; a version marks what has gathered since the last one, on the [Releases page](https://github.com/daiyanze/nichedawn/releases). [`CHANGELOG.md`](CHANGELOG.md) has the same text.
+
+1. `bun run release minor` (or `patch`, `major`) on a new branch raises the number in `package.json` and drafts the version's part of `CHANGELOG.md` from the commits since the last tag.
+2. Rewrite the draft for the people who use the site: what they can do now or what works again, a line each, grouped. Leave out admin pages and inner work. The tests fail until the draft line is gone.
+3. Merge the pull request. Once its deploy has succeeded, [`release.yml`](.github/workflows/release.yml) tags the commit and publishes the release.
+
+| Part | Goes up when |
+| --- | --- |
+| major | something others built on stops working: an MCP tool, a feed, a data file or a setting of a self-hosted copy is removed or changes its meaning |
+| minor | people can do something new |
+| patch | only fixes |
+
+The Chrome extension has its own number in [`extension/manifest.json`](extension/manifest.json), which goes up when it is sent to the store.
 
 ## License
 

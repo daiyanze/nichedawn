@@ -3,7 +3,7 @@ import type { Feature, UsesToday } from "../../src/me";
 import { onMount, signal } from "../../lean";
 import { FEATURE } from "../lib/features";
 import { hour, place, readUses, unread, uses } from "../lib/left";
-import { over } from "../lib/me";
+import { me, over } from "../lib/me";
 import { BASE, fmt, kept } from "../lib/site";
 import { byLeft, isLow, leftAt, PAGE, shareLeft } from "../lib/uses";
 
@@ -38,6 +38,7 @@ const About = ({ u }: { u: UsesToday }) => !byLeft(u.features).limited.length ? 
     <p>{`All of it comes back at ${hour(u.resets)}, your time`}</p>
     {!u.inForce && <p>These are the planned limits. Uses are only counted for now, and nobody is stopped</p>}
     {u.admin && <p>Administrators have no limits. This is what other people with a login see</p>}
+    {u.pro ? <p>These are the limits of Pro</p> : me.peek().sold && <p><a href="/pricing">See what Pro gives</a></p>}
   </>
 );
 

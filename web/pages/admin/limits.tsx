@@ -1,4 +1,4 @@
-/** /admin/limits: who may use each feature and how often a day, for people without a login and with one. Nothing changes before Save. */
+/** /admin/limits: who may use each feature and how often a day, for people without a login, with one, and with Pro. Nothing changes before Save. */
 import type { AdminLimits, Feature, Limit, Rules } from "../../../src/me";
 import { FEATURES } from "../../../src/features";
 import { action, computed, signal } from "../../../lean";
@@ -7,7 +7,8 @@ import { ago } from "../../lib/when";
 import { data, fmt, load, send, show, title } from "../../lib/site";
 
 const AT = "/api/admin/limits";
-type Who = "visitor" | "member";
+type Who = "visitor" | "member" | "pro";
+const WHO: Record<Who, [head: string, inName: string]> = { visitor: ["Without a login", "without a login"], member: ["Logged in", "logged in"], pro: ["With Pro", "with Pro"] };
 /** What the parts of the site are, where the name alone does not say it. */
 const WHAT: Partial<Record<Feature, string>> = {
   today: "The first page", check: "Judging one term now, also from the extension and MCP", term: "The full page of a term. The summary is always open", terms: "Explore and Compare",
@@ -26,17 +27,17 @@ export default async function limitsPage() {
   const closed = (who: Who) => FEATURES.filter((f) => draft.value.features[f][who] === 0).length;
 
   const Cell = ({ f, who }: { f: Feature; who: Who }) => {
-    const now = computed(() => draft.value.features[f][who]), used = page.peek().used[f][who];
+    const now = computed(() => draft.value.features[f][who]), used = who === "pro" ? [] : page.peek().used[f][who];
     const kind = computed(() => (now.value === null ? "open" : now.value === 0 ? "closed" : "some"));
     let last = now.peek() || (used.length ? Math.max(...used.map(([n]) => n)) : 10); // the number to begin with when a limit is picked
-    const name = `${FEATURE[f]}, ${who === "visitor" ? "without a login" : "logged in"}`;
+    const name = `${FEATURE[f]}, ${WHO[who][1]}`;
     const box = <input type="number" min="1" max={page.peek().most} step="1" inputmode="numeric" aria-label={`${name}, times a day`} value={String(now.peek() || last)} hidden={() => kind.value !== "some"}
       onInput={(e: Event) => { const n = Number((e.target as HTMLInputElement).value); if (Number.isInteger(n) && n > 0) last = n; put(f, who, n > 0 ? n : -1); }} /> as HTMLInputElement;
     const most = used.length ? Math.max(...used.map(([n]) => n)) : 0;
     const reached = () => { const l = now.value; return l ? used.reduce((s, [n, times]) => s + (n >= l ? times : 0), 0) : 0; };
     return (
       <td>
-        <span class="adlimwho">{who === "visitor" ? "Without a login" : "Logged in"}</span>
+        <span class="adlimwho">{WHO[who][0]}</span>
         <span class="adlimset">
           <select aria-label={name} value={() => kind.value} onChange={(e: Event) => {
             const v = (e.target as HTMLSelectElement).value;
@@ -47,7 +48,7 @@ export default async function limitsPage() {
           </select>
           {box}
         </span>
-        <span class="meta">{() => (!most ? "Not used yet" : reached() ? `Most by one: ${fmt(most)}, limit reached ${fmt(reached())} times` : `Most by one: ${fmt(most)}`)}</span>
+        {who !== "pro" && <span class="meta">{() => (!most ? "Not used yet" : reached() ? `Most by one: ${fmt(most)}, limit reached ${fmt(reached())} times` : `Most by one: ${fmt(most)}`)}</span>}
       </td>
     );
   };
@@ -62,8 +63,8 @@ export default async function limitsPage() {
       ? `People without a login need one for ${closed("visitor")} of ${FEATURES.length} features. Whoever used up a day's uses is told when the next ones come`
       : "Everything is open to everybody and nobody is stopped. Uses are counted, to help you choose the numbers")}</p>,
     <div class="adlist"><table class="adlimits">
-      <thead><tr><th>Feature</th><th>Without a login</th><th>Logged in</th></tr></thead>
-      <tbody>{() => { page.value; return FEATURES.map((f) => <tr><td><b>{FEATURE[f]}</b>{WHAT[f] && <span class="meta">{WHAT[f]}</span>}</td><Cell f={f} who="visitor" /><Cell f={f} who="member" /></tr>); }}</tbody>
+      <thead><tr><th>Feature</th><th>Without a login</th><th>Logged in</th><th>With Pro</th></tr></thead>
+      <tbody>{() => { page.value; return FEATURES.map((f) => <tr><td><b>{FEATURE[f]}</b>{WHAT[f] && <span class="meta">{WHAT[f]}</span>}</td><Cell f={f} who="visitor" /><Cell f={f} who="member" /><Cell f={f} who="pro" /></tr>); }}</tbody>
     </table></div>,
     <div class="adlimbar">
       {() => (sure.value

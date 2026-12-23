@@ -69,7 +69,7 @@ function startPages() {
     // The app lives under /app: pages write their addresses from its root ("/terms") and the router puts /app in front.
     base: BASE,
     // Every page is drawn here; only files, the data API, the MCP endpoint, the icons and the blog go to the server.
-    serverPaths: /^\/(api|data|mcp|icon|blog|legal)(\/|$)/,
+    serverPaths: /^\/(api|data|mcp|icon|blog|legal|pricing)(\/|$)/,
     // the files a page reads come from its own reads(), fetched with its code when a link to it is pointed at
     // While uses are limited, a file whose reading is a use waits for the page itself: pointing at a link must not use one up.
     load: (url) => (me.peek().login === "on" && useAt(new Request(url), new URL(url, location.origin)) ? Promise.resolve() : data.load(url, { signal: null })),

@@ -59,8 +59,8 @@ export function readPrices(v: unknown): SponsorPrices | string {
 }
 
 const isAdmin = (c: Caller | null) => c?.person.role === "admin";
-/** Whoever pays for Nichedawn sees no sponsors. Nobody can yet: this is the one place to ask once somebody does. */
-export const paysUs = (_c: Caller | null) => false;
+/** Whoever pays for Nichedawn (pro.ts) sees no sponsors. */
+export const paysUs = (c: Caller | null) => !!c?.pro;
 
 // ---------------------------------------------------------------- reading them
 

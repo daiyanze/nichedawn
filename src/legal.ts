@@ -3,6 +3,9 @@
  * docs/legal/<lang>/ made into plain HTML pages by the build, in the blog's page frame (blog.ts). Plain, because Google asks
  * for a policy page that reads without a script before it lets people log in with their Google account.
  *
+ * commerce is what Japanese law wants said about whoever sells something (Pro, pro.ts). Stripe asks for it too. Its first part is in
+ * Japanese in both languages.
+ *
  * They are not at /terms: the app's own links write its keyword page that way (/app/terms).
  */
 import { html, raw } from "../lean/html";
@@ -11,7 +14,7 @@ import type { DocFile } from "../lean/docs";
 import { BLOG_LANGS, page, time, type BlogLang } from "./blog";
 
 export const LEGAL = "/legal";
-export const LEGAL_PAGES = ["terms", "privacy"] as const;
+export const LEGAL_PAGES = ["terms", "privacy", "commerce"] as const;
 export type Legal = Record<BlogLang, DocFile[]>;
 
 const UPDATED = { en: "Last changed on", zh: "最后修改：" };
@@ -28,7 +31,7 @@ export function legalFiles(tpl: string, landing: string, docs: Legal): Record<st
       lang: l, path: legalPath(l, slug), title: `${d.title} | Nichedawn`, description: d.description,
       alternates: { en: legalPath("en", slug), zh: legalPath("zh", slug) },
       head: html`<meta property="og:type" content="website">`,
-      main: html`<article class="bgpost">
+      main: html`<article class="bgpost${slug === "commerce" && " law"}">
 <header class="bghead"><h1>${d.title}</h1><p>${d.description}</p>
 <p class="bgfacts"><span>${UPDATED[l]}${l === "en" && " "}${time(day)}</span></p></header>
 <div class="md">${raw(markdown(d.text).html)}</div>
@@ -44,6 +47,6 @@ export const legalUrls = (docs: Legal): { path: string; day?: string }[] =>
 
 /** The file under public/ that answers an address, or null when it is neither page. */
 export function legalFile(pathname: string): string | null {
-  const m = pathname.match(/^\/legal(?:\/(zh))?\/(terms|privacy)$/);
+  const m = pathname.match(/^\/legal(?:\/(zh))?\/(terms|privacy|commerce)$/);
   return m && `${LEGAL}/${m[1] ?? "en"}/${m[2]}.txt`;
 }

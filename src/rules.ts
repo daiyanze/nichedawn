@@ -1,6 +1,7 @@
 /**
  * Who may use what, and how often a day: the settings of /app/admin/limits, kept in the accounts database and read by every
- * request for data. Each feature (features.ts) has one setting for people without a login and one for those with one.
+ * request for data. Each feature (features.ts) has one setting for people without a login, one for those with one, and one
+ * for those who pay (pro.ts).
  * While the rules are off nothing is closed and nobody is stopped: uses are counted, so that the numbers can be chosen by
  * what people really do. This works on top of gate.ts: an address that belongs to no feature stays closed without a login,
  * and the account and admin addresses are not subject to any setting here. The limits per minute (limit.ts) stay as they are.
@@ -10,33 +11,40 @@ import { loginMode, type AccountsDb, type AuthEnv } from "./auth";
 import { LIMITS } from "./config";
 import { FEATURES } from "./features";
 import { visitor } from "./limit";
-import type { AdminLimits, DayOver, Feature, Limit, Rules, UsesToday } from "./me";
+import type { AdminLimits, DayOver, Feature, Limit, Limits, Rules, UsesToday } from "./me";
 import { sha256 } from "./tokens";
 
 const DAY = 86400_000;
 const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
 const all = async <T>(db: AccountsDb, sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
-const each = (of: (f: Feature) => { visitor: Limit; member: Limit }) => Object.fromEntries(FEATURES.map((f) => [f, of(f)])) as Rules["features"];
+const each = (of: (f: Feature) => Limits) => Object.fromEntries(FEATURES.map((f) => [f, of(f)])) as Rules["features"];
 
 /** What holds until the administrator saves something: nobody is stopped; with LOGIN "on" all of it needs a login, without limits. */
-export const unsaved = (env: AuthEnv): Rules => (loginMode(env) === "on" ? { on: true, features: each(() => ({ visitor: 0, member: null })) } : { on: false, features: each((f) => LIMITS.first[f]) });
+export const unsaved = (env: AuthEnv): Rules => (loginMode(env) === "on" ? { on: true, features: each(() => ({ visitor: 0, member: null, pro: null })) } : { on: false, features: each((f) => LIMITS.first[f]) });
 
 const isLimit = (v: unknown): v is Limit => v === null || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= LIMITS.most);
 const more = (a: Limit, b: Limit) => a !== b && (a === null || (b !== null && a > b));
 
 /** Settings as they came from the page, or what is wrong with them. */
 export function readRules(v: unknown): Rules | string {
-  const r = (v && typeof v === "object" ? v : {}) as { on?: unknown; features?: Record<string, { visitor?: unknown; member?: unknown }> };
+  const r = (v && typeof v === "object" ? v : {}) as { on?: unknown; features?: Record<string, { visitor?: unknown; member?: unknown; pro?: unknown }> };
   if (typeof r.on !== "boolean" || !r.features || typeof r.features !== "object") return "These settings are not complete.";
   const out = {} as Rules["features"];
   for (const f of FEATURES) {
     const x = Object.hasOwn(r.features, f) ? r.features[f] : null;
-    if (!x || !isLimit(x.visitor) || !isLimit(x.member)) return `Give a whole number from 1 to ${LIMITS.most}.`;
+    if (!x || !isLimit(x.visitor) || !isLimit(x.member) || !isLimit(x.pro)) return `Give a whole number from 1 to ${LIMITS.most}.`;
     if (more(x.visitor, x.member)) return "Somebody with a login cannot get less than somebody without one.";
-    out[f] = { visitor: x.visitor, member: x.member };
+    if (more(x.member, x.pro)) return "Somebody with Pro cannot get less than somebody without it.";
+    out[f] = { visitor: x.visitor, member: x.member, pro: x.pro };
   }
   return { on: r.on, features: out };
 }
+
+/** A feature as it was saved. One saved before there was Pro starts with the first number for it, and never with less than a login gives. */
+const whole = (f: Feature, saved?: Partial<Limits>): Limits => {
+  const x = { ...LIMITS.first[f], ...saved };
+  return saved?.pro === undefined && more(x.member, x.pro) ? { ...x, pro: x.member } : x;
+};
 
 interface Kept { rules: Rules; at: number | null; read: number }
 /** Kept in memory for a few seconds, so that a request does not wait for the settings. */
@@ -51,7 +59,7 @@ export async function rulesOf(env: AuthEnv, now = Date.now(), fresh = false): Pr
     const first = unsaved(env);
     // a feature added after the settings were saved starts with its first setting
     const saved = row && (JSON.parse(row.value) as Rules);
-    const k: Kept = { rules: saved ? { on: saved.on, features: { ...each((f) => LIMITS.first[f]), ...saved.features } } : first, at: row?.at ?? null, read: now };
+    const k: Kept = { rules: saved ? { on: saved.on, features: each((f) => whole(f, saved.features[f])) } : first, at: row?.at ?? null, read: now };
     kept.set(db, k);
     return k;
   } catch (e) {
@@ -70,9 +78,9 @@ export async function saveRules(env: AuthEnv, admin: string, rules: Rules, now =
 }
 
 /** 0: closed. null: as often as they like, which an administrator always may. */
-export const limitOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (!rules.on || c?.person.role === "admin" ? null : rules.features[f][c ? "member" : "visitor"]);
+export const limitOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (!rules.on || c?.person.role === "admin" ? null : rules.features[f][!c ? "visitor" : c.pro ? "pro" : "member"]);
 /** What is set for this person, also while the rules only count. */
-export const setFor = (rules: Rules, f: Feature, admin: boolean): Limit => (admin ? null : rules.features[f].member);
+export const setFor = (rules: Rules, f: Feature, who: "admin" | "pro" | "member"): Limit => (who === "admin" ? null : rules.features[f][who]);
 export const closedTo = (rules: Rules, c: Caller | null): Feature[] => FEATURES.filter((f) => limitOf(rules, f, c) === 0);
 
 /** The MCP server is closed to whoever brings no token. */
@@ -114,7 +122,8 @@ export const nextDay = (now: number) => (Math.floor(now / DAY) + 1) * DAY;
 export const overText = (limit: number) => `That was all for today: ${limit} a day. It starts again at 00:00 UTC.`;
 export function dayOver(rules: Rules, feature: Feature, c: Caller | null, now = Date.now()): Response {
   const limit = limitOf(rules, feature, c) ?? 0, resets = nextDay(now);
-  const body: DayOver = { error: overText(limit), feature, limit, resets, member: c ? null : { limit: rules.features[feature].member } };
+  const { member, pro } = rules.features[feature];
+  const body: DayOver = { error: overText(limit), feature, limit, resets, member: c ? null : { limit: member }, pro: c && !c.pro && more(pro, limit) ? { limit: pro } : null };
   return Response.json(body, { status: 429, headers: { "Retry-After": String(Math.ceil((resets - now) / 1000)), "Cache-Control": "no-store" } });
 }
 
@@ -124,8 +133,8 @@ export async function usesToday(env: AuthEnv, c: Caller, now = Date.now()): Prom
     rulesOf(env, now),
     all<{ feature: string; n: number }>(env.ACCOUNTS!, "SELECT feature, n FROM feature_uses WHERE user_id = ? AND day = ?", c.person.id, dayOf(now)),
   ]);
-  const features = FEATURES.map((id) => ({ id, used: rows.find((r) => r.feature === id)?.n ?? 0, limit: setFor(rules, id, false) }));
-  return { features, inForce: rules.on, admin: c.person.role === "admin", resets: nextDay(now) };
+  const features = FEATURES.map((id) => ({ id, used: rows.find((r) => r.feature === id)?.n ?? 0, limit: setFor(rules, id, c.pro ? "pro" : "member") }));
+  return { features, inForce: rules.on, admin: c.person.role === "admin", pro: !!c.pro, resets: nextDay(now) };
 }
 
 /**

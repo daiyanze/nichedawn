@@ -23,6 +23,7 @@ import { blogFiles, blogUrls, toPosts, type Posts } from "../src/blog";
 import { legalFiles, legalUrls, type Legal } from "../src/legal";
 import { llmsText } from "../src/llms";
 import { manualFiles, manualUrls, type Manual } from "../src/manual";
+import { pricingFiles } from "../src/pricing";
 import { recordFiles, recordUrls } from "../src/recordpage";
 import { weeklyFiles, weeklyUrls, type Report } from "../src/report";
 import type { Payoff, TrackRecord } from "../src/record";
@@ -72,6 +73,8 @@ console.log(`blog: ${posts.en.length} en, ${posts.zh.length} zh`);
 // the terms and the privacy policy: docs/legal/<lang>/*.md in the same frame (src/legal.ts)
 const legal: Legal = { en: await readDocs("docs/legal/en", docVars()), zh: await readDocs("docs/legal/zh", docVars()) };
 for (const [f, text] of Object.entries(legalFiles(plainTpl, landingTpl, legal))) await Bun.write(`public/legal/${f}`, text);
+// what Pro costs (src/pricing.ts): the frame, the Worker fills it in
+for (const [f, text] of Object.entries(pricingFiles(plainTpl, landingTpl))) await Bun.write(`public/pricing/${f}`, text);
 // the User Manual once more as plain pages (src/manual.ts)
 const manual: Manual = { en: await readDocs("docs/guide/en", docVars()), zh: await readDocs("docs/guide/zh", docVars()) };
 for (const [f, text] of Object.entries(manualFiles(plainTpl, landingTpl, manual))) await Bun.write(`public/manual/${f}`, text);

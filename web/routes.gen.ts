@@ -13,6 +13,7 @@ export const routes: [string, RouteEntry][] = [
   ["/admin/mail/template", pageRoute(() => import("./pages/admin/mail/template"))],
   ["/admin/monitor", pageRoute(() => import("./pages/admin/monitor"))],
   ["/admin/pipeline", pageRoute(() => import("./pages/admin/pipeline"))],
+  ["/admin/pro", pageRoute(() => import("./pages/admin/pro"))],
   ["/admin/requests", pageRoute(() => import("./pages/admin/requests"))],
   ["/admin/sponsors", pageRoute(() => import("./pages/admin/sponsors"))],
   ["/admin/usage", pageRoute(() => import("./pages/admin/usage"))],

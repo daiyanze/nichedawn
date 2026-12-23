@@ -29,7 +29,7 @@ test("the overview: today's runs only, what is behind, who stands out, and the p
   expect(h.today.map((r) => r.id)).toEqual(["today"]);
   expect(h.fresh.find((f) => f.id === "list")?.behind).toBe(0);
   // nothing of the comparison, the details, the site or a backup has been written down yet
-  expect(h.waiting).toEqual({ pipeline: 4, monitor: 0, users: 1, requests: 0, sponsors: 0 });
+  expect(h.waiting).toEqual({ pipeline: 4, monitor: 0, users: 1, requests: 0, sponsors: 0, pro: 0 });
   expect(h.people).toMatchObject({ all: 2, odd: 1, week: 1, token: 1 });
   expect([h.people.days.length, h.people.days.at(-1)!.n]).toEqual([14, 2]);
   expect((await ann.ask("/api/admin/home")).status).toBe(403);

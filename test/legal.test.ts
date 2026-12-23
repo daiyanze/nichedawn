@@ -14,8 +14,8 @@ const docs: Legal = { en: await readDocs("docs/legal/en", docVars()), zh: await 
 const out = legalFiles(tpl, landing, docs);
 
 describe("the pages", () => {
-  test("both, in both languages, with nothing left unfilled and one title each", () => {
-    expect(Object.keys(out).sort()).toEqual(["en/privacy.txt", "en/terms.txt", "zh/privacy.txt", "zh/terms.txt"]);
+  test("all of them, in both languages, with nothing left unfilled and one title each", () => {
+    expect(Object.keys(out).sort()).toEqual(["en/commerce.txt", "en/privacy.txt", "en/terms.txt", "zh/commerce.txt", "zh/privacy.txt", "zh/terms.txt"]);
     for (const [f, text] of Object.entries(out)) {
       expect(text, f).not.toMatch(/\{\{/);
       expect(text.match(/<h1/g), f).toHaveLength(1);
@@ -48,8 +48,9 @@ describe("the pages", () => {
   });
 });
 
-test("every footer links to them", async () => {
-  for (const f of [landing, await Bun.file("web/index.html").text()]) for (const s of LEGAL_PAGES) expect(f).toContain(`href="${legalPath("en", s)}"`);
+test("every footer links to the terms and the policy, and the terms to who sells Pro", async () => {
+  for (const f of [landing, await Bun.file("web/index.html").text()]) for (const s of ["terms", "privacy"]) expect(f).toContain(`href="${legalPath("en", s)}"`);
+  for (const l of BLOG_LANGS) expect(out[`${l}/terms.txt`]).toContain(`href="${legalPath(l, "commerce")}"`);
 });
 
 test("the Worker serves them, anything else is a 404", async () => {

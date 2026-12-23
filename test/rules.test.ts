@@ -2,13 +2,13 @@
 import { describe, expect, test } from "bun:test";
 import { LIMITS } from "../src/config";
 import { FEATURES, featuresOf, pageFeatures } from "../src/features";
-import type { AdminLimits, AdminUserPage, DayOver, Feature, Limit, Me, Rules, UsesToday } from "../src/me";
+import type { AdminLimits, AdminUserPage, DayOver, Feature, Limit, Limits, Me, Rules, UsesToday } from "../src/me";
 import { byLeft, isLow, leftAt, shareLeft } from "../web/lib/uses";
 import { network, nextDay, readRules, sweepVisitors } from "../src/rules";
 import { site } from "./help/site";
 
 const LIST = "/api/admin/limits";
-const open = (over: Partial<Record<Feature, [Limit, Limit]>> = {}, on = true): Rules => ({ on, features: Object.fromEntries(FEATURES.map((f) => { const [visitor, member] = over[f] ?? [null, null]; return [f, { visitor, member }]; })) as Rules["features"] });
+const open = (over: Partial<Record<Feature, [visitor: Limit, member: Limit, pro?: Limit]>> = {}, on = true): Rules => ({ on, features: Object.fromEntries(FEATURES.map((f) => { const [visitor, member, pro = null] = over[f] ?? [null, null]; return [f, { visitor, member, pro }]; })) as Rules["features"] });
 const ip = (a: string) => ({ headers: { "CF-Connecting-IP": a } });
 
 async function start(rules?: Rules, over: Parameters<typeof site>[0] = { LOGIN: "try" }) {
@@ -111,6 +111,7 @@ describe("the settings", () => {
     for (const n of [-1, 1.5, "3", LIMITS.most + 1]) expect(readRules(open({ check: [n as number, null] }))).toContain("whole number");
     expect(readRules(open({ check: [5, 4] }))).toContain("cannot get less");
     expect(readRules(open({ check: [null, 4] }))).toContain("cannot get less");
+    expect(readRules(open({ check: [1, 5, 4] }))).toContain("Pro cannot get less");
     expect(readRules(open({ check: [0, 0] }))).toEqual(open({ check: [0, 0] }));
     expect(readRules({ on: false, features: LIMITS.first })).toEqual({ on: false, features: LIMITS.first });
   });
@@ -124,7 +125,7 @@ describe("the settings", () => {
     expect(s.rows("SELECT what, target FROM admin_log")).toEqual([{ what: "limits", target: "off" }]);
   });
   test("the migration with the owner's numbers changes saved settings only, and not whether they are in force", async () => {
-    const sql = await Bun.file("migrations/accounts/0013_limits_set.sql").text(), { s, save } = await start();
+    const sql = await Bun.file("migrations/accounts/0013_limits_set.sql").text(), { s, boss, save } = await start();
     s.rows("DELETE FROM settings");
     const run = () => { for (const x of sql.replace(/^--.*$/gm, "").split(";")) if (x.trim()) s.rows(x); };
     run();
@@ -132,15 +133,18 @@ describe("the settings", () => {
     for (const on of [true, false]) {
       await save(open({ check: [1, 2] }, on));
       run();
-      const { value } = s.rows<{ value: string }>("SELECT value FROM settings WHERE key = 'rules'")[0], now = readRules(JSON.parse(value)) as Rules;
-      expect([now.on, now.features.check, now.features.feed, now.features.record, Object.keys(now.features).length]).toEqual([on, { visitor: 3, member: 10 }, { visitor: 0, member: 100 }, { visitor: null, member: null }, FEATURES.length]);
+      const now = (await boss.json<AdminLimits>(LIST)).rules;
+      expect([now.on, now.features.check, now.features.feed, now.features.record, Object.keys(now.features).length]).toEqual([on, { visitor: 3, member: 10, pro: 100 }, { visitor: 0, member: 100, pro: 1000 }, { visitor: null, member: null, pro: null }, FEATURES.length]);
     }
   });
   test("the migrations end at the settings a new site starts with, whatever was saved", async () => {
-    const { s, save } = await start();
-    await save(open({ check: [1, 2] }, true));
+    const { s, boss, save } = await start(), saved = open({ check: [1, 2] }, true);
+    await save(saved);
+    // as it was saved before there was Pro
+    for (const f of FEATURES) delete (saved.features[f] as Partial<Limits>).pro;
+    s.rows("UPDATE settings SET value = ? WHERE key = 'rules'", JSON.stringify(saved));
     for (const f of ["0013_limits_set", "0014_limits_lower", "0015_limits_lower_again"]) for (const x of (await Bun.file(`migrations/accounts/${f}.sql`).text()).replace(/^--.*$/gm, "").split(";")) if (x.trim()) s.rows(x);
-    expect(readRules(JSON.parse(s.rows<{ value: string }>("SELECT value FROM settings WHERE key = 'rules'")[0].value))).toEqual({ on: true, features: LIMITS.first });
+    expect((await boss.json<AdminLimits>(LIST)).rules).toEqual({ on: true, features: LIMITS.first });
   });
   test("every feature has a first setting, and every page of the app's rail belongs to one", async () => {
     expect(Object.keys(LIMITS.first).sort()).toEqual([...FEATURES].sort());
@@ -190,7 +194,7 @@ describe("what is left today", () => {
     expect(await status(out.ask("/api/account/uses"))).toBe(401);
   });
   test("a page says what is left of its own features, and nothing to whom nothing stops", () => {
-    const u: UsesToday = { features: [{ id: "lists", used: 1, limit: 100 }, { id: "search", used: 9, limit: 10 }, { id: "term", used: 5, limit: null }], inForce: true, admin: false, resets: 0 };
+    const u: UsesToday = { features: [{ id: "lists", used: 1, limit: 100 }, { id: "search", used: 9, limit: 10 }, { id: "term", used: 5, limit: null }], inForce: true, admin: false, pro: false, resets: 0 };
     expect(leftAt("/items", u)).toEqual([{ id: "lists", limit: 100, left: 99 }, { id: "search", limit: 10, left: 1 }]);
     expect(leftAt("/items", u).map(isLow)).toEqual([false, true]);
     expect([leftAt("/term", u), leftAt("/items", { ...u, inForce: false }), leftAt("/items", { ...u, admin: true })]).toEqual([[], [], []]);
@@ -221,7 +225,7 @@ describe("what is left today", () => {
     expect(l.free).toEqual(["mcp"]);
   });
   test("the ring beside the name: the mean share left, full for an administrator", () => {
-    const u: UsesToday = { inForce: true, admin: false, resets: 0, features: [{ id: "download", used: 1, limit: 1 }, { id: "check", used: 1, limit: 2 }, { id: "terms", used: 0, limit: 5 }, { id: "feed", used: 1, limit: 0 }, { id: "mcp", used: 1, limit: null }] };
+    const u: UsesToday = { inForce: true, admin: false, pro: false, resets: 0, features: [{ id: "download", used: 1, limit: 1 }, { id: "check", used: 1, limit: 2 }, { id: "terms", used: 0, limit: 5 }, { id: "feed", used: 1, limit: 0 }, { id: "mcp", used: 1, limit: null }] };
     expect(shareLeft(u)).toBe(0.5);
     expect(shareLeft({ ...u, admin: true })).toBe(1);
     expect(shareLeft({ ...u, features: [] })).toBe(1);

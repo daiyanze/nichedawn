@@ -1,5 +1,5 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
-import type { Feature, Limit, SponsorPrices } from "./me";
+import type { Feature, Limit, Limits, ProPlan, ProSale, SponsorPrices } from "./me";
 
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
@@ -164,13 +164,14 @@ export const LOGIN = {
  * 0: closed, null: no limit. The numbers start tight: raising one later bothers nobody, and a free login is for trying the site.
  * In the extension lists every page, sorting and filter is a use, hence more of them; port gaps and warning signs show
  * everything at once, hence fewer; the feed allows one read an hour. They stop nobody before the rules are turned on.
+ * pro: for whoever pays (pro.ts). Checks stay lowest there, because each can read pages of the store.
  */
-const DATA = { visitor: 0, member: 5 }, ONCE = { visitor: 0, member: 2 }, READ = { visitor: 0, member: null };
+const DATA = { visitor: 0, member: 5, pro: 1000 }, ONCE = { visitor: 0, member: 2, pro: 1000 }, READ = { visitor: 0, member: null, pro: null };
 export const LIMITS = {
   first: {
-    today: READ, check: { visitor: 1, member: 3 }, term: READ, terms: DATA, extension: READ, search: DATA, lists: { visitor: 0, member: 15 }, publisher: DATA, ports: ONCE, signals: ONCE,
-    reports: READ, record: { visitor: null, member: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24 }, download: { visitor: 0, member: 1 }, mcp: { visitor: 0, member: 5 },
-  } as Record<Feature, { visitor: Limit; member: Limit }>,
+    today: READ, check: { visitor: 1, member: 3, pro: 100 }, term: READ, terms: DATA, extension: READ, search: DATA, lists: { visitor: 0, member: 15, pro: 1000 }, publisher: DATA, ports: ONCE, signals: ONCE,
+    reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 1000 }, download: { visitor: 0, member: 1, pro: 20 }, mcp: { visitor: 0, member: 5, pro: 500 },
+  } as Record<Feature, Limits>,
   most: 100_000, // the highest number that can be set
   cacheMs: 20_000, // how long a Worker keeps the settings before it reads them again
   keepVisitorDays: 14, // counts of people without a login
@@ -232,6 +233,17 @@ export const SPONSOR = {
   most: 100_000, // the highest price that can be set
   keepDays: 90, // one that came to nothing is deleted after this
   keepPaidDays: 730, // and one that was shown after this
+};
+
+/** Nichedawn Pro (pro.ts). first: the prices in yuan until the administrator saves others at /app/admin/pro, and not sold to anybody else until then. */
+export const PRO = {
+  first: { on: false, month: 60, year: 528 } as ProSale,
+  days: { month: 30, year: 365 } as Record<ProPlan, number>,
+  refundDays: 7, // the promise: the whole price back within this many days
+  payMinutes: 60, // how long Stripe's page can be paid on
+  perDay: 10, // orders one person can start in 24 hours
+  keepOpenDays: 30, // an order nobody paid is deleted after this
+  most: 100_000, // the highest price that can be set
 };
 
 /** Counting the site's own answers (traffic.ts). */

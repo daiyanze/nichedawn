@@ -761,6 +761,17 @@ const PHRASES: Record<string, string> = {
   "None to build now": "没有现在做的", "Read Firefox and compare the terms": "读 Firefox 并对照", "Health": "检查结果", "Save to D1": "写入数据库",
   "What raises an alarm": "出现这些情况就报警", "No new extensions": "新增为 0", "The store list is read again every 10 minutes for an hour first": "先每 10 分钟重读一次，满 1 小时才报",
   "The scan stops": "同时停止扫描", "No results for today in the morning": "到早上还没有当天的数据",
+  // Pro: on the account page, where uses are used up, and the administrator's pages
+  "Pro": "Pro", "Higher daily limits, and no sponsors on the site": "每天能用更多次，网站上不显示赞助", "What it gives": "包含什么", "See what Pro gives": "看看 Pro 包含什么", "These are the limits of Pro": "这是 Pro 的次数",
+  "It does not renew itself": "到期不自动续费", "Thank you, the payment is through": "谢谢，付款成功", "Looking for your payment": "正在确认付款", "The payment is not confirmed yet": "还没确认到付款", "This can take a minute. If you paid, nothing is lost": "可能要等一分钟。已经付了的话不会丢", "Look again": "再查一次",
+  "Only administrators can buy it for now": "现在只有管理员能买", "1 year": "1 年", "Paid once, with Alipay or WeChat Pay": "一次性付款，支付宝或微信支付", "Buy": "购买", "Add": "加购",
+  "Yes, end these days": "确定退款，结束这段 Pro", "The money is on its way back": "退款处理中", "Go on without a limit with Pro": "用 Pro 不限次数",
+  "Choose 30 days or a year.": "请选 30 天或 1 年。", "Pro cannot be bought at the moment.": "现在不能购买 Pro。", "Too many orders today. Try again tomorrow.": "今天下单次数太多，请明天再试。", "The payment page could not be opened. Try again in a minute.": "付款页面打不开，请过一分钟再试。", "This can no longer be sent back.": "已经过了可以退款的时间。",
+  "With Pro": "Pro", "Somebody with Pro cannot get less than somebody without it.": "Pro 的次数不能比普通登录用户少。", "Pro until": "Pro 到期日", "Send it back in Stripe": "在 Stripe 里退款", "See the orders": "去看订单",
+  "See the pricing page": "看价格页", "Who can buy Pro": "谁能买 Pro", "Everybody with a login can buy Pro, and the pricing page is public": "登录用户都能购买 Pro，价格页对所有人公开", "Nobody else can buy Pro or open the pricing page. Whoever has it already keeps it": "别人买不了 Pro，也打不开价格页。已经买了的不受影响",
+  "Secret key of Stripe": "Stripe 密钥", "Signing secret of the webhook": "Webhook 签名密钥", "There": "已设置", "There, for test payments only": "已设置，只能测试付款", "Missing: STRIPE_SECRET_KEY in the secrets of the repository": "缺少：仓库 Secrets 里的 STRIPE_SECRET_KEY", "Missing: STRIPE_WEBHOOK_SECRET in the secrets of the repository": "缺少：仓库 Secrets 里的 STRIPE_WEBHOOK_SECRET",
+  "People with Pro now": "现在有 Pro 的人数", "Plan": "方案", "Everybody will be able to pay. Did a payment of your own go through, and one sent back?": "之后所有人都能付款。你自己试过付款和退款了吗？", "Orders": "订单", "Who": "谁", "Wants the money back": "要退款", "Not paid": "未付款", "Account deleted": "账号已删除", "Open in Stripe": "在 Stripe 里打开", "Nobody has bought it yet": "还没有人购买",
+  "Give each price in whole yuan.": "价格请填整数（元）。", "Add the keys of Stripe first: nobody could pay.": "请先设置 Stripe 密钥，否则没人能付款。",
   // sponsors: the pages for them, and the administrator's
   "Sponsor us": "赞助我们", "My sponsorships": "我的赞助", "Sponsors": "赞助", "Sponsor this spot": "在这里赞助", "Only you and other administrators can open this page": "这个页面现在只有管理员能打开", "Open it to everybody": "去开放",
   "First row of the table": "数据表第一行", "Foot of the sidebar": "左栏下部", "End of blog posts": "博客文末", "Sidebar": "左栏", "The tables on the Extensions page, on computers and phones": "插件页的表格，电脑和手机都看得到",
@@ -842,6 +853,14 @@ const on = (s: string) => { const [d, m, y] = s.split(" "); return `${y ? `${y} 
 const dated = (text: string, to: Rule[1]): Rule => [new RegExp(`^${text.replaceAll("DAY", ON)}$`), to];
 
 const RULES: Rule[] = [
+  // Pro
+  [/^You have Pro until (\S+)$/, (m) => `Pro 有效期到 ${m[1]}`],
+  [/^Paid ¥(\d+) on (\S+)$/, (m) => `${m[2]} 付款 ¥${m[1]}`],
+  [/^(\d{4}-\d\d-\d\d) to (\d{4}-\d\d-\d\d)$/, (m) => `${m[1]} 到 ${m[2]}`],
+  [/^Until (\d{4}-\d\d-\d\d)$/, (m) => `${m[1]} 前可以申请`],
+  [/^(Buy|Add) (\d+ days|1 year)$/, (m) => `${m[1] === "Buy" ? "购买" : "加购"} ${zh(m[2]) ?? m[2]}`],
+  [/^([\d,]+) a day with Pro$/, (m) => `用 Pro 每天 ${m[1]} 次`],
+  [/^(\d+) (?:person wants|people want) the money for Pro back$/, (m) => `${m[1]} 人申请 Pro 退款`],
   // sponsors
   dated("DAY", (m) => on(m[1])),
   dated("DAY to DAY", (m) => `${on(m[1])}到 ${on(m[2])}`),

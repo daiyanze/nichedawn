@@ -55,13 +55,13 @@ export default async function proPage() {
     <>{() => (page.value.subs.length ? <div class="adlist"><table><thead><tr><th>Who</th><th>Plan</th><th>Since</th><th>Paid until</th><th>Status</th><th></th></tr></thead><tbody>{page.value.subs.map((s) => (
       <tr><td>{s.email ? <span translate="no">{s.email}</span> : <span class="meta">Account deleted</span>}</td><td>{`$${s.price} a ${s.plan}`}</td><td>{ago(s.paid)}</td><td translate="no">{s.until && new Date(s.until).toISOString().slice(0, 10)}</td>
         <td>{s.state === "asked" || s.state === "late" ? <span class="chipst u-odd"><i></i>{SUB[s.state]}</span> : s.state === "active" && !s.renews ? "Cancelled, runs out" : SUB[s.state]}</td>
-        <td><span class="prdo">{s.stripe && <a class="btn" href={s.stripe}>Open in Stripe</a>}{s.state === "asked" && <button type="button" class="btn" disabled={() => did.busy.value} onClick={() => did.run(s.id)}>Mark as sent back</button>}</span></td></tr>
+        <td><span class="prdo">{s.stripe && <a class="btn" href={s.stripe}>{s.state === "asked" ? "Refund in Stripe" : "Open in Stripe"}</a>}{s.state === "asked" && <button type="button" class="btn" disabled={() => did.busy.value} onClick={() => did.run(s.id)}>Mark as sent back</button>}</span></td></tr>
     ))}</tbody></table></div> : <p class="meta">Nobody has subscribed yet</p>)}</>,
     <>{() => did.error.value && <p class="ferr" role="alert">{did.error.value}</p>}</>,
     <h2>Orders in yuan</h2>,
     orders.length ? <div class="adlist"><table><thead><tr><th>Who</th><th>Plan</th><th class="n">Price</th><th>Paid</th><th>Status</th><th></th></tr></thead><tbody>{orders.map((o) => (
       <tr><td>{o.email ? <span translate="no">{o.email}</span> : <span class="meta">Account deleted</span>}</td><td>{PLAN[o.plan]}</td><td class="n" translate="no">{`¥${o.price}`}</td><td>{o.paid && ago(o.paid)}</td>
-        <td>{o.state === "asked" ? <span class="chipst u-odd"><i></i>{STATE.asked}</span> : STATE[o.state]}</td><td><span class="prdo">{o.stripe && <a class="btn" href={o.stripe}>Open in Stripe</a>}</span></td></tr>
+        <td>{o.state === "asked" ? <span class="chipst u-odd"><i></i>{STATE.asked}</span> : STATE[o.state]}</td><td><span class="prdo">{o.stripe && <a class="btn" href={o.stripe}>{o.state === "asked" ? "Refund in Stripe" : "Open in Stripe"}</a>}</span></td></tr>
     ))}</tbody></table></div> : <p class="meta">Nobody has bought it yet</p>,
   );
 }

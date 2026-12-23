@@ -12,6 +12,7 @@ import { APP, PRO } from "./config";
 import { HOME } from "./home";
 import type { AdminProSub, ProSub, ProSubPlan, ProSubState } from "./me";
 import { ProError, stripe, StripeError, type ProEnv } from "./stripe";
+import { dayOf } from "./rules";
 import { random } from "./tokens";
 import type { Note } from "./watch";
 
@@ -87,11 +88,15 @@ export async function subRefunded(db: AccountsDb, customer: string): Promise<Not
 
 // ---------------------------------------------------------------- the account page
 
-export async function subsOf(db: AccountsDb, user: string, now: number): Promise<ProSub[]> {
+export const USED = "It was used past the free limits, so it cannot be sent back.";
+
+/** `past`: the last day Pro was used past the free limits (rules.ts). */
+export async function subsOf(db: AccountsDb, user: string, now: number, past: string | null = null): Promise<ProSub[]> {
   const rows = await all<Row & { paid: number }>(db, "SELECT id, plan, price, state, until, renews, paid FROM pro_subs WHERE user_id = ? AND paid IS NOT NULL ORDER BY paid DESC, id LIMIT 20", user);
   return rows.map((r) => {
     const back = r.paid + PRO.refundDays * DAY, runs = r.state === "active" || r.state === "late";
-    return { id: r.id, plan: r.plan, price: r.price / 100, paid: r.paid, until: r.until, state: r.state, renews: !!r.renews && runs, back: r.state === "active" && back > now ? back : null };
+    const soon = r.state === "active" && back > now, used = soon && past !== null && past >= dayOf(r.paid);
+    return { id: r.id, plan: r.plan, price: r.price / 100, paid: r.paid, until: r.until, state: r.state, renews: !!r.renews && runs, back: soon && !used ? back : null, used };
   });
 }
 
@@ -146,10 +151,11 @@ export async function cancelSub(env: ProEnv, user: string, id: string, now: numb
   await apply(env, r.state === "late" ? await end(env, r.sub!) : await stripe<Subscription>(env, `subscriptions/${r.sub}`, { cancel_at_period_end: "true" }), now);
 }
 
-/** The money back, in the first days: it ends at once, and an administrator sends the money. */
-export async function subBack(env: ProEnv, user: string, id: string, now: number): Promise<Note> {
+/** The money back, in the first days and unless Pro was used (`past`, as in subsOf): it ends at once, and an administrator sends the money. */
+export async function subBack(env: ProEnv, user: string, id: string, now: number, past: string | null): Promise<Note> {
   const db = env.ACCOUNTS!, r = await own(db, user, id);
   if (!r || r.state !== "active" || !r.paid || r.paid <= now - PRO.refundDays * DAY) throw new ProError(409, "This can no longer be sent back.");
+  if (past !== null && past >= dayOf(r.paid)) throw new ProError(409, USED);
   // written down first: Stripe's message that it has ended must not close it as an ordinary end
   await all(db, "UPDATE pro_subs SET state = 'asked', asked = ?, renews = 0 WHERE id = ?", now, r.id);
   try {

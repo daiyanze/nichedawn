@@ -15,7 +15,8 @@ import { loginMode, type AccountsDb } from "./auth";
 import { APP, PRO } from "./config";
 import { HOME } from "./home";
 import type { AdminPro, AdminProOrder, ProOffer, ProOrder, ProPage, ProPlan, ProSale, ProState } from "./me";
-import { adminSubs, cancelSub, countSubsBack, forgetSubs, notSubscribed, subBack, subCheck, subDone, subHeard, subRefunded, subscribe, subscribers, subsOf, subUntil, sweepSubs } from "./prosub";
+import { adminSubs, cancelSub, countSubsBack, forgetSubs, notSubscribed, subBack, subCheck, subDone, subHeard, subRefunded, subscribe, subscribers, subsOf, subUntil, sweepSubs, USED } from "./prosub";
+import { dayOf, pastFree } from "./rules";
 import { ProError, signedByStripe, stripe, type ProEnv } from "./stripe";
 import { random } from "./tokens";
 import { send, type Note } from "./watch";
@@ -142,16 +143,21 @@ const tell = (env: ProEnv, n: Note | null, later: (p: Promise<unknown>) => void)
 
 // ---------------------------------------------------------------- the account page
 
+/** The money goes back only to who did not use what it bought: the last day in which that can matter. */
+const past = (env: ProEnv, c: Caller, now: number) => pastFree(env, c, now - PRO.refundDays * DAY, now);
+
 async function proPage(env: ProEnv, c: Caller, now: number): Promise<ProPage> {
-  const db = env.ACCOUNTS!, [offer, reach, subs, rows] = await Promise.all([
-    offerFor(env, c), paidUntil(db, c.person.id), subsOf(db, c.person.id, now),
+  const db = env.ACCOUNTS!, over = await past(env, c, now), [offer, reach, subs, rows] = await Promise.all([
+    offerFor(env, c), paidUntil(db, c.person.id), subsOf(db, c.person.id, now, over),
     all<Paid & { plan: ProPlan; price: number; state: ProState; started: number | null }>(db, "SELECT id, plan, days, price, state, paid, started FROM pro_orders WHERE user_id = ? AND paid IS NOT NULL ORDER BY paid DESC, id LIMIT 50", c.person.id),
   ]);
   const days = daysOf(rows.filter((r) => r.state === "paid" && (r.plan !== "day" || r.started)).map((r) => ({ ...r, paid: r.started ?? r.paid })));
   const orders = rows.map((r): ProOrder => {
     const d = days.get(r.id), day = r.plan === "day", by = r.paid + (day ? PRO.startDays : PRO.refundDays) * DAY;
     const open = r.state === "paid" && !r.started && by > now ? by : null;
-    return { id: r.id, plan: r.plan, price: r.price / 100, paid: r.paid, starts: d?.starts ?? null, ends: d?.ends ?? null, state: r.state, back: open, start: day ? open : null };
+    // days that wait behind others have not been used
+    const used = open !== null && !day && over !== null && over >= dayOf(d!.starts);
+    return { id: r.id, plan: r.plan, price: r.price / 100, paid: r.paid, starts: d?.starts ?? null, ends: d?.ends ?? null, state: r.state, back: used ? null : open, used, start: day ? open : null };
   });
   const until = Math.max(reach, ...subs.filter((s) => s.state === "active" || s.state === "late" || s.state === "ended").map((s) => s.until ?? 0));
   return { until: until > now ? until : null, offer, orders, subs };
@@ -211,7 +217,7 @@ export async function proApi(env: ProEnv, url: URL, c: Caller, what: string, b: 
     case "back": {
       try {
         if (what === "cancel") await cancelSub(env, user, str(b.id), now);
-        else tell(env, await subBack(env, user, str(b.id), now), later);
+        else tell(env, await subBack(env, user, str(b.id), now, await past(env, c, now)), later);
       } catch (e) {
         if (e instanceof ProError) throw e;
         console.error("pro:", e);
@@ -234,6 +240,7 @@ export async function proApi(env: ProEnv, url: URL, c: Caller, what: string, b: 
       return proPage(env, c, now);
     }
     case "refund": {
+      if ((await proPage(env, c, now)).orders.some((o) => o.id === str(b.id) && o.used)) throw new ProError(409, USED);
       const [o] = await all<{ plan: ProPlan; price: number }>(db, "UPDATE pro_orders SET state = 'asked', asked = ? WHERE id = ? AND user_id = ? AND state = 'paid' AND started IS NULL AND paid > CASE plan WHEN 'day' THEN ? ELSE ? END RETURNING plan, price", now, str(b.id), user, now - PRO.startDays * DAY, now - PRO.refundDays * DAY);
       if (!o) throw new ProError(409, "This can no longer be sent back.");
       forgetKept(db, user);

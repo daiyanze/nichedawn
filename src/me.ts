@@ -161,12 +161,12 @@ export interface ProSale { on: boolean; day: number; month: number; year: number
 export interface ProOffer { once: { day: number; month: number; year: number; open: boolean } | null; sub: { month: number; year: number; open: boolean } | null }
 export type ProSubPlan = "month" | "year";
 export type ProSubState = "open" | "active" | "late" | "ended" | "asked" | "refunded" | "lapsed";
-/** A subscription that was paid. price: US dollars. until: up to when it is paid, in ms. renews: it goes on after that. back: until when the money can be asked back, null when it cannot. */
-export interface ProSub { id: string; plan: ProSubPlan; price: number; paid: number; until: number | null; state: ProSubState; renews: boolean; back: number | null }
+/** A subscription that was paid. price: US dollars. until: up to when it is paid, in ms. renews: it goes on after that. back: until when the money can be asked back, null when it cannot. used: it is not too late, but Pro was used past the free limits. */
+export interface ProSub { id: string; plan: ProSubPlan; price: number; paid: number; until: number | null; state: ProSubState; renews: boolean; back: number | null; used: boolean }
 export interface AdminProSub { id: string; email: string | null; plan: ProSubPlan; price: number; state: ProSubState; paid: number; until: number | null; renews: boolean; stripe: string | null }
 export type ProState = "open" | "paid" | "asked" | "refunded" | "lapsed";
-/** One order that was paid. price: yuan. starts, ends: the days it gives, in ms; null once the money goes back. back: until when it can be asked back, null when it cannot. start: by when a single day can be started, null when it cannot or was. */
-export interface ProOrder { id: string; plan: ProPlan; price: number; paid: number; starts: number | null; ends: number | null; state: ProState; back: number | null; start: number | null }
+/** One order that was paid. price: yuan. starts, ends: the days it gives, in ms; null once the money goes back. back: until when it can be asked back, null when it cannot. used: it is not too late, but Pro was used past the free limits. start: by when a single day can be started, null when it cannot or was. */
+export interface ProOrder { id: string; plan: ProPlan; price: number; paid: number; starts: number | null; ends: number | null; state: ProState; back: number | null; used: boolean; start: number | null }
 /** GET /api/account/pro, and the answer to a change there. offer: null while it cannot be bought. */
 export interface ProPage { until: number | null; offer: ProOffer | null; orders: ProOrder[]; subs: ProSub[] }
 export interface AdminProOrder { id: string; at: number; email: string | null; plan: ProPlan; price: number; state: ProState; paid: number | null; asked: number | null; stripe: string | null }

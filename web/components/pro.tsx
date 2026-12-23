@@ -13,6 +13,8 @@ const AT = "/api/account/pro", clears = [AT];
 const PLAN: Record<ProPlan, string> = { day: "1 day", month: `${PRO.days.month} days`, year: "1 year" };
 const day = (at: number) => new Date(at).toLocaleDateString("sv-SE"); // 2027-01-22, on the reader's own calendar
 const minute = (at: number) => `${day(at)} ${new Date(at).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}`;
+/** Whether the money can still come back, under what was bought. */
+const Back = ({ of }: { of: ProOrder | ProSub }) => (of.used ? <small>Used past the free limits, so the money stays paid</small> : of.back === null || ("start" in of && of.start !== null) ? null : <small>{`Money back until ${day(of.back)}, as long as no day goes past the free limits`}</small>);
 /** An end that is near needs its hour. */
 const endOf = (at: number) => (at - Date.now() < 2 * 86400_000 ? minute(at) : day(at));
 
@@ -53,7 +55,7 @@ export function ProPart() {
 
   const Order = ({ o }: { o: ProOrder }) => (
     <div class="setrow">
-      <span><span>{PLAN[o.plan]}</span><small>{`Paid ¥${o.price} on ${day(o.paid)}`}</small>{o.start !== null && <small>{`Start it by ${minute(o.start)}. It then lasts 24 hours`}</small>}</span>
+      <span><span>{PLAN[o.plan]}</span><small>{`Paid ¥${o.price} on ${day(o.paid)}`}</small>{o.start !== null && <small>{`Start it by ${minute(o.start)}. It then lasts 24 hours`}</small>}<Back of={o} /></span>
       {o.state === "asked" ? <span class="meta">The money is on its way back</span> : o.state === "refunded" ? <span class="meta">Money sent back</span>
         : o.back !== null ? <>{() => (sure.value === o.id
           ? <span class="setacts"><button type="button" class="danger" disabled={() => refund.busy.value} onClick={() => refund.run(o.id)}>{o.start !== null ? "Yes, send it back" : "Yes, end these days"}</button><button type="button" onClick={() => { sure.value = null; refund.clear(); }}>Keep it</button></span>
@@ -70,7 +72,7 @@ export function ProPart() {
       <div class="setrow">
         <span><span>{`$${s.price} a ${s.plan}`}</span>
           <small>{s.state === "late" ? "The last payment did not go through. Change your card at Link" : s.renews ? `Renews on ${day(s.until!)}` : s.state === "active" ? `Cancelled. It runs until ${day(s.until!)}` : `Since ${day(s.paid)}`}</small>
-          {(s.state === "active" || s.state === "late") && <small><a href={LINK}>Card and receipts at Link</a></small>}</span>
+          {(s.state === "active" || s.state === "late") && <small><a href={LINK}>Card and receipts at Link</a></small>}<Back of={s} /></span>
         {s.state === "asked" ? <span class="meta">The money is on its way back</span> : s.state === "refunded" ? <span class="meta">Money sent back</span> : s.state === "ended" ? <span class="meta">Ended</span>
           : <>{() => (sure.value === `${s.id}-back` ? yes("back", "Yes, end it now") : sure.value === `${s.id}-cancel` ? yes("cancel", "Yes, cancel the subscription")
             : <span class="setacts">{s.back !== null && <button type="button" class="quiet" title={`Until ${day(s.back)}`} onClick={() => ask(`${s.id}-back`)}>Ask for the money back</button>}{s.renews && <button type="button" onClick={() => ask(`${s.id}-cancel`)}>Cancel subscription</button>}</span>)}</>}
@@ -104,6 +106,7 @@ export function ProPart() {
                 <button type="button" aria-pressed={String(card)} onClick={() => { buy.clear(); way.value = "usd"; }}>US dollars, by card</button>
                 <button type="button" aria-pressed={String(!card)} onClick={() => { buy.clear(); way.value = "yuan"; }}>Yuan, Alipay or WeChat Pay</button>
               </div>}
+              <p class="meta">{`Money back within ${PRO.refundDays} days, as long as no day goes past the free limits`}</p>
               {!open && <p class="meta">Only administrators can buy it for now</p>}
               {card
                 ? (["month", "year"] as ProSubPlan[]).map((plan) => <Buy what="subscribe" plan={plan} name={plan === "month" ? "Monthly" : "Yearly"} more="Renews until you cancel, taxes included. Not for buyers in China" price={`$${sub![plan]}`} />)

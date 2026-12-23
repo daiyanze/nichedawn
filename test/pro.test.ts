@@ -1,6 +1,6 @@
 // Pro from the order to the last day, through the Worker. Stripe is answered here: no network.
 import { describe, expect, test } from "bun:test";
-import { PRO } from "../src/config";
+import { LIMITS, PRO } from "../src/config";
 import type { AdminHome, AdminLimits, AdminPro, AdminUserPage, DayOver, Me, ProPage, SponsorsNow, UsesToday } from "../src/me";
 import { pricingFiles, yearSaves } from "../src/pricing";
 import { daysOf, readSale, signedByStripe, sweepPro } from "../src/pro";
@@ -168,6 +168,46 @@ describe("buying it", () => {
     expect(s.rows("SELECT state FROM pro_orders ORDER BY state")).toEqual([{ state: "lapsed" }, { state: "paid" }]);
     await sweepPro(s.env, Date.now() + (PRO.keepOpenDays + 1) * DAY);
     expect(s.rows("SELECT state FROM pro_orders")).toEqual([{ state: "paid" }]);
+  });
+});
+
+describe("the money back is for who did not use it", () => {
+  const today = (ago = 0) => new Date(Date.now() - ago * DAY).toISOString().slice(0, 10);
+  const uses = (o: Awaited<ReturnType<typeof open>>, n: number, ago = 0) => o.s.rows("INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, ?, 'check', ?) ON CONFLICT (user_id, day, feature) DO UPDATE SET n = excluded.n", o.id(), today(ago), n as never);
+  /** Limits are in force: a free account has LIMITS.first of each. */
+  const limited = async () => { const o = await open(); expect((await o.boss.ask("/api/admin/limits", { body: { on: true, features: LIMITS.first } })).status).toBe(200); return o; };
+  const free = LIMITS.first.check.member!;
+  const refund = (o: Awaited<ReturnType<typeof open>>, x: Session) => o.mei.ask("/api/account/pro-refund", { body: { id: x.client_reference_id } });
+
+  test("one use more than a free account has on any day, and it stays paid", async () => {
+    const o = await limited(), x = await o.bought();
+    uses(o, free);
+    expect((await o.page()).orders[0]).toMatchObject({ used: false });
+    expect((await o.page()).orders[0].back).not.toBeNull();
+    uses(o, free + 1);
+    expect((await o.page()).orders[0]).toMatchObject({ used: true, back: null });
+    const no = await refund(o, x);
+    expect([no.status, await no.json()]).toEqual([409, { error: "It was used past the free limits, so it cannot be sent back." }]);
+    near((await o.page()).until, Date.now() + 30 * DAY);
+    // a day later the day before still counts
+    o.s.rows("UPDATE feature_uses SET day = ?", today(1));
+    o.s.rows("UPDATE pro_orders SET paid = paid - ?", String(DAY));
+    expect((await refund(o, x)).status).toBe(409);
+  });
+  test("what was used before it was bought does not count, nor what other days were used for that come first", async () => {
+    const o = await limited(), x = await o.bought();
+    uses(o, free + 5, 2);
+    expect((await o.page()).orders[0].used).toBe(false);
+    const y = await o.bought("year");
+    uses(o, free + 1);
+    expect((await o.page()).orders.map((r) => [r.plan, r.used]).sort()).toEqual([["month", true], ["year", false]]);
+    expect([(await refund(o, x)).status, (await refund(o, y)).status]).toEqual([409, 200]);
+  });
+  test("while nobody is limited nothing is past the limits", async () => {
+    const o = await limited(), x = await o.bought();
+    await o.boss.ask("/api/admin/limits", { body: { on: false, features: LIMITS.first } });
+    uses(o, 90);
+    expect((await refund(o, x)).status).toBe(200);
   });
 });
 
@@ -361,6 +401,14 @@ describe("a subscription", () => {
     expect((await o.boss.json<AdminPro>("/api/admin/pro")).subs[0].stripe).toBe(`https://dashboard.stripe.com/test/customers/${sub.customer}`);
     await o.told("charge.refunded", { payment_intent: "pi_9", customer: sub.customer, refunded: true });
     expect((await o.page()).subs[0].state).toBe("refunded");
+    await o.boss.ask("/api/admin/limits", { body: { on: true, features: LIMITS.first } });
+    const used = await o.start();
+    await o.told("checkout.session.completed", used.x);
+    o.s.rows("INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, ?, 'check', 50)", o.id(), new Date().toISOString().slice(0, 10));
+    expect((await o.page()).subs.find((s) => s.id === used.id)).toMatchObject({ state: "active", back: null, used: true });
+    expect([(await o.act("back", used.id)).status, used.sub.status]).toEqual([409, "active"]);
+    o.s.rows("DELETE FROM feature_uses");
+    expect((await o.act("back", used.id)).status).toBe(200);
     const again = await o.start();
     await o.told("checkout.session.completed", again.x);
     o.s.rows("UPDATE pro_subs SET paid = paid - ? WHERE id = ?", String((PRO.refundDays + 1) * DAY), again.id);

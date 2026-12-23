@@ -55,7 +55,7 @@ Pro gives your account higher daily limits and hides sponsors on the site. This 
 - A payment in yuan is made once, before Pro starts, and does not renew itself.
 - 30 days and a year start when the payment is confirmed. Days you buy while you still have some are added to the end.
 - A single day starts when you start it on the account page, and lasts 24 hours. Start it within {{proStartDays}} days of paying: after that it is gone. You can have its price back within those days as long as you have not started it.
-- If you are not happy with 30 days, a year or a new subscription, ask for your money back on the account page within {{proRefundDays}} days of your first payment for it, and you get the whole price. Pro then ends at once.
+- If you are not happy with 30 days, a year or a new subscription, ask for your money back on the account page within {{proRefundDays}} days of your first payment for it. You get the whole price as long as you have not used Pro: on no day since it started did you use a feature more often than a free account may, by the numbers on the pricing page. Pro then ends at once.
 - If we stop Pro, or close your account although you kept to these terms, you get back the price of the days that are left. When you delete the account yourself, or it is closed because it broke these terms, Pro ends with it.
 - A daily limit may change while you have Pro. If one goes down and you no longer want it, write to {{contact}} for the price of the days that are left.
 - Who sells it for yuan is on the page [特定商取引法に基づく表記](/legal/commerce).

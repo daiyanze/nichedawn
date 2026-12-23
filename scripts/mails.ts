@@ -9,6 +9,8 @@ import { alertMail, dayAlerts } from "../src/alerts";
 import { REQUESTS } from "../src/config";
 import { HOME } from "../src/home";
 import { letter, loginCode, notice, requestAnswer, requestReceived, type Mail } from "../src/mail";
+import { addDays, lastDay } from "../src/places";
+import { sponsorMail, type SponsorFacts, type SponsorNews } from "../src/sponsormail";
 import type { DayData, Gap, Verdict } from "../src/types";
 import { SCAN_RUNS, staleMessage } from "../src/watch";
 
@@ -42,6 +44,12 @@ const mails: Record<string, Mail> = {
   alerts: alertMail(day, dayAlerts(day, await read(before)), HOME),
   "scan-missing": notice({ ...staleMessage("2026-12-20", Date.parse("2026-12-22T00:30:00Z"))!, action: { label: "See the scan's runs on GitHub", href: SCAN_RUNS } }),
 };
+const start = "2027-01-11";
+const sponsor: SponsorFacts = { name: "Sample Kit", line: "Store screenshots from a template", zh: "用模板做商店截图", places: ["table", "rail"], start, ends: lastDay(start), price: 78, said: null, pay: "https://buy.stripe.com/sample", due: Date.parse("2027-01-08"), by: "7 January", today: addDays(start, -6) };
+const NEWS: SponsorNews[] = ["asked", "change-asked", "approved", "paid", "live", "ending", "declined", "lapsed", "words-ok", "words-no", "longer", "stopped", "refunded"];
+const WORD = { en: "Please say what it does for somebody who has never heard of it.", zh: "请写明它能做什么，让第一次听说的人也看得懂。" };
+for (const l of ["en", "zh"] as const) for (const w of NEWS) mails[`sponsor-${w}-${l}`] = sponsorMail(l, w, { ...sponsor, by: l === "zh" ? "1 月 7 日" : sponsor.by, said: ["change-asked", "declined", "words-no", "stopped", "longer"].includes(w) ? WORD[l] : null });
+
 for (const [name, m] of Object.entries(mails)) {
   await Bun.write(join(dir, `${name}.html`), m.html);
   await Bun.write(join(dir, `${name}.txt`), `Subject: ${m.subject}\n\n${m.text}`);

@@ -178,6 +178,7 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
           <tr class="dtf">{o.cols.map((c) => <Filter col={c} />)}</tr>
         </thead>
         <tbody class={() => ({ busy: busy.value })}>
+          {() => { const top = o.top?.value; return top ? <tr class="dttop" data-skip><td colspan={o.cols.length}>{top as Node}</td></tr> : null; }}
           {() => page.value?.rows.map((r) => (
             <tr class={{ hit: !!o.mark?.(r) }}>{o.cols.map((c) => <td class={{ n: c.num }}><Cell v={c.cell(r)} /></td>)}</tr>
           ))}

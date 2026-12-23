@@ -1,9 +1,9 @@
 ---
 title: Privacy policy
 description: What Nichedawn keeps about you, why, and for how long
-updated: 2026-12-22
+updated: 2026-12-23
 ---
-You can read this site without giving your name or e-mail address. It has no ads, it does not follow you to other sites, and nothing about you is sold.
+You can read this site without giving your name or e-mail address. It does not follow you to other sites, and nothing about you is sold. No ad network has a place here: a few places can hold a sponsor we have chosen ourselves, always marked as one, and it is the same for everybody.
 
 ## When you visit
 
@@ -12,11 +12,12 @@ You can read this site without giving your name or e-mail address. It has no ads
 - **Uses per day.** While you are not logged in, the site counts how often a day your connection uses each feature, such as checking a term, but not what was looked up. This is how a daily limit can work without an account, and it shows us which limits are fair. Your IP address is not stored with it: the count is kept under a fingerprint of the address that changes every day, so the counts of two days are not linked. The counts are deleted after {{visitorDays}} days.
 - **Counts without names.** The site counts its requests, errors and database queries by the hour, without who asked. It also counts how often each feature is used, such as checking a term or opening an extension's page, without what was looked up. What is counted for each account is listed below. The counts without names are kept for about {{trafficDays}} days.
 - **Visitor counts.** Cloudflare Web Analytics adds a small script to the pages. It reports the page opened, the page you came from, your kind of browser and device, your country and how fast the page loaded, so that we can see how many people come and what they read. It sets no cookies, stores nothing in your browser and, as Cloudflare states, does not recognise people by IP address or browser. We can look back six months. The site works the same when you block it.
+- **Sponsors.** While a place holds a sponsor, we count how often it was seen and clicked each day, not by whom. Its picture comes from this site. The sponsor gets those counts and nothing about you; once you follow its link, its own site applies.
 - **Extension icons.** They come from Google's image server, so your browser asks Google for them, and Google sees your IP address as it does for any picture it serves.
 
 ## What stays in your browser
 
-The theme and the language are stored in your browser, not in our database. So is the list of what you follow while you are not logged in; with an account it is kept there too, see below. When you open the Following page or use the feed of your list, the list is part of the address that is requested, so it can appear in the technical logs.
+The theme and the language are stored in your browser, not in our database. So is the list of what you follow while you are not logged in; with an account it is kept there too, see below. An application to sponsor the site that you have not sent yet stays in your browser as well. When you open the Following page or use the feed of your list, the list is part of the address that is requested, so it can appear in the technical logs.
 
 ## When you make an account
 
@@ -29,11 +30,12 @@ This part applies once you have an account. We keep:
 - **How much you read**: the number of requests per day, how many of them were over the limit, and the time of the last one. Also how often a day you use each feature, such as instant checks or extension pages, but not what you looked up. This is kept for up to {{usesDays}} days.
 - **What you follow**: the terms and extensions on your list and when you added them, so that it is the same on every device. A list this browser had before joins your account when you log in. The daily scan reads the terms people follow, without whose they are, and checks them. A term that at least one extension uses then appears in the site's public results like any other, without saying that somebody follows it, so please do not follow words that are private to you.
 - **Notices we write to you**: which news about the service was sent to you, when, whether it went out, and whether a draft we have not sent yet is meant for you, for {{mailDays}} days; and whether you turned such mails off. You can do that on the [account page](/app/account) or with the link in the mail. Mails that concern your account, its security or our terms still reach you.
+- **Sponsorships you apply for**: your text, logo and link, the places and days, the price, what you and we wrote about it, what was done and when, and whether you want to hear when the weekly mail opens. One that comes to nothing is deleted {{sponsorKeepDays}} days later, one that was shown {{sponsorPaidDays}} days after its last day.
 - **Login codes sent**: when a code was mailed and whether it went out, with a fingerprint of the e-mail address and of the IP address. This is deleted after about two days.
 
 ## What it is used for
 
-To log you in, to send you news about the service, to show you your account and what changed for what you follow, to choose terms for the daily scan, to keep the site up, to set and keep daily limits and to stop abuse. What we get from Google and GitHub is used for the login and your account only. None of it is sold, used for advertising or used to train AI models.
+To log you in, to send you news about the service, to show you your account and what changed for what you follow, to choose terms for the daily scan, to keep the site up, to set and keep daily limits, to handle sponsorships and to stop abuse. What we get from Google and GitHub is used for the login and your account only. None of it is sold, given to sponsors, used to choose which sponsor you see or used to train AI models.
 
 Whoever runs the site can see your account details, your list and these counts in order to do this work.
 
@@ -41,6 +43,7 @@ Whoever runs the site can see your account details, your list and these counts i
 
 - **Cloudflare** runs the site, stores its database, counts its visitors and delivers our e-mails, such as login codes, news about the service and answers to requests, so it also receives your address and the mail.
 - **Google** or **GitHub**, when you log in with one of them, learns that you logged in here.
+- **Stripe** takes the payment when you sponsor the site. Your card details go to Stripe and not to us.
 
 These companies may handle the data in countries other than yours. Beyond them, data is passed on only when the law requires it.
 
@@ -60,7 +63,7 @@ Only fingerprints of tokens and login codes are stored, not the tokens and codes
 
 ## How to delete it
 
-A login ends after {{sessionDays}} days without use. When you delete your account on the [account page](/app/account), your details, logins, tokens, the list of what you follow, the record of mails and counts of what you used are deleted at once. One thing waits until the day is over: how often you used each feature that day, under a fingerprint of your e-mail address, so that a new account made the same day does not start its daily limits again. It is deleted within a day after that. Results the scan has published about a term stay; they never held your name. Recovery copies of the database are gone after 30 days. If an administrator ever acted on your account, a note of that stays, with an internal number and without your name or address.
+A login ends after {{sessionDays}} days without use. When you delete your account on the [account page](/app/account), your details, logins, tokens, the list of what you follow, the record of mails and counts of what you used are deleted at once. So are your sponsorships, and one that is on the site comes down. One thing waits until the day is over: how often you used each feature that day, under a fingerprint of your e-mail address, so that a new account made the same day does not start its daily limits again. It is deleted within a day after that. Results the scan has published about a term stay; they never held your name. Recovery copies of the database are gone after 30 days. If an administrator ever acted on your account, a note of that stays, with an internal number and without your name or address.
 
 You can also ask what is kept about you, or have it corrected.
 

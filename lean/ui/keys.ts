@@ -54,10 +54,10 @@ export function startKeys(o: KeyOptions) {
 
 /**
  * j/k over the rows of a table: next() and prev() move a marker class (kcur) down and up the rows of the first
- * table under root() that has visible rows; open() follows the first link in the marked row.
+ * table under root() that has visible rows (one with data-skip is passed over); open() follows the first link in the marked row.
  */
 export function rowWalker(root: () => ParentNode, cls = "kcur") {
-  const rows = () => [...(root().querySelector("table tbody")?.querySelectorAll<HTMLTableRowElement>("tr") ?? [])].filter((r) => r.offsetParent !== null);
+  const rows = () => [...(root().querySelector("table tbody")?.querySelectorAll<HTMLTableRowElement>("tr:not([data-skip])") ?? [])].filter((r) => r.offsetParent !== null);
   function step(by: number) {
     const all = rows();
     if (!all.length) return;

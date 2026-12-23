@@ -18,6 +18,7 @@ import { readWaiting, startAdmin } from "./shell/admin";
 import { closedNote, loginInstead, overNote } from "./components/login";
 import { useAt } from "../src/features";
 import { closedPage, me, over, ready, whenOver } from "./lib/me";
+import { startSponsor } from "./shell/sponsor";
 import { place, startLeft } from "./lib/left";
 import { startPageLeft } from "./shell/left";
 // from the start, not only on the pages that show it: a login takes the list to the account
@@ -30,6 +31,8 @@ const rail = document.querySelector<HTMLElement>(".rail")!, menu = document.getE
 
 /** Drawn for an address no page claims: Today. */
 const home = routes.find(([p]) => p === "/")![1] as RouteDef;
+/** The pages for sponsors. */
+const BARE = /^\/sponsor(\/|$)/;
 /** The admin pages: another list in the rail, and nobody but an administrator. */
 const inAdmin = () => /^\/admin(\/|$)/.test(stripBase(location.pathname, BASE));
 
@@ -40,7 +43,7 @@ function startPages() {
     scroller: document.getElementById("scroll")!,
     panel: document.querySelector<HTMLElement>(".panel")!,
     routes,
-    notFound: home.page,
+    notFound: (ctx) => { document.documentElement.removeAttribute("data-bare"); return home.page(ctx); },
     // the message where the page would be, with a way to try again; a page file can export its own error()
     onError: (e) => {
       // a read refused because the day's uses are used up: the note that says so is on screen and stays
@@ -57,6 +60,8 @@ function startPages() {
       }
       const p = stripBase(location.pathname, BASE);
       place.value = p;
+      // the pages for sponsors stand alone, without the rail (index.html says so before the first paint)
+      document.documentElement.toggleAttribute("data-bare", BARE.test(p));
       document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", stripBase((a as HTMLAnchorElement).pathname, BASE) === (p.startsWith("/day/") ? "/stats" : p.startsWith("/method/") ? "/method" : p.startsWith("/admin/mail/") ? "/admin/mail" : p === "/dev" ? "/devs" : p === "/item" || p === "/store" ? "/items" : p)));
       rail.classList.remove("open");
       menu.setAttribute("aria-expanded", "false");
@@ -195,6 +200,7 @@ startKeyboard({
 startInstall();
 startAccount(document.getElementById("acct")!);
 startAdmin(document.getElementById("anav")!);
+startSponsor(document.getElementById("railad")!);
 whenOver(overNote);
 startLeft();
 startPageLeft(document.getElementById("left")!);

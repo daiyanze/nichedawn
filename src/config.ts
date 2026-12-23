@@ -1,5 +1,5 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
-import type { Feature, Limit } from "./me";
+import type { Feature, Limit, SponsorPrices } from "./me";
 
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
@@ -207,6 +207,28 @@ export const REQUESTS = {
   perDayPerVisitor: 5,
   perDayPerAddress: 3,
   perDay: 30, // from everyone: each one sends a mail
+};
+
+/** Sponsorships (sponsors.ts). first: the prices in US dollars until the administrator saves others at /app/admin/sponsors, and closed to everybody else until then. */
+export const SPONSOR = {
+  first: { on: false, places: { table: { price: 49, open: true }, rail: { price: 29, open: true }, blog: { price: 29, open: true } }, all: { price: 89, open: true }, mail: 19 } as SponsorPrices,
+  contact: "sponsor@nichedawn.com",
+  days: 30, // one sponsorship
+  leadDays: 5, // the first day that can be asked for: time to answer and to pay
+  aheadDays: 120, // the last one
+  answerDays: 2, // the promise: answered within this many working days
+  payDays: 3, // a place is kept this long after a yes
+  askDays: 7, // and this long while we wait for a change we asked for
+  remindDays: 5, // before the end: go on?
+  refundDays: 7, // the promise: the whole price back within this many days
+  name: 24, line: 60, note: 1000, // letters
+  url: 500, // letters
+  logoBytes: 60_000, // the page makes it small before it is sent
+  logoSize: 128, // pixels
+  perPerson: 3, // asked for and not paid yet
+  most: 100_000, // the highest price that can be set
+  keepDays: 90, // one that came to nothing is deleted after this
+  keepPaidDays: 730, // and one that was shown after this
 };
 
 /** Counting the site's own answers (traffic.ts). */

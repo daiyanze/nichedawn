@@ -14,14 +14,15 @@ import { isBanned } from "./tokens";
 import { monitor, rangeOf } from "./traffic";
 import { countOpen, handle, listRequests, reread, RequestError } from "./requests";
 import { limitsPage, nextDay, readRules, rulesOf, saveRules, setFor, setUses } from "./rules";
+import { checkLink, countSponsors, handleSponsor, listSponsors, SponsorError } from "./sponsors";
 import { testMail } from "./digest";
 import { mailApi, MailError } from "./mailing";
-import { tokyoDay } from "./watch";
+import { tokyoDay, type WatchEnv } from "./watch";
 import { usage, type UsageEnv } from "./usage";
 import { filterOf, visits, type VisitsEnv } from "./visits";
 
 /** DB: the scan's database. RUN_JOBS_TOKEN: a GitHub token that may start this repository's workflows; without it there are no buttons. */
-export interface AdminEnv extends AuthEnv, UsageEnv, VisitsEnv { DB?: Db; RUN_JOBS_TOKEN?: string }
+export interface AdminEnv extends AuthEnv, UsageEnv, VisitsEnv, WatchEnv { DB?: Db; RUN_JOBS_TOKEN?: string }
 
 const fail = (status: number, error: string) => Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 const done = (body: object = { ok: true }) => Response.json(body, { headers: { "Cache-Control": "no-store" } });
@@ -107,18 +108,18 @@ async function pipeline(env: AdminEnv, now: number): Promise<AdminPipeline> {
 
 async function home(env: AdminEnv, now: number): Promise<AdminHome> {
   const db = env.ACCOUNTS!, day = tokyoDay(now), week = dayOf(now - 6 * 86400_000), from = dayOf(now - (ADMIN.userDays - 1) * 86400_000);
-  const [p, m, { odd }, [n], joined, requests] = await Promise.all([
+  const [p, m, { odd }, [n], joined, requests, sponsors] = await Promise.all([
     pipeline(env, now), monitor(env, "24h", now), measure(db, now),
     all<{ all: number; week: number; token: number }>(db, 'SELECT (SELECT count(*) FROM user) AS "all", (SELECT count(DISTINCT user_id) FROM uses WHERE day >= ? AND web + token > 0) AS week, (SELECT count(DISTINCT user_id) FROM uses WHERE day >= ? AND token > 0) AS token', week, week),
     all<{ day: string; n: number }>(db, 'SELECT substr("createdAt", 1, 10) AS day, count(*) AS n FROM user WHERE "createdAt" >= ? GROUP BY 1', from),
-    countOpen(db),
+    countOpen(db), countSponsors(db, now),
   ]);
   const [odds] = await all<{ n: number }>(db, `SELECT count(*) AS n FROM user u WHERE ${SHOW.odd}`, dayOf(now), odd), failing = tooManyErrors(m), full = m.quotas.filter(nearlyFull);
   return {
     now, day, fresh: p.fresh, today: p.runs.filter((r) => tokyoDay(r.started) === day).reverse(),
     site: { requests: m.requests, errors: m.errors, failing, full },
     people: { ...n, odd: odds.n, days: Array.from({ length: ADMIN.userDays }, (_, i) => dayOf(now - (ADMIN.userDays - 1 - i) * 86400_000)).map((d) => ({ day: d, n: joined.find((j) => j.day === d)?.n ?? 0 })) },
-    waiting: { pipeline: p.fresh.filter(isBehind).length, monitor: (failing ? 1 : 0) + full.length, users: odds.n, requests },
+    waiting: { pipeline: p.fresh.filter(isBehind).length, monitor: (failing ? 1 : 0) + full.length, users: odds.n, requests, sponsors },
   };
 }
 
@@ -156,6 +157,15 @@ async function mailed(env: AdminEnv, c: Caller, what: string, b: Record<string, 
   }
 }
 
+async function sponsored(run: () => Promise<object>) {
+  try {
+    return done(await run());
+  } catch (e) {
+    if (e instanceof SponsorError) return fail(e.status, e.message);
+    throw e;
+  }
+}
+
 export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller, now = Date.now()): Promise<Response> {
   const db = env.ACCOUNTS!, what = url.pathname.slice("/api/admin/".length);
   if (req.method === "GET") {
@@ -166,6 +176,8 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (what === "usage") return done(await usage(env, rangeOf(url.searchParams.get("range")), now));
     if (what === "limits") return done(await limitsPage(env, now));
     if (what === "requests") return done(await listRequests(db, now));
+    if (what === "sponsors") return done(await listSponsors(db, now));
+    if (what === "sponsor-link") return sponsored(() => checkLink(db, url.searchParams.get("id") ?? ""));
     if (what === "users") return done(await users(db, url, now, ADMIN.page));
     if (what === "user-ids") {
       const { where, args } = await matching(db, url, now);
@@ -198,6 +210,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     await saveRules(env, c.person.id, rules, now);
     return done(await limitsPage(env, now));
   }
+  if (what.startsWith("sponsor-")) return sponsored(() => handleSponsor(env, what.slice("sponsor-".length), (b ?? {}) as Record<string, unknown>, c.person.id, now));
   if (what === "run") return start(env, c, b?.job, now);
   if (what.startsWith("request-")) {
     try {

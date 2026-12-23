@@ -17,6 +17,7 @@ import { leaveUses, takeUses } from "./left";
 import type { MailBinding } from "./mail";
 import { mailboxOf } from "./mailbox";
 import type { LoginMode, Way } from "./me";
+import { forgetSponsor } from "./sponsors";
 
 /** The part of D1 used for accounts. */
 export type AccountsDb = Db & Pick<D1Database, "batch">;
@@ -86,7 +87,7 @@ function make(env: AuthEnv, origin: string) {
     user: {
       // the mailbox behind the address (mailbox.ts); the database lets each have one account
       additionalFields: { mailbox: { type: "string", required: false, unique: true, input: false, returned: false } },
-      deleteUser: { enabled: true, afterDelete: async (u) => { await leaveUses(db, env.AUTH_SECRET!, u); await forget(db, u.id); } },
+      deleteUser: { enabled: true, afterDelete: async (u) => { await leaveUses(db, env.AUTH_SECRET!, u); await forget(db, u.id); await forgetSponsor(db, u); } },
     },
     databaseHooks: {
       user: {

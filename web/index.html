@@ -14,6 +14,8 @@
   try { if (localStorage.getItem("lang") === "zh") document.documentElement.lang = "zh-CN"; } catch (e) {}
   // An admin page read again by an administrator: the admin list from the start, not the app's until /api/me has answered (web/app.ts keeps the note, and checks).
   try { if (localStorage.getItem("admin") === "1" && /^\/app\/admin(\/|$)/.test(location.pathname)) document.documentElement.setAttribute("data-admin", ""); } catch (e) {}
+  // The pages for sponsors have no rail.
+  if (/^\/app\/sponsor(\/|$)/.test(location.pathname)) document.documentElement.setAttribute("data-bare", "");
   // The rail as it was left: folded to its icons or not, and its width.
   try {
     if (localStorage.getItem("rail") === "icons") document.documentElement.dataset.rail = "icons";

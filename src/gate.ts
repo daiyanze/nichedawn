@@ -3,7 +3,7 @@
  * file does not know needs a login: a new path is closed until someone opens it here on purpose.
  *
  * Open to everyone: the landing page, the app's shell (it is the same for all and holds no data), the public summaries of
- * the term and extension pages (written into that shell), the form for corrections and removals, the link in a mail that stops such mails, the User Manual, the plain page of the track record, the weekly report, the blog, the terms and the privacy policy, robots.txt, llms.txt, the sitemap, icons, code and styles.
+ * the term and extension pages (written into that shell), the form for corrections and removals, who sponsors the site and the form to become one (closed inside sponsors.ts until it is opened), the link in a mail that stops such mails, the User Manual, the plain page of the track record, the weekly report, the blog, the terms and the privacy policy, robots.txt, llms.txt, the sitemap, icons, code and styles.
  */
 import { APP } from "./config";
 
@@ -29,6 +29,8 @@ export function needs(path: string): Need {
   if (path.startsWith("/api/admin/")) return "admin";
   if (path === "/api/account" || path.startsWith("/api/account/")) return "account";
   if (path === "/api/me" || path.startsWith("/api/auth/") || path === "/api/request" || path === "/api/request/confirm" || path === "/api/mail-off") return "open";
+  if (path === "/api/sponsor" || path === "/api/sponsor/form" || path === "/api/sponsor/seen" || path.startsWith("/api/sponsor/logo/")) return "open";
+  if (path.startsWith("/api/sponsor/")) return "account";
   if (path === "/feed.xml" || path === "/follow.xml") return "feed";
   if (path === "/" || PLAIN.has(path) || path === APP || path.startsWith(`${APP}/`) || FILES.test(path) || FOLDERS.test(path)) return "open";
   return "login";

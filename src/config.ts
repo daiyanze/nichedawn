@@ -161,13 +161,13 @@ export const LOGIN = {
  * 0: closed, null: no limit. The numbers start tight: raising one later bothers nobody, and a free login is for trying the site.
  * In the extension lists every page, sorting and filter is a use, hence more of them; port gaps and warning signs show
  * everything at once, hence fewer; the feed allows one read an hour. They stop nobody before the rules are turned on.
- * pro: for whoever pays (pro.ts). Checks stay lowest there, because each can read pages of the store.
+ * pro: for whoever pays (pro.ts). More than a person needs in a day, too few to copy the data by program; checks stay low, because each can read pages of the store.
  */
-const DATA = { visitor: 0, member: 5, pro: 1000 }, ONCE = { visitor: 0, member: 2, pro: 1000 }, READ = { visitor: 0, member: null, pro: null };
+const DATA = { visitor: 0, member: 5, pro: 100 }, ONCE = { visitor: 0, member: 2, pro: 50 }, READ = { visitor: 0, member: null, pro: null };
 export const LIMITS = {
   first: {
-    today: READ, check: { visitor: 1, member: 3, pro: 100 }, term: READ, terms: DATA, extension: READ, search: DATA, lists: { visitor: 0, member: 15, pro: 1000 }, publisher: DATA, ports: ONCE, signals: ONCE,
-    reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 1000 }, download: { visitor: 0, member: 1, pro: 20 }, mcp: { visitor: 0, member: 5, pro: 500 },
+    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: DATA, extension: READ, search: DATA, lists: { visitor: 0, member: 15, pro: 300 }, publisher: DATA, ports: ONCE, signals: ONCE,
+    reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, download: { visitor: 0, member: 1, pro: 5 }, mcp: { visitor: 0, member: 5, pro: 150 },
   } as Record<Feature, Limits>,
   most: 100_000, // the highest number that can be set
   cacheMs: 20_000, // how long a Worker keeps the settings before it reads them again

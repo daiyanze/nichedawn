@@ -12,6 +12,7 @@ import { html, raw, type Raw } from "../lean/html";
 import { EXTERNAL_REL } from "../web/lib/links";
 import { evidenceOfBrief, reading, type Evidence, type Reading } from "../web/lib/reading";
 import { zh } from "../web/shell/zh";
+import { onlySelling } from "./selling";
 import { toZh } from "./tozh";
 
 export interface Summary {
@@ -145,8 +146,10 @@ export const ORIGIN = "{origin}";
 export const SITEMAP_MAX = 50_000;
 
 /** The sitemap: the landing page, the plain pages (the blog, the terms, the privacy policy), every term with something to show (in English and in Chinese), then the extensions, biggest first. */
+/** Listed only while Pro is sold. */
+const PRICES = ["/pricing", "/pricing/zh"];
 export function sitemap(terms: { term: string; day: string }[], ids: string[], plain: { path: string; day?: string }[] = []): string {
   const url = (path: string, day?: string) => html`<url><loc>${ORIGIN + path}</loc>${day && html`<lastmod>${day}</lastmod>`}</url>`.value;
-  const all = [url("/"), url("/zh"), ...plain.map((b) => url(b.path, b.day)), ...(["en", "zh"] as const).flatMap((l) => terms.map((t) => url(termPath(t.term, l), t.day))), ...ids.map((id) => url(itemPath(id)))].slice(0, SITEMAP_MAX);
+  const all = [url("/"), url("/zh"), ...PRICES.map((p) => onlySelling(url(p))), ...plain.map((b) => url(b.path, b.day)), ...(["en", "zh"] as const).flatMap((l) => terms.map((t) => url(termPath(t.term, l), t.day))), ...ids.map((id) => url(itemPath(id)))].slice(0, SITEMAP_MAX);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.join("\n")}\n</urlset>\n`;
 }

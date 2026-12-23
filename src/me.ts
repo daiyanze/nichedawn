@@ -17,8 +17,8 @@ export interface DayOver { error: string; feature: Feature; limit: number; reset
 /** The languages the site is in. A person's is null until a page has told it. */
 export type Tongue = "en" | "zh";
 
-/** The answer of /api/me. closed: the features this person may not use now. mcpToken: the MCP server wants a personal token. sold: Pro can be bought. pro: until when this person has it, in ms. */
-export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; follows: Followed; lang: Tongue | null; pro: number | null } | null; closed?: Feature[]; mcpToken?: boolean; sold?: boolean }
+/** The answer of /api/me. closed: the features this person may not use now. mcpToken: the MCP server wants a personal token. sold: this person can buy Pro. selling: everybody can. pro: until when this person has it, in ms. */
+export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; follows: Followed; lang: Tongue | null; pro: number | null } | null; closed?: Feature[]; mcpToken?: boolean; sold?: boolean; selling?: boolean }
 
 /** The answer of /api/account. */
 export interface AccountPage {

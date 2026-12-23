@@ -3,7 +3,7 @@
  * ?tab=prices what each costs and whether any of it is open to others, ?tab=add takes one down for somebody who wrote to us.
  */
 import { SPONSOR } from "../../../src/config";
-import { addDays, answerBy, between, dayOf, dayWords, firstFree, hostOf, lastDay, PLACES, priceOf } from "../../../src/places";
+import { addDays, answerBy, between, dayOf, dayWords, dealOf, firstFree, hostOf, lastDay, PLACES, priceOf } from "../../../src/places";
 import type { AdminSponsorDone, AdminSponsors, AdminSponsorship, SponsorLink, SponsorPlace, SponsorPrices, SponsorTaken, Tongue } from "../../../src/me";
 import { action, computed, For, setQuery, signal, type PageCtx } from "../../../lean";
 import { noWords, PLACE, Places, Preview, WordFields, wrongIn, type Words, type Wrong } from "../../components/sponsorform";
@@ -178,7 +178,7 @@ export default async function sponsorsPage(ctx: PageCtx) {
             : <button type="button" class="primary" disabled={() => !changed.value || save.busy.value} onClick={() => { if (opens()) sure.value = true; else void save.run(); }}>Save</button>)}
           {() => save.error.value && <p class="ferr" role="alert">{save.error.value}</p>}
         </div>
-        <ul class="adlimfoot meta"><li>A new price is for new applications. Whoever has asked already pays what they saw</li><li>A place that is not for sale any more stays with whoever has it until their last day</li></ul>
+        <ul class="adlimfoot meta"><li>{() => { const d = dealOf(draft.value); return d ? `The pages for sponsors show all three as $${d.price}, with $${d.was} crossed out: the three prices above added up` : "The pages for sponsors do not offer all three together: it saves nothing, or not everything is for sale"; }}</li><li>A new price is for new applications. Whoever has asked already pays what they saw</li><li>A place that is not for sale any more stays with whoever has it until their last day</li></ul>
       </>
     );
   };

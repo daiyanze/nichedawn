@@ -13,6 +13,10 @@ export const PLACE: Record<SponsorPlace, { name: string; short: string; where: s
   rail: { name: "Foot of the sidebar", short: "Sidebar", where: "Every page with data, on computers only" },
   blog: { name: "End of blog posts", short: "Blog", where: "Under the text of every post" },
 };
+/** What all three save, in words: the crossed-out price beside them is not read aloud. */
+export const savedWords = (d: { was: number; saved: number; percent: number }) => `One by one they are $${d.was}, so you save $${d.saved} (${d.percent}%)`;
+/** The price before, crossed out. */
+export const Was = ({ n }: { n: number }) => <s class="spowas" aria-hidden="true">{`$${n}`}</s>;
 /** Names of places in a row, each its own element so that each is translated. */
 export const Places = ({ of }: { of: SponsorPlace[] }) => <span class="spoplaces">{of.map((p) => <span>{PLACE[p].name}</span>)}</span>;
 

@@ -22,7 +22,7 @@ test("the scan's reasons are translated part by part", () => {
 
 test("two known sentences in one line", () => {
   expect(zh("First appeared 20 days ago. 1 extension so far; the biggest has 8,000 users and gains about 400 a day. Past the early window: later copies of a term usually stay small."))
-    .toBe("20 天前首次出现。目前 1 个插件；最大的有 8,000 用户，每天约涨 400。已过早期窗口：后来的跟风者通常做不大。");
+    .toBe("20 天前首次出现。目前 1 个插件；最大的有 8,000 用户，每天约涨 400。已经晚了：后来跟着做的插件通常做不大。");
 });
 
 test("what is not known stays as it is: names, numbers, new English lines", () => {
@@ -45,7 +45,7 @@ test("the replay and the store-wide publishers", () => {
   expect(zh("launches 2–4 days after the first in the past year have 1,000 users today")).toBe("过去一年里在首个插件之后 2–4 天上线的插件，今天有 1,000 用户");
   expect(zh("12 extensions in the store, 3 launched in the last 30 days.")).toBe("店内 12 个插件，3 个在最近 30 天内上线。");
   expect(zh('From 2,045 waves of the past year in the <a href="/replay">Replay</a>, with today’s user counts. Extensions younger than 30 days are left out.'))
-    .toBe('来自<a href="/replay">回放</a>里过去一年的 2,045 个波次，用的是今天的用户数。上线不到 30 天的插件不计入。');
+    .toBe('来自<a href="/replay">回放</a>里过去一年的 2,045 波新词，用的是今天的用户数。上线不到 30 天的插件不计入。');
   expect(zh("Replay")).toBe("回放");
   expect(zh("median 14 users")).toBe("中位数 14 用户");
   expect(zh("0.3% at 10,000+")).toBe("0.3% 达到 10,000+");

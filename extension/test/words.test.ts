@@ -36,7 +36,7 @@ test("the build brief holds the term, reading, numbers, rivals and openings, and
   const zh = buildBrief(reading, "zh");
   expect(zh).toStartWith("# 构建简报：chatgpt dots\n");
   expect(zh).toContain("状态：新出现，早期分 37/100，判定：观察");
-  expect(zh).toContain("领头者没有网站：商店页面是它唯一的门面。"); // the site's own Chinese
+  expect(zh).toContain("领头者没有网站，只有商店页面。"); // the site's own Chinese
   expect(zh.trimEnd()).toEndWith("请基于以上信息设计并实现一个 Chrome 插件。");
 });
 

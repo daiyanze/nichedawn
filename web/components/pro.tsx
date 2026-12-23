@@ -26,7 +26,9 @@ export function ProPart() {
   const came = signal<"" | "asking" | "late" | "paid">("");
   const back = new URLSearchParams(location.search).get("paid") ?? "";
   /** Which way to pay is shown: the pricing page says it, or the language does. */
-  const asked = new URLSearchParams(location.search).get("pay"), way = signal<"usd" | "yuan">(asked === "usd" || asked === "yuan" ? asked : lang === "en" ? "usd" : "yuan");
+  const asks = new URLSearchParams(location.search), asked = asks.get("pay"), way = signal<"usd" | "yuan">(asked === "usd" || asked === "yuan" ? asked : lang === "en" ? "usd" : "yuan");
+  /** The length of time picked on the pricing page: only that one is shown, until somebody asks for the others. */
+  const plan0 = asks.get("plan"), picked = signal<ProPlan | null>(plan0 === "day" || plan0 === "month" || plan0 === "year" ? plan0 : null);
   let here!: HTMLElement;
   // what somebody may do has moved: the rail, the limits and the sponsors follow
   const moved = (p: ProPage) => { page.value = p; data.clear(); void readMe(); void readUses(); };
@@ -89,7 +91,7 @@ export function ProPart() {
     const { offer } = p, runs = p.subs.find((s) => s.renews);
     const Buy = ({ what, plan, name, more, price, pay = "yuan" }: { what: "buy" | "subscribe"; plan: ProPlan; name: string; more: string; price: string; pay?: "usd" | "yuan" }) => (
       <div class="setrow"><span><span>{name}</span><small>{more}</small></span>
-        <span class="setacts prbuy"><b translate="no">{price}</b><button type="button" disabled={() => buy.busy.value} aria-label={what === "subscribe" ? `Subscribe, ${name}` : p.until ? `Add ${name}` : `Buy ${name}`} onClick={() => buy.run(what, plan, pay)}>{what === "subscribe" ? "Subscribe" : p.until ? "Add" : "Buy"}</button></span></div>
+        <span class="setacts prbuy"><b translate="no">{price}</b><button type="button" class={{ primary: plan === picked.peek() }} disabled={() => buy.busy.value} aria-label={what === "subscribe" ? `Subscribe, ${name}` : p.until ? `Add ${name}` : `Buy ${name}`} onClick={() => buy.run(what, plan, pay)}>{what === "subscribe" ? "Subscribe" : p.until ? "Add" : "Buy"}</button></span></div>
     );
     return (
       <section class="set" id="pro" ref={(el: HTMLElement) => { here = el; }}>
@@ -102,9 +104,9 @@ export function ProPart() {
           {p.subs.map((s) => <Sub s={s} />)}
           {() => stop.error.value && <p class="ferr" role="alert">{stop.error.value}</p>}
           {offer && !runs && <>{() => {
-            const { once, sub } = offer, card = !!sub && (!once || way.value === "usd"), open = card ? sub!.open : once!.open;
+            const { once, sub } = offer, card = !!sub && (!once || way.value === "usd"), open = card ? sub!.open : once!.open, one = picked.value, shown = <P extends ProPlan>(all: P[]) => all.filter((x) => !one || x === one);
             return <>
-              {once && sub && <div class="adseg prways" role="group" aria-label="How to pay">
+              {once && sub && !one && <div class="adseg prways" role="group" aria-label="How to pay">
                 <button type="button" aria-pressed={String(card)} onClick={() => { buy.clear(); way.value = "usd"; }}>US dollars, by card</button>
                 <button type="button" aria-pressed={String(!card)} onClick={() => { buy.clear(); way.value = "yuan"; }}>Yuan, Alipay or WeChat Pay</button>
               </div>}
@@ -112,8 +114,9 @@ export function ProPart() {
               {card && <p class="meta">Taxes are included. Not for buyers in China</p>}
               {!open && <p class="meta">Only administrators can buy it for now</p>}
               {card
-                ? <><Buy what="buy" pay="usd" plan="day" name={PLAN.day} more={DAY} price={`$${sub!.day}`} />{(["month", "year"] as ProSubPlan[]).map((plan) => <Buy what="subscribe" pay="usd" plan={plan} name={plan === "month" ? "Monthly" : "Yearly"} more="Renews until you cancel" price={`$${sub![plan]}`} />)}</>
-                : (["day", "month", "year"] as const).map((plan) => <Buy what="buy" plan={plan} name={PLAN[plan]} more={plan === "day" ? DAY : "Paid once, with Alipay or WeChat Pay"} price={`¥${once![plan]}`} />)}
+                ? <>{shown(["day"]).map((plan) => <Buy what="buy" pay="usd" plan={plan} name={PLAN.day} more={DAY} price={`$${sub!.day}`} />)}{shown<ProSubPlan>(["month", "year"]).map((plan) => <Buy what="subscribe" pay="usd" plan={plan} name={plan === "month" ? "Monthly" : "Yearly"} more="Renews until you cancel" price={`$${sub![plan]}`} />)}</>
+                : shown<ProPlan>(["day", "month", "year"]).map((plan) => <Buy what="buy" plan={plan} name={PLAN[plan]} more={plan === "day" ? DAY : "Paid once, with Alipay or WeChat Pay"} price={`¥${once![plan]}`} />)}
+              {one && <button type="button" class="linkbtn" onClick={() => { buy.clear(); picked.value = null; }}>See all prices</button>}
             </>;
           }}</>}
           {() => buy.error.value && <p class="ferr" role="alert">{buy.error.value}</p>}

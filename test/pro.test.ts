@@ -313,7 +313,7 @@ test("the page with the prices: both languages, the numbers of the moment, no sc
   await boss.ask("/api/admin/pro-sale", { body: { on: true, day: 7, month: 66, year: 600, sub: SUB } });
   const en = await (await out.ask("/pricing")).text(), zh = await (await out.ask("/pricing/zh")).text();
   for (const t of [en, zh]) {
-    for (const part of ["¥7<", "¥66", "¥600", "/app/account?pay=yuan#pro", "support@nichedawn.com", "commerce"]) expect(t).toContain(part);
+    for (const part of ["¥7<", "¥66", "¥600", "/app/account?pay=yuan&amp;plan=day#pro", "support@nichedawn.com", "commerce"]) expect(t).toContain(part);
     expect(t).not.toMatch(/\{\{|<!--pricing|undefined|·|→/);
   }
   expect(en).toContain("Instant checks");
@@ -512,7 +512,7 @@ describe("a subscription", () => {
   test("each way is opened by itself, and the page shows one at a time", async () => {
     const o = await subscribed(), out = o.s.browser(), read = async (at: string) => (await out.ask(at)).text();
     const [en, zh, enYuan, zhCard] = [await read("/pricing"), await read("/pricing/zh"), await read("/pricing?pay=yuan"), await read("/pricing/zh?pay=usd")];
-    for (const t of [en, zhCard]) { expect(t).toContain("$9<"); expect(t).toContain("$79<"); expect(t).not.toContain("¥60"); expect(t).toContain("/app/account?pay=usd#pro"); }
+    for (const t of [en, zhCard]) { expect(t).toContain("$9<"); expect(t).toContain("$79<"); expect(t).not.toContain("¥60"); for (const plan of ["day", "month", "year"]) expect(t).toContain(`/app/account?pay=usd&amp;plan=${plan}#pro`); }
     for (const t of [zh, enYuan]) { expect(t).toContain("¥60<"); expect(t).not.toContain("$79"); }
     for (const t of [en, zh, enYuan, zhCard]) expect(t).not.toMatch(/undefined|NaN|·|→/);
     // one card: three lengths to pick from, the year picked, each with its own button; and a link to the other way to pay

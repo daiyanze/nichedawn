@@ -52,8 +52,8 @@ html[lang="zh-CN"] .bgpost .md{line-height:1.85}
 .bgpost .md-table th.n{min-width:4.5em}
 .bgpost .md-table td:nth-child(2){white-space:nowrap}
 /* what Pro costs (src/pricing.ts) */
-.proffer{display:grid;grid-template-columns:1fr 1fr;list-style:none;margin:40px 0 0;padding:0;border-block:1px solid var(--line)}
-.proffer li{display:flex;flex-direction:column;padding:24px 0}.proffer li+li{padding-left:32px;border-left:1px solid var(--line)}
+.proffer{display:grid;grid-template-columns:repeat(3,1fr);list-style:none;margin:40px 0 0;padding:0;border-block:1px solid var(--line)}
+.proffer li{display:flex;flex-direction:column;padding:24px 0}.proffer li+li{padding-left:24px;border-left:1px solid var(--line)}
 .proffer h2{margin:0;font-size:17px;font-weight:500}.proffer p{margin:2px 0 0;font-size:14px;color:var(--text-secondary)}.proffer .prprice{margin:8px 0 4px;font-size:36px;line-height:1.2;font-weight:500;letter-spacing:-.02em;color:var(--text-primary);font-variant-numeric:tabular-nums}
 .proffer .btn{align-self:flex-start;justify-content:center;min-width:120px;min-height:44px;margin-top:auto;font-size:15px}.proffer p:last-of-type{margin-bottom:20px}
 .bg .prtable :is(th,td){height:40px;padding:0;border-bottom:1px solid var(--line);font-size:15px;text-align:right;font-variant-numeric:tabular-nums;white-space:normal}.bg .prtable :is(th,td):first-child{text-align:left}.prtable th{position:static;box-shadow:none;background:none}

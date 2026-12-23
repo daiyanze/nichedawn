@@ -16,8 +16,8 @@ updated: 2026-12-23
 | 追加手数料 | ありません。通信料、および決済サービスや両替の手数料がかかる場合はお客様の負担です |
 | 支払方法 | Alipay、WeChat Pay（Stripe の決済ページ） |
 | 支払時期 | ご注文時に一括払い。自動更新はありません |
-| 引渡時期 | お支払いの確認後、すぐにご利用いただけます |
-| 返品・キャンセル | お支払いから {{proRefundDays}} 日以内にアカウントページで申請された場合、全額を返金します。それ以降は、お客様の都合による返金はできません |
+| 引渡時期 | 30 日間と 1 年はお支払いの確認後すぐに、1 日はお支払いから {{proStartDays}} 日以内にアカウントページで開始した時点から 24 時間ご利用いただけます。期間内に開始しなかった 1 日は無効になります |
+| 返品・キャンセル | お支払いから {{proRefundDays}} 日以内にアカウントページで申請された場合、全額を返金します。1 日は、{{proStartDays}} 日以内で開始前の場合に限り全額を返金します。それ以降は、お客様の都合による返金はできません |
 | 不具合がある場合 | 購入した機能を利用できないときは、上記のメールアドレスにご連絡ください。復旧するか、利用できなかった日数分を返金します |
 | 動作環境 | Chrome、Edge、Firefox、Safari の最新版 |
 
@@ -34,7 +34,7 @@ updated: 2026-12-23
 | Other costs | None from us. Your connection, and fees of your payment service or for changing money, are yours to pay |
 | Ways to pay | Alipay and WeChat Pay, on a page of Stripe |
 | When to pay | Once, when you order. It does not renew itself |
-| When it starts | As soon as the payment is confirmed |
-| Money back | All of it when you ask on the account page within {{proRefundDays}} days of paying. After that, not for a change of mind |
+| When it starts | 30 days and a year: as soon as the payment is confirmed. A single day: when you start it on the account page, within {{proStartDays}} days of paying, for 24 hours. One not started by then is gone |
+| Money back | All of it when you ask on the account page within {{proRefundDays}} days of paying. A single day only within {{proStartDays}} days and before you start it. After that, not for a change of mind |
 | If it does not work | Write to the address above when you cannot use what you bought. We repair it, or give back the price of the days you could not use it |
 | What you need | A current version of Chrome, Edge, Firefox or Safari |

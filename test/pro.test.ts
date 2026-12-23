@@ -59,9 +59,10 @@ describe("the days", () => {
     expect([d.get("a"), d.get("b"), d.get("c")]).toEqual([{ starts: 0, ends: 30 * DAY }, { starts: 30 * DAY, ends: 395 * DAY }, { starts: 1000 * DAY, ends: 1030 * DAY }]);
   });
   test("prices are whole yuan, and what a year saves is worked out from them", () => {
-    expect(readSale({ on: true, month: 60, year: 528 })).toEqual({ on: true, month: 60, year: 528 });
-    for (const month of [0, -1, 1.5, "60", null]) expect(readSale({ on: true, month, year: 528 })).toContain("whole yuan");
-    expect([yearSaves(PRO.first), yearSaves({ on: true, month: 10, year: 200 })]).toEqual([27, 0]);
+    expect(readSale({ on: true, day: 5, month: 60, year: 528 })).toEqual({ on: true, day: 5, month: 60, year: 528 });
+    for (const month of [0, -1, 1.5, "60", null]) expect(readSale({ on: true, day: 5, month, year: 528 })).toContain("whole yuan");
+    expect(readSale({ on: true, month: 60, year: 528 })).toContain("whole yuan");
+    expect([yearSaves(PRO.first), yearSaves({ on: true, day: 5, month: 10, year: 200 })]).toEqual([27, 0]);
   });
   test("a signature of somebody else, of another body or of an hour ago is none", async () => {
     const good = await sign("{}");
@@ -156,6 +157,51 @@ describe("buying it", () => {
   });
 });
 
+describe("a single day", () => {
+  const act = (o: Awaited<ReturnType<typeof open>>, what: string, x: Session, who = o.mei) => who.ask(`/api/account/pro-${what}`, { body: { id: x.client_reference_id } });
+  const older = (o: Awaited<ReturnType<typeof open>>, x: Session, days: number) => o.s.rows("UPDATE pro_orders SET paid = paid - ? WHERE id = ?", String(days * DAY), x.client_reference_id);
+  test("waits until its owner starts it, once, and then lasts 24 hours", async () => {
+    const o = await open(), x = await o.bought("day"), before = await o.page();
+    expect(o.forms[0].form.get("line_items[0][price_data][unit_amount]")).toBe("500");
+    expect(o.forms[0].form.get("custom_text[submit][message]")).toContain("7 天内");
+    expect([before.until, before.orders[0].starts]).toEqual([null, null]);
+    near(before.orders[0].start, Date.now() + PRO.startDays * DAY);
+    expect((await o.boss.json<AdminPro>("/api/admin/pro")).active).toBe(0);
+    expect((await act(o, "start", x, o.boss)).status).toBe(409);
+    const p = (await (await act(o, "start", x)).json()) as ProPage;
+    near(p.until, Date.now() + DAY);
+    expect(p.orders[0]).toMatchObject({ start: null, back: null, ends: p.until });
+    expect((await o.boss.json<AdminPro>("/api/admin/pro")).active).toBe(1);
+    // neither again nor back
+    expect([(await act(o, "start", x)).status, (await act(o, "refund", x)).status]).toEqual([409, 409]);
+    expect((await o.page()).until).toBe(p.until);
+  });
+  test("started days late in the week still lasts 24 hours, and is over after them", async () => {
+    const o = await open(), x = await o.bought("day");
+    older(o, x, 6);
+    near(((await (await act(o, "start", x)).json()) as ProPage).until, Date.now() + DAY);
+    o.s.rows("UPDATE pro_orders SET started = started - ?", String(DAY + 1000));
+    expect((await o.page()).until).toBeNull();
+  });
+  test("not started in time it is gone, without the money", async () => {
+    const o = await open(), x = await o.bought("day");
+    older(o, x, PRO.startDays + 1);
+    expect((await o.page()).orders[0]).toMatchObject({ starts: null, start: null, back: null, state: "paid" });
+    expect([(await act(o, "start", x)).status, (await act(o, "refund", x)).status]).toEqual([409, 409]);
+  });
+  test("not started yet it can be sent back, and then not be started", async () => {
+    const o = await open(), x = await o.bought("day");
+    expect((await act(o, "refund", x)).status).toBe(200);
+    expect((await act(o, "start", x)).status).toBe(409);
+  });
+  test("next to 30 days: added to their end, and those are not started by hand", async () => {
+    const o = await open(), m = await o.bought(), x = await o.bought("day");
+    expect((await act(o, "start", m)).status).toBe(409);
+    near((await o.page()).until, Date.now() + 30 * DAY);
+    near(((await (await act(o, "start", x)).json()) as ProPage).until, Date.now() + 31 * DAY);
+  });
+});
+
 describe("having it", () => {
   test("its own limits hold, for a token too; whoever used up a login's hears what Pro gives", async () => {
     const { s, mei, boss, bought } = await open();
@@ -206,10 +252,10 @@ describe("having it", () => {
 
 test("the page with the prices: both languages, the numbers of the moment, no script needed", async () => {
   const { s, boss } = await open(), out = s.browser();
-  await boss.ask("/api/admin/pro-sale", { body: { on: true, month: 66, year: 600 } });
+  await boss.ask("/api/admin/pro-sale", { body: { on: true, day: 7, month: 66, year: 600 } });
   const en = await (await out.ask("/pricing")).text(), zh = await (await out.ask("/pricing/zh")).text();
   for (const t of [en, zh]) {
-    for (const part of ["¥66", "¥600", "/app/account#pro", "support@nichedawn.com", "commerce"]) expect(t).toContain(part);
+    for (const part of ["¥7<", "¥66", "¥600", "/app/account#pro", "support@nichedawn.com", "commerce"]) expect(t).toContain(part);
     expect(t).not.toMatch(/\{\{|<!--pricing|undefined|·|→/);
   }
   expect(en).toContain("Instant checks");

@@ -237,9 +237,10 @@ export const SPONSOR = {
 
 /** Nichedawn Pro (pro.ts). first: the prices in yuan until the administrator saves others at /app/admin/pro, and not sold to anybody else until then. */
 export const PRO = {
-  first: { on: false, month: 60, year: 528 } as ProSale,
-  days: { month: 30, year: 365 } as Record<ProPlan, number>,
+  first: { on: false, day: 5, month: 60, year: 528 } as ProSale,
+  days: { day: 1, month: 30, year: 365 } as Record<ProPlan, number>,
   refundDays: 7, // the promise: the whole price back within this many days
+  startDays: 7, // a single day is started within this many days of paying, or it is gone; until then it can be sent back
   payMinutes: 60, // how long Stripe's page can be paid on
   perDay: 10, // orders one person can start in 24 hours
   keepOpenDays: 30, // an order nobody paid is deleted after this

@@ -154,12 +154,12 @@ export interface MailStep { mailing: AdminMailing; error: string | null }
 
 // ---------------------------------------------------------------- Pro (pro.ts)
 
-export type ProPlan = "month" | "year";
+export type ProPlan = "day" | "month" | "year";
 /** What the administrator sets. on: anybody with a login can buy it; until then only an administrator. The prices are whole yuan. */
-export interface ProSale { on: boolean; month: number; year: number }
+export interface ProSale { on: boolean; day: number; month: number; year: number }
 export type ProState = "open" | "paid" | "asked" | "refunded" | "lapsed";
-/** One order that was paid. price: yuan. starts, ends: the days it gives, in ms; null once the money goes back. back: until when it can be asked back, null when it cannot. */
-export interface ProOrder { id: string; plan: ProPlan; price: number; paid: number; starts: number | null; ends: number | null; state: ProState; back: number | null }
+/** One order that was paid. price: yuan. starts, ends: the days it gives, in ms; null once the money goes back. back: until when it can be asked back, null when it cannot. start: by when a single day can be started, null when it cannot or was. */
+export interface ProOrder { id: string; plan: ProPlan; price: number; paid: number; starts: number | null; ends: number | null; state: ProState; back: number | null; start: number | null }
 /** GET /api/account/pro, and the answer to a change there. sale: null while it cannot be bought. trial: only an administrator can. */
 export interface ProPage { until: number | null; sale: ProSale | null; trial: boolean; orders: ProOrder[] }
 export interface AdminProOrder { id: string; at: number; email: string | null; plan: ProPlan; price: number; state: ProState; paid: number | null; asked: number | null; stripe: string | null }

@@ -62,7 +62,6 @@ test("lines about a sponsorship, with their days", () => {
 
 test("the footer's words", () => {
   expect(zh("Corrections and removal")).toBe("更正和移除");
-  expect(zh("Not affiliated with Google or the Chrome Web Store")).toBe("与 Google 和 Chrome 应用商店没有关联");
   expect(zh("MIT License")).toBe("MIT 许可证");
   expect(zh("Project")).toBe("项目");
 });

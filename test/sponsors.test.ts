@@ -287,6 +287,29 @@ describe("the calendar", () => {
   });
 });
 
+test("who has all three stands on the GitHub page too, from the first day to the last; anybody else does not", async () => {
+  const { s, boss, act, up } = await open(), out = s.browser(), svg = async () => { const r = await out.ask("/api/sponsor/github.svg"); return { r, body: await r.text() }; };
+  const none = await svg(), to = async () => (await out.ask("/api/sponsor/github")).headers.get("Location");
+  expect([none.r.status, none.r.headers.get("Content-Type"), none.body.includes("text")]).toEqual([200, "image/svg+xml; charset=utf-8", false]);
+  expect(await to()).toEndWith("/app/sponsor");
+  const two = await up();
+  expect((await svg()).body).toBe(none.body);
+  await act("stop", { id: two, reply: "x", refund: false });
+  const id = await up({ places: ["table", "rail", "blog"], name: "<b>&Lab", line: "It's \"new\"" }), shown = await svg();
+  expect(shown.body).toContain("&lt;b&gt;&amp;Lab");
+  expect(shown.body).toContain("It&#39;s &quot;new&quot;");
+  expect(shown.body).toContain("data:image/png;base64,");
+  expect(shown.body).not.toContain("<b>");
+  expect(shown.r.headers.get("Cache-Control")).toBe("no-cache");
+  expect(await to()).toBe("https://listinglab.example/?ref=nichedawn");
+  // closed again: nobody outside sees it, on GitHub neither
+  await boss.ask("/api/admin/sponsor-prices", { body: { ...SPONSOR.first, on: false } });
+  expect((await svg()).body).toBe(none.body);
+  await boss.ask("/api/admin/sponsor-prices", { body: { ...SPONSOR.first, on: true } });
+  await act("stop", { id, reply: "x", refund: true });
+  expect((await svg()).body).toBe(none.body);
+});
+
 test("deleting the account takes everything down", async () => {
   const { s, mia, up } = await open();
   await up();

@@ -29,7 +29,7 @@ export function needs(path: string): Need {
   if (path.startsWith("/api/admin/")) return "admin";
   if (path === "/api/account" || path.startsWith("/api/account/")) return "account";
   if (path === "/api/me" || path.startsWith("/api/auth/") || path === "/api/request" || path === "/api/request/confirm" || path === "/api/mail-off") return "open";
-  if (path === "/api/sponsor" || path === "/api/sponsor/form" || path === "/api/sponsor/seen" || path.startsWith("/api/sponsor/logo/")) return "open";
+  if (path === "/api/sponsor" || path === "/api/sponsor/form" || path === "/api/sponsor/seen" || path === "/api/sponsor/github" || path === "/api/sponsor/github.svg" || path.startsWith("/api/sponsor/logo/")) return "open";
   if (path.startsWith("/api/sponsor/")) return "account";
   if (path === "/feed.xml" || path === "/follow.xml") return "feed";
   if (path === "/" || PLAIN.has(path) || path === APP || path.startsWith(`${APP}/`) || FILES.test(path) || FOLDERS.test(path)) return "open";

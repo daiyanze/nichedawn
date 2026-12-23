@@ -6,15 +6,18 @@
  * A place holds one sponsor at a time: it is taken from the moment somebody asks for it until we say no, they do not pay in
  * time, or the days are over. The check that it is free is part of the statement that takes it, so two people cannot both.
  *
+ * Whoever has all three places also stands in the README on GitHub. That page holds one picture and one link for good, both
+ * from here (github.svg and github), so that it changes by its dates like the site does.
+ *
  * Until the administrator opens it (SponsorPrices.on) nobody else sees any of this: the addresses answer like unknown ones.
  */
 import { identify, sameSite, type Caller } from "./account";
 import { loginMode, type AccountsDb, type AuthEnv } from "./auth";
 import { APP, SPONSOR } from "./config";
 import { HOME } from "./home";
-import { sendMail } from "./mail";
+import { esc, sendMail } from "./mail";
 import type { AdminSponsorDone, AdminSponsors, AdminSponsorship, MySponsorships, SponsorForm, SponsorLink, SponsorPlace, SponsorPrices, Sponsorship, SponsorsNow, SponsorState, SponsorStep, SponsorTaken, SponsorWords, Tongue } from "./me";
-import { addDays, answerBy, between, cleanLine, cleanLink, dayOf, dayWords, firstFree, isDay, isFree, isPlace, lastDay, letters, pictureType, PLACES, priceOf, wrongWords } from "./places";
+import { addDays, answerBy, between, cleanLine, cleanLink, dayOf, dayWords, firstFree, isDay, isFree, isPlace, lastDay, letters, onGithub, pictureType, PLACES, priceOf, wrongWords } from "./places";
 import { sponsorMail, type SponsorNews } from "./sponsormail";
 import { random } from "./tokens";
 import { visits, type VisitsEnv } from "./visits";
@@ -108,6 +111,10 @@ export async function sponsorApi(req: Request, url: URL, env: SponsorEnv, caller
   if (req.method === "GET") {
     if (what === "") return json(await shownNow(db, prices, inside && !paysUs(c), today), 200, c?.cookies);
     if (what.startsWith("logo/")) return picture(db, what.slice(5), c);
+    if (what === "github.svg" || what === "github") {
+      const r = prices.on ? await githubNow(db, today) : null;
+      return what === "github" ? new Response(null, { status: 302, headers: { Location: r?.url ?? `${HOME}${APP}/sponsor`, "Cache-Control": "no-store" } }) : githubPicture(db, r);
+    }
     if (what === "form") {
       if (!inside) return unknown();
       const [taken, n] = await Promise.all([takenFrom(db, today), visitsNow(env, now)]);
@@ -141,6 +148,21 @@ async function shownNow(db: AccountsDb, prices: SponsorPrices, inside: boolean, 
   const rows = await all<Row>(db, `SELECT ${COLS} FROM sponsorships WHERE ${LIVE}`, today, today), shown: SponsorsNow["shown"] = {};
   for (const r of rows) for (const p of placesOf(r)) shown[p] = { id: r.id, ...words(r) };
   return { shown, offer: !shown.rail && prices.places.rail.open };
+}
+
+/** Who stands on the GitHub page today. The same for everybody: GitHub does not say who is looking. */
+const githubNow = async (db: AccountsDb, today: string) => (await all<Row>(db, `SELECT ${COLS} FROM sponsorships WHERE ${LIVE}`, today, today)).find((r) => onGithub(placesOf(r))) ?? null;
+
+/** The sponsor as one picture for the README, or a dot nobody sees. It brings its own ground, because a picture there cannot tell which theme the reader has. */
+async function githubPicture(db: AccountsDb, r: Row | null): Promise<Response> {
+  const [l] = r ? await all<{ type: string; body: string }>(db, "SELECT type, body FROM sponsor_logos WHERE id = ?", r.logo) : [];
+  const svg = !r ? `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>`
+    : `<svg xmlns="http://www.w3.org/2000/svg" width="560" height="68" viewBox="0 0 560 68" role="img" aria-label="${esc(`Sponsor: ${r.name}. ${r.line}`)}">`
+      + `<style>.g{fill:#fff;stroke:#d9d9d6}.a{fill:#111}.b{fill:#5f5f5b}text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}@media(prefers-color-scheme:dark){.g{fill:#161616;stroke:#3a3a38}.a{fill:#f2f2f0}.b{fill:#a5a5a0}}</style>`
+      + `<rect class="g" x=".5" y=".5" width="559" height="67" rx="10"/>${l ? `<image x="14" y="14" width="40" height="40" href="data:${l.type};base64,${l.body}"/>` : ""}`
+      + `<text class="a" x="68" y="30" font-size="15" font-weight="600">${esc(r.name)}</text><text class="b" x="68" y="50" font-size="13">${esc(r.line)}</text><text class="b" x="546" y="29" font-size="12" text-anchor="end">Sponsor</text></svg>`;
+  // GitHub keeps pictures as long as we let it: asked for again each time, one that is over is gone at once
+  return new Response(svg, { headers: { "Content-Type": "image/svg+xml; charset=utf-8", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'", "Cache-Control": "no-cache" } });
 }
 
 /** Counts a view or a click, for a sponsorship that is up in that place today. */

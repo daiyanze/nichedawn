@@ -43,6 +43,8 @@ export default async function sponsorPage() {
         <ul class="spolist">
           {PLACES.map((p) => <Place p={p} f={f} />)}
           {deal && <li><Where of="all" /><div><h3>All three together</h3><p>{savedWords(deal)}</p></div><div class="spocost"><Price n={deal.price} was={deal.was} per={`for ${SPONSOR.days} days`} /><a href={`${APPLY}?place=all`}>{`Free from ${dayWords(firstFree(f.taken, PLACES, f.first), "en", f.today)}`}</a></div></li>}
+          {open.length === PLACES.length && <li><Where of="github" /><div><h3>GitHub page</h3><p>In the README of our open code, with your logo, line and link</p></div><div class="spocost"><p class="spoprice"><b>No extra cost</b></p><a href={`${APPLY}?place=all`}>With all three together</a></div></li>}
+          <li><Where of="panel" /><div><h3>Chrome extension</h3><p>At the foot of our side panel. It opens once the extension is in the Chrome Web Store</p></div><div class="spocost"><span class="meta">Not open yet</span></div></li>
           <li><Where of="mail" /><div><h3>Weekly mail</h3><p>For people who asked for it, one sponsor in each, after the text</p></div><div class="spocost"><Price n={prices.mail} per="an issue" /><a href={`${APPLY}?place=mail`}>Not open yet, tell me when it is</a></div></li>
         </ul>
       </section>
@@ -64,7 +66,7 @@ export default async function sponsorPage() {
         <div><h2>What you should know</h2><ul>
           <li>Every place says that it is a sponsor</li>
           <li>A sponsor changes no call, no score and no order</li>
-          <li>People who pay for Nichedawn see no sponsors and are not counted</li>
+          <li>On the site, people who pay for Nichedawn see no sponsors and are not counted</li>
           <li>No gambling, no adult content, nothing that sells installs or reviews</li>
         </ul></div>
       </section>

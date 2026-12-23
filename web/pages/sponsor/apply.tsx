@@ -81,8 +81,8 @@ export default async function applyPage(ctx: PageCtx) {
   };
 
   const tick = (p: SponsorPlace, on: boolean) => { places.value = PLACES.filter((x) => (x === p ? on : places.peek().includes(x))); if (on) tab.value = p; ship.clear(); keep(); };
-  const Row = ({ name, where, price, on, off, change }: { name: string; where: string; price: string; on: boolean; off?: boolean; change: (on: boolean) => void }) => (
-    <label class={off ? "sporowpick off" : "sporowpick"}><input type="checkbox" checked={on} disabled={off} onChange={(e: Event) => change((e.target as HTMLInputElement).checked)} /><span><b>{name}</b><span class="meta">{where}</span></span><span class="n">{price}</span></label>
+  const Row = ({ name, where, price, on, off, change }: { name: string; where: string; price: string; on: boolean | (() => boolean); off?: boolean; change?: (on: boolean) => void }) => (
+    <label class={off ? "sporowpick off" : "sporowpick"}><input type="checkbox" checked={on} disabled={off} onChange={(e: Event) => change?.((e.target as HTMLInputElement).checked)} /><span><b>{name}</b><span class="meta">{where}</span></span><span class="n">{price}</span></label>
   );
   const total = () => priceOf(form.prices, places.value);
   const offer = dealOf(form.prices), all = () => places.value.length === PLACES.length;
@@ -112,6 +112,8 @@ export default async function applyPage(ctx: PageCtx) {
         <form id="spoform" novalidate onSubmit={(e: Event) => { e.preventDefault(); go(); }}>
           {kind !== "words" && <fieldset><legend>Where</legend>
             {PLACES.map((p) => { const { price, open } = form.prices.places[p]; return <Row name={PLACE[p].name} where={open ? PLACE[p].where : "Not for sale at the moment"} price={`$${price}`} on={places.peek().includes(p)} off={!open} change={(on) => tick(p, on)} />; })}
+            {forSale.length === PLACES.length && <Row name="GitHub page" where="Comes with all three places above, at no extra cost" price="No extra cost" on={all} off />}
+            <Row name="Chrome extension" where="Not open yet. It opens once the extension is in the Chrome Web Store" price="" on={false} off />
             {kind === "new" && <Row name="Weekly mail" where="Not open yet. Tick it and we write to you when it is" price="No cost" on={mail.peek()} change={(on) => { mail.value = on; if (on) tab.value = "mail"; ship.clear(); keep(); }} />}
           </fieldset>}
           {() => (kind !== "words" && places.value.length > 0 ? <Days /> : null)}

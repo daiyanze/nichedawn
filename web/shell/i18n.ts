@@ -5,7 +5,7 @@
  * way to get every piece of text drawn again.
  */
 import { ic } from "../components/icons";
-import { zhHref } from "../lib/twins";
+import { STATUS_LINK, zhHref } from "../lib/twins";
 import { zh } from "./zh";
 import { dropdown, kept } from "../../lean";
 import { APP } from "../../src/config";
@@ -76,7 +76,7 @@ export function startI18n() {
   const title = () => { const to = zh(document.title); if (to && to !== document.title) document.title = to; };
   walk(document.body);
   // the plain pages (the blog, the manual, the terms, ...) have their Chinese versions at their own addresses
-  document.querySelectorAll('a[href^="/"]').forEach((a) => { const h = a.getAttribute("href")!, to = zhHref(h); if (to !== h) a.setAttribute("href", to); });
+  document.querySelectorAll(`a[href^="/"], a[href="${STATUS_LINK}"]`).forEach((a) => { const h = a.getAttribute("href")!, to = zhHref(h); if (to !== h) a.setAttribute("href", to); });
   title();
   new MutationObserver((list) => {
     for (const m of list) {

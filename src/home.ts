@@ -4,7 +4,7 @@
  */
 export const HOME = "https://nichedawn.com";
 /** The status page (src/status), a Worker of its own. /status leads there, so links need not change when its address does. */
-export const STATUS_PAGE = "https://nichedawn-status.ginoalex8964.workers.dev";
+export const STATUS_PAGE = "https://status.nichedawn.com";
 const OLD_HOSTS = new Set(["nichedawn.grant-dai.com", "nichedawn.ginoalex8964.workers.dev", "www.nichedawn.com"]);
 
 /**

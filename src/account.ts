@@ -11,7 +11,7 @@ import { visitor } from "./limit";
 import { loginCode, sendMail } from "./mail";
 import { mailboxOf } from "./mailbox";
 import { setMails } from "./mailing";
-import { proApi, ProError, proUntil, saleFor, type ProEnv } from "./pro";
+import { proApi, ProError, proUntil, offerFor, type ProEnv } from "./pro";
 import { closedTo, limitOf, rulesOf, usesToday } from "./rules";
 import type { AccountPage, Me, Tongue } from "./me";
 import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
@@ -115,9 +115,9 @@ export async function sweep(db: AccountsDb, now = Date.now()) {
 
 export async function me(req: Request, url: URL, env: ProEnv): Promise<Response> {
   if (loginMode(env) === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
-  const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]), sale = await saleFor(env, c);
+  const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]), offer = await offerFor(env, c);
   const db = env.ACCOUNTS!, [follows, [u]] = c ? await Promise.all([listOf(db, c.person.id), all<{ lang: Tongue | null }>(db, "SELECT lang FROM user WHERE id = ?", c.person.id)]) : [{} as never, []];
-  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", follows, lang: u?.lang ?? null, pro: c.pro }, sold: !!sale };
+  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", follows, lang: u?.lang ?? null, pro: c.pro }, sold: !!offer };
   return done(out, c?.cookies);
 }
 
@@ -226,6 +226,7 @@ export async function accountApi(req: Request, url: URL, env: ProEnv, c: Caller,
         const { headers } = await auth(env, url.origin).api.deleteUser({ headers: req.headers, body: {}, returnHeaders: true });
         return done({ ok: true }, headers.getSetCookie());
       } catch (e) {
+        if ((e as { body?: { code?: string } }).body?.code === "SUB_RUNS") return fail(502, "Your subscription could not be cancelled, so the account is still there. Try again in a minute.");
         if ((e as { body?: { code?: string } }).body?.code === "SESSION_EXPIRED" || (e as { body?: { code?: string } }).body?.code === "SESSION_NOT_FRESH") return fail(403, "For this, log in again first.", { again: true });
         throw e;
       }

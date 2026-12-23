@@ -17,7 +17,8 @@ import { leaveUses, takeUses } from "./left";
 import type { MailBinding } from "./mail";
 import { mailboxOf } from "./mailbox";
 import type { LoginMode, Way } from "./me";
-import { forgetPro } from "./pro";
+import { forgetPro, type ProEnv } from "./pro";
+import { endSubs } from "./prosub";
 import { forgetSponsor } from "./sponsors";
 
 /** The part of D1 used for accounts. */
@@ -88,7 +89,14 @@ function make(env: AuthEnv, origin: string) {
     user: {
       // the mailbox behind the address (mailbox.ts); the database lets each have one account
       additionalFields: { mailbox: { type: "string", required: false, unique: true, input: false, returned: false } },
-      deleteUser: { enabled: true, afterDelete: async (u) => { await leaveUses(db, env.AUTH_SECRET!, u); await forget(db, u.id); await forgetPro(db, u.id); await forgetSponsor(db, u); } },
+      deleteUser: {
+        enabled: true,
+        // nobody goes on paying for an account that is gone
+        beforeDelete: async (u) => {
+          await endSubs(env as ProEnv, u.id).catch((e) => { console.error("pro:", e); throw new APIError("BAD_GATEWAY", { code: "SUB_RUNS", message: "the subscription still runs" }); });
+        },
+        afterDelete: async (u) => { await leaveUses(db, env.AUTH_SECRET!, u); await forget(db, u.id); await forgetPro(db, u.id); await forgetSponsor(db, u); },
+      },
     },
     databaseHooks: {
       user: {

@@ -5,6 +5,8 @@ updated: 2026-12-23
 ---
 ## 日本語
 
+この表記は、人民元でのお支払い（Alipay、WeChat Pay）で販売する Nichedawn Pro についてのものです。米ドルのサブスクリプションは Stripe グループの Link が販売します。
+
 | 項目 | 内容 |
 | --- | --- |
 | 販売事業者 | 個人事業者です。氏名は、請求があったら遅滞なく開示します |
@@ -22,6 +24,8 @@ updated: 2026-12-23
 | 動作環境 | Chrome、Edge、Firefox、Safari の最新版 |
 
 ## In English
+
+This page is about Nichedawn Pro paid in yuan with Alipay or WeChat Pay. Subscriptions in US dollars are sold by Link, a company of Stripe.
 
 | Item | |
 | --- | --- |

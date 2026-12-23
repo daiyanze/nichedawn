@@ -35,7 +35,7 @@ import { agentMarkdown, TOKEN } from "./agent";
 import { blogFile } from "./blog";
 import { legalFile } from "./legal";
 import { pricingFile, pricingLang, pricingPage } from "./pricing";
-import { saleFor, stripeHook, sweepPro, type ProEnv } from "./pro";
+import { offerFor, stripeHook, sweepPro, type ProEnv } from "./pro";
 import { manualFile, MANUAL } from "./manual";
 import { recordFile, RECORD_PAGE } from "./recordpage";
 import { weeklyFile } from "./report";
@@ -474,10 +474,10 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   const prices = pricingLang(url.pathname);
   if (prices) {
     // before it is sold only an administrator sees the page, so nobody may keep a copy of it
-    const c = await identify(req, url, env, "open").catch(() => null), sale = await saleFor(env, c), frame = sale && (await file(env, url.origin, pricingFile(prices)));
-    if (!sale || !frame) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
-    const body = pricingPage((await frame.text()).replaceAll(ORIGIN, url.origin), prices, sale, (await rulesOf(env)).rules);
-    return withCookies(new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache", ...(sale.on ? {} : { "X-Robots-Tag": "noindex" }) } }), c?.cookies ?? []);
+    const c = await identify(req, url, env, "open").catch(() => null), offer = await offerFor(env, c), frame = offer && (await file(env, url.origin, pricingFile(prices)));
+    if (!offer || !frame) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+    const body = pricingPage((await frame.text()).replaceAll(ORIGIN, url.origin), prices, offer, (await rulesOf(env)).rules, url.searchParams.get("pay"));
+    return withCookies(new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache", ...(offer.once?.open || offer.sub?.open ? {} : { "X-Robots-Tag": "noindex" }) } }), c?.cookies ?? []);
   }
   if (SUMMARY_PAGE.test(url.pathname)) return summaryPage(url, env, ctx);
   // the app lives under /app: every address there is the app shell, which draws the page in the browser

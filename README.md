@@ -118,7 +118,7 @@ For each term the scan looks up the extensions that have its words in their name
 | 08:00 | extra data taken in (if any), pages rebuilt and deployed | Worker `nichedawn`, [`deploy.yml`](.github/workflows/deploy.yml) |
 | 09:30 | the Worker checks that today's results are in D1, and sends the day's alerts | cron trigger, [`src/watch.ts`](src/watch.ts), [`src/digest.ts`](src/digest.ts) |
 
-Each workflow can also be started by hand from the Actions tab. The deploy also runs on every push to `main`. The Worker serves the pages and answers lookups; it never runs the scan.
+Each workflow can also be started by hand from the Actions tab. The deploy also runs on every push to `main`; a push to `develop` goes to the [staging site](#staging). The Worker serves the pages and answers lookups; it never runs the scan.
 
 ### Health checks
 
@@ -348,10 +348,11 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests (lean's 
 │   ├── followed.ts       bun run followed: the terms people follow, for the scan
 │   ├── removed.ts        bun run removed: takes removed extensions out of the data files
 │   ├── release.ts        bun run release: the next version and its changelog
+│   ├── staging.ts        bun run staging:data: fills the staging site's database
 │   └── build.ts          bun run build
 ├── migrations/accounts/  the tables of the accounts database
 ├── test/                 bun test
-└── .github/workflows/    scan, firefox, deploy, backup, status, extension, release, ci; by hand: replay, rescore, icons, backfill-d1
+└── .github/workflows/    scan, firefox, deploy, staging, backup, status, extension, release, ci; by hand: replay, rescore, icons, backfill-d1
 ```
 
 ## Data
@@ -505,6 +506,22 @@ The status page is a Worker of its own, `nichedawn-status` ([`src/status`](src/s
 
 [`status.yml`](.github/workflows/status.yml) uploads it when its files change; `bun run status:deploy` does the same by hand and makes the database the first time. For an address on your own domain, add it to the Worker under Settings, Domains & Routes, and change it in `STATUS_PAGE` ([`src/home.ts`](src/home.ts), where the site's `/status` leads), `STATUS_LINK` ([`web/lib/twins.ts`](web/lib/twins.ts)) and the two footers.
 
+### Staging
+
+The branch `develop` has a site of its own, the Worker `nichedawn-staging` ([`staging.jsonc`](staging.jsonc)), to try changes before they go live. [`staging.yml`](.github/workflows/staging.yml) uploads it on every push to `develop`.
+
+1. Branch from `develop` and open the pull request against `develop`. Merged, it is on the staging site a few minutes later.
+2. To go live, open a pull request from `develop` to `main` and merge it with a merge commit. Squashing would make the two branches disagree about what is already in.
+3. An urgent fix can go straight to `main`. Merge `main` back into `develop` afterwards.
+
+What it shares with the real site is the code and the data repository, which it only reads. The rest is its own:
+
+- **Databases.** `nichedawn-staging` starts as a copy of the weekly backup, or of the data repository when there is none, and gets the days it lacks with each upload ([`scripts/staging.ts`](scripts/staging.ts)). Run the workflow by hand with `reseed` to fill it anew. `nichedawn-accounts-staging` starts empty, and new migrations run there first.
+- **Who gets in.** Everything needs the password in the secret `STAGING_PASSWORD`, or `VIEW_PASSWORD` when that is not set (any user name). Without either it stays closed.
+- **What it cannot do** ([`src/staging.ts`](src/staging.ts)). Mail goes to `ADMIN_EMAILS` and `ALERT_EMAIL_TO` only, with "[staging]" before the subject. A Stripe key that is not a test key is ignored. There are no daily jobs, no usage counts, and no login with Google or GitHub: use a code by e-mail.
+
+It has no scan of its own, so between uploads its newest day stands still. An MCP client reaches it with the password as HTTP Basic and its token in the address (`/mcp?k=nd_…`).
+
 ### Secrets
 
 Set under repository **Settings → Secrets and variables → Actions** (needed only to run the scheduled scan and deploy in your own fork).
@@ -521,6 +538,8 @@ Set under repository **Settings → Secrets and variables → Actions** (needed 
 | `RUN_JOBS_TOKEN` (optional) | a fine-grained GitHub token for this repository with Actions read and write: the admin pages can then start a scan, the Firefox comparison, a site update or a backup |
 | `ANALYTICS_TOKEN` (optional) | a Cloudflare API token with Account Analytics Read and nothing else: the visitors page of the admin then shows the visits Cloudflare Web Analytics counted ([`src/visits.ts`](src/visits.ts)) |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (optional) | taking payments for Pro (see [Pro](#pro)); without them nobody can buy it |
+| `STAGING_PASSWORD` (optional) | the password of the [staging site](#staging); without it that is `VIEW_PASSWORD` |
+| `STAGING_STRIPE_SECRET_KEY`, `STAGING_STRIPE_WEBHOOK_SECRET` (optional) | Stripe's test keys, to try payments on the staging site |
 | `CWS_KEY`, variables `CWS_ITEM` and `CWS_PUBLISHER` (optional) | sending new versions of the extension to the Chrome Web Store ([how](extension/README.md#publish-a-new-version)) |
 | `DATA_REPO` (variable, optional) | the data repository as `owner/name` (default `daiyanze/nichedawn-data`) |
 
@@ -556,11 +575,11 @@ Issues and pull requests are welcome.
 
 ## Releases
 
-Every merge to `main` goes live by itself; a version marks what has gathered since the last one, on the [Releases page](https://github.com/daiyanze/nichedawn/releases). [`CHANGELOG.md`](CHANGELOG.md) has the same text.
+Every merge to `main` goes live by itself (day to day, changes gather on `develop` first, see [Staging](#staging)); a version marks what has gathered since the last one, on the [Releases page](https://github.com/daiyanze/nichedawn/releases). [`CHANGELOG.md`](CHANGELOG.md) has the same text.
 
-1. `bun run release minor` (or `patch`, `major`) on a new branch raises the number in `package.json` and drafts the version's part of `CHANGELOG.md` from the commits since the last tag.
+1. `bun run release minor` (or `patch`, `major`) on a new branch from `develop` raises the number in `package.json` and drafts the version's part of `CHANGELOG.md` from the commits since the last tag.
 2. Rewrite the draft for the people who use the site: what they can do now or what works again, a line each, grouped. Leave out admin pages and inner work. The tests fail until the draft line is gone.
-3. Merge the pull request. Once its deploy has succeeded, [`release.yml`](.github/workflows/release.yml) tags the commit and publishes the release.
+3. Merge the pull request, then `develop` into `main`. Once that deploy has succeeded, [`release.yml`](.github/workflows/release.yml) tags the commit and publishes the release.
 
 | Part | Goes up when |
 | --- | --- |

@@ -16,6 +16,7 @@ export type StoreName = (typeof STORES)[number];
 export const STORES_SCHEMA = `
 CREATE TABLE IF NOT EXISTS store_items (store TEXT, id TEXT, slug TEXT, name TEXT, users INTEGER, weekly INTEGER, rating REAL, ratings INTEGER,
   created TEXT, updated TEXT, site TEXT, publisher TEXT, nt TEXT, st TEXT, read TEXT, PRIMARY KEY (store, id));
+CREATE INDEX IF NOT EXISTS store_items_name ON store_items (store, nt);
 CREATE TABLE IF NOT EXISTS term_stores (day TEXT, term TEXT, store TEXT, n INTEGER, leader TEXT, leader_slug TEXT, leader_users INTEGER,
   first TEXT, chrome_users INTEGER, verdict TEXT, open INTEGER, PRIMARY KEY (day, term, store));
 CREATE INDEX IF NOT EXISTS term_stores_term ON term_stores (term, store, day);
@@ -165,4 +166,6 @@ export async function ports(db: Db): Promise<Ports> {
 /** The address of an extension in its store. */
 export const storeUrl = (store: string, slug: string) =>
   store === "firefox" ? `https://addons.mozilla.org/firefox/addon/${encodeURIComponent(slug)}/` : "";
+/** Mozilla's page of an add-on's reviews with that many stars. */
+export const firefoxReviews = (slug: string, stars: number) => `${storeUrl("firefox", slug)}reviews/?score=${stars}`;
 export const STORE_LABEL: Record<string, string> = { firefox: "Firefox", chrome: "Chrome" };

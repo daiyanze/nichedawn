@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The staging copy of the site: what is on the branch develop, uploaded by .github/workflows/staging.yml (README, "Staging").
+  // The same as wrangler.jsonc but for what must not be shared with the real site: its own Worker, its own two databases and
+  // its own counts, no daily jobs, and no Analytics Engine. test/staging.test.ts compares the two files.
+  "name": "nichedawn-staging",
+  "main": "dist/index.js",
+  "no_bundle": true,
+  "rules": [{ "type": "ESModule", "globs": ["**/*.js"] }],
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "nichedawn-staging" },
+    { "binding": "ACCOUNTS", "database_name": "nichedawn-accounts-staging" }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "UPDATES", "class_name": "Updates" }],
+    "code_update_strategy": { "mode": "deferred", "max_delay": 10 }
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Updates"] }],
+  // src/staging.ts lets mails out to the administrators only
+  "send_email": [{ "name": "EMAIL" }],
+  // STAGE turns on the rules of src/staging.ts
+  "vars": { "LOGIN": "try", "STAGE": "staging" },
+  "ratelimits": [
+    { "name": "LIMIT_CHECK", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIMIT_API", "namespace_id": "2002", "simple": { "limit": 60, "period": 60 } },
+    { "name": "LIMIT_PAGE", "namespace_id": "2003", "simple": { "limit": 120, "period": 60 } },
+    { "name": "LIMIT_LOGIN", "namespace_id": "2004", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "triggers": { "crons": [] },
+  "observability": { "enabled": true }
+}

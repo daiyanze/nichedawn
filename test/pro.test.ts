@@ -277,6 +277,16 @@ describe("having it", () => {
     const u = await mei.json<UsesToday>("/api/account/uses");
     expect([u.pro, u.features.find((f) => f.id === "today")]).toEqual([true, { id: "today", used: 3, limit: 3 }]);
   });
+  test("used up in an AI app: only with Pro the answer says where to ask for more", async () => {
+    const { mei, boss, bought } = await open(), { rules } = await boss.json<AdminLimits>("/api/admin/limits");
+    await boss.ask("/api/admin/limits", { body: { on: true, features: { ...rules.features, mcp: { visitor: 0, member: 1, pro: 2 } } } });
+    const call = async () => ((await mei.json("/mcp", { body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_days", arguments: {} } } })) as { result: { content: { text: string }[] } }).result.content[0].text;
+    await call();
+    expect(await call()).toBe("That was all for today: 1 a day. It starts again at 00:00 UTC.");
+    await bought();
+    await call();
+    expect(await call()).toBe("That was all for today: 2 a day. It starts again at 00:00 UTC. Not enough? Write to support@nichedawn.com and say how many you need.");
+  });
   test("no sponsors", async () => {
     const { boss, mei, bought } = await open(), { SPONSOR } = await import("../src/config");
     await boss.ask("/api/admin/sponsor-prices", { body: { ...SPONSOR.first, on: true } });

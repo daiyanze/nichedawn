@@ -5,6 +5,13 @@ code under web/ or lean/, read [lean/AGENTS.md](lean/AGENTS.md): what to write i
 tests, and the mistakes that look right from React but are wrong here. Messages that start with `lean:` name a
 mistake and its fix.
 
+## Branches
+
+- Start from `develop` and open pull requests against `develop`. A merge there goes to the staging site only (README, "Staging").
+- `main` is the live site. Only Grant decides when it goes live: then `develop` is merged into `main` with a merge commit, never squashed.
+- An urgent fix may go straight to `main` when he asks for it; merge `main` back into `develop` right after.
+- `main` stays the default branch: GitHub runs the scheduled scan and deploy from it.
+
 ## Commands
 
 - `npm run -s typecheck`: four TypeScript projects (root without DOM, web, lean, extension).

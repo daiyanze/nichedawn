@@ -48,6 +48,8 @@ describe("pages", () => {
   });
 });
 
+/** The pages outside the app a post may link to. */
+const PLAIN = /^\/(?:(?:weekly|manual|record|pricing)(?:\/zh)?|legal\/(?:zh\/)?(?:terms|privacy|commerce))$/;
 test("the posts in the repository: they build, and every link in them leads somewhere", async () => {
   const posts = Object.fromEntries(await Promise.all(BLOG_LANGS.map(async (l) => [l, toPosts(await readDocs(`docs/blog/${l}`, docVars()))]))) as Posts;
   // the app's addresses, from its page files: method/[page].ts is /app/method/<anything>
@@ -58,7 +60,7 @@ test("the posts in the repository: they build, and every link in them leads some
       if (/^(https?:|mailto:|#)/.test(href)) continue;
       if (path.startsWith("../img/")) expect(existsSync(`docs/blog/${path.slice(3)}`), at).toBe(true);
       else if (path.endsWith(".md") && !path.startsWith("/")) expect(posts[l].some((x) => `./${x.file}` === path), at).toBe(true);
-      else expect(path === "/" || app.some((r) => r.test(path)), at).toBe(true);
+      else expect(path === "/" || PLAIN.test(path) || app.some((r) => r.test(path)), at).toBe(true);
     }
   }
 });

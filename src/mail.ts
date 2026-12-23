@@ -164,7 +164,7 @@ export function letter(l: Letter, to: { name: string; email: string }, off: { pa
 // ---------------------------------------------------------------- sending
 
 /** Who every mail comes from. The domain has to be set up under Email Sending in the Cloudflare account that sends. */
-export const FROM = { name: "Nichedawn", address: `mail@${new URL(HOME).host}` };
+export const FROM = { name: "Nichedawn", address: "mail@nichedawn.com" };
 
 /** The part of the Worker's mail binding used here. */
 export interface MailBinding { send(m: Mail & { from: { name: string; email: string }; to: string[] }): Promise<unknown> }

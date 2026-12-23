@@ -36,6 +36,7 @@ import { listedFile } from "../src/listed";
 import { REMOVED } from "../src/config";
 import { knownItems, parseSnapshot } from "../src/pipeline";
 import { DirStore } from "../src/store";
+import { STAGING } from "./d1";
 import { takeRemoved } from "./removed";
 import type { CatalogItem, DayData, Gap, TermIndex } from "../src/types";
 
@@ -53,7 +54,7 @@ const shell = withIcons(await Bun.file("web/index.html").text()), css = await Bu
 const code = await Promise.all(web.outputs.filter((o) => !/\/(landing|blog)\.js$/.test(o.path)).map(async (o) => `${o.path.split("/").pop()} ${Bun.hash(await o.arrayBuffer())}`));
 const build = Bun.hash([...code.sort(), css, shell].join("\n")).toString(36);
 // node:* is Cloudflare's own (nodejs_compat), not a stand-in from the bundler
-const worker = await Bun.build({ entrypoints: ["src/index.ts"], outdir: "dist", target: "browser", external: ["node:*"], conditions: ["workerd", "worker"], format: "esm", minify: true, define: { __BUILD__: JSON.stringify(build) }, sourcemap: "linked" });
+const worker = await Bun.build({ entrypoints: ["src/index.ts"], outdir: "dist", target: "browser", external: ["node:*"], conditions: ["workerd", "worker"], format: "esm", minify: true, define: { __BUILD__: JSON.stringify(build), ...(STAGING && { __HOME__: JSON.stringify("https://staging.nichedawn.com") }) }, sourcemap: "linked" });
 for (const r of [worker, web]) if (!r.success) { for (const l of r.logs) console.error(l); process.exit(1); }
 // the page shell names its icons; the drawings come from web/components/icons.ts
 await Bun.write("public/index.html", shell.replace('name="build" content=""', `name="build" content="${build}"`));

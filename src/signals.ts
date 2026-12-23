@@ -49,6 +49,19 @@ const minus = (day: string, n: number) => new Date(Date.parse(day) - n * 864e5).
 const LIVE = "NOT EXISTS (SELECT 1 FROM items_gone g WHERE g.id = i.id AND g.day >= i.read)";
 const ITEM = "i.id, i.name, i.users, i.category, i.updated";
 
+/**
+ * An extension's fall in rating, by the same rule as the `rating` sign: the latest reading against the last one at least
+ * `spanDays` before it (readings oldest first), or null when it did not fall enough, has few ratings or was read too long ago.
+ * The store's average is not one over all the ratings it counts, so nothing is worked out about the new ones alone.
+ */
+export function ratingFall(readings: { day: string; rating: number | null; ratings: number }[], today: string): { from: { day: string; rating: number }; to: { day: string; rating: number } } | null {
+  const S = SIGNAL, to = readings.at(-1);
+  if (!to || to.rating === null || to.ratings < S.minRatings || to.day < minus(today, S.recentDays)) return null;
+  const from = readings.filter((r) => r.day <= minus(to.day, S.spanDays)).at(-1);
+  if (!from || from.rating === null || to.rating > from.rating - S.ratingFall) return null;
+  return { from: { day: from.day, rating: from.rating }, to: { day: to.day, rating: to.rating } };
+}
+
 /** The permissions and sites in `after` that `before` did not have (both JSON arrays as the details table keeps them). */
 export function added(before: string | null, after: string | null): string[] {
   const parse = (s: string | null): string[] => { try { const v = JSON.parse(s ?? "[]"); return Array.isArray(v) ? v.map(String) : []; } catch { return []; } };

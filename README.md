@@ -457,7 +457,7 @@ The place on this page is above "How it works". The picture and the link there n
 
 ### New versions and open tabs
 
-Open tabs move to a new version by themselves. Every open page keeps a WebSocket to `/api/live`, held by a Durable Object that sleeps in between ([`src/updates.ts`](src/updates.ts)); the last step of a deploy wakes it, and it sends the new version to every page. The next link clicked then loads the new version, and a tab in the background for a minute loads its page again when that loses nothing typed and costs none of the day's uses ([`web/lib/update.ts`](web/lib/update.ts)). The page being read is never reloaded. The version is a fingerprint of the app's code and style, so the daily deploy of new data alone changes nothing.
+Open tabs move to a new version by themselves. Every open page keeps a WebSocket to `/api/live`, held by a Durable Object that sleeps in between ([`src/updates.ts`](src/updates.ts)); the first request the new Worker answers wakes it, and it sends the new version to every page. The next link clicked then loads the new version, and a tab in the background for a minute loads its page again when that loses nothing typed and costs none of the day's uses ([`web/lib/update.ts`](web/lib/update.ts)). The page being read is never reloaded. The version is a fingerprint of the app's code and style, so the daily deploy of new data alone changes nothing.
 
 ### Status page
 

@@ -136,6 +136,12 @@ describe("the settings", () => {
       expect([now.on, now.features.check, now.features.feed, now.features.record, Object.keys(now.features).length]).toEqual([on, { visitor: 3, member: 10 }, { visitor: 0, member: 100 }, { visitor: null, member: null }, FEATURES.length]);
     }
   });
+  test("the migrations end at the settings a new site starts with, whatever was saved", async () => {
+    const { s, save } = await start();
+    await save(open({ check: [1, 2] }, true));
+    for (const f of ["0013_limits_set", "0014_limits_lower"]) for (const x of (await Bun.file(`migrations/accounts/${f}.sql`).text()).replace(/^--.*$/gm, "").split(";")) if (x.trim()) s.rows(x);
+    expect(readRules(JSON.parse(s.rows<{ value: string }>("SELECT value FROM settings WHERE key = 'rules'")[0].value))).toEqual({ on: true, features: LIMITS.first });
+  });
   test("every feature has a first setting, and every page of the app's rail belongs to one", async () => {
     expect(Object.keys(LIMITS.first).sort()).toEqual([...FEATURES].sort());
     const rail = [...(await Bun.file("web/index.html").text()).matchAll(/href="\/app(\/[\w/]*)?"/g)].map((m) => m[1] || "/").filter((p) => !/^\/(method|account|login|removal)/.test(p));

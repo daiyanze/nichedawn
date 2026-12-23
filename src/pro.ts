@@ -186,6 +186,8 @@ export async function proApi(env: ProEnv, url: URL, c: Caller, what: string, b: 
         const s = await stripe<Session>(env, "checkout/sessions", {
           mode: "payment", client_reference_id: id, customer_email: c.person.email, locale: zh ? "zh" : "en",
           "allowed_payment_method_types[0]": "alipay", "allowed_payment_method_types[1]": "wechat_pay", "payment_method_options[wechat_pay][client]": "web",
+          // we are the seller here: Managed Payments, where Stripe is, takes neither wallet and can be on by default for the account
+          "managed_payments[enabled]": "false",
           // the price stays in yuan wherever the page is opened: both wallets need it
           "adaptive_pricing[enabled]": "false",
           "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "cny", "line_items[0][price_data][unit_amount]": String(price),

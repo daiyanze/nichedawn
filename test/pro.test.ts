@@ -96,7 +96,7 @@ describe("while it is closed", () => {
 describe("buying it", () => {
   test("Stripe is asked for one payment in yuan by the two wallets, and the days come once it is paid", async () => {
     const { s, mei, forms, buy, pay, hook, page, boss, id } = await open(), x = await buy("year"), { form, headers } = forms[0];
-    expect(Object.fromEntries(form)).toMatchObject({ mode: "payment", "allowed_payment_method_types[0]": "alipay", "allowed_payment_method_types[1]": "wechat_pay", "payment_method_options[wechat_pay][client]": "web", "line_items[0][price_data][currency]": "cny", "line_items[0][price_data][unit_amount]": "52800", locale: "zh", customer_email: "mei@x.test" });
+    expect(Object.fromEntries(form)).toMatchObject({ mode: "payment", "managed_payments[enabled]": "false", "allowed_payment_method_types[0]": "alipay", "allowed_payment_method_types[1]": "wechat_pay", "payment_method_options[wechat_pay][client]": "web", "line_items[0][price_data][currency]": "cny", "line_items[0][price_data][unit_amount]": "52800", locale: "zh", customer_email: "mei@x.test" });
     expect(headers.get("Idempotency-Key")).toBe(form.get("client_reference_id"));
     expect(form.get("success_url")).toBe(`https://x.test/app/account?paid=${x.client_reference_id}#pro`);
     // finished but not paid yet: nothing

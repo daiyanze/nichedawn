@@ -11,7 +11,7 @@ import { WINS } from "../src/config";
 import type { Db } from "../src/items";
 import type { AdminHome, AdminWinDone, AdminWins, MyWins, WinsPage } from "../src/me";
 import { evidence, findTerms } from "../src/pipeline";
-import { sweepWins, WINS_SQL } from "../src/wins";
+import { ownExtension, sweepWins, WINS_SQL } from "../src/wins";
 import { site } from "./help/site";
 
 const A = "a".repeat(32), B = "b".repeat(32), C = "c".repeat(32), LINK = `https://chromewebstore.google.com/detail/muse-export/${A}`;
@@ -67,7 +67,7 @@ describe("the page", () => {
     const t = start();
     await t.login();
     await t.give();
-    expect(await t.page()).toEqual({ open: true, list: [] });
+    expect(await t.page()).toEqual({ open: true, list: [], own: null });
     expect((await t.boss.json<AdminHome>("/api/admin/home")).waiting.wins).toBe(1);
     const [{ id }] = await t.list();
     expect((await t.ann.ask("/api/admin/win-show", { body: { id } })).status).toBe(403);
@@ -127,6 +127,14 @@ describe("the page", () => {
     await sweepWins(t.s.db, Date.now() + (WINS.keepDays + 1) * DAY);
     expect(t.s.rows("SELECT id FROM wins")).toEqual([]);
   });
+});
+
+test("our own extension: nothing without an id, before the store has it, or after it left", async () => {
+  const t = start(), db = t.s.env.DB!;
+  expect([await ownExtension(db, ""), await ownExtension(db, "e".repeat(32))]).toEqual([null, null]);
+  expect(await ownExtension(db, A)).toEqual({ id: A, name: "Muse <Export>", users: 90 });
+  t.d.exec(`INSERT INTO items_gone (id, day) VALUES ('${A}', '2026-12-22')`);
+  expect(await ownExtension(db, A)).toBeNull();
 });
 
 test("the scan reads the ones on the page every day, and their users reach D1", async () => {

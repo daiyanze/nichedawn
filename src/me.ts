@@ -142,7 +142,9 @@ export interface WinShown {
   words: string; by: string; site: string; history: { day: string; users: number }[]; latest: { day: string; users: number } | null; gone: string | null;
 }
 /** GET /api/wins. open: people can send theirs in. */
-export interface WinsPage { open: boolean; list: WinShown[] }
+export interface WinsPage { open: boolean; list: WinShown[]; own: OwnExtension | null }
+/** The extension of this site (config.OWN_EXTENSION), null until the store has it. */
+export interface OwnExtension { id: string; name: string; users: number | null }
 export type WinState = "open" | "shown" | "declined";
 export interface MyWin { id: string; at: number; item: string; name: string; term: string; state: WinState; reply: string | null }
 /** GET /api/account/wins, and the answer to every change there. */

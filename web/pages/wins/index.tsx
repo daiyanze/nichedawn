@@ -1,5 +1,5 @@
 /** /wins: extensions people built from a term they found here, as they sent them in (src/wins.ts). Open to everybody. */
-import type { MyWins, WinShown, WinsPage } from "../../../src/me";
+import type { MyWins, OwnExtension, WinShown, WinsPage } from "../../../src/me";
 import { action, Html, signal } from "../../../lean";
 import { usersChart } from "../../components/itemchart";
 import { Chip, Help, Icon, plural, VerdictChip } from "../../components/ui";
@@ -46,6 +46,21 @@ const Win = ({ w }: { w: WinShown }) => {
     </article>
   );
 };
+
+const Own = ({ x }: { x: OwnExtension }) => (
+  <section class="winown">
+    <h2>Our own extension</h2>
+    <div class="winwho">
+      <Icon id={x.id} px={48} />
+      <div>
+        <h3 translate="no"><a href={storePage(x.id)}>{x.name}</a></h3>
+        <p>Shows what Nichedawn knows about a term while you search the Chrome Web Store</p>
+      </div>
+      {x.users !== null && <p class="winownn"><b class="mono">{fmt(x.users)}</b> <span>{plural(x.users, "user")}</span></p>}
+    </div>
+    <p class="meta">We made it to go with this site, not from a term, so it is not one of the wins</p>
+  </section>
+);
 
 const Send = () => <a class="btn primary" href="/wins/new">Send yours in</a>;
 
@@ -98,6 +113,7 @@ export default async function winsPage() {
         <div class="winlist">{page.value.list.map((w) => <Win w={w} />)}</div>
       </>
     ) : <Empty open={page.value.open} />)}</>,
+    first.own && <Own x={first.own} />,
     <>{() => mine.value.list.length > 0 && <Mine />}</>,
   );
   bindTips(app);

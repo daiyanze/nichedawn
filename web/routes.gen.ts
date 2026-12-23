@@ -29,6 +29,7 @@ export const routes: [string, RouteEntry][] = [
   ["/following", pageRoute(() => import("./pages/following"))],
   ["/item", pageRoute(() => import("./pages/item"))],
   ["/items", pageRoute(() => import("./pages/items"))],
+  ["/launch", pageRoute(() => import("./pages/launch"))],
   ["/login", pageRoute(() => import("./pages/login"))],
   ["/mail-off", pageRoute(() => import("./pages/mail-off"))],
   ["/method", pageRoute(() => import("./pages/method/index"))],

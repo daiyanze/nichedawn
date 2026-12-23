@@ -1,8 +1,10 @@
 /** /item?id=: one extension, with the user counts kept for it. Read from the Worker (src/items.ts). */
 import { REFRESH } from "../../src/config";
+import { Complaints } from "../components/complaints";
 import { FollowButton } from "../components/follow";
 import { everyDays } from "../../src/refresh";
 import { change } from "../../src/change";
+import { ratingFall } from "../../src/signals";
 import type { Change, ItemPage, TermSeen } from "../../src/items";
 import { usersChart } from "../components/itemchart";
 import { Html } from "../../lean";
@@ -63,7 +65,8 @@ export default async function itemPage() {
   const Tile = ({ v, l, href, title: tip, onClick }: { v: string; l: string; href?: string; title?: string; onClick?: (e: MouseEvent) => void }) => (href
     ? <a class="tile link" href={href} title={tip} onClick={onClick}><div class="v">{v}</div><div class="l">{l}</div></a>
     : <div class="tile"><div class="v">{v}</div><div class="l">{l}</div></div>);
-  const toUsers = (e: MouseEvent) => { e.preventDefault(); document.getElementById("users")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const to = (part: string) => (e: MouseEvent) => { e.preventDefault(); document.getElementById(part)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const reviewed = !!x.ratings && !p.gone;
   const listAt = (rank: number, cat?: string | null) => `/items?${cat ? `f.category=${q(cat)}&` : ""}at=${x.id}&rank=${rank}`;
   const Delta = ({ ch, label }: { ch: Change | null; label: string }) => (ch ? <Tile v={signed(ch.gain, fmt)} l={`${label} (${ch.from.day} to ${ch.to.day})`} /> : null);
   const users = h.length < 2 ? (
@@ -105,10 +108,10 @@ export default async function itemPage() {
     </div>,
     <p class="sub"><Facts>{[x.summary && <span translate="no">{x.summary}</span>, x.category && <span translate="no">{x.category}</span>]}</Facts></p>,
     <div class="tiles">
-      <Tile v={p.latest ? p.latest.users.toLocaleString("en-US") : "–"} l={p.latest ? `users on ${p.latest.day}` : "no user count shown"} href={p.latest ? "#users" : undefined} title="See the users over time" onClick={toUsers} />
+      <Tile v={p.latest ? p.latest.users.toLocaleString("en-US") : "–"} l={p.latest ? `users on ${p.latest.day}` : "no user count shown"} href={p.latest ? "#users" : undefined} title="See the users over time" onClick={to("users")} />
       <Delta ch={p.week} label="in a week" />
       <Delta ch={p.month} label="in a month" />
-      <Tile v={x.rating && x.ratings ? x.rating.toFixed(1) : "–"} l={x.ratings ? `rating from ${fmt(x.ratings)}` : "no ratings"} href={x.ratings && !p.gone ? `${storePage(x.id)}/reviews` : undefined} title="Read the reviews on the store" />
+      <Tile v={x.rating && x.ratings ? x.rating.toFixed(1) : "–"} l={x.ratings ? `rating from ${fmt(x.ratings)}` : "no ratings"} href={reviewed ? "#complaints" : undefined} title="See what people complain about" onClick={to("complaints")} />
       {rated && rated.gain > 0 ? <Tile v={`+${fmt(rated.gain)}`} l={`ratings in a month (${rated.from.day} to ${rated.to.day})`} /> : null}
       {p.rank?.cat && p.rank.catOf ? <Tile v={`#${fmt(p.rank.cat)}`} l={`in its category, of ${fmt(p.rank.catOf)}`} href={listAt(p.rank.cat, x.category)} title="See the extensions around it in its category" /> : null}
       {p.rank ? <Tile v={`#${fmt(p.rank.store)}`} l={`in the store, ${top(p.rank.store, p.rank.storeOf)}`} href={listAt(p.rank.store)} title="See the extensions around it in the store" /> : null}
@@ -116,6 +119,7 @@ export default async function itemPage() {
     p.gone && <p class="meta">Missing from the store's list since {p.gone}.</p>,
     <h2 id="users">Users</h2>,
     users,
+    !p.gone && <Complaints id={x.id} name={x.name} rated={reviewed} fall={ratingFall(p.ratings, new Date(now).toISOString().slice(0, 10))} />,
     <h2>Details</h2>,
     <div class="card">
       <table class="kv">

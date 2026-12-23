@@ -31,6 +31,8 @@ export function useAt(req: Request, url: URL): Feature | null {
 
 /** Data files read by more than one feature, or that are no use by themselves: open to whoever may use one of these. */
 const FILES: Record<string, Feature[]> = {
+  // part of an extension's page, whose use /api/item already counts
+  "/api/firefox": ["extension"],
   "/data/index/days.json": FEATURES,
   "/data/index/terms.json": ["today", "terms", "term", "following", "reports", "download"],
   "/data/index/latest.csv": ["terms"],

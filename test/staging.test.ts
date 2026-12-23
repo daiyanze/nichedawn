@@ -1,0 +1,69 @@
+// The staging copy: shares nothing with the real site, is never open, mails nobody outside, takes no real money. No network.
+import { describe, expect, test } from "bun:test";
+import worker, { type Env } from "../src/index";
+import { sendMail, type MailBinding } from "../src/mail";
+import { staged } from "../src/staging";
+import { backupDays, missing } from "../scripts/staging";
+
+const config = async (f: string) => (await import(`../${f}`)).default as Record<string, any>;
+const ask = (path: string, env: object, init?: RequestInit) => worker.fetch!(new Request(`https://staging.test${path}`, init) as never, env as Env, { waitUntil() {} } as never);
+
+describe("staging.jsonc", () => {
+  test("has every binding of wrangler.jsonc but Analytics Engine, and shares no database, count or name", async () => {
+    const real = await config("wrangler.jsonc"), copy = await config("staging.jsonc");
+    const own = ["name", "workers_dev", "d1_databases", "ratelimits", "vars", "triggers", "analytics", "analytics_engine_datasets"];
+    const rest = (c: Record<string, any>) => Object.fromEntries(Object.entries(c).filter(([k]) => !own.includes(k)));
+    // a new kind of binding in wrangler.jsonc stops here: give staging one of its own, or list it above
+    expect(rest(copy)).toEqual(rest(real));
+    for (const [list, key, shared] of [["d1_databases", "binding", "database_name"], ["ratelimits", "name", "namespace_id"]]) {
+      expect(copy[list].map((x: any) => x[key])).toEqual(real[list].map((x: any) => x[key]));
+      for (const x of copy[list]) expect(real[list].map((y: any) => y[shared])).not.toContain(x[shared]);
+    }
+    expect(copy.name).not.toBe(real.name);
+    expect(copy.vars).toEqual({ ...real.vars, STAGE: "staging" });
+    expect(copy.triggers.crons).toEqual([]);
+    expect(copy.analytics_engine_datasets).toBeUndefined();
+    expect(copy.analytics).toBeUndefined();
+  });
+});
+
+describe("the staging site", () => {
+  test("is closed without a password, and asks for it once there is one", async () => {
+    for (const p of ["/", "/robots.txt", "/app", "/api/me"]) expect((await ask(p, { STAGE: "staging" })).status).toBe(503);
+    expect((await ask("/app", { STAGE: "staging", VIEW_PASSWORD: "s" })).status).toBe(401);
+  });
+  test("hears Stripe, which has no password but signs what it says", async () => {
+    const r = await ask("/api/stripe", { STAGE: "staging", VIEW_PASSWORD: "s" }, { method: "POST", body: "{}" });
+    expect(r.status).toBe(404); // no webhook secret here: the address answered, not the password
+    expect((await ask("/api/stripe/x", { STAGE: "staging", VIEW_PASSWORD: "s" }, { method: "POST" })).status).toBe(401);
+  });
+  test("mails only administrators and the alert address, and says where from", async () => {
+    const out: string[] = [];
+    const EMAIL: MailBinding = { async send(m) { out.push(`${m.to} ${m.subject}`); } };
+    const env = staged({ STAGE: "staging", EMAIL, ADMIN_EMAILS: "Me@x.test", ALERT_EMAIL_TO: "alerts@x.test" });
+    const m = { subject: "Hi", html: "", text: "" };
+    expect(await sendMail(env.EMAIL!, ["me@x.test"], m)).toBeNull();
+    expect(await sendMail(env.EMAIL!, ["alerts@x.test"], m)).toBeNull();
+    expect(await sendMail(env.EMAIL!, ["someone@y.test"], m)).toContain("only sends mail to its administrators");
+    expect(await sendMail(env.EMAIL!, ["me@x.test", "someone@y.test"], m)).toContain("only sends");
+    expect(out).toEqual(["me@x.test [staging] Hi", "alerts@x.test [staging] Hi"]);
+  });
+  test("uses a Stripe key only when it is a test key", () => {
+    const key = (k?: string) => staged({ STAGE: "staging", STRIPE_SECRET_KEY: k }).STRIPE_SECRET_KEY;
+    expect([key("sk_test_1"), key("rk_test_1"), key("sk_live_1"), key("rk_live_1"), key()]).toEqual(["sk_test_1", "rk_test_1", undefined, undefined, undefined]);
+  });
+  test("changes nothing on the real site", () => {
+    const env = { STRIPE_SECRET_KEY: "rk_live_1", ADMIN_EMAILS: "me@x.test" };
+    expect(staged(env)).toBe(env);
+  });
+});
+
+describe("its data", () => {
+  test("adds the days it does not have, oldest first", () => {
+    expect(missing(["2026-12-22", "2026-12-20", "notes", "2026-12-21"], "2026-12-20")).toEqual(["2026-12-21", "2026-12-22"]);
+    expect(missing(["2026-12-22", "2026-12-21"], null)).toEqual(["2026-12-21", "2026-12-22"]);
+  });
+  test("looks for backups by their day in Tokyo", () => {
+    expect(backupDays(Date.parse("2026-12-26T19:30:00Z"), 2)).toEqual(["2026-12-27", "2026-12-26"]);
+  });
+});

@@ -31,7 +31,7 @@ Click an extension for its own page: its store details and the user counts kept 
 - **Losing users**: 10% or more fewer users over 14 days or more.
 - **New permissions**: permissions or sites it did not ask for before.
 - **New publisher name**: the name on the store page changed, often a sale.
-- **Falling rating**: down 0.2 or more over 14 days or more, with 50+ ratings.
+- **Falling rating**: down 0.2 or more over 14 days or more, with 50+ ratings. The biggest fall comes first, with a link to its reviews; the extension's own page says so too, whatever its size.
 - **No update in a year**.
 - **Still Manifest V2**: Chrome no longer runs these, so their users need a replacement.
 

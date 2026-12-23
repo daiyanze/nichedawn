@@ -5,7 +5,7 @@ import { action, handleSubmit, Html, signal, toast, type PageCtx } from "../../.
 import { ask } from "../../components/extension";
 import { usersChart } from "../../components/itemchart";
 import { LoginForm } from "../../components/login";
-import { Chip, Help, Icon, plural } from "../../components/ui";
+import { Help, Icon, plural } from "../../components/ui";
 import { storePage } from "../../lib/links";
 import { me } from "../../lib/me";
 import { app, bindTips, fmt, q, send, show, title } from "../../lib/site";
@@ -57,6 +57,7 @@ const One = ({ x, onDrop }: { x: MineItem; onDrop: () => void }) => {
         <p class="acts">
           <a class="btn" href={`/mine/check?id=${x.id}${x.term ? `&term=${q(x.term)}` : ""}`}>Check the listing</a>
           {x.win === "shown" ? <a href="/wins">On the Wins page</a> : x.win === "open" ? <a href="/wins">Sent in for the Wins page</a> : f && !f.gone && <a href={`/wins/new?id=${x.id}${x.term ? `&term=${q(x.term)}` : ""}`}>Show it on the Wins page</a>}
+          {!f?.gone && <a href={`/launch?name=${q(x.name)}&link=${q(storePage(x.id))}${x.term ? `&term=${q(x.term)}` : ""}`}>Get it seen</a>}
           <button type="button" class="linkbtn" onClick={onDrop}>Take off the list</button>
         </p>
       </div>

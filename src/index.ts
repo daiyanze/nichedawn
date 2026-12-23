@@ -5,7 +5,7 @@
  * user name, or "Authorization: Bearer <password>" for clients that cannot do Basic (MCP clients, scripts).
  *
  * Besides the files: /api/check?term= (the instant check, live.ts), /api/items?q=, /api/item?id= and /api/dev?id=
- * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/stores?term= and /api/ports (what Firefox has under a term, and the terms open there, from D1: stores.ts), /feed.xml (alerts, alerts.ts), /api/signals (warning signs on big extensions, signals.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
+ * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/stores?term= and /api/ports (what Firefox has under a term, and the terms open there, from D1: stores.ts), /api/firefox?id= (an extension's Firefox version and its low ratings: twin.ts), /feed.xml (alerts, alerts.ts), /api/signals (warning signs on big extensions, signals.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
  * /app/term and /app/item come with a public summary written in (summary.ts), and /sitemap.xml lists them.
  * /blog is plain HTML and an Atom feed the build made from Markdown (blog.ts).
  * /legal/terms and /legal/privacy are made the same way (legal.ts), and so are the pages for readers from a search engine or an AI answer:
@@ -20,6 +20,7 @@
  * /api/health says whether the databases answer (healthz.ts), for the status page: a Worker of its own (src/status), where /status leads.
  * /api/live is a WebSocket that tells open pages when a new version is up (updates.ts).
  * The site is at nichedawn.com; its earlier addresses send pages there (home.ts).
+ * The staging copy runs this code too, under the rules of staging.ts.
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
 import { accountApi, allowed, authApi, count, countLimited, givenToken, identify, me, sweep, withCookies, type Caller } from "./account";
@@ -27,7 +28,7 @@ import { adminApi, type AdminEnv } from "./admin";
 import { atom, type Alert } from "./alerts";
 import { loginMode, type AuthEnv } from "./auth";
 import { prototypePrompt, type Brief } from "./brief";
-import { APP, CHECK } from "./config";
+import { APP, CHECK, CONTACT } from "./config";
 import { allBoard, board, boardQuery } from "./boards";
 import { devItems, ensureTables, iconUrl, itemBrief, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
 import { authorized, needs, OPEN_FILE, PANEL_PAGE, refusal } from "./gate";
@@ -61,14 +62,16 @@ import { HOME, moved, STATUS_PAGE } from "./home";
 import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
+import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { alarm } from "./alarm";
 import { counted, monitor, sweepTraffic, tally } from "./traffic";
+import { staged, unlocked, type StageEnv } from "./staging";
 import { announce, live, type UpdatesEnv } from "./updates";
 import { featureOf, used } from "./usage";
 import { send, watch, type WatchEnv } from "./watch";
 
-export interface Env extends WatchEnv, LimitEnv, AuthEnv, AdminEnv, ProEnv, UpdatesEnv {
+export interface Env extends WatchEnv, LimitEnv, AuthEnv, AdminEnv, ProEnv, UpdatesEnv, StageEnv {
   ASSETS: Fetcher;
   /** optional: when set, every page and answer needs it (a private copy); the public site has none */
   VIEW_PASSWORD?: string;
@@ -103,6 +106,7 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
     if (url.pathname === "/api/items") return await cached(req, ctx, async () => ({ items: await searchItems(db, url.searchParams.get("q") ?? "") }));
     if (url.pathname === "/api/stores") return await cached(req, ctx, async () => ({ stores: await termStores(db, url.searchParams.get("term") ?? "") }), (b) => ((b as { stores: unknown[] }).stores.length ? 3600 : EMPTY_SECONDS));
     if (url.pathname === "/api/ports") return await cached(req, ctx, () => ports(db), (b) => ((b as { rows: unknown[] }).rows.length ? 3600 : EMPTY_SECONDS));
+    if (url.pathname === "/api/firefox") return await cached(req, ctx, () => firefoxOf(db, url.searchParams.get("id") ?? ""), (b) => { const f = (b as Awaited<ReturnType<typeof firefoxOf>>).firefox; return f?.ratings && !f.low ? EMPTY_SECONDS : 86400; });
     if (url.pathname === "/api/dev") return await cached(req, ctx, async () => ({ items: await devItems(db, url.searchParams.get("id") ?? "") }));
     if (url.pathname === "/api/signals") return await cached(req, ctx, () => signals(db, new Date().toISOString().slice(0, 10)));
     if (url.pathname === "/api/follow") return await cached(req, ctx, async () => ({ items: await followItems(db, parseFollow(url.searchParams).ids) }));
@@ -114,7 +118,7 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
     } catch (e) {
       // deployed before the scan made the store-wide tables: make them (empty) and answer again
       if (!missingTable(e)) throw e;
-      await ensureTables(db, url.pathname === "/api/stores" || url.pathname === "/api/ports" ? STORES_SCHEMA : undefined);
+      await ensureTables(db, ["/api/stores", "/api/ports", "/api/firefox"].includes(url.pathname) ? STORES_SCHEMA : undefined);
       return await answer();
     }
   } catch (e) {
@@ -323,12 +327,14 @@ function tools(env: Env, origin: string, ctx?: ExecutionContext, spend?: Spend):
 export { Updates } from "./updates";
 
 export default {
-  fetch: (req: Request, env: Env, ctx: ExecutionContext): Promise<Response> => {
+  fetch: (req: Request, given: Env, ctx: ExecutionContext): Promise<Response> => {
+    const env = staged(given);
     if (env.UPDATES) ctx.waitUntil(announce(env));
     return counted(req, env, ctx, (e) => respond(req, e, ctx));
   },
   /** The cron trigger (wrangler.jsonc): is today's scan in the database (watch.ts), and did the site do well since yesterday (traffic.ts)? */
-  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(_event: ScheduledController, given: Env, ctx: ExecutionContext): Promise<void> {
+    const env = staged(given);
     ctx.waitUntil(watch(env));
     ctx.waitUntil(digest(env, (path, fallback) => json(env, HOME, path, fallback)));
     if (!env.ACCOUNTS) return;
@@ -349,6 +355,8 @@ async function whoWasLimited(req: Request, url: URL, env: Env) {
 async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const away = moved(req);
   if (away) return away;
+  const closed = unlocked(env);
+  if (closed) return closed;
   // On a copy with a password: the install manifest and the app icons say nothing about the data, and a browser
   // fetches them without the password when it installs the site as an app, so they are served before it is asked for.
   if (req.method === "GET" && OPEN_FILE.test(new URL(req.url).pathname)) {
@@ -358,7 +366,8 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     const rules = await (await env.ASSETS.fetch(new Request(origin + pathname))).text();
     return new Response(`${rules.trimEnd()}\n\nSitemap: ${origin}/sitemap.xml\n`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
   }
-  if (!authorized(req, env))
+  // Stripe has no password; it signs its messages (stripe.ts)
+  if (!authorized(req, env) && new URL(req.url).pathname !== "/api/stripe")
     return new Response("Password required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="nichedawn"' } });
   const url = new URL(req.url);
   const over = await limited(req, url.pathname, env);
@@ -399,7 +408,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   /** For a tool of the MCP server: the use, or an error the agent can read. */
   const tool = async (feature: Feature, name = "") => {
     if (rules && limitOf(rules, feature, caller) === 0) throw new Error(caller ? "This is closed at the moment." : `This needs a personal token from ${url.origin}${APP}/account.`);
-    if (!(await spend(feature)).ok) throw new Error(overText(limitOf(rules!, feature, caller)!));
+    if (!(await spend(feature)).ok) throw new Error(overText(limitOf(rules!, feature, caller)!) + (caller?.pro ? ` Not enough? Write to ${CONTACT} and say how many you need.` : ""));
     if (feature === "mcp") used(env, feature, name);
   };
 
@@ -467,7 +476,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
       throw e;
     }
   }
-  if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
+  if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
   if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
   if (url.pathname === "/api/listing") return listing(req, url, env);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);

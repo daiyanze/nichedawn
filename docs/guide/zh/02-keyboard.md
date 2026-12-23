@@ -27,6 +27,7 @@ description: 命令面板、页面快捷键和左栏里的设置
 | <kbd>G</kbd> <kbd>P</kbd> | 发布者 | <kbd>G</kbd> <kbd>L</kbd> | 扫描记录 |
 | <kbd>G</kbd> <kbd>O</kbd> | 移植空位 | <kbd>G</kbd> <kbd>M</kbd> | 说明书 |
 | <kbd>G</kbd> <kbd>F</kbd> | 关注 | <kbd>G</kbd> <kbd>S</kbd> | 风险信号 |
+| <kbd>G</kbd> <kbd>V</kbd> | 我的插件 | <kbd>G</kbd> <kbd>U</kbd> | 发布助手 |
 
 ## 在表格里移动
 

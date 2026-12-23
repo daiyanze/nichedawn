@@ -123,6 +123,7 @@ export const NEEDS_DEVICE = ["printer", "3d print", "makerworld", "bambu", "snap
  */
 export const AMO = {
   base: "https://addons.mozilla.org/api/v5/addons/search/",
+  addon: "https://addons.mozilla.org/api/v5/addons/addon/", // one add-on, by id
   pageSize: 50, // the API's maximum
   window: 30_000, // results one search can page through (page 601 of 50 is "Invalid page")
   delayMs: 700, // between requests

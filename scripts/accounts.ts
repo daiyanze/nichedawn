@@ -7,9 +7,9 @@
  */
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
-import { databaseId, sh } from "./d1";
+import { databaseId, sh, STAGING } from "./d1";
 
-const DB = "nichedawn-accounts";
+const DB = STAGING ? "nichedawn-accounts-staging" : "nichedawn-accounts";
 const local = process.argv.includes("--local");
 await mkdir(".wrangler", { recursive: true });
 const cfg = resolve(".wrangler/accounts.jsonc");

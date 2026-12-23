@@ -13,6 +13,7 @@ permissions:
   actions: read # the times of this run's own steps (scripts/ran.ts)
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main' # started by hand from another branch it would put that one live; develop has staging.yml
     runs-on: ubuntu-latest
     env:
       RUN_FACTS: ${{ github.workspace }}/run-facts.json

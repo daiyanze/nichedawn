@@ -1,8 +1,9 @@
+declare const __HOME__: string;
 /**
- * The site's own address. It used to answer under others: a page opened there is sent to the same page here, so links,
+ * The site's own address; the build gives the staging copy another (scripts/build.ts). It used to answer under others: a page opened there is sent to the same page here, so links,
  * bookmarks and search engines move over, and a login never ends up on two addresses.
  */
-export const HOME = "https://nichedawn.com";
+export const HOME = typeof __HOME__ === "string" ? __HOME__ : "https://nichedawn.com";
 /** The status page (src/status), a Worker of its own. /status leads there, so links need not change when its address does. */
 export const STATUS_PAGE = "https://status.nichedawn.com";
 const OLD_HOSTS = new Set(["nichedawn.grant-dai.com", "nichedawn.ginoalex8964.workers.dev", "www.nichedawn.com"]);

@@ -100,8 +100,8 @@ test("the manual: a page each and a list in both languages, whose links lead to 
 });
 
 test("a link to a public page as its Chinese address, once", () => {
-  expect(["/blog", "/blog/a-post", "/manual", "/manual/verdict#x", "/record", "/weekly", "/legal/terms", "/app/record", "/manual/zh/start", "/records"].map(zhHref))
-    .toEqual(["/blog/zh", "/blog/a-post", "/manual/zh", "/manual/zh/verdict#x", "/record/zh", "/weekly/zh", "/legal/zh/terms", "/app/record", "/manual/zh/start", "/records"]);
+  expect(["/blog", "/blog/a-post", "/manual", "/manual/verdict#x", "/record", "/weekly", "/legal/terms", "/app/record", "/manual/zh/start", "/records", "https://status.nichedawn.com"].map(zhHref))
+    .toEqual(["/blog/zh", "/blog/a-post", "/manual/zh", "/manual/zh/verdict#x", "/record/zh", "/weekly/zh", "/legal/zh/terms", "/app/record", "/manual/zh/start", "/records", "https://status.nichedawn.com/zh"]);
 });
 
 describe("the Worker", () => {

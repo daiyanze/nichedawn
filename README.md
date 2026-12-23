@@ -449,11 +449,11 @@ Removing an extension writes it to the table `removed` of the scan's database an
 
 ### Sponsors
 
-A sponsor stands for 30 days in the first row of the tables on Extensions, at the foot of the sidebar, under blog posts, or in all three. Somebody applies at `/app/sponsor/apply` (what it is and costs is on `/app/sponsor`), an administrator answers at `/app/admin/sponsors`, and the sponsor follows it on `/app/sponsor/mine` ([`src/sponsors.ts`](src/sponsors.ts), [`src/places.ts`](src/places.ts), the mails in [`src/sponsormail.ts`](src/sponsormail.ts)). Payment is by hand: the administrator makes a payment link in Stripe for each one and marks it as paid; from then on it goes up and comes down by its dates.
+A sponsor stands for 30 days in the first row of the tables on Extensions, at the foot of the sidebar, under blog posts, or in this README. Somebody applies at `/app/sponsor/apply` (what it is and costs is on `/app/sponsor`), an administrator answers at `/app/admin/sponsors`, and the sponsor follows it on `/app/sponsor/mine` ([`src/sponsors.ts`](src/sponsors.ts), [`src/places.ts`](src/places.ts), the mails in [`src/sponsormail.ts`](src/sponsormail.ts)). Payment is by hand: the administrator makes a payment link in Stripe for each one and marks it as paid; from then on it goes up and comes down by its dates.
 
-Until an administrator opens it under "Places and prices" there, the pages, the addresses under `/api/sponsor` and every sponsor on the site are for administrators only. Prices and which place is for sale are set in the same place, without a deploy. Whoever pays for Nichedawn sees no sponsor: `paysUs()` in `src/sponsors.ts` is the one place that decides it. Views and clicks are counted by the day and place in the accounts database, without who it was.
+Until an administrator opens it under "Places and prices" there, the pages, the addresses under `/api/sponsor` and every sponsor on the site are for administrators only. Prices, and whether a place is open or paused, are set in the same place, without a deploy. Whoever pays for Nichedawn sees no sponsor: `paysUs()` in `src/sponsors.ts` is the one place that decides it. Views and clicks are counted by the day and place in the accounts database, without who it was.
 
-Whoever has all three places also stands on this page, above "How it works". The picture and the link there never change: `/api/sponsor/github.svg` draws the sponsor of the day, or nothing, and `/api/sponsor/github` leads to them.
+The place on this page is above "How it works". The picture and the link there never change: `/api/sponsor/github.svg` draws the sponsor of the day, or nothing, and `/api/sponsor/github` leads to them.
 
 ### Secrets
 

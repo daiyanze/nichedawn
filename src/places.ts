@@ -5,11 +5,10 @@
 import { SPONSOR } from "./config";
 import type { SponsorPlace, SponsorPrices, SponsorTaken, Tongue } from "./me";
 
-export const PLACES: SponsorPlace[] = ["table", "rail", "blog"];
+/** The three on the site itself, which can be had together for less. */
+export const SITE: SponsorPlace[] = ["table", "rail", "blog"];
+export const PLACES: SponsorPlace[] = [...SITE, "github"];
 export const isPlace = (v: unknown): v is SponsorPlace => PLACES.includes(v as SponsorPlace);
-
-/** Who has all three also stands on the project's GitHub page, at no extra cost: only one can have all three at a time. */
-export const onGithub = (places: SponsorPlace[]) => PLACES.every((p) => places.includes(p));
 
 const DAY = 86400_000;
 /** Days are counted in UTC, for everybody alike. */
@@ -47,18 +46,18 @@ export function firstFree(taken: SponsorTaken[], places: SponsorPlace[], from: s
 
 /** What places cost one by one. */
 const sumOf = (p: SponsorPrices, places: SponsorPlace[]) => places.reduce((n, x) => n + p.places[x].price, 0);
-/** The three together cost less than each on its own, while that is offered. */
+/** The three on the site together cost less than each on its own, while that is offered. Anything else is added to it. */
 export function priceOf(p: SponsorPrices, places: SponsorPlace[]): number {
-  const sum = sumOf(p, places);
-  return places.length === PLACES.length && p.all.open ? Math.min(sum, p.all.price) : sum;
+  const sum = sumOf(p, places), site = sumOf(p, SITE);
+  return p.all.open && SITE.every((x) => places.includes(x)) ? sum - site + Math.min(site, p.all.price) : sum;
 }
 /**
- * The offer of all three: what it costs, what the same places cost one by one, and the difference. Null while there is
- * nothing to save, so a price is only ever crossed out when somebody would really pay it.
+ * What places cost together, what the same ones cost one by one, and the difference. Null while there is nothing to save,
+ * so a price is only ever crossed out when somebody would really pay it.
  */
-export function dealOf(p: SponsorPrices): { price: number; was: number; saved: number; percent: number } | null {
-  const price = priceOf(p, PLACES), was = sumOf(p, PLACES), saved = was - price;
-  return PLACES.every((x) => p.places[x].open) && saved > 0 ? { price, was, saved, percent: Math.round((saved / was) * 100) } : null;
+export function dealOf(p: SponsorPrices, places = SITE): { price: number; was: number; saved: number; percent: number } | null {
+  const price = priceOf(p, places), was = sumOf(p, places), saved = was - price;
+  return places.every((x) => p.places[x].open) && saved > 0 ? { price, was, saved, percent: Math.round((saved / was) * 100) } : null;
 }
 
 // ---------------------------------------------------------------- the words

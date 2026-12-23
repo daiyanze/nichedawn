@@ -1,6 +1,6 @@
 /** What the pages for sponsors and the admin's page share: the bar on top, the fields of what a sponsor says, and pictures of the site with a sponsor in place. */
 import { SPONSOR } from "../../src/config";
-import { letters, onGithub, PLACES, wrongWords } from "../../src/places";
+import { letters, PLACES, wrongWords } from "../../src/places";
 import type { SponsorPlace, SponsorWords, Tongue } from "../../src/me";
 import { Html, onMount, signal, type Child } from "../../lean";
 import { me } from "../lib/me";
@@ -12,13 +12,14 @@ export const PLACE: Record<SponsorPlace, { name: string; short: string; where: s
   table: { name: "First row of the table", short: "Table", where: "The tables on the Extensions page, on computers and phones" },
   rail: { name: "Foot of the sidebar", short: "Sidebar", where: "Every page with data, on computers only" },
   blog: { name: "End of blog posts", short: "Blog", where: "Under the text of every post" },
+  github: { name: "GitHub page", short: "GitHub", where: "In the README of our open code, with your logo, line and link" },
 };
 /** What all three save, in words: the crossed-out price beside them is not read aloud. */
 export const savedWords = (d: { was: number; saved: number; percent: number }) => `One by one they are $${d.was}, so you save $${d.saved} (${d.percent}%)`;
 /** The price before, crossed out. */
 export const Was = ({ n }: { n: number }) => <s class="spowas" aria-hidden="true">{`$${n}`}</s>;
 /** Names of places in a row, each its own element so that each is translated. */
-export const Places = ({ of }: { of: SponsorPlace[] }) => <span class="spoplaces">{of.map((p) => <span>{PLACE[p].name}</span>)}{onGithub(of) && <span>GitHub page</span>}</span>;
+export const Places = ({ of }: { of: SponsorPlace[] }) => <span class="spoplaces">{of.map((p) => <span>{PLACE[p].name}</span>)}</span>;
 
 const MARK = () => document.querySelector(".brand .mark")?.outerHTML ?? "";
 
@@ -126,6 +127,11 @@ const MailScene = ({ w, l }: { w: Words; l: Tongue }) => (
   <div class="spopan spopost"><Html html={MARK()} />{[80, 94, 72].map((n) => <i aria-hidden="true" style={`width:${n}%`}></i>)}<div class="spomail" translate="no"><small>{l === "zh" ? "赞助" : "Sponsor"}</small><p><b>{w.name}</b> {l === "zh" ? w.zh : w.line}</p></div></div>
 );
 
+/** As the picture for the README is drawn (sponsors.ts). It is in English for everybody. */
+const GithubScene = ({ w }: { w: Words }) => (
+  <div class="spopan spopost">{[34, 90, 82].map((n) => <i aria-hidden="true" style={`width:${n}%`}></i>)}<div class="spogit" translate="no"><Logo w={w} px={36} /><p><b>{w.name}</b><span>{w.line}</span></p><small>Sponsor</small></div></div>
+);
+
 /** How it will look, place by place. `words` is read again on every change. */
 export const Preview = ({ words, tab, pick, tabs, mail = false, l = () => lang }: { words: () => Partial<Words>; tab: () => SponsorPlace | "mail"; pick: (t: SponsorPlace | "mail") => void; tabs?: SponsorPlace[]; mail?: boolean; l?: () => Tongue }) => {
   const w = () => filled(words(), l()), all: (SponsorPlace | "mail")[] = [...(tabs ?? PLACES), ...(mail ? ["mail" as const] : [])];
@@ -137,6 +143,7 @@ export const Preview = ({ words, tab, pick, tabs, mail = false, l = () => lang }
         return t === "table" ? <TableScene>{() => <SponsorLine w={w()} l={l()} />}</TableScene>
           : t === "rail" ? <RailScene>{() => <SponsorCard w={w()} l={l()} />}</RailScene>
           : t === "blog" ? <BlogScene>{() => <SponsorEnd w={w()} l={l()} />}</BlogScene>
+          : t === "github" ? <>{() => <GithubScene w={filled(words(), "en")} />}</>
           : <>{() => <MailScene w={w()} l={l()} />}</>;
       }}
     </div>
@@ -145,7 +152,7 @@ export const Preview = ({ words, tab, pick, tabs, mail = false, l = () => lang }
 
 /** Small pictures of where each place is, for the list on the first page. */
 const g = (x: number, y: number, w: number, h = 3) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5"/>`, hot = (x: number, y: number, w: number, h: number) => `<rect class="on" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`;
-const WHERE: Record<SponsorPlace | "all" | "github" | "panel" | "mail", string> = {
+const WHERE: Record<SponsorPlace | "all" | "panel" | "mail", string> = {
   table: g(10, 10, 30, 4) + hot(10, 20, 84, 10) + g(10, 37, 84) + g(10, 46, 84) + g(10, 55, 84),
   rail: `<path d="M34 0V68"/>` + g(8, 10, 18) + g(8, 18, 18) + g(8, 26, 18) + hot(6, 46, 23, 15) + [12, 22, 32, 42, 52].map((y) => g(44, y, 50)).join(""),
   blog: g(26, 9, 40, 4) + [19, 26, 33, 40].map((y) => g(26, y, 52)).join("") + hot(26, 49, 52, 11),

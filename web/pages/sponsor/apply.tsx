@@ -4,7 +4,7 @@
  * approved or up, ?again=<id> goes on with one. What is typed for a new one stays in this browser until it is sent.
  */
 import { SPONSOR } from "../../../src/config";
-import { addDays, answerBy, dayOf, dayWords, dealOf, firstFree, isDay, isFree, isPlace, lastDay, PLACES, priceOf } from "../../../src/places";
+import { addDays, answerBy, dayOf, dayWords, dealOf, firstFree, isDay, isFree, isPlace, lastDay, PLACES, priceOf, SITE } from "../../../src/places";
 import type { MySponsorships, SponsorPlace, Sponsorship } from "../../../src/me";
 import { action, computed, signal, type PageCtx } from "../../../lean";
 import { LoginForm } from "../../components/login";
@@ -35,7 +35,7 @@ export default async function applyPage(ctx: PageCtx) {
   // its own days are not in its way
   const taken = kind === "edit" ? form.taken.filter((t) => !(old!.places.includes(t.place) && t.start === old!.start && t.ends === old!.ends)) : form.taken;
   const goesOn = kind === "again" && old!.state === "paid" && old!.ends >= form.today ? addDays(old!.ends, 1) : null, first = goesOn && goesOn < form.first ? goesOn : form.first;
-  const places = signal<SponsorPlace[]>((asked === "all" ? PLACES : isPlace(asked) ? [asked] : asked === "mail" ? [] : old?.places ?? was.places ?? ["table"]).filter((p) => forSale.includes(p)));
+  const places = signal<SponsorPlace[]>((asked === "all" ? SITE : isPlace(asked) ? [asked] : asked === "mail" ? [] : old?.places ?? was.places ?? ["table"]).filter((p) => forSale.includes(p)));
   const mail = signal(asked ? asked === "mail" : !!was.mail), free = computed(() => firstFree(taken, places.value, goesOn ?? form.first));
   const wasStart = kind === "edit" ? old!.start : was.start, okDay = (d: string | undefined): d is string => isDay(d) && d >= first && d <= form.last;
   /** null: the first free day, whichever that is for the places ticked. */
@@ -81,12 +81,12 @@ export default async function applyPage(ctx: PageCtx) {
   };
 
   const tick = (p: SponsorPlace, on: boolean) => { places.value = PLACES.filter((x) => (x === p ? on : places.peek().includes(x))); if (on) tab.value = p; ship.clear(); keep(); };
-  const Row = ({ name, where, price, on, off, change }: { name: string; where: string; price: string; on: boolean | (() => boolean); off?: boolean; change?: (on: boolean) => void }) => (
+  const Row = ({ name, where, price, on, off, change }: { name: string; where: string; price: string; on: boolean; off?: boolean; change?: (on: boolean) => void }) => (
     <label class={off ? "sporowpick off" : "sporowpick"}><input type="checkbox" checked={on} disabled={off} onChange={(e: Event) => change?.((e.target as HTMLInputElement).checked)} /><span><b>{name}</b><span class="meta">{where}</span></span><span class="n">{price}</span></label>
   );
   const total = () => priceOf(form.prices, places.value);
-  const offer = dealOf(form.prices), all = () => places.value.length === PLACES.length;
-  const deal = () => (!offer || !places.value.length ? null : all() ? savedWords(offer) : `All three together are $${offer.price} instead of $${offer.was}`);
+  const offer = dealOf(form.prices), got = () => dealOf(form.prices, places.value);
+  const deal = () => { const d = got(); return d ? savedWords(d) : offer && places.value.some((p) => SITE.includes(p)) ? `All three together are $${offer.price} instead of $${offer.was}` : null; };
 
   const Days = () => (
     <section class="spodays"><h2><label for="spostart">The first day</label></h2>
@@ -111,8 +111,7 @@ export default async function applyPage(ctx: PageCtx) {
       <div class="spoform">
         <form id="spoform" novalidate onSubmit={(e: Event) => { e.preventDefault(); go(); }}>
           {kind !== "words" && <fieldset><legend>Where</legend>
-            {PLACES.map((p) => { const { price, open } = form.prices.places[p]; return <Row name={PLACE[p].name} where={open ? PLACE[p].where : "Not for sale at the moment"} price={`$${price}`} on={places.peek().includes(p)} off={!open} change={(on) => tick(p, on)} />; })}
-            {forSale.length === PLACES.length && <Row name="GitHub page" where="Comes with all three places above, at no extra cost" price="No extra cost" on={all} off />}
+            {PLACES.map((p) => { const { price, open } = form.prices.places[p]; return <Row name={PLACE[p].name} where={open ? PLACE[p].where : "Not open at the moment"} price={open ? `$${price}` : ""} on={places.peek().includes(p)} off={!open} change={(on) => tick(p, on)} />; })}
             <Row name="Chrome extension" where="Not open yet. It opens once the extension is in the Chrome Web Store" price="" on={false} off />
             {kind === "new" && <Row name="Weekly mail" where="Not open yet. Tick it and we write to you when it is" price="No cost" on={mail.peek()} change={(on) => { mail.value = on; if (on) tab.value = "mail"; ship.clear(); keep(); }} />}
           </fieldset>}
@@ -123,8 +122,8 @@ export default async function applyPage(ctx: PageCtx) {
           </section>
         </form>
         <div class="sposide">
-          <Preview words={() => look.value} tab={() => tab.value} pick={(t) => { tab.value = t; }} tabs={kind === "words" ? old!.places : undefined} mail={kind === "new"} />
-          {kind !== "words" && <div class="spototal"><span>Total</span><span>{() => offer && all() && <><Was n={offer.was} /> </>}<b>{() => `$${total()}`}</b></span><span class="meta">{deal}</span></div>}
+          <Preview words={() => look.value} tab={() => tab.value} pick={(t) => { tab.value = t; }} tabs={kind === "words" ? old!.places : PLACES.filter((p) => forSale.includes(p) || !!old?.places.includes(p))} mail={kind === "new"} />
+          {kind !== "words" && <div class="spototal"><span>Total</span><span>{() => { const d = got(); return d && <><Was n={d.was} /> </>; }}<b>{() => `$${total()}`}</b></span><span class="meta">{deal}</span></div>}
           <button type="submit" form="spoform" class="btn primary spofull" disabled={() => ship.busy.value || (kind !== "words" && nothing())}>{button}</button>
           {() => ship.error.value && <p class="ferr" role="alert">{ship.error.value}</p>}
           <p class="meta">{kind === "words" ? "We look at it within two working days" : () => (places.value.length ? "Nothing to pay now. The link to pay comes by mail once we have said yes" : "Nothing to pay. You get one mail, when it opens")}</p>

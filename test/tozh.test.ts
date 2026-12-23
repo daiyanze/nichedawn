@@ -20,6 +20,7 @@ test("the landing page in Chinese has its own address and a Chinese head", async
   expect(page).toContain('<html lang="zh-CN" class="i18n" data-lang="zh">');
   expect(page).toContain('<link rel="canonical" href="{origin}/zh">');
   expect(page).toContain('property="og:url" content="{origin}/zh"');
+  expect(page).toContain('property="og:image" content="{origin}/icons/share-zh.png"');
   expect(page).toContain('hreflang="en" href="{origin}/"');
   expect(/<title>([^<]+)/.exec(page)![1]).toMatch(/[一-龥]/);
   expect(/name="description" content="([^"]+)/.exec(page)![1]).toMatch(/[一-龥]/);

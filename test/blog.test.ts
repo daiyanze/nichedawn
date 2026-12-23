@@ -73,6 +73,7 @@ describe("the Worker", () => {
       expect(r.headers.get("Content-Type")).toStartWith("text/html");
       expect(text).toContain(has);
       expect(text).toContain(`<link rel="canonical" href="https://x.test${p}">`);
+      expect(text).toContain(`property="og:image" content="https://x.test/icons/share${p.startsWith("/blog/zh") ? "-zh" : ""}.png"`);
       expect(text).not.toContain(ORIGIN);
     }
     expect((await get("/blog/feed.xml")).headers.get("Content-Type")).toStartWith("application/atom+xml");

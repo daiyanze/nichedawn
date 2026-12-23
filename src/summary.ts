@@ -13,6 +13,7 @@ import { EXTERNAL_REL } from "../web/lib/links";
 import { evidenceOfBrief, reading, type Evidence, type Reading } from "../web/lib/reading";
 import { zh } from "../web/shell/zh";
 import { onlySelling } from "./selling";
+import { shareHead } from "./share";
 import { toZh } from "./tozh";
 
 export interface Summary {
@@ -130,7 +131,7 @@ export function withSummary(shell: string, s: Summary | null, origin: string): s
   if (!s) return shell.replace(TITLE, () => `${TITLE}\n${none}`);
   const head = html`<title>${s.title}</title>
 <meta name="description" content="${s.description}">
-<link rel="canonical" href="${origin + s.path}">${s.alternates && html`
+${shareHead(s.zh ? "zh" : "en", origin)}<link rel="canonical" href="${origin + s.path}">${s.alternates && html`
 <link rel="alternate" hreflang="en" href="${origin + s.alternates.en}">
 <link rel="alternate" hreflang="zh-CN" href="${origin + s.alternates.zh}">
 <link rel="alternate" hreflang="x-default" href="${origin + s.alternates.en}">`}${s.index ? null : raw(`\n${none}`)}`.value;

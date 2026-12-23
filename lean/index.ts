@@ -11,6 +11,7 @@ export { isAbort, pageSignal, startRouter, type Page, type PageCtx, type Router,
 export { bindTips, hideTip } from "./ui/tips";
 export { toast } from "./ui/toast";
 export { startSelectMenus } from "./ui/select";
+export { createSelect, type Select, type SelectItem, type SelectOptions } from "./headless/select";
 export { dropdown, popover, type DropdownOptions, type Popover, type PopoverOptions } from "./ui/popover";
 export { createPalette, filterRanked, rank, type Palette, type PaletteItem, type PaletteOptions } from "./ui/palette";
 export { MAC, modLabel, rowWalker, startKeys, typing, type KeyOptions } from "./ui/keys";

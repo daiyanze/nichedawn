@@ -1,0 +1,13 @@
+/* ticket: a printed slip. Black rules, square corners, a hard shadow that gives way when pressed, a tick in front. */
+[data-ui=ticket]{color-scheme:light;
+ --sel-fg:#1a1613;--sel-muted:#5d544c;--sel-bg:#ffd84d;--sel-bg-on:#ffd84d;--sel-arrow:currentColor;--sel-list-bg:#fffdf5;--sel-row-on:#1a1613;--sel-row-on-fg:#ffd84d;--sel-row-chosen:#fff0b3;
+ --sel-border:2px solid #1a1613;--sel-shadow:4px 4px 0 #1a1613;--sel-shadow-on:1px 1px 0 #1a1613;--sel-list-border:2px solid #1a1613;--sel-list-shadow:6px 6px 0 #1a1613;--sel-row-line:1px dashed #1a161366;--sel-ring:3px solid #d6401f;
+ --sel-font:600 16px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC",monospace;--sel-label-font:700 13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC",monospace;--sel-label-case:uppercase;--sel-label-track:.04em;--sel-label-gap:8px;
+ --sel-w:240px;--sel-h:48px;--sel-pad:16px;--sel-r:0;--sel-stroke:2.5px;
+ --sel-press:translate(3px,3px);--sel-move:transform .08s,box-shadow .08s;--sel-ring-gap:3px;
+ --sel-list-h:340px;--sel-list-pad:0;--sel-list-r:0;--sel-open:transform .1s;--sel-open-from:translateY(-6px);
+ --sel-row-h:44px;--sel-row-pad:14px;--sel-row-r:0;--sel-row-chosen-fg:inherit;--sel-row-chosen-weight:700;
+ --sel-tick-side:-1;--sel-tick-push:.15em}
+[data-theme=dark] [data-ui=ticket],[data-ui=ticket][data-theme=dark]{color-scheme:dark;
+ --sel-fg:#fff4d6;--sel-muted:#c9b98f;--sel-bg:#3a2f10;--sel-bg-on:#4a3c14;--sel-list-bg:#1d1913;--sel-row-on:#ffd84d;--sel-row-on-fg:#1a1613;--sel-row-chosen:#3a2f10;
+ --sel-border:2px solid #ffd84d;--sel-shadow:4px 4px 0 #ffd84d;--sel-shadow-on:1px 1px 0 #ffd84d;--sel-list-border:2px solid #ffd84d;--sel-list-shadow:6px 6px 0 #00000080;--sel-row-line:1px dashed #ffd84d55;--sel-ring:3px solid #ff8a66}

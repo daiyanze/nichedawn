@@ -1,0 +1,14 @@
+/* quiet: hairlines, soft corners, grey on grey, a tick at the end. The look of Nichedawn. */
+[data-ui=quiet]{color-scheme:light;
+ --sel-fg:#0b0b0b;--sel-muted:#6b6b6b;--sel-bg:#f0f0f0;--sel-bg-on:#e4e4e4;--sel-arrow:#737373;--sel-list-bg:#fff;--sel-row-on:#f0f0f0;
+ --sel-list-shadow:0 1px 2px rgb(0 0 0/6%),0 0 0 1px rgb(0 0 0/5%),0 8px 24px rgb(0 0 0/8%);--sel-ring:2px solid #2f6db5;
+ --sel-font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,"PingFang SC",sans-serif;
+ --sel-label-font:12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,"PingFang SC",sans-serif;--sel-label-case:none;--sel-label-track:0;--sel-label-gap:6px;
+ --sel-w:200px;--sel-h:32px;--sel-pad:12px;--sel-border:0;--sel-r:8px;--sel-stroke:1.4px;
+ --sel-shadow:none;--sel-shadow-on:none;--sel-press:none;--sel-move:background .12s;--sel-ring-gap:2px;
+ --sel-list-h:320px;--sel-list-pad:4px;--sel-list-border:0;--sel-list-r:10px;--sel-open:opacity .12s,transform .12s;--sel-open-from:scale(.98);
+ --sel-row-h:30px;--sel-row-pad:8px;--sel-row-r:6px;--sel-row-line:0;--sel-row-on-fg:inherit;--sel-row-chosen:none;--sel-row-chosen-fg:inherit;--sel-row-chosen-weight:400;
+ --sel-tick-side:1;--sel-tick-push:auto}
+[data-theme=dark] [data-ui=quiet],[data-ui=quiet][data-theme=dark]{color-scheme:dark;
+ --sel-fg:#f3f3f3;--sel-muted:#9a9a9a;--sel-bg:#202020;--sel-bg-on:#2c2c2c;--sel-arrow:#9a9a9a;--sel-list-bg:#181818;--sel-row-on:#2c2c2c;
+ --sel-list-shadow:0 0 0 1px rgb(255 255 255/8%),0 8px 24px rgb(0 0 0/50%);--sel-ring:2px solid #6ea1dc}

@@ -1,6 +1,6 @@
 /** /sponsor/mine: a sponsor's own page. How it stands, what to do next, and views and clicks by the day. ?id= is the one open. */
 import { SPONSOR } from "../../../src/config";
-import { addDays, answerBy, between, dayOf, dayWords, PLACES } from "../../../src/places";
+import { addDays, answerBy, between, dayOf, dayWords, onGithub, PLACES } from "../../../src/places";
 import type { MySponsorships, Sponsorship, SponsorStep } from "../../../src/me";
 import { action, computed, Html, setQuery, signal, type PageCtx } from "../../../lean";
 import { bars } from "../../components/bars";
@@ -91,6 +91,7 @@ export default async function minePage(ctx: PageCtx) {
                 {s.places.length > 1 && <tr><td><b>Together</b></td><td class="n"><b>{n(sum(null, "views"))}</b></td><td class="n"><b>{n(sum(null, "clicks"))}</b></td></tr>}
               </tbody></table>
               <p class="meta">A view counts once half of it has been in sight for a second. We do not record who it was, and people who pay for Nichedawn are not counted</p>
+              {onGithub(s.places) && <p class="meta">You are on our GitHub page too. We cannot count who sees it there</p>}
             </section>
           </div>
         ) : null}

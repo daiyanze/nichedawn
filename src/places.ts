@@ -8,6 +8,9 @@ import type { SponsorPlace, SponsorPrices, SponsorTaken, Tongue } from "./me";
 export const PLACES: SponsorPlace[] = ["table", "rail", "blog"];
 export const isPlace = (v: unknown): v is SponsorPlace => PLACES.includes(v as SponsorPlace);
 
+/** Who has all three also stands on the project's GitHub page, at no extra cost: only one can have all three at a time. */
+export const onGithub = (places: SponsorPlace[]) => PLACES.every((p) => places.includes(p));
+
 const DAY = 86400_000;
 /** Days are counted in UTC, for everybody alike. */
 export const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);

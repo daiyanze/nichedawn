@@ -1,6 +1,6 @@
 /** What the pages for sponsors and the admin's page share: the bar on top, the fields of what a sponsor says, and pictures of the site with a sponsor in place. */
 import { SPONSOR } from "../../src/config";
-import { letters, PLACES, wrongWords } from "../../src/places";
+import { letters, onGithub, PLACES, wrongWords } from "../../src/places";
 import type { SponsorPlace, SponsorWords, Tongue } from "../../src/me";
 import { Html, onMount, signal, type Child } from "../../lean";
 import { me } from "../lib/me";
@@ -18,7 +18,7 @@ export const savedWords = (d: { was: number; saved: number; percent: number }) =
 /** The price before, crossed out. */
 export const Was = ({ n }: { n: number }) => <s class="spowas" aria-hidden="true">{`$${n}`}</s>;
 /** Names of places in a row, each its own element so that each is translated. */
-export const Places = ({ of }: { of: SponsorPlace[] }) => <span class="spoplaces">{of.map((p) => <span>{PLACE[p].name}</span>)}</span>;
+export const Places = ({ of }: { of: SponsorPlace[] }) => <span class="spoplaces">{of.map((p) => <span>{PLACE[p].name}</span>)}{onGithub(of) && <span>GitHub page</span>}</span>;
 
 const MARK = () => document.querySelector(".brand .mark")?.outerHTML ?? "";
 
@@ -145,11 +145,13 @@ export const Preview = ({ words, tab, pick, tabs, mail = false, l = () => lang }
 
 /** Small pictures of where each place is, for the list on the first page. */
 const g = (x: number, y: number, w: number, h = 3) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5"/>`, hot = (x: number, y: number, w: number, h: number) => `<rect class="on" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`;
-const WHERE: Record<SponsorPlace | "all" | "mail", string> = {
+const WHERE: Record<SponsorPlace | "all" | "github" | "panel" | "mail", string> = {
   table: g(10, 10, 30, 4) + hot(10, 20, 84, 10) + g(10, 37, 84) + g(10, 46, 84) + g(10, 55, 84),
   rail: `<path d="M34 0V68"/>` + g(8, 10, 18) + g(8, 18, 18) + g(8, 26, 18) + hot(6, 46, 23, 15) + [12, 22, 32, 42, 52].map((y) => g(44, y, 50)).join(""),
   blog: g(26, 9, 40, 4) + [19, 26, 33, 40].map((y) => g(26, y, 52)).join("") + hot(26, 49, 52, 11),
   all: `<path d="M34 0V68"/>` + g(8, 10, 18) + g(8, 18, 18) + g(8, 26, 18) + hot(6, 46, 23, 15) + g(44, 10, 24, 4) + hot(44, 20, 50, 10) + [37, 46, 55].map((y) => g(44, y, 50)).join(""),
+  github: `<path d="M1 17H103"/>` + g(8, 7, 14, 4) + g(26, 7, 14, 4) + g(16, 25, 34, 4) + g(16, 34, 72) + hot(16, 42, 72, 10) + g(16, 58, 60),
+  panel: `<path d="M66 0V68"/>` + [12, 22, 32, 42, 52].map((y) => g(10, y, 46)).join("") + g(73, 10, 22, 4) + g(73, 20, 22) + g(73, 28, 22) + hot(72, 48, 25, 13),
   mail: `<path d="M1 8l51 24L103 8"/>` + g(32, 38, 40) + hot(32, 47, 40, 11),
 };
-export const Where = ({ of }: { of: SponsorPlace | "all" | "mail" }) => <Html html={`<svg class="spowhere" viewBox="0 0 104 68" width="104" height="68" aria-hidden="true"><rect class="bg" x=".5" y=".5" width="103" height="67" rx="7"/>${WHERE[of]}</svg>`} />;
+export const Where = ({ of }: { of: keyof typeof WHERE }) => <Html html={`<svg class="spowhere" viewBox="0 0 104 68" width="104" height="68" aria-hidden="true"><rect class="bg" x=".5" y=".5" width="103" height="67" rx="7"/>${WHERE[of]}</svg>`} />;

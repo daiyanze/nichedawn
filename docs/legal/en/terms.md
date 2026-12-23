@@ -36,14 +36,14 @@ This part applies once you have an account.
 
 ## Sponsors
 
-A few places on the site can hold a sponsor. This part applies when you ask for one.
+A few places on the site, and the page of its code on GitHub, can hold a sponsor. This part applies when you ask for one.
 
 - We read every application and may say no, and we say why. Nothing is charged before we have said yes and you have paid.
 - A place is yours for {{sponsorDays}} days, from the first day we agreed on, and holds nobody else in that time. Days on which we failed to show your sponsorship are added.
 - If you are not happy with it, you get the whole price back when you ask within {{sponsorRefundDays}} days of its first day.
 - The text, logo and link have to be yours to use, true and lawful, and stay so. We do not take gambling, adult content or services that sell installs or reviews. A sponsorship that turns out to be one of these, or leads to something harmful, comes down.
 - If we take one down for a reason that is not yours, you get the price of the remaining days back.
-- It is always marked as a sponsor, and people who pay for the site do not see it. It changes no call, score or order, and we do not promise a number of views or clicks.
+- It is always marked as a sponsor, and people who pay for the site do not see it there. It changes no call, score or order, and we do not promise a number of views or clicks.
 
 ## The code and the data
 

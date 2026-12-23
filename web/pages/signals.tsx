@@ -8,6 +8,7 @@ import { SIGNAL } from "../../src/signals";
 import { effect, setQuery, signal, untrack } from "../../lean";
 import { dataTable, localRows, type Col } from "../components/datatable";
 import { Help, Icon } from "../components/ui";
+import { storePage } from "../lib/links";
 import { fmt, kept, request, show, title } from "../lib/site";
 
 const VIEWS: SignalKind[] = ["drop", "perms", "owner", "rating", "stale", "mv2"];
@@ -26,7 +27,7 @@ const WHY: Record<SignalKind, string> = {
   drop: `Lost ${SIGNAL.dropShare * 100}% or more of its users over ${SIGNAL.spanDays} days or more, seen in the last ${SIGNAL.recentDays} days.`,
   perms: `Asked for permissions or sites it did not have before, in the last ${SIGNAL.recentDays} days. A new owner often does this.`,
   owner: `The publisher's name on the store page changed in the last ${SIGNAL.recentDays} days. Extensions change hands this way.`,
-  rating: `The rating fell by ${SIGNAL.ratingFall} or more over ${SIGNAL.spanDays} days or more, with ${SIGNAL.minRatings}+ ratings.`,
+  rating: `The rating fell by ${SIGNAL.ratingFall} or more over ${SIGNAL.spanDays} days or more, with ${SIGNAL.minRatings}+ ratings. Read their reviews first: something went wrong lately.`,
   stale: `No update for ${SIGNAL.staleDays} days or more. Its users may be waiting for a better one.`,
   mv2: "Chrome no longer runs Manifest V2 extensions, so their users need a replacement.",
 };
@@ -61,9 +62,12 @@ export default async function signalsPage() {
       { key: "before", label: "was", type: "text", value: (s) => String(s.before ?? ""), cell: (s) => <span translate="no">{String(s.before ?? "")}</span> },
       { key: "after", label: "now", type: "text", value: (s) => String(s.after ?? ""), cell: (s) => <span translate="no">{String(s.after ?? "")}</span> },
       day("seen on"), cat],
-    rating: [...base,
+    rating: [base[0],
+      { key: "id", label: "reviews", sort: false, cell: (s) => <a class="btn nw" href={`${storePage(s.id)}/reviews`}>Read bad reviews</a> },
+      base[1],
       { key: "before", label: "was", type: "num", num: true, value: (s) => num(s.before), cell: (s) => <>{num(s.before).toFixed(1)}</> },
       { key: "after", label: "now", type: "num", num: true, value: (s) => num(s.after), cell: (s) => <>{num(s.after).toFixed(1)}</> },
+      { key: "fell", label: "fell by", type: "num", num: true, value: (s) => num(s.before) - num(s.after), cell: (s) => <>{(num(s.before) - num(s.after)).toFixed(1)}</> },
       day("seen on"), cat],
     stale: [...base, day("last update"),
       { key: "age", label: "days since", type: "num", num: true, value: (s) => (s.day ? days(s.day, got.day) : null), cell: (s) => <>{s.day ? fmt(days(s.day, got.day)) : ""}</> },
@@ -93,7 +97,7 @@ export default async function signalsPage() {
         const note = <p class="meta note">{WHY[v]}</p>;
         if (!got[v].length) return <>{note}<p class="meta note">{NONE[v]}</p></>;
         const host = <div class="homeview"></div> as HTMLElement;
-        untrack(() => dataTable<Signal>(host, { cols: COLS[v], order: "users", dir: "desc", empty: "Nothing passes these filters.", load: localRows(got[v], COLS[v], () => 0) }));
+        untrack(() => dataTable<Signal>(host, { cols: COLS[v], order: v === "rating" ? "fell" : "users", dir: "desc", empty: "Nothing passes these filters.", load: localRows(got[v], COLS[v], () => 0) }));
         return <>{note}{host}</>;
       }}
     </section>,

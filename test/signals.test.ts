@@ -3,7 +3,7 @@ import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { ITEMS_SCHEMA, upsertSql } from "../src/backfill";
 import type { Db } from "../src/items";
-import { added, signals } from "../src/signals";
+import { added, ratingFall, signals } from "../src/signals";
 import { zh } from "../web/shell/zh";
 
 const id = (c: string) => c.repeat(32);
@@ -48,6 +48,16 @@ test("each kind of sign on extensions with 10,000+ users", async () => {
   expect(s.mv2.map((r) => r.name)).toEqual(["Old Giant"]);
 });
 
+test("the page of one extension goes by the same rule as the list, for any number of users", () => {
+  const r = (day: string, rating: number, ratings = 60) => ({ day, rating, ratings });
+  expect(ratingFall([r("2026-11-01", 4.8), r("2026-12-01", 4.2, 380), r("2026-12-20", 3.1, 400)], "2026-12-21")).toEqual({ from: { day: "2026-12-01", rating: 4.2 }, to: { day: "2026-12-20", rating: 3.1 } });
+  expect(ratingFall([r("2026-12-01", 4.2), r("2026-12-20", 4.1)], "2026-12-21")).toBeNull(); // too little
+  expect(ratingFall([r("2026-12-10", 4.2), r("2026-12-20", 3.1)], "2026-12-21")).toBeNull(); // too close together
+  expect(ratingFall([r("2026-12-01", 4.2), r("2026-12-20", 3.1, 9)], "2026-12-21")).toBeNull(); // few ratings
+  expect(ratingFall([r("2026-09-01", 4.2), r("2026-10-20", 3.1)], "2026-12-21")).toBeNull(); // long ago
+  expect(ratingFall([], "2026-12-21")).toBeNull();
+});
+
 test("added permissions, from the JSON the details table keeps", () => {
   expect(added('["a","b"]', '["b","c"]')).toEqual(["c"]);
   expect(added(null, "oops")).toEqual([]);
@@ -55,5 +65,7 @@ test("added permissions, from the JSON the details table keeps", () => {
 
 test("the new lines read in Chinese", () => {
   expect(zh("Warning signs")).toBe("风险信号");
+  expect(zh("From 4.7 to 4.4 between 2026-11-20 and 2026-12-22")).toBe("2026-11-20 到 2026-12-22，从 4.7 降到 4.4");
+  expect(zh("fell by")).toBe("降了");
   expect(zh("Losing users")).toBe("用户在掉");
 });

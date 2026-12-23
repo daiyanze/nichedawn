@@ -509,7 +509,7 @@ The status page is a Worker of its own, `nichedawn-status` ([`src/status`](src/s
 The branch `develop` has a site of its own, the Worker `nichedawn-staging` ([`staging.jsonc`](staging.jsonc)), to try changes before they go live. [`staging.yml`](.github/workflows/staging.yml) uploads it on every push to `develop`.
 
 1. Branch from `develop` and open the pull request against `develop`. Merged, it is on the staging site a few minutes later.
-2. To go live, open a pull request from `develop` to `main` and merge it with a merge commit. Squashing would make the two branches disagree about what is already in.
+2. To go live, copy `develop` to a branch `go-live` (`git push origin origin/develop:refs/heads/go-live`), open a pull request from it to `main` and merge that with a merge commit. The copy is there because GitHub deletes a merged branch, which must not be `develop`; squashing would make the two branches disagree about what is already in.
 3. An urgent fix can go straight to `main`. Merge `main` back into `develop` afterwards.
 
 What it shares with the real site is the code and the data repository, which it only reads. The rest is its own:

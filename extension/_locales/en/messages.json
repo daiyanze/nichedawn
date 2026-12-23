@@ -1,4 +1,4 @@
 {
-  "name": { "message": "Nichedawn: is this term still open?" },
-  "description": { "message": "While you search the Chrome Web Store, see Nichedawn's reading of the term in a side panel: status, window left, entrants and a copyable build brief." }
+  "name": { "message": "Nichedawn: keyword research for extensions" },
+  "description": { "message": "Search the Chrome Web Store and see beside it whether a keyword is still worth building for: status, time left and who is in." }
 }

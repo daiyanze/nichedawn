@@ -28,6 +28,8 @@
     "dev:web": "bun run scripts/dev.ts",
     "deploy": "bun run build && wrangler deploy",
     "ext:build": "bun run extension/build.ts",
+    "ext:pack": "bun run extension/pack.ts",
+    "ext:publish": "bun run extension/publish.ts",
     "icons": "bun run scripts/icons.ts",
     "release": "bun run scripts/release.ts",
     "firefox": "bun run scripts/firefox.ts"

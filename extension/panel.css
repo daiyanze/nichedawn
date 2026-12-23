@@ -19,6 +19,7 @@
  --new:#6ea1dc;--heat:#fb923c;--crowd:#e08ab5;--taken:#a8a29e;--spam:#f87171;--dorm:#6b6b6b;--go:#4ade80;--watch:#fbbf24}
 :root[data-theme="light"]{color-scheme:light}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--text)}
 body{font:13px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 :lang(zh) body{line-height:1.6;line-break:strict}

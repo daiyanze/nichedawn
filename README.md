@@ -544,7 +544,7 @@ Every merge to `main` goes live by itself; a version marks what has gathered sin
 | minor | people can do something new |
 | patch | only fixes |
 
-The Chrome extension has its own number in [`extension/manifest.json`](extension/manifest.json), which goes up when it is sent to the store.
+The Chrome extension has its own number in [`extension/manifest.json`](extension/manifest.json), which goes up when it is sent to the store ([how](extension/README.md#publish-a-new-version)). Its package is attached to the newest release.
 
 ## License
 

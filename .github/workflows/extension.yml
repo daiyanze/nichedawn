@@ -1,0 +1,54 @@
+name: extension
+# Attaches the extension's package to the newest release when manifest.json has a new version, without a tag of its own, and
+# sends the extension to the Chrome Web Store when manifest.json has a newer version than the store (extension/publish.ts).
+# The daily run sends a version that had to wait for the review of the one before.
+on:
+  push:
+    branches: [main]
+    paths: ["extension/manifest.json", "extension/publish.ts", "extension/pack.ts", ".github/workflows/extension.yml"]
+  schedule:
+    - cron: "20 1 * * *" # 10:20 JST
+  workflow_dispatch:
+concurrency: extension
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the file on the release
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is this package on the newest release?
+        id: have
+        run: |
+          file="nichedawn-extension-$(jq -r .version extension/manifest.json).zip"
+          tag=$(gh release view --json tagName --jq .tagName)
+          if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qxF "$file"; then
+            echo "$file is on $tag"
+          else
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.have.outputs.tag != ''
+        uses: oven-sh/setup-bun@v2
+      - if: steps.have.outputs.tag != ''
+        env:
+          TAG: ${{ steps.have.outputs.tag }}
+        run: |
+          bun install --frozen-lockfile
+          bun run ext:pack
+          gh release upload "$TAG" extension/nichedawn-extension-*.zip
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CWS_KEY: ${{ secrets.CWS_KEY }}
+      CWS_PUBLISHER: ${{ vars.CWS_PUBLISHER }}
+      CWS_ITEM: ${{ vars.CWS_ITEM }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run ext:publish

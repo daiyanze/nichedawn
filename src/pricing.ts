@@ -11,7 +11,7 @@ import { zh } from "../web/shell/zh";
 import { page, type BlogLang } from "./blog";
 import { APP, CONTACT, PRO } from "./config";
 import { FEATURES } from "./features";
-import type { Limit, ProOffer, Rules } from "./me";
+import type { Limit, ProOffer, ProPlan, Rules } from "./me";
 
 export const PRICING = "/pricing";
 export const pricingPath = (lang: BlogLang) => (lang === "en" ? PRICING : `${PRICING}/${lang}`);
@@ -94,17 +94,17 @@ export function pricingPage(frame: string, lang: BlogLang, offer: ProOffer, rule
   const less = (s: { month: number; year: number }) => (yearSaves(s) ? `−${yearSaves(s)}%` : null);
   const each = (sign: string, year: number) => w.each(sign + (year / 12).toFixed(year % 12 ? 2 : 0));
   /** One length of time: its name on the switch, what is paid, and what goes with it. */
-  type Plan = { name: string; less?: string | null; price: string; unit?: string; lines: string[]; buy: string };
+  type Plan = { id: ProPlan; name: string; less?: string | null; price: string; unit?: string; lines: string[]; buy: string };
   const plans: Plan[] = card
     ? [
-      { name: w.plan.day, price: `$${sub!.day}`, lines: [w.once, w.start], buy: w.buy },
-      { name: w.monthly, price: `$${sub!.month}`, unit: w.per.month, lines: [w.renews], buy: w.subscribe },
-      { name: w.yearly, less: less(sub!), price: `$${sub!.year}`, unit: w.per.year, lines: [each("$", sub!.year), w.renews], buy: w.subscribe },
+      { id: "day", name: w.plan.day, price: `$${sub!.day}`, lines: [w.once, w.start], buy: w.buy },
+      { id: "month", name: w.monthly, price: `$${sub!.month}`, unit: w.per.month, lines: [w.renews], buy: w.subscribe },
+      { id: "year", name: w.yearly, less: less(sub!), price: `$${sub!.year}`, unit: w.per.year, lines: [each("$", sub!.year), w.renews], buy: w.subscribe },
     ]
     : [
-      { name: w.plan.day, price: `¥${once!.day}`, lines: [w.once, w.start], buy: w.buy },
-      { name: w.plan.month, price: `¥${once!.month}`, lines: [w.once], buy: w.buy },
-      { name: w.plan.year, less: less(once!), price: `¥${once!.year}`, lines: [each("¥", once!.year), w.once], buy: w.buy },
+      { id: "day", name: w.plan.day, price: `¥${once!.day}`, lines: [w.once, w.start], buy: w.buy },
+      { id: "month", name: w.plan.month, price: `¥${once!.month}`, lines: [w.once], buy: w.buy },
+      { id: "year", name: w.plan.year, less: less(once!), price: `¥${once!.year}`, lines: [each("¥", once!.year), w.once], buy: w.buy },
     ];
   const other = card ? "yuan" : "usd", legal = `/legal/${lang === "zh" ? "zh/" : ""}`;
   const main = html`<header class="bghead prhead"><h1>${w.title}</h1><p>${w.lede}</p></header>
@@ -112,7 +112,7 @@ export function pricingPage(frame: string, lang: BlogLang, offer: ProOffer, rule
 ${plans.map((_, i) => html`<input class="prhide" type="radio" name="long" id="long${i}"${i === 2 ? raw(" checked") : null}>`)}
 <h2>Pro</h2>
 <div class="prlong">${plans.map((p, i) => html`<label for="long${i}">${p.name}${p.less ? html` <small>${p.less}</small>` : null}</label>`)}</div>
-<div class="prplans">${plans.map((p) => html`<div><p class="prprice"><b>${p.price}</b>${p.unit ? html` <span>${p.unit}</span>` : null}</p><p class="prwith">${p.lines.map((l) => html`<span>${l}</span>`)}</p><a class="btn cta big" href="${APP}/account?pay=${way}#pro" aria-label="${`${p.buy}: ${p.name}`}">${p.buy}</a></div>`)}</div>
+<div class="prplans">${plans.map((p) => html`<div><p class="prprice"><b>${p.price}</b>${p.unit ? html` <span>${p.unit}</span>` : null}</p><p class="prwith">${p.lines.map((l) => html`<span>${l}</span>`)}</p><a class="btn cta big" href="${APP}/account?pay=${way}&amp;plan=${p.id}#pro" aria-label="${`${p.buy}: ${p.name}`}">${p.buy}</a></div>`)}</div>
 </fieldset>
 ${once && sub ? html`<p class="prswap"><a href="?pay=${other}">${w.swap[other]}</a></p>` : null}
 <section class="md prmore"><h2>${w.what}</h2>

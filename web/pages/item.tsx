@@ -118,7 +118,7 @@ export default async function itemPage() {
     p.gone && <p class="meta">Missing from the store's list since {p.gone}.</p>,
     <h2 id="users">Users</h2>,
     users,
-    reviewed && <Complaints id={x.id} name={x.name} />,
+    !p.gone && <Complaints id={x.id} name={x.name} rated={reviewed} />,
     <h2>Details</h2>,
     <div class="card">
       <table class="kv">

@@ -56,7 +56,7 @@ const build = Bun.hash([...code.sort(), css, shell].join("\n")).toString(36);
 const worker = await Bun.build({ entrypoints: ["src/index.ts"], outdir: "dist", target: "browser", external: ["node:*"], conditions: ["workerd", "worker"], format: "esm", minify: true, define: { __BUILD__: JSON.stringify(build) }, sourcemap: "linked" });
 for (const r of [worker, web]) if (!r.success) { for (const l of r.logs) console.error(l); process.exit(1); }
 // the page shell names its icons; the drawings come from web/components/icons.ts
-await Bun.write("public/index.html", shell.replace("<title>", `<meta name="build" content="${build}">\n<title>`));
+await Bun.write("public/index.html", shell.replace('name="build" content=""', `name="build" content="${build}"`));
 await Bun.write("public/app.css", css);
 await cp("web/landing/landing.css", "public/landing.css");
 await cp("web/blog/blog.css", "public/blog.css");

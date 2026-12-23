@@ -39,6 +39,9 @@ export async function putBack(db: Db, id: string): Promise<void> {
   await all(db, "DELETE FROM removed WHERE id = ?", id);
 }
 
+/** Taken off the site at its publisher's wish: nothing here may show it again. */
+export const isRemoved = async (db: Db, id: string) => (await maybe(all(db, "SELECT 1 FROM removed WHERE id = ?", id))).length > 0;
+
 /** Once a day: the rows kept for an undo go for good. */
 export const dropKept = (db: Db, before: number) => maybe(all(db, "UPDATE removed SET kept = NULL WHERE at < ? AND kept IS NOT NULL", before));
 

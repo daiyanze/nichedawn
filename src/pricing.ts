@@ -9,7 +9,7 @@ import { html, raw } from "../lean/html";
 import { FEATURE } from "../web/lib/features";
 import { zh } from "../web/shell/zh";
 import { page, type BlogLang } from "./blog";
-import { APP, CONTACT, PRO } from "./config";
+import { APP, CONTACT, MINE, PRO } from "./config";
 import { FEATURES } from "./features";
 import type { Limit, ProOffer, ProPlan, Rules } from "./me";
 
@@ -23,7 +23,7 @@ const WORDS = {
     swap: { usd: "Pay in US dollars by card", yuan: "Pay in yuan with Alipay or WeChat Pay" }, long: "How long", monthly: "Monthly", yearly: "Yearly", per: { month: "a month", year: "a year" }, renews: "Renews until you cancel", subscribe: "Subscribe",
     plan: { day: "1 day", month: `${PRO.days.month} days`, year: "1 year" }, once: "Paid once", start: `Start it within ${PRO.startDays} days`, each: (price: string) => `${price} a month`, buy: "Buy",
     what: "What you get", feature: "Uses a day", free: "Free account", pro: "Pro", none: "No limit", closed: "–",
-    same: "Without a limit in both", ads: "Sponsors on the site", shown: "Shown", hidden: "Hidden",
+    same: "Without a limit in both", holds: "Extensions on My extensions", ads: "Sponsors on the site", shown: "Shown", hidden: "Hidden",
     how: "Good to know",
     card: [
       ["Payment", "You pay by card, Apple Pay, Google Pay or Link on a page of Stripe, which can show the price in your own currency. Taxes are included"],
@@ -48,7 +48,7 @@ const WORDS = {
     swap: { usd: "用信用卡付美元", yuan: "用支付宝或微信付人民币" }, long: "买多久", monthly: "按月", yearly: "按年", per: { month: "每月", year: "每年" }, renews: "自动续费，随时可取消", subscribe: "订阅",
     plan: { day: "1 天", month: `${PRO.days.month} 天`, year: "1 年" }, once: "一次性付款", start: `${PRO.startDays} 天内启用`, each: (price: string) => `相当于每月 ${price}`, buy: "购买",
     what: "包含什么", feature: "每天次数", free: "免费账号", pro: "Pro", none: "不限", closed: "–",
-    same: "两种都不限次数", ads: "网站上的赞助", shown: "显示", hidden: "不显示",
+    same: "两种都不限次数", holds: "“我的插件”能放几个", ads: "网站上的赞助", shown: "显示", hidden: "不显示",
     how: "购买前请看",
     card: [
       ["付款", "在 Stripe 的页面上用信用卡、Apple Pay、Google Pay 或 Link 付款，页面可能换算成你当地的货币。价格已含税"],
@@ -117,7 +117,7 @@ ${plans.map((_, i) => html`<input class="prhide" type="radio" name="long" id="lo
 ${once && sub ? html`<p class="prswap"><a href="?pay=${other}">${w.swap[other]}</a></p>` : null}
 <section class="md prmore"><h2>${w.what}</h2>
 <table class="prtable"><thead><tr><th>${w.feature}</th><th>${w.free}</th><th>${w.pro}</th></tr></thead>
-<tbody>${differ.map((x) => html`<tr><td>${name(x.f)}</td><td>${cell(x.member)}</td><td>${cell(x.pro)}</td></tr>`)}<tr><td>${w.ads}</td><td>${w.shown}</td><td>${w.hidden}</td></tr></tbody></table>
+<tbody>${differ.map((x) => html`<tr><td>${name(x.f)}</td><td>${cell(x.member)}</td><td>${cell(x.pro)}</td></tr>`)}<tr><td>${w.holds}</td><td>${MINE.free}</td><td>${MINE.pro}</td></tr><tr><td>${w.ads}</td><td>${w.shown}</td><td>${w.hidden}</td></tr></tbody></table>
 ${same.length ? html`<p class="prsame"><span>${w.same}</span>${same.map((x) => html`<span>${name(x.f)}</span>`)}</p>` : null}
 <h2>${w.how}</h2>
 <dl class="prfacts">${[...(card ? w.card : w.facts), ...w.both].map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl></section>

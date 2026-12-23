@@ -3,6 +3,6 @@ import type { Feature } from "../../src/me";
 
 export const FEATURE: Record<Feature, string> = {
   today: "Today", terms: "Keyword lists", reports: "Scan reports", record: "Track record", replay: "Replay",
-  check: "Instant checks", term: "Term pages", extension: "Extension pages", search: "Extension searches", lists: "Extension lists", publisher: "Publisher pages",
+  check: "Instant checks", term: "Term pages", extension: "Extension pages", mine: "My extensions", listing: "Listing checks", search: "Extension searches", lists: "Extension lists", publisher: "Publisher pages",
   ports: "Port gaps", signals: "Warning signs", following: "Following", feed: "Feed reads", download: "Files downloaded", mcp: "MCP calls",
 };

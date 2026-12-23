@@ -14,6 +14,9 @@ import { setMails } from "./mailing";
 import { proApi, ProError, proUntil, offerFor, type ProEnv } from "./pro";
 import { closedTo, limitOf, rulesOf, usesToday } from "./rules";
 import type { AccountPage, Me, Tongue } from "./me";
+import { ListingError } from "./listing";
+import { addMine, dropMine } from "./mine";
+import { storeReader } from "./storepage";
 import { myWins, sendWin, WinError, withdrawWin } from "./wins";
 import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
 
@@ -194,6 +197,17 @@ export async function accountApi(req: Request, url: URL, env: ProEnv, c: Caller,
     }
   }
   switch (what) {
+    case "mine-add":
+      try {
+        await addMine(env, c, b, storeReader(env, url.origin));
+        return done();
+      } catch (e) {
+        if (e instanceof ListingError) return fail(e.status, e.message);
+        throw e;
+      }
+    case "mine-drop":
+      await dropMine(db, id, b.item);
+      return done();
     case "name": {
       const name = str(b.name).replace(/\s+/g, " ").slice(0, 60);
       if (!name) return fail(400, "Give a name.");

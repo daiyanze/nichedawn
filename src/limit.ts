@@ -25,7 +25,8 @@ export interface LimitEnv {
  * are static and not limited.
  */
 export function limitFor(path: string): keyof LimitEnv | null {
-  if (path === "/api/check") return "LIMIT_CHECK";
+  // both can read pages of the store
+  if (path === "/api/check" || path === "/api/listing") return "LIMIT_CHECK";
   if (path.startsWith("/api/auth/") || path.startsWith("/api/request")) return "LIMIT_LOGIN";
   // read once by every page that is opened, or every minute by the status page, and cheap
   if (path === "/api/me" || path === "/api/health") return null;

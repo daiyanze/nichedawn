@@ -143,7 +143,7 @@ export default async function itemPage() {
           <tr><th>Last read</th><td class="mono">{x.read}</td></tr>
           <tr><th>ID</th><td class="mono" translate="no">{x.id}</td></tr>
           {p.gone ? null : <tr><th>Store page</th><td><a href={storePage(x.id)} translate="no">{storePage(x.id)}</a></td></tr>}
-          <tr><th>Is it yours?</th><td><a href={`/removal?id=${x.id}`}>Correct or remove this entry</a></td></tr>
+          <tr><th>Is it yours?</th><td><Facts>{[<a href={`/mine?add=${x.id}`}>Add to My extensions</a>, <a href={`/removal?id=${x.id}`}>Correct or remove this entry</a>]}</Facts></td></tr>
         </tbody>
       </table>
     </div>,

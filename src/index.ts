@@ -11,6 +11,7 @@
  * /legal/terms and /legal/privacy are made the same way (legal.ts), and so are the pages for readers from a search engine or an AI answer:
  * /manual (manual.ts), /record (recordpage.ts), /weekly (report.ts) and /llms.txt (llms.ts).
  * /api/request takes a publisher's request to have an entry corrected or removed (requests.ts).
+ * /api/mine is the extensions on a person's own list beside those launched in the same days (mine.ts), and /api/listing compares one, or a draft, with the biggest of its term (listing.ts).
  * /api/wins is the extensions people built from a term here, as they sent them in (wins.ts).
  * /pricing says what Pro costs (pricing.ts), and /api/stripe hears from Stripe that it was paid (pro.ts).
  * /api/sponsor* is who sponsors the site, and how to become one (sponsors.ts).
@@ -45,9 +46,11 @@ import { recordFile, RECORD_PAGE } from "./recordpage";
 import { weeklyFile } from "./report";
 import { signals } from "./signals";
 import { sponsorApi, sponsorOverdue, sweepSponsors } from "./sponsors";
-import { storePage } from "./storepage";
+import { busyKey, setBusy, storePage, storeReader } from "./storepage";
 import { mailOff, sweepMailings } from "./mailing";
 import { sweepWins, winsPage } from "./wins";
+import { checkListing, ListingError } from "./listing";
+import { minePage } from "./mine";
 import { overdue, requestApi, sweepRequests } from "./requests";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
 import { featuresOf, useAt } from "./features";
@@ -217,9 +220,6 @@ async function followFeed(req: Request, url: URL, env: Env, ctx: ExecutionContex
 /** One store page for the instant check: names only, as in the daily scan. */
 const detail = async (id: string): Promise<Item | null> => { const x = await storePage(id); return x && { ...x, desc: null }; };
 
-/** Set for CHECK.busyMinutes after the store throttled a check; per Cloudflare location, like the cache. */
-const busyKey = (origin: string) => new Request(`${origin}/_internal/store-busy`);
-
 async function check(raw: string, env: Env, origin: string, ctx?: ExecutionContext): Promise<CheckResult> {
   const term = cleanTerm(raw);
   const index = await json<{ day: string; shards: number }>(env, origin, "/data/names/index.json", { day: "", shards: 0 });
@@ -242,7 +242,7 @@ async function check(raw: string, env: Env, origin: string, ctx?: ExecutionConte
   if (out.busy && !cooling) {
     tally(env)?.add("store");
     console.warn(`store throttled the instant check for "${term}"; no store reads for ${CHECK.busyMinutes} minutes`);
-    saves.push(caches.default.put(busyKey(origin), new Response("1", { headers: { "Cache-Control": `max-age=${CHECK.busyMinutes * 60}` } })));
+    saves.push(setBusy(origin));
   }
   const save = Promise.all(saves);
   if (ctx) ctx.waitUntil(save);
@@ -423,6 +423,19 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   return withCookies(res, caller?.cookies ?? []);
 }
 
+/** The listing check (listing.ts). What was typed comes in the body and is not kept. */
+async function listing(req: Request, url: URL, env: Env): Promise<Response> {
+  const none = { "Cache-Control": "no-store" };
+  if (req.method !== "POST") return Response.json({ error: "Use POST." }, { status: 405, headers: none });
+  const b: unknown = await req.json().catch(() => null);
+  try {
+    return Response.json(await checkListing(env.DB, b && typeof b === "object" ? (b as Record<string, unknown>) : {}, storeReader(env, url.origin)), { headers: none });
+  } catch (e) {
+    if (e instanceof ListingError) return Response.json({ error: e.message }, { status: e.status, headers: none });
+    throw e;
+  }
+}
+
 /** Counts one use of a feature by an MCP call, or says why not. */
 type Spend = (feature: Feature, tool?: string) => Promise<void>;
 
@@ -464,6 +477,8 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
     }
   }
   if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
+  if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
+  if (url.pathname === "/api/listing") return listing(req, url, env);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
   if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
   if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx, spend).map((t) => ({ ...t, run: async (a) => { await spend("mcp", t.name); return t.run(a); } })));

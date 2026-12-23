@@ -136,11 +136,14 @@ describe("buying it", () => {
     near((await mei.json<ProPage>("/api/account/pro-check", { body })).until, Date.now() + 30 * DAY);
   });
   test("Stripe down: it says so; too many orders and another site's page are refused", async () => {
-    const { mei, stripe, buy } = await open();
+    const { mei, boss, stripe, buy } = await open();
     expect((await mei.ask("/api/account/pro-buy", { body: { plan: "month" }, headers: { Origin: "https://evil.test" } })).status).toBe(403);
     expect((await mei.ask("/api/account/pro-buy", { body: { plan: "ever" } })).status).toBe(400);
     stripe.down = true;
-    expect((await mei.ask("/api/account/pro-buy", { body: { plan: "month" } })).status).toBe(502);
+    const no = await mei.ask("/api/account/pro-buy", { body: { plan: "month" } });
+    expect([no.status, await no.json()]).toEqual([502, { error: "The payment page could not be opened. Try again in a minute." }]);
+    // an administrator hears what Stripe said
+    expect(await boss.json("/api/account/pro-buy", { body: { plan: "month" } })).toEqual({ error: "The payment page could not be opened. Stripe checkout/sessions: 500 no" });
     stripe.down = false;
     for (let i = 1; i < PRO.perDay; i++) await buy();
     expect((await mei.ask("/api/account/pro-buy", { body: { plan: "month" } })).status).toBe(429);

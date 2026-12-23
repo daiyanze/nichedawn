@@ -202,7 +202,8 @@ export async function proApi(env: ProEnv, url: URL, c: Caller, what: string, b: 
         return { url: s.url };
       } catch (e) {
         console.error("pro:", e);
-        throw new ProError(502, "The payment page could not be opened. Try again in a minute.");
+        // whoever runs the site can do something about it: a permission the key lacks, a wallet that is not switched on
+        throw new ProError(502, isAdmin(c) ? `The payment page could not be opened. ${(e as Error).message}` : "The payment page could not be opened. Try again in a minute.");
       }
     }
     case "check": {

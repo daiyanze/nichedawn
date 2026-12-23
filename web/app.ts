@@ -67,7 +67,7 @@ function startPages() {
       place.value = p;
       // the pages for sponsors stand alone, without the rail (index.html says so before the first paint)
       document.documentElement.toggleAttribute("data-bare", BARE.test(p));
-      document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", stripBase((a as HTMLAnchorElement).pathname, BASE) === (p.startsWith("/day/") ? "/stats" : p.startsWith("/method/") ? "/method" : p.startsWith("/admin/mail/") ? "/admin/mail" : p === "/dev" ? "/devs" : p === "/item" || p === "/store" ? "/items" : p)));
+      document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", stripBase((a as HTMLAnchorElement).pathname, BASE) === (p.startsWith("/day/") ? "/stats" : p.startsWith("/method/") ? "/method" : p.startsWith("/admin/mail/") ? "/admin/mail" : p === "/wins/new" ? "/wins" : p === "/dev" ? "/devs" : p === "/item" || p === "/store" ? "/items" : p)));
       rail.classList.remove("open");
       menu.setAttribute("aria-expanded", "false");
     },

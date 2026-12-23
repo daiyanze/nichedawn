@@ -3,7 +3,7 @@
  * file does not know needs a login: a new path is closed until someone opens it here on purpose.
  *
  * Open to everyone: the landing page, the app's shell (it is the same for all and holds no data), the public summaries of
- * the term and extension pages (written into that shell), the form for corrections and removals, who sponsors the site and the form to become one (closed inside sponsors.ts until it is opened), the link in a mail that stops such mails, the User Manual, the plain page of the track record, the weekly report, the blog, the terms and the privacy policy, what Pro costs (pro.ts, not there until it is sold), where Stripe says that something was paid (every message is signed), whether the site is up (/api/health, and /status that leads to the status page), which version of it is up (/api/live), robots.txt, llms.txt, the sitemap, icons, code and styles.
+ * the term and extension pages (written into that shell), the form for corrections and removals, the extensions people built (wins.ts), who sponsors the site and the form to become one (closed inside sponsors.ts until it is opened), the link in a mail that stops such mails, the User Manual, the plain page of the track record, the weekly report, the blog, the terms and the privacy policy, what Pro costs (pro.ts, not there until it is sold), where Stripe says that something was paid (every message is signed), whether the site is up (/api/health, and /status that leads to the status page), which version of it is up (/api/live), robots.txt, llms.txt, the sitemap, icons, code and styles.
  */
 import { APP } from "./config";
 
@@ -28,7 +28,7 @@ export function needs(path: string): Need {
   if (path.includes("%") || path.includes("\\") || path.includes("//")) return "login";
   if (path.startsWith("/api/admin/")) return "admin";
   if (path === "/api/account" || path.startsWith("/api/account/")) return "account";
-  if (path === "/api/health" || path === "/api/live" || path === "/api/stripe" || path === "/api/me" || path.startsWith("/api/auth/") || path === "/api/request" || path === "/api/request/confirm" || path === "/api/mail-off") return "open";
+  if (path === "/api/health" || path === "/api/live" || path === "/api/stripe" || path === "/api/me" || path.startsWith("/api/auth/") || path === "/api/request" || path === "/api/request/confirm" || path === "/api/mail-off" || path === "/api/wins") return "open";
   if (path === "/api/sponsor" || path === "/api/sponsor/form" || path === "/api/sponsor/seen" || path === "/api/sponsor/github" || path === "/api/sponsor/github.svg" || path.startsWith("/api/sponsor/logo/")) return "open";
   if (path.startsWith("/api/sponsor/")) return "account";
   if (path === "/feed.xml" || path === "/follow.xml") return "feed";

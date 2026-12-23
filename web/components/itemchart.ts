@@ -13,8 +13,8 @@ function niceStep(v: number) {
 }
 
 /** The readings as a line over time, drawn `W` wide so the text keeps its size on a narrow screen: dates on x in proportion, users on y from zero. Each reading is a dot with its number one hover away. */
-export function usersChart(h: Reading[], fmt: (n: number) => string, W = 1160): string {
-  const H = W < 600 ? 200 : 260, L = 52, R = 16, T = 12, B = 26;
+export function usersChart(h: Reading[], fmt: (n: number) => string, W = 1160, H = W < 600 ? 200 : 260): string {
+  const L = 52, R = 16, T = 12, B = 26;
   const t0 = t(h[0].day), span = Math.max(t(h[h.length - 1].day) - t0, DAY);
   const step = niceStep(Math.max(...h.map((r) => r.users), 4) / 4);
   const yMax = step * Math.max(1, Math.ceil(Math.max(...h.map((r) => r.users)) / step));
@@ -29,7 +29,7 @@ export function usersChart(h: Reading[], fmt: (n: number) => string, W = 1160): 
   let lastX = -1e9;
   h.forEach((r, i) => {
     const px = x(r.day), end = i === h.length - 1;
-    if (i === 0 || end || (px - lastX > 70 && x(h[h.length - 1].day) - px > 70)) {
+    if (i === 0 || end || (px - lastX > 88 && x(h[h.length - 1].day) - px > 88)) {
       if (end && px - lastX <= 70) return;
       s += `<text x="${px}" y="${H - 8}" text-anchor="${i === 0 ? "start" : end ? "end" : "middle"}">${r.day.slice(i === 0 || end ? 0 : 5)}</text>`;
       lastX = px;

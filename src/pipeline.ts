@@ -6,7 +6,7 @@
  *
  * Only two kinds of store page are read: the sitemap and extension detail pages.
  */
-import { BUILT, GAP, REFRESH, REMOVED, SCAN, WATCH_TERMS } from "./config";
+import { GAP, REFRESH, REMOVED, SCAN, WATCH_TERMS } from "./config";
 import { COLS as ITEM_COLS, row as itemRow } from "./backfill";
 import { due } from "./refresh";
 import { dayHealth, sentinelFaults, sentinelVerdict, shrinkFault, SENTINELS, type DayCounts, type Sentinel, type SentinelResult } from "./health";
@@ -23,7 +23,7 @@ import { COLS, judgeAll } from "./judge";
 import { find, grams } from "./terms";
 import { addCatalog, loadFull, loadSummaries } from "./full";
 import { getJson, putJson, type Store } from "./store";
-import type { Candidate, CatalogItem, Details, DayData, DayMeta, Evidence, Item, Stat, TermIndex, Win } from "./types";
+import type { Candidate, CatalogItem, Details, DayData, DayMeta, Evidence, Item, Stat, TermIndex } from "./types";
 
 export type FetchText = (url: string) => Promise<string>;
 export type Kind = "shards" | "details" | "lookup" | "refresh";
@@ -47,6 +47,8 @@ export interface Ctx {
   run: string;
   /** the terms people follow, the most followed first (scripts/followed.ts) */
   followed?: string[];
+  /** the extensions on the Wins page (scripts/followed.ts), read every day */
+  wins?: string[];
 }
 
 /** Today in Tokyo (the scan runs at 06:00 JST, which is still yesterday in UTC). */
@@ -508,8 +510,8 @@ export async function findTerms(c: Ctx, nDetails: number) {
       else need.add(i);
     }
   }
-  // the extensions built from terms found here are read every day
-  for (const b of BUILT) if (snap.has(b.id) && !fresh.has(b.id)) { need.add(b.id); delete kept[b.id]; }
+  // the extensions on the Wins page are read every day
+  for (const id of c.wins ?? []) if (snap.has(id) && !fresh.has(id)) { need.add(id); delete kept[id]; }
   await c.store.putText(tmp(c, "need.txt"), [...need].join("\n"));
   await putJson(c.store, tmp(c, "kept.json"), kept);
   await putJson(c.store, tmp(c, "terms.json"), { now, terms, match, capped });
@@ -539,7 +541,9 @@ export async function evidence(c: Ctx, nDetails: number, nLookup: number, base: 
     throw new Error(`lookup: ${lookupErrors} of ${lookups + lookupErrors} detail pages failed (${firstError.msg ?? "no message"})`);
   const catalog = await loadCatalog(c.store);
   for (const v of read.values()) catalog.set(v.id, { ...noDesc(v), seen: catalog.get(v.id)?.seen ?? c.day, read: c.day });
-  await putJson(c.store, "index/wins.json", wins(await getJson<Record<string, Win>>(c.store, "index/wins.json", {}), read, c.day));
+  const won = (c.wins ?? []).flatMap((id) => read.get(id) ?? []);
+  // for D1 (scripts/d1.ts): one whose name no longer has the term is in no other file of the day
+  if (won.length) await putJson(c.store, `runs/${c.day}/wins.json`, Object.fromEntries(won.map((x) => [x.id, x.users])));
   // what left the store today, as far as the catalog knew it (it leaves the catalog too)
   // the whole store is known since the backfill, so a big extension that leaves is seen whenever the scan read it
   const full = await loadFull(c.store);
@@ -560,19 +564,6 @@ export async function evidence(c: Ctx, nDetails: number, nLookup: number, base: 
     ...(gone.length ? { gone } : {}) };
   await putJson(c.store, `runs/${c.day}/evidence.json`, ev);
   return { lookups, lookupErrors, catalog: catalog.size, items: Object.keys(items).length, gone: gone.length };
-}
-
-/** The user counts of the BUILT extensions with today's added; an extension taken off the list goes. */
-export function wins(old: Record<string, Win>, read: Map<string, Item>, day: string): Record<string, Win> {
-  const out: Record<string, Win> = {};
-  for (const b of BUILT) {
-    const x = read.get(b.id), was = old[b.id];
-    if (!x && !was) continue;
-    const users = { ...was?.users, ...(x ? { [day]: x.users ?? 0 } : {}) };
-    out[b.id] = { term: b.term, ...(b.note ? { note: b.note } : {}), name: x?.name ?? was!.name, created: x?.created ?? was?.created ?? null,
-      users: Object.fromEntries(Object.entries(users).sort().slice(-SCAN.trendDays)) };
-  }
-  return out;
 }
 
 // ---------------------------------------------------------------- report

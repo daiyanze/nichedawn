@@ -311,9 +311,9 @@ async function rankOf(db: Db, x: ItemRow, users: number | null): Promise<Rank | 
 }
 
 /** The newest count known, from the last reading and the page. */
-const latestOf = (item: ItemRow, last: Reading | undefined): Reading | null =>
+export const latestOf = (item: ItemRow, last: Reading | undefined): Reading | null =>
   last && (last.day >= item.read || item.users === null) ? last : item.users === null ? null : { day: item.read, users: item.users };
-const goneOf = (item: ItemRow, gone: { day: string } | undefined) => (gone && gone.day >= item.read ? gone.day : null);
+export const goneOf = (item: ItemRow, gone: { day: string } | undefined) => (gone && gone.day >= item.read ? gone.day : null);
 
 /** What the public summary says about an extension (summary.ts): three lookups by id, none of the store-wide counts of itemPage. */
 export type ItemBrief = Pick<ItemPage, "item" | "latest" | "gone">;

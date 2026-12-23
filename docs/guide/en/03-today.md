@@ -1,40 +1,31 @@
 ---
 title: Today and This week
 group: Use the site
-description: The home page's three picks, the filters that tailor them, and the weekly summary
+description: The five lists on the home page, picking your platform, and the weekly summary
 ---
 # Today and This week
 
 ## Today
 
-[Today](/) answers one question: what should I build today? Nothing has to be filtered or sorted to get there.
+[Today](/) shows what is moving in the store, for the platform you build for. It has five lists, one tab each:
 
-The first card is the best term of the latest scans. It shows:
+- **Taking off**: extensions launched in the last 90 days that already have 1,000 users or more, with how long they have been live and who made them.
+- **Marked**: the terms the last seven scans called Build now or Watch, and the day each was marked. See [The call](./10-verdict.md).
+- **New terms**: the terms of the latest scan, highest early score first. Suspected spam and dormant terms are left out unless they were called Build now or Watch.
+- **Left open**: extensions with 10,000 to 1,000,000 users that have had no update for a year, are rated under 3.5, or left the store today.
+- **Platforms**: for each platform, how many extensions launched in the last 90 days, and how many of them reached 1,000 users.
 
-- **The call**: Build now, Watch or Skip, with one sentence on why.
-- **Three signs**: Demand (is the leading extension gaining users), Room (how small or weak the biggest one still is) and Timing (days left before a new launch counts as late).
-- **The start checklist**: the conditions that must hold for Build now, ticked or not. See [The call](./10-verdict.md).
-- **The odds**: what became of earlier launches that were as late as yours would be, from the [Track record](/record).
-- **How to build it**: what rivals offer, where the leader is weak, and what can get an extension rejected.
+Click a term to open its page, with the brief and the prototype prompt. See [A term's page](./05-term.md). Click an extension to see its user counts over time.
 
-Two smaller cards follow with the next best terms. A pick can come from one of the last seven scans when the newest has fewer good terms; it then says which scan it came from. A pick whose window has closed since is shown as Skip.
+### Pick your platform
 
-### Tailor the picks
+A platform is the site or app an extension is built for, such as YouTube, ChatGPT or Shopify. It is read from the extension's name: "Notifier for WhatsApp" counts for WhatsApp.
 
-The row above the cards changes which terms come first. Your choice is kept in this browser.
+Choose yours in the menu above the list, or click a row under **Platforms**. The other four lists then show only that platform. Your platform and the tab you last opened are kept in this browser.
 
-- **I know**: the products you know well (ChatGPT, YouTube, Gmail…). Picks about them come first.
-- **Time**: how long you need to build. Picks with at least that many days left come first.
-- **Rivals**: the most extensions you are willing to be up against.
+### The full lists
 
-**Reset** clears all three.
-
-### Buttons on a card
-
-- **Copy prompt** copies a prompt for an AI coding tool that builds a first version of the extension.
-- **Brief** opens the term's page. See [A term's page](./05-term.md).
-
-The box under the cards checks any idea of your own. It opens [Check an idea](/check).
+Some tabs show the first rows only. **Extensions** beside Taking off opens the full list, and **All terms** beside New terms opens [Explore](./04-explore.md).
 
 ## This week
 

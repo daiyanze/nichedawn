@@ -34,6 +34,7 @@ export function limitFor(path: string): keyof LimitEnv | null {
   // Stripe sends these from a few addresses, and one that is turned away is a payment we hear of late
   if (path === "/api/stripe") return null;
   // so is who sponsors the site, and each page counts that it was seen
+  if (path === "/api/wins") return "LIMIT_PAGE";
   if (path === "/api/sponsor" || path === "/api/sponsor/seen" || path.startsWith("/api/sponsor/github") || path.startsWith("/api/sponsor/logo/")) return "LIMIT_PAGE";
   if (path.startsWith("/api/") || path === "/mcp" || path === "/follow.xml") return "LIMIT_API";
   if (path === "/pricing" || path === "/pricing/zh") return "LIMIT_PAGE";

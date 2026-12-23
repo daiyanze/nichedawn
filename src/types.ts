@@ -173,16 +173,6 @@ export interface DayData {
   entrants: Record<string, { name: string; users: number; age: number }[]>;
   gaps?: Gap[];
 }
-/** An extension built from a term found here (config.BUILT), as the scan follows it: index/wins.json, by id. */
-export interface Win {
-  term: string;
-  note?: string;
-  name: string;
-  /** launch date, seconds since the epoch */
-  created: number | null;
-  /** day -> users */
-  users: Record<string, number>;
-}
 
 /** index/terms.json: term -> day -> [entrants, users of entrants, leader users, 10k+ on page 1, verdict letter, score]. */
 export type TermIndex = Record<string, Record<string, [number, number, number, number, string, number]>>;

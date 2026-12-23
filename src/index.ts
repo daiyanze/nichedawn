@@ -11,6 +11,7 @@
  * /legal/terms and /legal/privacy are made the same way (legal.ts), and so are the pages for readers from a search engine or an AI answer:
  * /manual (manual.ts), /record (recordpage.ts), /weekly (report.ts) and /llms.txt (llms.ts).
  * /api/request takes a publisher's request to have an entry corrected or removed (requests.ts).
+ * /api/wins is the extensions people built from a term here, as they sent them in (wins.ts).
  * /pricing says what Pro costs (pricing.ts), and /api/stripe hears from Stripe that it was paid (pro.ts).
  * /api/sponsor* is who sponsors the site, and how to become one (sponsors.ts).
  * Accounts: /api/me, /api/auth/* and /api/account* (account.ts), and /api/admin/* for administrators (admin.ts). rules.ts says who may use which feature
@@ -45,6 +46,7 @@ import { signals } from "./signals";
 import { sponsorApi, sponsorOverdue, sweepSponsors } from "./sponsors";
 import { storePage } from "./storepage";
 import { mailOff, sweepMailings } from "./mailing";
+import { sweepWins, winsPage } from "./wins";
 import { overdue, requestApi, sweepRequests } from "./requests";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
 import { featuresOf, useAt } from "./features";
@@ -330,7 +332,7 @@ export default {
     ctx.waitUntil(watch(env));
     ctx.waitUntil(digest(env, (path, fallback) => json(env, HOME, path, fallback)));
     if (!env.ACCOUNTS) return;
-    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS), sweepSponsors(env), sweepPro(env)]));
+    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS), sweepSponsors(env), sweepPro(env), sweepWins(env.ACCOUNTS)]));
     ctx.waitUntil(sponsorOverdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(overdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(monitor(env, "24h").then((m) => alarm(m)).then((note) => note && send(env, note)));
@@ -438,6 +440,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname === "/api/me") return me(req, url, env);
   if (url.pathname.startsWith("/api/auth/")) return authApi(req, url, env);
   if (url.pathname === "/api/request" || url.pathname === "/api/request/confirm") return requestApi(req, url, env, (p) => ctx.waitUntil(p));
+  if (url.pathname === "/api/wins") return Response.json(await winsPage(env), { headers: { "Cache-Control": "no-store" } });
   if (url.pathname === "/api/sponsor" || url.pathname.startsWith("/api/sponsor/")) return sponsorApi(req, url, env, caller, (p) => ctx.waitUntil(p));
   if (url.pathname === "/api/stripe") return stripeHook(req, env, (p) => ctx.waitUntil(p));
   if (url.pathname === "/api/mail-off") return mailOff(req, url, env);

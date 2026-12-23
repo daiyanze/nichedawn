@@ -21,12 +21,6 @@ export const HOSTS: string[] = ["chatgpt", "claude", "gemini", "grok", "notebook
 export const WATCH_TERMS: string[] = ["claude duet", "duet usage", "duet export", "openai dots", "chatgpt dots", "dots auto approve", "meta muse", "muse ai", "muse export", "muse to pdf", "muse folders", "muse auto approve", "muse usage", "hide ai mode", "remove google sidebar", "sound stickers", "whatsapp audio sticker", "chatgpt usage meter", "codex usage", "gemini usage", "antigravity", "google vids", "ai slop detector", "gpt-6.1", "gemini 4"];
 
 /**
- * Extensions built from a term found here. The scan reads each one's page every day and keeps its
- * user count (index/wins.json); the Wins page shows them. `term` is the term it was built for.
- */
-export const BUILT: { id: string; term: string; note?: string }[] = [];
-
-/**
  * Extensions left out of everything the scan reads from the store: store ids. The ones whose publisher asked are in D1
  * (src/removed.ts; the admin page adds them) and `bun run removed` brings them here for a run: this list stays empty,
  * and is for leaving one out without the database.
@@ -202,6 +196,17 @@ export const MAILING = {
   templates: 50,
   keepDays: 180, // who got what is deleted after this
 };
+/** Extensions sent in for the Wins page (wins.ts). words, by, site, reply: letters. */
+export const WINS = {
+  words: 280,
+  by: 60,
+  site: 200,
+  reply: 2000,
+  perDay: 3, // sent in by one person
+  most: 60, // shown on the page
+  keepDays: 90, // one that was not taken is deleted after this
+};
+
 export const REQUESTS = {
   days: 7, // the promise: handled within this many days
   remindDays: 4, // an open one this old is mentioned to whoever runs the site, once a day

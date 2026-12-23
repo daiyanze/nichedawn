@@ -34,6 +34,12 @@ This part applies once you have an account.
 - You can revoke a token, and delete your account, on the [account page](/app/account) at any time.
 - An account that breaks these terms may be closed.
 
+## Extensions you send in
+
+- Send in only an extension you publish yourself, with words that are true and yours to use.
+- We may leave one out or take it down, and you can take yours down at any time.
+- While it is on the Wins page we may show its name, icon, users and what you wrote.
+
 ## Sponsors
 
 A few places on the site, and the page of its code on GitHub, can hold a sponsor. This part applies when you ask for one.

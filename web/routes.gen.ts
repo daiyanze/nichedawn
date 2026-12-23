@@ -19,6 +19,7 @@ export const routes: [string, RouteEntry][] = [
   ["/admin/usage", pageRoute(() => import("./pages/admin/usage"))],
   ["/admin/users", pageRoute(() => import("./pages/admin/users"))],
   ["/admin/visitors", pageRoute(() => import("./pages/admin/visitors"))],
+  ["/admin/wins", pageRoute(() => import("./pages/admin/wins"))],
   ["/agent", pageRoute(() => import("./pages/agent"))],
   ["/check", pageRoute(() => import("./pages/check"))],
   ["/day/:day", pageRoute(() => import("./pages/day/[day]"))],
@@ -45,7 +46,8 @@ export const routes: [string, RouteEntry][] = [
   ["/term", pageRoute(() => import("./pages/term"))],
   ["/terms", pageRoute(() => import("./pages/terms"))],
   ["/week", pageRoute(() => import("./pages/week"))],
-  ["/wins", pageRoute(() => import("./pages/wins"))],
+  ["/wins", pageRoute(() => import("./pages/wins/index"))],
+  ["/wins/new", pageRoute(() => import("./pages/wins/new"))],
 ];
 
 // the dev server only (lean/hot.ts): a saved page is drawn again in place. The build drops it

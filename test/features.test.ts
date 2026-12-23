@@ -181,23 +181,6 @@ describe("brief and prototype prompt", () => {
   });
 });
 
-describe("wins", () => {
-  const { wins } = require("../src/pipeline") as typeof import("../src/pipeline");
-  const { BUILT } = require("../src/config") as typeof import("../src/config");
-  test("built extensions keep a user count per day", () => {
-    BUILT.push({ id: id("a"), term: "muse export" });
-    try {
-      const d1 = wins({}, new Map([[id("a"), item("a", "Muse Export", 40, 2)]]), "2026-12-19");
-      const d2 = wins(d1, new Map([[id("a"), item("a", "Muse Export", 90, 3)]]), "2026-12-20");
-      expect(d2[id("a")]).toMatchObject({ term: "muse export", name: "Muse Export", users: { "2026-12-19": 40, "2026-12-20": 90 } });
-      expect(wins(d2, new Map(), "2026-12-21")[id("a")].users).toEqual(d2[id("a")].users); // an unread day keeps the history
-    } finally {
-      BUILT.pop();
-    }
-    expect(wins({ [id("a")]: { term: "x", name: "X", created: null, users: {} } }, new Map(), "2026-12-21")).toEqual({});
-  });
-});
-
 describe("low-rated leader", () => {
   const { lowRatedLeader } = require("../src/gaps") as typeof import("../src/gaps");
   const big = { ...item("a", "Tab Sorter Pro", 8000, 900), rating: 2.84, nr: 120 };

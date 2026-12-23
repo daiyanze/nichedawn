@@ -29,6 +29,8 @@ export function limitFor(path: string): keyof LimitEnv | null {
   if (path.startsWith("/api/auth/") || path.startsWith("/api/request")) return "LIMIT_LOGIN";
   // read once by every page that is opened, or every minute by the status page, and cheap
   if (path === "/api/me" || path === "/api/health") return null;
+  // every open page keeps one connection, and one that is cut is made again
+  if (path === "/api/live") return "LIMIT_PAGE";
   // Stripe sends these from a few addresses, and one that is turned away is a payment we hear of late
   if (path === "/api/stripe") return null;
   // so is who sponsors the site, and each page counts that it was seen

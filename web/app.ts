@@ -4,10 +4,10 @@
  * lean/fsroutes.ts); its code is downloaded the first time it is opened. Pages are drawn in the browser from small JSON files the scan wrote in advance, so the
  * server only hands out files. Moving between pages, reading files and the shared widgets come from lean/.
  */
-import { hideTip, notFound, setQuery, startRouter, stripBase, type RouteDef, startSelectMenus, themeButton, watchExternal } from "../lean";
+import { ChunkError, hideTip, notFound, setQuery, startRouter, stripBase, type RouteDef, startSelectMenus, themeButton, watchExternal } from "../lean";
 import type { DayMeta } from "../src/types";
 import { routes } from "./routes.gen";
-import { app, BASE, data, esc, go, kept, load, q, useRouter, send } from "./lib/site";
+import { app, BASE, data, esc, kept, load, q, useRouter, send } from "./lib/site";
 import { EXTERNAL_REL } from "./lib/links";
 import { bindLangButton, lang, startI18n } from "./shell/i18n";
 import { ic } from "./components/icons";
@@ -20,6 +20,7 @@ import { useAt } from "../src/features";
 import { closedPage, me, over, ready, whenOver } from "./lib/me";
 import { startSponsor } from "./shell/sponsor";
 import { place, startLeft } from "./lib/left";
+import { missed, move, scrolledTo, startUpdates, whole } from "./lib/update";
 import { startPageLeft } from "./shell/left";
 // from the start, not only on the pages that show it: a login takes the list to the account
 import "./lib/follow";
@@ -43,11 +44,15 @@ function startPages() {
     scroller: document.getElementById("scroll")!,
     panel: document.querySelector<HTMLElement>(".panel")!,
     routes,
+    // a new version of the site is up: the next page brings it (lib/update.ts)
+    whole,
+    startAt: scrolledTo(),
     notFound: (ctx) => { document.documentElement.removeAttribute("data-bare"); return home.page(ctx); },
     // the message where the page would be, with a way to try again; a page file can export its own error()
-    onError: (e) => {
+    onError: async (e, ctx) => {
       // a read refused because the day's uses are used up: the note that says so is on screen and stays
       if (over.peek()) return;
+      if (e instanceof ChunkError && (await missed() || ctx.signal.aborted)) return;
       app.innerHTML = `<p class="err">Could not load the data: ${esc(e instanceof Error ? e.message : e)}</p><p><a href="${esc(location.pathname + location.search)}">Try again</a></p>`;
     },
     before: (ctx) => {
@@ -189,12 +194,12 @@ bindLangButton(document.getElementById("lang")!);
 startI18n();
 startSelectMenus(app, { chevron: ic("down"), check: ic("check") });
 startKeyboard({
-  go,
+  go: move,
   load: (url) => load(url, { signal: null }),
   // what was typed, as a search: the idea checked now, or extensions by name
   palette: (raw) => (raw ? [
-    { group: "Search", label: "Check the idea", tail: raw, run: () => go(`/check?t=${q(raw)}`) },
-    { group: "Search", label: "Search extensions for", tail: raw, run: () => go(`/items?q=${q(raw)}`) },
+    { group: "Search", label: "Check the idea", tail: raw, run: () => move(`/check?t=${q(raw)}`) },
+    { group: "Search", label: "Search extensions for", tail: raw, run: () => move(`/items?q=${q(raw)}`) },
   ] : []),
 });
 startInstall();
@@ -205,3 +210,4 @@ whenOver(overNote);
 startLeft();
 startPageLeft(document.getElementById("left")!);
 startPages();
+startUpdates();

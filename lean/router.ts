@@ -51,6 +51,10 @@ export interface RouterOptions {
   notFound?: Page;
   /** Drawn when a page throws. Default: a line saying the page could not load. */
   onError?: (err: unknown, ctx: PageCtx) => void;
+  /** Asked at each click on a link of the app: true loads the page whole from the server (a new version is up) instead of drawing it here. */
+  whole?: () => boolean;
+  /** Where the first page is scrolled to once it is drawn. Default 0. */
+  startAt?: number;
   /** Runs before every page is drawn: mark the current nav link, close menus, rewrite an old address. */
   before?: (ctx: PageCtx) => void;
   /** Asked before a page is drawn (it may wait): gives another page to draw in its place, e.g. a login, or nothing. */
@@ -209,6 +213,8 @@ export function startRouter(o: RouterOptions): Router {
     if (a) a.pathname = new URL(real(a.pathname), location.origin).pathname;
     if (a && base && a.pathname !== base && !a.pathname.startsWith(base + "/")) return;
     if (!a || !isAppLink({ ...a, modified: e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 }, location, o.serverPaths)) return;
+    // the link is a real address: the browser follows it by itself
+    if (o.whole?.()) return;
     e.preventDefault();
     go(a.pathname + a.search + a.hash);
   });
@@ -236,7 +242,7 @@ export function startRouter(o: RouterOptions): Router {
     show(scrolls.get(current) ?? 0);
   });
 
-  show(0);
+  show(o.startAt ?? 0);
   return (running.router = { go, here, refresh: () => show(scrollPos()) });
 }
 

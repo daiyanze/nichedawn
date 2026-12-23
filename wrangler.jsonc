@@ -24,6 +24,13 @@
     // people's accounts, apart from the scan's tables (src/auth.ts). `bun run accounts` makes it and brings its tables up to date; the deploy runs that first
     { "binding": "ACCOUNTS", "database_name": "nichedawn-accounts" }
   ],
+  // keeps the WebSockets of open pages, to tell them when a new version is up (src/updates.ts). It sleeps most of the time and
+  // takes on new code as it wakes; one that is awake at a deploy is given 10 seconds
+  "durable_objects": {
+    "bindings": [{ "name": "UPDATES", "class_name": "Updates" }],
+    "code_update_strategy": { "mode": "deferred", "max_delay": 10 }
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Updates"] }],
   // sends the login codes and the alerts (src/mail.ts). The domain in mail.ts has to be set up once: Cloudflare dashboard, Email Sending, Onboard Domain
   "send_email": [{ "name": "EMAIL" }],
   // "off": no accounts, the site is open. "try": people can log in, nothing asks them to. "on": the data needs a login or a token (src/gate.ts)

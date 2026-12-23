@@ -4,6 +4,9 @@ import type { Feature, Limit, Limits, ProPlan, ProSale, SponsorPrices } from "./
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
 
+/** What an open page sends over its connection to hear the version of the site again (updates.ts answers without waking up). */
+export const ASK_VERSION = "?";
+
 /** The pages offered to search engines (summary.ts, the sitemap): extensions with fewer users than this say too little to be worth listing.
  * The sitemap names only those with `listed` users: tens of thousands of short pages alike would make the whole site look thin. Lower it when most of these are indexed. */
 export const INDEX = { users: 1000, listed: 20_000 };

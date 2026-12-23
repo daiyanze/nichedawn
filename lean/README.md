@@ -26,7 +26,7 @@ A bundler only keeps the parts a project imports.
 
 | File | What it does |
 | --- | --- |
-| `router.ts` | `startRouter()`: takes in-site link clicks, `pushState`, Back/Forward, keeps the old page until the new one is drawn, a busy line after 150 ms, scroll memory per address, focus to the outlet, prefetch on hover; a page left before it has drawn is cancelled (`ctx.signal`, `pageSignal`) and never lands on the next one; `#part` links land on the part |
+| `router.ts` | `startRouter()`: takes in-site link clicks, `pushState`, Back/Forward, keeps the old page until the new one is drawn, a busy line after 150 ms, scroll memory per address, focus to the outlet, prefetch on hover; a page left before it has drawn is cancelled (`ctx.signal`, `pageSignal`) and never lands on the next one; `#part` links land on the part; `whole` leaves a click to the browser when a new version is up, `startAt` is where the first page is scrolled to |
 | `routes.ts` | `matchRoute()`: patterns like `/day/:day` or `/day/:day(\\d{4}-\\d\\d-\\d\\d)`; pure, tested |
 | `links.ts` | `isAppLink()` (which clicks the router takes; pure, tested), `markExternal()` / `watchExternal()` (outside links get a new tab and `rel`) |
 | `data.ts` | `createLoader()`: `load(url)` fetches JSON once and shares it; failures are not cached; `prefetch(urls)`; `createLoader({ signal: pageSignal })` ties each read to the page that asked, `{ signal: null }` for code that is not a page; `maxAge` (ms) reads an answer again once it is older, so a tab left open sees new data |

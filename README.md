@@ -455,6 +455,10 @@ Until an administrator opens it under "Places and prices" there, the pages, the 
 
 The place on this page is above "How it works". The picture and the link there never change: `/api/sponsor/github.svg` draws the sponsor of the day, or nothing, and `/api/sponsor/github` leads to them.
 
+### New versions and open tabs
+
+Open tabs move to a new version by themselves. Every open page keeps a WebSocket to `/api/live`, held by a Durable Object that sleeps in between ([`src/updates.ts`](src/updates.ts)); the last step of a deploy wakes it, and it sends the new version to every page. The next link clicked then loads the new version, and a tab in the background for a minute loads its page again when that loses nothing typed and costs none of the day's uses ([`web/lib/update.ts`](web/lib/update.ts)). The page being read is never reloaded. The version is a fingerprint of the app's code and style, so the daily deploy of new data alone changes nothing.
+
 ### Status page
 
 The status page is a Worker of its own, `nichedawn-status` ([`src/status`](src/status), [`status.jsonc`](status.jsonc)), with its own D1 database, so a broken deploy of the site does not take it down too. Every minute it asks the site as a visitor would: the pages, `/api/health` (do the two databases answer, and which day of data is shown) and `/mcp`. A part counts as down after two failed checks in a row, each asked twice. Late data is shown, but not counted as time down. The page has the last 90 days of each part, the incidents and an Atom feed (`/feed.xml`), in English and Chinese (`/zh`).

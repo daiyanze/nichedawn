@@ -16,6 +16,7 @@
  * Accounts: /api/me, /api/auth/* and /api/account* (account.ts), and /api/admin/* for administrators (admin.ts). rules.ts says who may use which feature
  * of the data and how often a day, as set on /app/admin/limits; gate.ts says which addresses are open to all whatever is set there.
  * /api/health says whether the databases answer (healthz.ts), for the status page: a Worker of its own (src/status), where /status leads.
+ * /api/live is a WebSocket that tells open pages when a new version is up (updates.ts).
  * The site is at nichedawn.com; its earlier addresses send pages there (home.ts).
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
@@ -58,10 +59,11 @@ import { ports, STORES_SCHEMA, termStores } from "./stores";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { alarm } from "./alarm";
 import { counted, monitor, sweepTraffic, tally } from "./traffic";
+import { live, type UpdatesEnv } from "./updates";
 import { featureOf, used } from "./usage";
 import { send, watch, type WatchEnv } from "./watch";
 
-export interface Env extends WatchEnv, LimitEnv, AuthEnv, AdminEnv, ProEnv {
+export interface Env extends WatchEnv, LimitEnv, AuthEnv, AdminEnv, ProEnv, UpdatesEnv {
   ASSETS: Fetcher;
   /** optional: when set, every page and answer needs it (a private copy); the public site has none */
   VIEW_PASSWORD?: string;
@@ -315,6 +317,9 @@ function tools(env: Env, origin: string, ctx?: ExecutionContext, spend?: Spend):
   ];
 }
 
+/** The Durable Object behind /api/live (wrangler.jsonc). */
+export { Updates } from "./updates";
+
 export default {
   fetch: (req: Request, env: Env, ctx: ExecutionContext): Promise<Response> => counted(req, env, ctx, (e) => respond(req, e, ctx)),
   /** The cron trigger (wrangler.jsonc): is today's scan in the database (watch.ts), and did the site do well since yesterday (traffic.ts)? */
@@ -426,6 +431,7 @@ async function appShell(req: Request, url: URL, env: Env): Promise<Response> {
 async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null, spend: Spend): Promise<Response> {
   if (url.pathname === "/api/health") return health(env, async () => Object.keys(await json<Record<string, unknown>>(env, url.origin, "/data/index/days.json", {})).sort().pop());
   if (url.pathname === "/status") return Response.redirect(STATUS_PAGE, 302);
+  if (url.pathname === "/api/live") return live(req, url, env);
   if (url.pathname === "/api/me") return me(req, url, env);
   if (url.pathname.startsWith("/api/auth/")) return authApi(req, url, env);
   if (url.pathname === "/api/request" || url.pathname === "/api/request/confirm") return requestApi(req, url, env, (p) => ctx.waitUntil(p));

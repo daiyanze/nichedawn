@@ -46,14 +46,18 @@ await mkdir("public/data", { recursive: true });
 
 // the routes come from the files in web/pages (lean/fsroutes.ts): a page added or renamed is picked up here
 if (await writeRoutes("web/pages", "web/routes.gen.ts")) console.log("web/routes.gen.ts: written again from web/pages");
-// node:* is Cloudflare's own (nodejs_compat), not a stand-in from the bundler
-const worker = await Bun.build({ entrypoints: ["src/index.ts"], outdir: "dist", target: "browser", external: ["node:*"], conditions: ["workerd", "worker"], format: "esm", minify: true, sourcemap: "linked" });
 // splitting: each page's code is its own file (web/routes.gen.ts loads it when first opened), shared code goes into chunk-<hash>.js
 const web = await Bun.build({ entrypoints: ["web/app.ts", "web/landing.ts", "web/blog.ts"], outdir: "public", target: "browser", format: "esm", minify: true, splitting: true, naming: { entry: "[name].[ext]", chunk: "chunk-[hash].[ext]" } });
+// the version of the app: a fingerprint of its code, style and shell, without the data. The page carries it and the Worker knows it (src/updates.ts)
+const shell = withIcons(await Bun.file("web/index.html").text()), css = await Bun.file("web/app.css").text();
+const code = await Promise.all(web.outputs.filter((o) => !/\/(landing|blog)\.js$/.test(o.path)).map(async (o) => `${o.path.split("/").pop()} ${Bun.hash(await o.arrayBuffer())}`));
+const build = Bun.hash([...code.sort(), css, shell].join("\n")).toString(36);
+// node:* is Cloudflare's own (nodejs_compat), not a stand-in from the bundler
+const worker = await Bun.build({ entrypoints: ["src/index.ts"], outdir: "dist", target: "browser", external: ["node:*"], conditions: ["workerd", "worker"], format: "esm", minify: true, define: { __BUILD__: JSON.stringify(build) }, sourcemap: "linked" });
 for (const r of [worker, web]) if (!r.success) { for (const l of r.logs) console.error(l); process.exit(1); }
 // the page shell names its icons; the drawings come from web/components/icons.ts
-await Bun.write("public/index.html", withIcons(await Bun.file("web/index.html").text()));
-await cp("web/app.css", "public/app.css");
+await Bun.write("public/index.html", shell.replace("<title>", `<meta name="build" content="${build}">\n<title>`));
+await Bun.write("public/app.css", css);
 await cp("web/landing/landing.css", "public/landing.css");
 await cp("web/blog/blog.css", "public/blog.css");
 // what a browser needs to install the site as an app: the manifest and the icons, and robots.txt (always served, src/index.ts)
@@ -83,6 +87,7 @@ let reports: Report[] = [];
 const hasPage = new Set<string>();
 // Inter, the one typeface of the site, served from here so no page waits on another host
 await cp("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", "public/inter.woff2");
+console.log(`version: ${build}`);
 for (const o of [...worker.outputs, ...web.outputs]) console.log(o.path.replace(process.cwd() + "/", ""), `${(o.size / 1024).toFixed(1)} KB`);
 
 if (existsSync(join(data, "index"))) {

@@ -239,7 +239,7 @@ export const SPONSOR = {
 export const PRO = {
   first: { on: false, day: 5, month: 60, year: 528, sub: { on: false, month: 9, year: 79 } } as ProSale,
   days: { day: 1, month: 30, year: 365 } as Record<ProPlan, number>,
-  refundDays: 7, // the promise: the whole price back within this many days
+  refundDays: 7, // the promise: the whole price back within this many days, as long as no day went past the free limits
   startDays: 7, // a single day is started within this many days of paying, or it is gone; until then it can be sent back
   lateDays: 7, // a subscription whose payment failed goes on this long
   taxCode: "txcd_10701400", // what we sell, for the taxes on a subscription: a website that gives information, for business

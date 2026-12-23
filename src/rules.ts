@@ -15,7 +15,7 @@ import type { AdminLimits, DayOver, Feature, Limit, Limits, Rules, UsesToday } f
 import { sha256 } from "./tokens";
 
 const DAY = 86400_000;
-const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
+export const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
 const all = async <T>(db: AccountsDb, sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
 const each = (of: (f: Feature) => Limits) => Object.fromEntries(FEATURES.map((f) => [f, of(f)])) as Rules["features"];
 
@@ -135,6 +135,16 @@ export async function usesToday(env: AuthEnv, c: Caller, now = Date.now()): Prom
   ]);
   const features = FEATURES.map((id) => ({ id, used: rows.find((r) => r.feature === id)?.n ?? 0, limit: setFor(rules, id, c.pro ? "pro" : "member") }));
   return { features, inForce: rules.on, admin: c.person.role === "admin", pro: !!c.pro, resets: nextDay(now) };
+}
+
+/** The last day since `from` on which somebody used a feature more often than a free account may, or null. The number is the one a free account has now. */
+export async function pastFree(env: AuthEnv, c: Caller, from: number, now = Date.now()): Promise<string | null> {
+  const [{ rules }, rows] = await Promise.all([
+    rulesOf(env, now),
+    all<{ day: string; feature: Feature; n: number }>(env.ACCOUNTS!, "SELECT day, feature, n FROM feature_uses WHERE user_id = ? AND day >= ? AND n > 0 ORDER BY day DESC", c.person.id, dayOf(from)),
+  ]);
+  const free: Caller = { ...c, pro: null };
+  return rows.find((r) => FEATURES.includes(r.feature) && more(r.n, limitOf(rules, r.feature, free)))?.day ?? null;
 }
 
 /**

@@ -246,7 +246,7 @@ const PHRASES: Record<string, string> = {
   // ---- the launch helper
   "Launch helper": "发布助手", "Your extension": "你的插件", "What it does": "它能做什么", "Saves a ChatGPT chat as a PDF": "把 ChatGPT 对话存成 PDF", "The term people search for": "用户会搜的词", "Store link": "商店链接",
   "Made for developers": "给开发者用的", "For people who read Chinese": "面向中文用户", "This goes into the prompts. It stays in this browser and is not sent to us": "这些会写进提示词，只留在你的浏览器里，不会发给我们", "Clear it all": "全部清空",
-  "Do these now": "现在就可以做", "In the launch week": "发布那一周", "Leave these out": "这些不要做", "Its rules": "它的规则", "Copy prep prompt": "复制准备用的提示词", "Prompt copied": "提示词已复制", "Not confirmed by the site itself": "没有得到官方页面证实",
+  "Do these now": "现在就可以做", "In the launch week": "发布那一周", "Leave these out": "这些不要做", "Its rules": "它的规则", "Copy prep prompt": "复制准备用的提示词", "Not confirmed by the site itself": "没有得到官方页面证实",
   "Built it from a term you found here?": "是用这里找到的词做的吗？", "Send it in for the Wins page": "提交到成果页",
   "<p>The rules come from each site's own pages, read on the day shown. They change, so open the link before you post.</p><p>The prompts are for an AI of your own, such as Claude or ChatGPT. This site does not run one. Where a site does not take text from an AI, the prompt only asks you questions and checks your draft.</p>":
     "<p>规则来自各网站自己的页面，核对日期写在每一项下面。规则会变，发布前请打开链接再看一遍。</p><p>提示词要交给你自己的 AI，例如 Claude 或 ChatGPT，本站不运行 AI。有些网站不收 AI 写的文字，对应的提示词只让它向你提问、检查你的草稿。</p>",

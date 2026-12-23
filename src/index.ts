@@ -35,7 +35,8 @@ import { agentMarkdown, TOKEN } from "./agent";
 import { blogFile } from "./blog";
 import { legalFile } from "./legal";
 import { pricingFile, pricingLang, pricingPage } from "./pricing";
-import { offerFor, stripeHook, sweepPro, type ProEnv } from "./pro";
+import { isSelling, offerFor, stripeHook, sweepPro, type ProEnv } from "./pro";
+import { withSelling } from "./selling";
 import { manualFile, MANUAL } from "./manual";
 import { recordFile, RECORD_PAGE } from "./recordpage";
 import { weeklyFile } from "./report";
@@ -453,14 +454,14 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname === "/sitemap.xml") {
     const map = await file(env, url.origin, "/data/sitemap.xml");
     if (!map) return new Response("Not found", { status: 404 });
-    return new Response((await map.text()).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "max-age=3600" } });
+    return new Response(withSelling(await map.text(), await isSelling(env)).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "max-age=3600" } });
   }
   // a missing data file is a 404, not the app shell
   if (url.pathname.startsWith("/data/")) return (await file(env, url.origin, url.pathname)) ?? new Response("Not found", { status: 404 });
   // the landing page, and the Chinese one: plain HTML the build wrote (src/landing.ts)
   if (url.pathname === "/" || url.pathname === "/zh") {
     const page = await env.ASSETS.fetch(new Request(url.origin + (url.pathname === "/" ? "/landing" : "/landing-zh")));
-    return new Response((await page.text()).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
+    return new Response(withSelling(await page.text(), await isSelling(env)).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
   }
   // the blog, the manual, the track record, the weekly report, the terms and the privacy policy: pages and a feed the build wrote, with a stand-in for the site's own address in them
   if (/^\/(blog|manual|record|weekly)\//.test(url.pathname) && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\/+$/, "") + url.search, 301);
@@ -469,14 +470,14 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (post) {
     const page = await file(env, url.origin, post.file);
     if (!page) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
-    return new Response((await page.text()).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": post.type, "Cache-Control": "public, max-age=0, must-revalidate" } });
+    return new Response(withSelling(await page.text(), await isSelling(env)).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": post.type, "Cache-Control": "public, max-age=0, must-revalidate" } });
   }
   const prices = pricingLang(url.pathname);
   if (prices) {
     // before it is sold only an administrator sees the page, so nobody may keep a copy of it
     const c = await identify(req, url, env, "open").catch(() => null), offer = await offerFor(env, c), frame = offer && (await file(env, url.origin, pricingFile(prices)));
     if (!offer || !frame) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
-    const body = pricingPage((await frame.text()).replaceAll(ORIGIN, url.origin), prices, offer, (await rulesOf(env)).rules, url.searchParams.get("pay"));
+    const body = pricingPage(withSelling(await frame.text(), await isSelling(env)).replaceAll(ORIGIN, url.origin), prices, offer, (await rulesOf(env)).rules, url.searchParams.get("pay"));
     return withCookies(new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache", ...(offer.once?.open || offer.sub?.open ? {} : { "X-Robots-Tag": "noindex" }) } }), c?.cookies ?? []);
   }
   if (SUMMARY_PAGE.test(url.pathname)) return summaryPage(url, env, ctx);

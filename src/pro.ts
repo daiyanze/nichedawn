@@ -79,6 +79,22 @@ export async function saleOf(db: AccountsDb): Promise<ProSale> {
   // a price added after they were saved starts with its first one
   return saved ? { ...PRO.first, ...saved, sub: { ...PRO.first.sub, ...saved.sub } } : PRO.first;
 }
+/** Whether anybody can buy it now, for the links to the prices. Kept for a few seconds: every plain page asks. */
+const open = new WeakMap<AccountsDb, { on: boolean; read: number }>();
+export async function isSelling(env: ProEnv, now = Date.now()): Promise<boolean> {
+  const db = env.ACCOUNTS;
+  if (!db || loginMode(env) === "off" || !env.STRIPE_SECRET_KEY) return false;
+  const had = open.get(db);
+  if (had && now - had.read < CACHE_MS) return had.on;
+  try {
+    const s = await saleOf(db), on = s.on || s.sub.on;
+    open.set(db, { on, read: now });
+    return on;
+  } catch (e) {
+    console.error("pro:", e);
+    return had?.on ?? false;
+  }
+}
 /** What somebody can buy: each way anybody once it is open, before that an administrator. null: nothing. */
 export async function offerFor(env: ProEnv, c: Caller | null): Promise<ProOffer | null> {
   if (loginMode(env) === "off" || !env.STRIPE_SECRET_KEY) return null;
@@ -298,6 +314,7 @@ export async function saveSale(env: ProEnv, v: unknown, admin: string, now: numb
   if (typeof sale === "string") throw new ProError(400, sale);
   if ((sale.on || sale.sub.on) && !(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET)) throw new ProError(409, "Add the keys of Stripe first: nobody could pay.");
   await all(db, "INSERT INTO settings (key, value, at) VALUES ('pro', ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at", JSON.stringify(sale), now);
+  open.delete(db);
   await all(db, "INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, 'pro-sale', ?)", now, admin, `yuan ${sale.on ? "on" : "off"}, dollars ${sale.sub.on ? "on" : "off"}`);
   return adminPro(env, now);
 }

@@ -6,6 +6,7 @@ import type { DocFile } from "../lean/docs";
 import type { Post } from "./blog";
 import { manualPath } from "./manual";
 import { span, weeklyPath, type Report } from "./report";
+import { onlySelling } from "./selling";
 import { ORIGIN } from "./summary";
 
 export function llmsText(manual: DocFile[], posts: Post[], reports: Report[]): string {
@@ -23,6 +24,6 @@ export function llmsText(manual: DocFile[], posts: Post[], reports: Report[]): s
     ...part("User Manual", manual.map((d) => line(manualPath("en", d.slug), d.title, d.description))),
     ...part("Blog", posts.slice(0, 20).map((p) => line(`/blog/${p.slug}`, p.title, p.description))),
     ...part("For agents", [line("/agent.md", "agent.md", "how to add the MCP server")]),
-    ...part("Optional", [line("/manual/zh", "User Manual in Chinese"), line("/legal/terms", "Terms of use"), line("/legal/privacy", "Privacy policy")]),
+    ...part("Optional", [onlySelling(line("/pricing", "Pricing", "what a free account and Pro give a day")), line("/manual/zh", "User Manual in Chinese"), line("/legal/terms", "Terms of use"), line("/legal/privacy", "Privacy policy")]),
   ].join("\n\n") + "\n";
 }

@@ -3,8 +3,12 @@ import { describe, expect, test } from "bun:test";
 import { LIMITS, PRO } from "../src/config";
 import type { AdminHome, AdminLimits, AdminPro, AdminUserPage, DayOver, Me, ProPage, SponsorsNow, UsesToday } from "../src/me";
 import { pricingFiles, yearSaves } from "../src/pricing";
-import { daysOf, readSale, signedByStripe, sweepPro } from "../src/pro";
+import { llmsText } from "../src/llms";
+import { daysOf, isSelling, readSale, signedByStripe, sweepPro } from "../src/pro";
 import { sweepSubs, type Subscription } from "../src/prosub";
+import { onlySelling, withSelling } from "../src/selling";
+import { sitemap } from "../src/summary";
+import { toZh } from "../src/tozh";
 import { site } from "./help/site";
 
 const SUB = { on: false, day: 1, month: 9, year: 79 };
@@ -486,6 +490,24 @@ describe("a subscription", () => {
     const o = await subscribed();
     o.s.rows("UPDATE settings SET value = ? WHERE key = 'pro'", JSON.stringify({ on: false, day: 5, month: 60, year: 528, sub: { on: true, month: 12, year: 99 } }));
     expect((await o.page()).offer!.sub).toEqual({ day: PRO.first.sub.day, month: 12, year: 99, open: true });
+  });
+  test("the links to the prices come and go with the switch", async () => {
+    const o = await open(false), out = o.s.browser(), set = (yuan: boolean, usd: boolean) => o.boss.ask("/api/admin/pro-sale", { body: { ...PRO.first, on: yuan, sub: { ...SUB, on: usd } } });
+    const selling = async () => (await out.json<Me>("/api/me")).selling, seen = () => isSelling(o.s.env);
+    expect([await selling(), await seen()]).toEqual([false, false]);
+    for (const [yuan, usd] of [[true, false], [false, true], [false, false]]) {
+      await set(yuan, usd);
+      expect([await selling(), await seen()]).toEqual([yuan || usd, yuan || usd]);
+    }
+    const landing = await Bun.file("web/landing/index.html").text(), files = { ...frames, map: sitemap([], []), llms: llmsText([], [], []) };
+    for (const [f, t] of Object.entries(files)) {
+      const zh = f === "zh.txt" ? "/pricing/zh" : "/pricing", shut = withSelling(t, false), shown = withSelling(t, true);
+      expect([f, shut.includes("selling"), shown.includes("selling")]).toEqual([f, false, false]);
+      if (f === "map") { expect(shut).not.toContain("/pricing"); expect(shown).toContain("/pricing/zh</loc>"); }
+      else if (f === "llms") { expect(shut).not.toContain("/pricing"); expect(shown).toContain("/pricing)"); }
+      else { expect(shut).not.toContain(`<li><a href="${zh}">`); expect(shown).toContain(`<li><a href="${zh}">${f === "zh.txt" ? "价格" : "Pricing"}</a></li>`); }
+    }
+    expect(toZh(landing)).toContain(onlySelling('<li><a href="/pricing/zh">价格</a></li>'));
   });
   test("each way is opened by itself, and the page shows one at a time", async () => {
     const o = await subscribed(), out = o.s.browser(), read = async (at: string) => (await out.ask(at)).text();

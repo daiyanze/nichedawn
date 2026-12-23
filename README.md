@@ -58,6 +58,7 @@ The landing page is at `/`; every page of the app lives under `/app`, with Today
 - **Replay** at `/app/replay`. The term finder run on the past year from the store as it is today: what it would have found, and what became of it.
 - **Port gaps** at `/app/ports`. Terms with users on Chrome that few or no Firefox add-ons cover, from a daily read of Mozilla's add-ons API.
 - **Warning signs** at `/app/signals`. Big extensions that lose users, ask for new permissions, change publisher name, drop in rating, go a year without an update or are still on Manifest V2.
+- **My extensions** at `/app/mine`. Put your own extensions on a list and see every day how their users compare with the extensions launched in the same days. `/app/mine/check` compares a listing, or a draft that is not in the store yet, with the biggest extensions of its term.
 - **Following** at `/app/following`. Follow terms and extensions and see what changed for them, with a feed of your own list. The scan checks followed terms every day.
 - **This week** at `/app/week`. The last seven days on one page: new Build now and Watch terms, the leaders that grew most, the openings.
 - **Extensions** at `/app/items`. Every extension on four tabs: all of them, new listings, ones that left, and ones gaining users. Look up any extension the scan has read by name, id or store address, and see its user counts over time. Extension lists show each one's icon and the day its user count was read.

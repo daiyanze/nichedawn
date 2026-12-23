@@ -49,6 +49,8 @@ export interface Ctx {
   followed?: string[];
   /** the extensions on the Wins page (scripts/followed.ts), read every day */
   wins?: string[];
+  /** the extensions on people's own lists (scripts/followed.ts), read every day */
+  mine?: string[];
 }
 
 /** Today in Tokyo (the scan runs at 06:00 JST, which is still yesterday in UTC). */
@@ -510,8 +512,8 @@ export async function findTerms(c: Ctx, nDetails: number) {
       else need.add(i);
     }
   }
-  // the extensions on the Wins page are read every day
-  for (const id of c.wins ?? []) if (snap.has(id) && !fresh.has(id)) { need.add(id); delete kept[id]; }
+  // the extensions on the Wins page and on people's own lists are read every day
+  for (const id of [...(c.wins ?? []), ...(c.mine ?? [])]) if (snap.has(id) && !fresh.has(id)) { need.add(id); delete kept[id]; }
   await c.store.putText(tmp(c, "need.txt"), [...need].join("\n"));
   await putJson(c.store, tmp(c, "kept.json"), kept);
   await putJson(c.store, tmp(c, "terms.json"), { now, terms, match, capped });
@@ -544,6 +546,9 @@ export async function evidence(c: Ctx, nDetails: number, nLookup: number, base: 
   const won = (c.wins ?? []).flatMap((id) => read.get(id) ?? []);
   // for D1 (scripts/d1.ts): one whose name no longer has the term is in no other file of the day
   if (won.length) await putJson(c.store, `runs/${c.day}/wins.json`, Object.fromEntries(won.map((x) => [x.id, x.users])));
+  const own = (c.mine ?? []).flatMap((id) => read.get(id) ?? []);
+  // for D1 as well, in a file scan.yml does not commit: nothing that is kept says that somebody has an extension on their list
+  if (own.length) await putJson(c.store, `runs/${c.day}/mine.json`, Object.fromEntries(own.map((x) => [x.id, x.users])));
   // what left the store today, as far as the catalog knew it (it leaves the catalog too)
   // the whole store is known since the backfill, so a big extension that leaves is seen whenever the scan read it
   const full = await loadFull(c.store);

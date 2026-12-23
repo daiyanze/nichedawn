@@ -43,6 +43,33 @@ export interface AccountPage {
  */
 export interface UsesToday { features: { id: Feature; used: number; limit: Limit }[]; inForce: boolean; admin: boolean; pro: boolean; resets: number }
 
+/** GET /api/mine (mine.ts). most: how many fit on this person's list, pro: how many with Pro. */
+export interface MinePage { list: MineItem[]; most: number; pro: number }
+/** over: past what fits without Pro, so nothing is read for it. facts: null as well while the scan has not read it. win: where it is on its way to the Wins page. */
+export interface MineItem { id: string; name: string; term: string; over: boolean; win: "open" | "shown" | null; facts: MineFacts | null }
+export interface MineFacts {
+  category: string | null; launched: string | null; read: string;
+  history: import("./change").Reading[]; latest: import("./change").Reading | null; week: import("./change").Change | null; gone: string | null;
+  cohort: Cohort | null;
+}
+/**
+ * The extensions launched from one day to another that are still in the store. n: how many show a user count, uncounted: how many
+ * more do not. below: whole percent of the n with fewer users than this one. median, top: what the middle one has, and what a
+ * place in the top tenth takes. All three null when n is too small; category: the same among its category, null when that is.
+ */
+export interface Cohort { from: string; to: string; n: number; uncounted: number; below: number | null; median: number | null; top: number | null; category: { n: number; below: number } | null }
+
+/** POST /api/listing (listing.ts). read: the day of what is said about the extension itself; null for a draft. */
+export interface ListingPage {
+  term: string; id: string | null; name: string; summary: string | null; read: string | null; notes: ListingNote[];
+  others: { id: string; name: string; summary: string | null; users: number; inName: boolean; inSummary: boolean; langs: number | null }[];
+}
+/** One thing the check found. n of `of`: how many of the others do it; yes: whether this one does. mine, theirs: a number, and the middle one of theirs or the limit. */
+export interface ListingNote {
+  id: "nameLong" | "noSummary" | "summaryLong" | "manifest" | "twins" | "name" | "summary" | "summaryShort" | "languages" | "sites" | "permissions" | "privacy" | "rating" | "updated";
+  state: "fix" | "look" | "ok"; yes?: boolean; n?: number; of?: number; mine?: number; theirs?: number; list?: { name: string; n: number }[];
+}
+
 // ---------------------------------------------------------------- the admin pages (admin.ts)
 
 /** ways: the logins connected; none means codes by e-mail. */
@@ -92,7 +119,7 @@ export interface AdminMonitor {
   quotas: { id: "size" | "mail" | "rows" | "requests"; used: number; of: number }[];
 }
 
-export type Feature = "today" | "terms" | "reports" | "record" | "replay" | "check" | "term" | "extension" | "search" | "lists" | "publisher" | "ports" | "signals" | "following" | "feed" | "download" | "mcp";
+export type Feature = "today" | "terms" | "reports" | "record" | "replay" | "check" | "term" | "extension" | "mine" | "listing" | "search" | "lists" | "publisher" | "ports" | "signals" | "following" | "feed" | "download" | "mcp";
 /** /api/admin/usage (usage.ts): how often each feature was used, and each MCP tool. step: ms between two points. ready: false when the counts could not be read. */
 export interface AdminUsage { now: number; range: MonitorRange; step: number; from: number; ready: boolean; features: { id: Feature; n: number; points: number[] }[]; tools: { name: string; n: number }[] }
 

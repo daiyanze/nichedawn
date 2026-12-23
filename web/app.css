@@ -713,6 +713,16 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
 .winmine{margin-top:40px}.winmine h2{font-size:15px;font-weight:600;margin:0 0 8px}.winmine ul{list-style:none;margin:0;padding:0}.winmine li{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;min-height:44px;border-top:1px solid var(--grid)}.winmine li>span:first-child{flex:1;min-width:200px}.winmine b{font-weight:500}.winmine .acts{margin:0}.winmine .danger,.winmine .danger:hover{background:var(--spam);color:var(--surface-1)}.winmine .adquote{flex-basis:100%;margin-bottom:12px}
 @media (max-width:860px){.winone{grid-template-columns:minmax(0,1fr)}.winusers{grid-column:1;grid-row:auto}}
 
+/* ---- my extensions and the listing check ---- */
+.minelede{max-width:60ch;line-height:1.6}.minesays{font-size:16px;font-weight:500}.mineone .acts{gap:8px 16px;margin-top:4px}.mineone .linkbtn{padding:0}.mineone .winfacts dd{font-variant-numeric:tabular-nums}
+.minebar{position:relative;height:4px;max-width:420px;margin:4px 0;border-radius:2px;background:var(--grid)}.minebar i{position:absolute;top:-4px;width:4px;height:12px;margin-left:-2px;border-radius:2px;background:var(--series-1)}
+.minemore{padding-top:20px;border-top:1px solid var(--grid)}.minemore h2{margin:0 0 8px;font-size:15px;font-weight:600}
+.mineadd{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px 12px;align-items:end;max-width:860px}.mineadd label{display:block;margin-bottom:6px}.mineadd input{font:inherit;box-sizing:border-box;width:100%;min-height:40px;padding:0 12px;border:1px solid var(--axis);border-radius:var(--r-ctl);background:var(--surface-1);color:var(--text-primary)}.mineadd button{min-height:40px}.mineadd .ferr{grid-column:1/-1;margin:0}
+.chk{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px 56px;align-items:start}.chk .rqcard{width:100%;margin:0;padding:8px 0 24px}.chkout{padding-top:8px}
+.chkhead h2{margin:0;font-size:18px;font-weight:600;overflow-wrap:anywhere}.chkhead p{margin:4px 0 0;max-width:60ch;overflow-wrap:anywhere}.chkgroup{margin-top:24px}.chkgroup h2{margin:0 0 4px;font-size:15px;font-weight:600}
+.chkgroup ul{list-style:none;margin:0;padding:0}.chkgroup li{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline;justify-content:space-between;padding:10px 0;border-top:1px solid var(--grid)}.chkgroup .chipst{white-space:normal}.chkperm{flex-basis:100%;padding-left:14px}
+@media (max-width:860px){.chk,.mineadd{grid-template-columns:minmax(0,1fr)}.mineadd :is(input,button){min-height:44px}}
+
 /* ---- the admin pages ---- */
 #anav{display:none}:root[data-admin] #anav{display:flex;flex-direction:column;flex:1}:root[data-admin] :is(#nav,.railad,.railrow .palbtn,#install,.acct,.foot){display:none}
 :root[data-admin] .phead h1{font-size:20px;font-weight:600}

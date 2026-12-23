@@ -17,6 +17,20 @@ The box on Following offers terms the scan already has readings of: some worth a
 - **Feed of your list.** **Copy feed address** on [Following](/following) gives a feed address that holds your list (`/follow.xml?t=…&i=…`). Add it to any feed reader; it keeps working without this browser. The address holds the list as it was when you copied it.
 - Up to 50 terms and 50 extensions.
 
+## My extensions
+
+[My extensions](/mine) is a list for the extensions you publish. For each it shows the users day by day and how many of the extensions launched at the same time have fewer.
+
+- **The same time** means launched up to {{mineNear}} days before or after yours, and still in the store. The page says how many there are. Extensions for which the store shows no user count are left out and counted apart. With fewer than {{mineEnough}} there is no comparison.
+- **Read every day.** The scan reads the extensions on people's lists every day. One that has just launched has numbers after about a day.
+- A free account holds {{mineFree}}, Pro holds {{minePro}}. Being on a list does not say whose an extension is, and only you see yours.
+
+## Check a listing
+
+[Check a listing](/mine/check) takes a store link, or a draft you have not published: name, summary, languages and permissions. It compares them with up to {{listingOthers}} of the biggest extensions that have your term in their name or summary, and says where yours differs from most of them.
+
+What the store ranks by is not public, so this counts what others do and promises no place in the search. A draft is not kept.
+
 ## Alerts
 
 An alert is a term the scan newly called Build now or Watch, or a new opening (a leader delisted or gone stale), compared with the day before.

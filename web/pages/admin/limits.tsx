@@ -12,7 +12,7 @@ const WHO: Record<Who, [head: string, inName: string]> = { visitor: ["Without a 
 /** What the parts of the site are, where the name alone does not say it. */
 const WHAT: Partial<Record<Feature, string>> = {
   today: "The first page", check: "Judging one term now, also from the extension and MCP", term: "The full page of a term. The summary is always open", terms: "Explore and Compare",
-  extension: "The full page of an extension. The summary is always open", lists: "All extensions, new, gone and rising", reports: "Days, this week and scan log", download: "A data file opened from a link", mcp: "Calls by AI apps",
+  extension: "The full page of an extension. The summary is always open", lists: "All extensions, new, gone and rising", reports: "Days, this week and scan log", download: "A data file opened from a link", mcp: "Calls by AI apps", mine: "How many it holds is set in the code", listing: "One extension or draft beside the biggest of its term",
 };
 
 export default async function limitsPage() {

@@ -135,7 +135,7 @@ const PHRASES: Record<string, string> = {
   "no reading yet": "还没有数据", "Not saved to your account. Try again": "没有存到账号，请再试一次",
   "You follow nothing yet.": "还没有关注任何东西。",
   "Press the star of a term above, type a term, or open a term or an extension and press <b>Follow</b>. Its changes then show here: a new call, more entrants, a leader that grows, an extension that gains users or leaves the store.":
-    "点上面词旁的星标，或输入一个词，也可以打开词或插件点<b>关注</b>。之后它的变化会显示在这里：比如判定变了、新插件多了、领头者在涨，或者插件的用户数变了、下架了。",
+    "点上面词旁的星标，或输入一个词，也可以打开词或插件点<b>关注</b>。之后它的变化会显示在这里，比如判定变了、新插件多了、领头者在涨，或者插件的用户数变了、下架了。",
   "Copy feed address": "复制订阅地址", "Open the feed": "打开订阅源", "Feed address copied": "订阅地址已复制",
   "Changes in 30 days": "30 天内的变化", "Nothing changed in 30 days.": "30 天内没有变化。",
   "biggest": "最大", "since the scan before": "比上次扫描", "not in the daily scan": "每日扫描没有查过", "last change": "最近变化",

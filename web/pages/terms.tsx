@@ -33,10 +33,16 @@ const VIEWS: [View, string, string][] = [
   ["similar", "More like this", "Pick a term and rank the others by how much they resemble it today."],
   ["compare", "Compare", "Tick up to 3 terms and follow them day by day."],
 ];
+/** Each list read in the last hour: every read counts as a use, and coming back from a term's page is not a new one. */
+const lists = new Map<string, { at: number; csv: string }>();
 const text = async (url: string) => {
+  const had = lists.get(url);
+  if (had && Date.now() - had.at < 3600_000) return had.csv;
   const r = await request(url);
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  return r.text();
+  const csv = await r.text();
+  lists.set(url, { at: Date.now(), csv });
+  return csv;
 };
 
 

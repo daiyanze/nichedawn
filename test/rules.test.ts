@@ -139,7 +139,7 @@ describe("the settings", () => {
   test("the migrations end at the settings a new site starts with, whatever was saved", async () => {
     const { s, save } = await start();
     await save(open({ check: [1, 2] }, true));
-    for (const f of ["0013_limits_set", "0014_limits_lower"]) for (const x of (await Bun.file(`migrations/accounts/${f}.sql`).text()).replace(/^--.*$/gm, "").split(";")) if (x.trim()) s.rows(x);
+    for (const f of ["0013_limits_set", "0014_limits_lower", "0015_limits_lower_again"]) for (const x of (await Bun.file(`migrations/accounts/${f}.sql`).text()).replace(/^--.*$/gm, "").split(";")) if (x.trim()) s.rows(x);
     expect(readRules(JSON.parse(s.rows<{ value: string }>("SELECT value FROM settings WHERE key = 'rules'")[0].value))).toEqual({ on: true, features: LIMITS.first });
   });
   test("every feature has a first setting, and every page of the app's rail belongs to one", async () => {

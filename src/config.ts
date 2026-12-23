@@ -161,13 +161,15 @@ export const LOGIN = {
 
 /**
  * Who may use each feature and how often a day, until the administrator saves settings of their own (rules.ts, /app/admin/limits).
- * 0: closed, null: no limit. The numbers start tight: raising one later bothers nobody. A free login is for trying the site. In the extension lists every page, sorting and filter is a use, hence more of them; the feed allows one read an hour. They stop nobody before the rules are turned on.
+ * 0: closed, null: no limit. The numbers start tight: raising one later bothers nobody, and a free login is for trying the site.
+ * In the extension lists every page, sorting and filter is a use, hence more of them; port gaps and warning signs show
+ * everything at once, hence fewer; the feed allows one read an hour. They stop nobody before the rules are turned on.
  */
-const DATA = { visitor: 0, member: 20 }, READ = { visitor: 0, member: null };
+const DATA = { visitor: 0, member: 5 }, ONCE = { visitor: 0, member: 2 }, READ = { visitor: 0, member: null };
 export const LIMITS = {
   first: {
-    today: READ, check: { visitor: 3, member: 5 }, term: READ, terms: DATA, extension: READ, search: DATA, lists: { visitor: 0, member: 40 }, publisher: DATA, ports: DATA, signals: DATA,
-    reports: READ, record: { visitor: null, member: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24 }, download: { visitor: 0, member: 1 }, mcp: { visitor: 0, member: 10 },
+    today: READ, check: { visitor: 1, member: 3 }, term: READ, terms: DATA, extension: READ, search: DATA, lists: { visitor: 0, member: 15 }, publisher: DATA, ports: ONCE, signals: ONCE,
+    reports: READ, record: { visitor: null, member: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24 }, download: { visitor: 0, member: 1 }, mcp: { visitor: 0, member: 5 },
   } as Record<Feature, { visitor: Limit; member: Limit }>,
   most: 100_000, // the highest number that can be set
   cacheMs: 20_000, // how long a Worker keeps the settings before it reads them again

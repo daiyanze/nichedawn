@@ -6,8 +6,8 @@
  * A place holds one sponsor at a time: it is taken from the moment somebody asks for it until we say no, they do not pay in
  * time, or the days are over. The check that it is free is part of the statement that takes it, so two people cannot both.
  *
- * Whoever has all three places also stands in the README on GitHub. That page holds one picture and one link for good, both
- * from here (github.svg and github), so that it changes by its dates like the site does.
+ * One place is in the README on GitHub. That page holds one picture and one link for good, both from here (github.svg and
+ * github), so that a sponsor there comes and goes by the dates like on the site.
  *
  * Until the administrator opens it (SponsorPrices.on) nobody else sees any of this: the addresses answer like unknown ones.
  */
@@ -17,7 +17,7 @@ import { APP, SPONSOR } from "./config";
 import { HOME } from "./home";
 import { esc, sendMail } from "./mail";
 import type { AdminSponsorDone, AdminSponsors, AdminSponsorship, MySponsorships, SponsorForm, SponsorLink, SponsorPlace, SponsorPrices, Sponsorship, SponsorsNow, SponsorState, SponsorStep, SponsorTaken, SponsorWords, Tongue } from "./me";
-import { addDays, answerBy, between, cleanLine, cleanLink, dayOf, dayWords, firstFree, isDay, isFree, isPlace, lastDay, letters, onGithub, pictureType, PLACES, priceOf, wrongWords } from "./places";
+import { addDays, answerBy, between, cleanLine, cleanLink, dayOf, dayWords, firstFree, isDay, isFree, isPlace, lastDay, letters, pictureType, PLACES, priceOf, wrongWords } from "./places";
 import { sponsorMail, type SponsorNews } from "./sponsormail";
 import { random } from "./tokens";
 import { visits, type VisitsEnv } from "./visits";
@@ -42,7 +42,10 @@ const FREE = (places: SponsorPlace[]) => `NOT EXISTS (SELECT 1 FROM sponsorships
 
 export async function pricesOf(db: AccountsDb): Promise<SponsorPrices> {
   const [r] = await all<{ value: string }>(db, "SELECT value FROM settings WHERE key = 'sponsors'");
-  return r ? { ...SPONSOR.first, ...(JSON.parse(r.value) as SponsorPrices) } : SPONSOR.first;
+  if (!r) return SPONSOR.first;
+  // a place that is newer than what was saved has the price it starts with
+  const saved = JSON.parse(r.value) as SponsorPrices;
+  return { ...SPONSOR.first, ...saved, places: { ...SPONSOR.first.places, ...saved.places } };
 }
 
 /** Settings as they came from the page, or what is wrong with them. */
@@ -113,6 +116,8 @@ export async function sponsorApi(req: Request, url: URL, env: SponsorEnv, caller
     if (what.startsWith("logo/")) return picture(db, what.slice(5), c);
     if (what === "github.svg" || what === "github") {
       const r = prices.on ? await githubNow(db, today) : null;
+      // what is seen there cannot be counted, only what is followed
+      if (r && what === "github" && !ROBOT.test(req.headers.get("User-Agent") ?? "")) later(tick(db, { id: r.id, place: "github", what: "click" }, today).catch((e) => console.error("sponsor count:", e)));
       return what === "github" ? new Response(null, { status: 302, headers: { Location: r?.url ?? `${HOME}${APP}/sponsor`, "Cache-Control": "no-store" } }) : githubPicture(db, r);
     }
     if (what === "form") {
@@ -151,7 +156,7 @@ async function shownNow(db: AccountsDb, prices: SponsorPrices, inside: boolean, 
 }
 
 /** Who stands on the GitHub page today. The same for everybody: GitHub does not say who is looking. */
-const githubNow = async (db: AccountsDb, today: string) => (await all<Row>(db, `SELECT ${COLS} FROM sponsorships WHERE ${LIVE}`, today, today)).find((r) => onGithub(placesOf(r))) ?? null;
+const githubNow = async (db: AccountsDb, today: string) => (await all<Row>(db, `SELECT ${COLS} FROM sponsorships WHERE ${LIVE}`, today, today)).find((r) => placesOf(r).includes("github")) ?? null;
 
 /** The sponsor as one picture for the README, or a dot nobody sees. It brings its own ground, because a picture there cannot tell which theme the reader has. */
 async function githubPicture(db: AccountsDb, r: Row | null): Promise<Response> {

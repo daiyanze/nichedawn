@@ -3,16 +3,16 @@ import { APP, SPONSOR } from "./config";
 import { HOME } from "./home";
 import { frame, heading, link, para, small, type Mail, type MailLang } from "./mail";
 import type { SponsorPlace } from "./me";
-import { dayWords, onGithub } from "./places";
+import { dayWords } from "./places";
 
 export type SponsorNews = "asked" | "change-asked" | "approved" | "paid" | "live" | "ending" | "declined" | "lapsed" | "words-ok" | "words-no" | "longer" | "stopped" | "refunded";
 export interface SponsorFacts { name: string; line: string; zh: string; places: SponsorPlace[]; start: string; ends: string; price: number; said: string | null; pay: string | null; due: number | null; by: string; today: string }
 
 export const PLACE_NAMES: Record<MailLang, Record<SponsorPlace, string>> = {
-  en: { table: "first row of the table", rail: "foot of the sidebar", blog: "end of blog posts" },
-  zh: { table: "数据表第一行", rail: "左栏下部", blog: "博客文末" },
+  en: { table: "first row of the table", rail: "foot of the sidebar", blog: "end of blog posts", github: "GitHub page" },
+  zh: { table: "数据表第一行", rail: "左栏下部", blog: "博客文末", github: "GitHub 主页" },
 };
-const list = (l: MailLang, p: SponsorPlace[]) => [...p.map((x) => PLACE_NAMES[l][x]), ...(onGithub(p) ? [l === "zh" ? "GitHub 主页" : "GitHub page"] : [])].join(l === "zh" ? "、" : ", ");
+const list = (l: MailLang, p: SponsorPlace[]) => p.map((x) => PLACE_NAMES[l][x]).join(l === "zh" ? "、" : ", ");
 
 /** Title, then paragraphs. `go` is the label of the link: to the payment when there is one to make, else to the page of the sponsorship. */
 interface Words { title: string; text: (string | null)[]; go: string }

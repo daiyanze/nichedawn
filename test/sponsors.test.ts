@@ -44,6 +44,12 @@ describe("the rules", () => {
     expect(dealOf({ ...p, all: { price: 107, open: true } })).toBeNull();
     expect(dealOf({ ...p, all: { price: 89, open: false } })).toBeNull();
     expect(dealOf({ ...p, places: { ...p.places, blog: { price: 29, open: false } } })).toBeNull();
+    // the GitHub page is no part of the three: it is added to them, and it alone can be paused
+    const open = { ...p, places: { ...p.places, github: { price: 19, open: true } } };
+    expect(p.places.github.open).toBe(false);
+    expect(priceOf(open, ["table", "rail", "blog", "github"])).toBe(108);
+    expect(dealOf(open, ["table", "rail", "blog", "github"])).toMatchObject({ price: 108, was: 126, saved: 18 });
+    expect(priceOf(open, ["table", "rail", "github"])).toBe(97);
   });
   test("the first free day is after everything in the way, and other places do not count", () => {
     const taken = [{ place: "table" as SponsorPlace, start: "2027-01-10", ends: "2027-02-08" }, { place: "rail" as SponsorPlace, start: "2027-02-20", ends: "2027-03-21" }];
@@ -129,7 +135,7 @@ describe("asking", () => {
   });
   test("a place that is not for sale cannot be asked for, and nobody can take them all", async () => {
     const { act, mia, apply } = await open();
-    await act("prices", { on: true, places: { table: { price: 49, open: true }, rail: { price: 29, open: false }, blog: { price: 29, open: true } }, all: { price: 89, open: true }, mail: 19 });
+    await act("prices", { on: true, places: { table: { price: 49, open: true }, rail: { price: 29, open: false }, blog: { price: 29, open: true }, github: { price: 19, open: false } }, all: { price: 89, open: true }, mail: 19 });
     expect((await mia.ask("/api/sponsor/apply", { body: ask() })).status).toBe(409);
     for (let i = 0; i < SPONSOR.perPerson; i++) await apply({ places: ["table"], start: addDays(START, 30 * i) });
     expect((await mia.ask("/api/sponsor/apply", { body: ask({ places: ["blog"] }) })).status).toBe(429);
@@ -287,27 +293,36 @@ describe("the calendar", () => {
   });
 });
 
-test("who has all three stands on the GitHub page too, from the first day to the last; anybody else does not", async () => {
-  const { s, boss, act, up } = await open(), out = s.browser(), svg = async () => { const r = await out.ask("/api/sponsor/github.svg"); return { r, body: await r.text() }; };
+test("the GitHub page: paused until it is opened, then its sponsor stands there from the first day to the last", async () => {
+  const { s, boss, mia, mine, act, up } = await open(), prices = (on: boolean) => boss.ask("/api/admin/sponsor-prices", { body: { ...SPONSOR.first, on, places: { ...SPONSOR.first.places, github: { price: 25, open: true } } } }), out = s.browser(), svg = async () => { const r = await out.ask("/api/sponsor/github.svg"); return { r, body: await r.text() }; };
   const none = await svg(), to = async () => (await out.ask("/api/sponsor/github")).headers.get("Location");
   expect([none.r.status, none.r.headers.get("Content-Type"), none.body.includes("text")]).toEqual([200, "image/svg+xml; charset=utf-8", false]);
   expect(await to()).toEndWith("/app/sponsor");
-  const two = await up();
+  expect((await mia.ask("/api/sponsor/apply", { body: ask({ places: ["github"] }) })).status).toBe(409);
+  await up({ places: ["table", "rail", "blog"] });
   expect((await svg()).body).toBe(none.body);
-  await act("stop", { id: two, reply: "x", refund: false });
-  const id = await up({ places: ["table", "rail", "blog"], name: "<b>&Lab", line: "It's \"new\"" }), shown = await svg();
+  await prices(true);
+  const id = await up({ places: ["github"], name: "<b>&Lab", line: "It's \"new\"" }), shown = await svg();
   expect(shown.body).toContain("&lt;b&gt;&amp;Lab");
   expect(shown.body).toContain("It&#39;s &quot;new&quot;");
   expect(shown.body).toContain("data:image/png;base64,");
   expect(shown.body).not.toContain("<b>");
   expect(shown.r.headers.get("Cache-Control")).toBe("no-cache");
   expect(await to()).toBe("https://listinglab.example/?ref=nichedawn");
+  const it = (await mine()).list.find((x) => x.id === id)!;
+  expect([it.price, it.counts]).toEqual([25, [{ day: today, place: "github", views: 0, clicks: 1 }]]);
   // closed again: nobody outside sees it, on GitHub neither
-  await boss.ask("/api/admin/sponsor-prices", { body: { ...SPONSOR.first, on: false } });
+  await prices(false);
   expect((await svg()).body).toBe(none.body);
-  await boss.ask("/api/admin/sponsor-prices", { body: { ...SPONSOR.first, on: true } });
+  await prices(true);
   await act("stop", { id, reply: "x", refund: true });
   expect((await svg()).body).toBe(none.body);
+});
+
+test("prices that were saved before a place was added still work", async () => {
+  const { s, boss } = await open(), { github, ...older } = SPONSOR.first.places;
+  s.raw.query("UPDATE settings SET value = ? WHERE key = 'sponsors'").run(JSON.stringify({ ...SPONSOR.first, on: true, places: { ...older, rail: { price: 35, open: false } } }));
+  expect((await boss.json<SponsorForm>("/api/sponsor/form")).prices.places).toMatchObject({ rail: { price: 35, open: false }, github });
 });
 
 test("deleting the account takes everything down", async () => {

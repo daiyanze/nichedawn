@@ -151,8 +151,8 @@ export interface MailStep { mailing: AdminMailing; error: string | null }
 // ---------------------------------------------------------------- sponsors (sponsors.ts, places.ts)
 
 /** The first row of the extension tables, the foot of the rail, the end of a blog post. */
-export type SponsorPlace = "table" | "rail" | "blog";
-/** What the administrator sets. on: the pages for sponsors are open and sponsors are shown; until then only an administrator sees any of it. all: the three together. mail: the weekly mail, an issue; not sold yet. */
+export type SponsorPlace = "table" | "rail" | "blog" | "github";
+/** What the administrator sets. on: the pages for sponsors are open and sponsors are shown; until then only an administrator sees any of it. Each place is open or paused on its own. all: the three on the site together. mail: the weekly mail, an issue; not sold yet. */
 export interface SponsorPrices { on: boolean; places: Record<SponsorPlace, { price: number; open: boolean }>; all: { price: number; open: boolean }; mail: number }
 /** Days a place is taken, both included. */
 export interface SponsorTaken { place: SponsorPlace; start: string; ends: string }

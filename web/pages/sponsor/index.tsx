@@ -1,6 +1,6 @@
 /** /sponsor: what sponsoring the site is, what each place costs and how it goes. Closed to everybody but administrators until they open it. */
 import { SPONSOR } from "../../../src/config";
-import { dayWords, dealOf, firstFree, PLACES } from "../../../src/places";
+import { dayWords, dealOf, firstFree, PLACES, SITE } from "../../../src/places";
 import type { SponsorForm, SponsorPlace } from "../../../src/me";
 import { SponsorCard, SponsorLine } from "../../components/sponsor";
 import { Bar, filled, PLACE, RailScene, savedWords, TableScene, Was, Where } from "../../components/sponsorform";
@@ -17,7 +17,7 @@ const Place = ({ p, f }: { p: SponsorPlace; f: SponsorForm }) => {
     <li>
       <Where of={p} />
       <div><h3>{PLACE[p].name}</h3><p>{PLACE[p].where}</p></div>
-      <div class="spocost"><Price n={price} per={`for ${SPONSOR.days} days`} />{open ? <a href={`${APPLY}?place=${p}`}>{`Free from ${dayWords(firstFree(f.taken, [p], f.first), "en", f.today)}`}</a> : <span class="meta">Not for sale at the moment</span>}</div>
+      <div class="spocost">{open ? <><Price n={price} per={`for ${SPONSOR.days} days`} /><a href={`${APPLY}?place=${p}`}>{`Free from ${dayWords(firstFree(f.taken, [p], f.first), "en", f.today)}`}</a></> : <span class="meta">Not open at the moment</span>}</div>
     </li>
   );
 };
@@ -41,9 +41,9 @@ export default async function sponsorPage() {
         <h2>Each place holds one sponsor at a time</h2>
         {f.visits !== null && <p class="spovisits"><b>{f.visits.toLocaleString("en-US")}</b> <span>visits to the site in the last 30 days, as our own statistics count them</span></p>}
         <ul class="spolist">
-          {PLACES.map((p) => <Place p={p} f={f} />)}
-          {deal && <li><Where of="all" /><div><h3>All three together</h3><p>{savedWords(deal)}</p></div><div class="spocost"><Price n={deal.price} was={deal.was} per={`for ${SPONSOR.days} days`} /><a href={`${APPLY}?place=all`}>{`Free from ${dayWords(firstFree(f.taken, PLACES, f.first), "en", f.today)}`}</a></div></li>}
-          {open.length === PLACES.length && <li><Where of="github" /><div><h3>GitHub page</h3><p>In the README of our open code, with your logo, line and link</p></div><div class="spocost"><p class="spoprice"><b>No extra cost</b></p><a href={`${APPLY}?place=all`}>With all three together</a></div></li>}
+          {SITE.map((p) => <Place p={p} f={f} />)}
+          {deal && <li><Where of="all" /><div><h3>All three together</h3><p>{savedWords(deal)}</p></div><div class="spocost"><Price n={deal.price} was={deal.was} per={`for ${SPONSOR.days} days`} /><a href={`${APPLY}?place=all`}>{`Free from ${dayWords(firstFree(f.taken, SITE, f.first), "en", f.today)}`}</a></div></li>}
+          <Place p="github" f={f} />
           <li><Where of="panel" /><div><h3>Chrome extension</h3><p>At the foot of our side panel. It opens once the extension is in the Chrome Web Store</p></div><div class="spocost"><span class="meta">Not open yet</span></div></li>
           <li><Where of="mail" /><div><h3>Weekly mail</h3><p>For people who asked for it, one sponsor in each, after the text</p></div><div class="spocost"><Price n={prices.mail} per="an issue" /><a href={`${APPLY}?place=mail`}>Not open yet, tell me when it is</a></div></li>
         </ul>

@@ -1,6 +1,6 @@
 /** /sponsor/mine: a sponsor's own page. How it stands, what to do next, and views and clicks by the day. ?id= is the one open. */
 import { SPONSOR } from "../../../src/config";
-import { addDays, answerBy, between, dayOf, dayWords, onGithub, PLACES } from "../../../src/places";
+import { addDays, answerBy, between, dayOf, dayWords, PLACES } from "../../../src/places";
 import type { MySponsorships, Sponsorship, SponsorStep } from "../../../src/me";
 import { action, computed, Html, setQuery, signal, type PageCtx } from "../../../lean";
 import { bars } from "../../components/bars";
@@ -87,11 +87,11 @@ export default async function minePage(ctx: PageCtx) {
             <section><h2>Views by the day</h2><figure class="adbars"><Html html={bars(days.map((d) => ({ at: d.slice(5), n: s.counts.reduce((x, c) => x + (c.day === d ? c.views : 0), 0) })), 560, 140)} /></figure></section>
             <section><h2>By place</h2>
               <table><thead><tr><th>Place</th><th class="n">Times shown</th><th class="n">Clicks</th></tr></thead><tbody>
-                {PLACES.filter((p) => s.places.includes(p)).map((p) => <tr><td>{PLACE[p].name}</td><td class="n">{n(sum(p, "views"))}</td><td class="n">{n(sum(p, "clicks"))}</td></tr>)}
+                {PLACES.filter((p) => s.places.includes(p)).map((p) => <tr><td>{PLACE[p].name}</td><td class="n">{p === "github" ? "" : n(sum(p, "views"))}</td><td class="n">{n(sum(p, "clicks"))}</td></tr>)}
                 {s.places.length > 1 && <tr><td><b>Together</b></td><td class="n"><b>{n(sum(null, "views"))}</b></td><td class="n"><b>{n(sum(null, "clicks"))}</b></td></tr>}
               </tbody></table>
               <p class="meta">A view counts once half of it has been in sight for a second. We do not record who it was, and people who pay for Nichedawn are not counted</p>
-              {onGithub(s.places) && <p class="meta">You are on our GitHub page too. We cannot count who sees it there</p>}
+              {s.places.includes("github") && <p class="meta">On the GitHub page we can count clicks, but not how often it was shown</p>}
             </section>
           </div>
         ) : null}

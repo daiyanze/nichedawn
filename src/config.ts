@@ -211,7 +211,7 @@ export const REQUESTS = {
 
 /** Sponsorships (sponsors.ts). first: the prices in US dollars until the administrator saves others at /app/admin/sponsors, and closed to everybody else until then. */
 export const SPONSOR = {
-  first: { on: false, places: { table: { price: 49, open: true }, rail: { price: 29, open: true }, blog: { price: 29, open: true } }, all: { price: 89, open: true }, mail: 19 } as SponsorPrices,
+  first: { on: false, places: { table: { price: 49, open: true }, rail: { price: 29, open: true }, blog: { price: 29, open: true }, github: { price: 19, open: false } }, all: { price: 89, open: true }, mail: 19 } as SponsorPrices,
   contact: "sponsor@nichedawn.com",
   days: 30, // one sponsorship
   leadDays: 5, // the first day that can be asked for: time to answer and to pay

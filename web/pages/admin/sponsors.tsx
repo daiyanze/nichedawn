@@ -3,7 +3,7 @@
  * ?tab=prices what each costs and whether any of it is open to others, ?tab=add takes one down for somebody who wrote to us.
  */
 import { SPONSOR } from "../../../src/config";
-import { addDays, answerBy, between, dayOf, dayWords, dealOf, firstFree, hostOf, lastDay, PLACES, priceOf } from "../../../src/places";
+import { addDays, answerBy, between, dayOf, dayWords, dealOf, firstFree, hostOf, lastDay, PLACES, priceOf, SITE } from "../../../src/places";
 import type { AdminSponsorDone, AdminSponsors, AdminSponsorship, SponsorLink, SponsorPlace, SponsorPrices, SponsorTaken, Tongue } from "../../../src/me";
 import { action, computed, For, setQuery, signal, type PageCtx } from "../../../lean";
 import { noWords, PLACE, Places, Preview, WordFields, wrongIn, type Words, type Wrong } from "../../components/sponsorform";
@@ -158,8 +158,9 @@ export default async function sponsorsPage(ctx: PageCtx) {
     const opens = () => draft.value.on && !page.value.prices.on;
     const Row = ({ name, per, get, put: write }: { name: string; per: string; get: () => { price: number; open?: boolean }; put: (v: { price: number; open: boolean }) => void }) => (
       <tr><td><b>{name}</b></td><td><span class="adlimset"><span translate="no">$</span><input type="number" min="1" step="1" inputmode="numeric" aria-label={`${name}, price`} value={String(get().price)} onInput={(e: Event) => write({ price: Number(value(e)), open: get().open ?? false })} /><span class="meta">{per}</span></span></td>
-        <td>{get().open === undefined ? <span class="meta">Not open yet, people can only ask to be told</span> : <label class="mlpick"><input type="checkbox" checked={get().open} onChange={(e: Event) => write({ price: get().price, open: (e.target as HTMLInputElement).checked })} /><span>For sale</span></label>}</td></tr>
+        <td>{get().open === undefined ? <span class="meta">Not open yet, people can only ask to be told</span> : <span class="adseg" role="group" aria-label={name}>{([[true, "Open"], [false, "Paused"]] as const).map(([is, text]) => <button type="button" aria-pressed={() => { void draft.value; return String(get().open === is); }} onClick={() => write({ price: get().price, open: is })}>{text}</button>)}</span>}</td></tr>
     );
+    const Place = ({ p }: { p: SponsorPlace }) => <Row name={PLACE[p].name} per={`for ${SPONSOR.days} days`} get={() => draft.peek().places[p]} put={(v) => set({ places: { ...draft.peek().places, [p]: v } })} />;
     return (
       <>
         <div class="adfind"><span class="adseg" role="group" aria-label="Who sees sponsors">
@@ -167,9 +168,11 @@ export default async function sponsorsPage(ctx: PageCtx) {
           <button type="button" aria-pressed={() => String(draft.value.on)} onClick={() => set({ on: true })}>Open to everybody</button>
         </span></div>
         <p class="adlimnote">{() => (draft.value.on ? "Everybody can apply, and sponsors are shown to everybody who does not pay for Nichedawn" : "Nobody else can open the pages for sponsors, and nobody else sees a sponsor on the site")}</p>
-        <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Place</th><th>Price</th><th>Open</th></tr></thead><tbody>
-          {PLACES.map((p) => <Row name={PLACE[p].name} per={`for ${SPONSOR.days} days`} get={() => draft.peek().places[p]} put={(v) => set({ places: { ...draft.peek().places, [p]: v } })} />)}
+        <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Place</th><th>Price</th><th>Can be asked for</th></tr></thead><tbody>
+          {SITE.map((p) => <Place p={p} />)}
           <Row name="All three together" per={`for ${SPONSOR.days} days`} get={() => draft.peek().all} put={(all) => set({ all })} />
+          <Place p="github" />
+          <tr><td><b>Chrome extension</b></td><td></td><td><span class="meta">Not open yet. It opens once the extension is in the Chrome Web Store</span></td></tr>
           <Row name="Weekly mail" per="an issue" get={() => ({ price: draft.peek().mail })} put={(v) => set({ mail: v.price })} />
         </tbody></table></div>
         <div class="adlimbar">
@@ -178,7 +181,7 @@ export default async function sponsorsPage(ctx: PageCtx) {
             : <button type="button" class="primary" disabled={() => !changed.value || save.busy.value} onClick={() => { if (opens()) sure.value = true; else void save.run(); }}>Save</button>)}
           {() => save.error.value && <p class="ferr" role="alert">{save.error.value}</p>}
         </div>
-        <ul class="adlimfoot meta"><li>{() => { const d = dealOf(draft.value); return d ? `The pages for sponsors show all three as $${d.price}, with $${d.was} crossed out: the three prices above added up` : "The pages for sponsors do not offer all three together: it saves nothing, or not everything is for sale"; }}</li><li>A new price is for new applications. Whoever has asked already pays what they saw</li><li>A place that is not for sale any more stays with whoever has it until their last day</li></ul>
+        <ul class="adlimfoot meta"><li>{() => { const d = dealOf(draft.value); return d ? `The pages for sponsors show all three as $${d.price}, with $${d.was} crossed out: the three prices above it added up` : "The pages for sponsors do not offer all three together: it saves nothing, or one of them is paused"; }}</li><li>A new price is for new applications. Whoever has asked already pays what they saw</li><li>A paused place takes no new applications. Whoever has it keeps it until their last day</li></ul>
       </>
     );
   };

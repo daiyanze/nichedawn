@@ -1,0 +1,35 @@
+/* The shape of a select made with createSelect(), without a single colour or size of its own: every look is a
+   variable, and a theme (themes/*.css) is a set of values for them. Set data-ui="<theme>" on any element: the
+   selects in it take that theme. The two arrows and the tick are drawn here, so a theme needs no icons. */
+.sel{display:inline-flex;flex-direction:column;gap:var(--sel-label-gap);font:var(--sel-font);color:var(--sel-fg)}
+.sel label{font:var(--sel-label-font);color:var(--sel-muted);text-transform:var(--sel-label-case);letter-spacing:var(--sel-label-track)}
+.sel button{display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;min-width:var(--sel-w);min-height:var(--sel-h);
+ padding:0 var(--sel-pad);border:var(--sel-border);border-radius:var(--sel-r);background:var(--sel-bg);color:inherit;font:inherit;text-align:left;
+ box-shadow:var(--sel-shadow);cursor:pointer;transition:var(--sel-move)}
+.sel button::after{content:"";flex:none;width:.4em;height:.4em;margin-top:-.2em;border:solid var(--sel-arrow);border-width:0 var(--sel-stroke) var(--sel-stroke) 0;transform:rotate(45deg)}
+.sel button:hover:not(:disabled),.sel button[data-state=open]{background:var(--sel-bg-on);box-shadow:var(--sel-shadow-on);transform:var(--sel-press)}
+.sel button:focus-visible{outline:var(--sel-ring);outline-offset:var(--sel-ring-gap)}
+.sel button[data-empty]{color:var(--sel-muted)}
+.sel button:disabled{opacity:.45;cursor:not-allowed}
+
+.sel [role=listbox]{z-index:40;box-sizing:border-box;min-width:var(--trigger-width);max-width:calc(100vw - 32px);max-height:min(var(--sel-list-h),calc(100vh - 32px));overflow-y:auto;overscroll-behavior:contain;
+ padding:var(--sel-list-pad);border:var(--sel-list-border);border-radius:var(--sel-list-r);background:var(--sel-list-bg);box-shadow:var(--sel-list-shadow);
+ transform-origin:top;transition:var(--sel-open)}
+.sel [role=listbox][data-side=top]{transform-origin:bottom}
+.sel [role=listbox][hidden]{display:none}
+@starting-style{.sel [role=listbox]:not([hidden]){opacity:0;transform:var(--sel-open-from)}}
+
+.sel [role=option]{display:flex;align-items:center;gap:10px;min-height:var(--sel-row-h);padding:0 var(--sel-row-pad);border-radius:var(--sel-row-r);border-bottom:var(--sel-row-line);
+ white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none}
+.sel [role=option]:last-child{border-bottom:0}
+.sel [role=option]::after{content:"";order:var(--sel-tick-side);flex:none;width:.3em;height:.6em;margin:-.15em .15em 0;margin-inline-start:var(--sel-tick-push);
+ border:solid;border-width:0 var(--sel-stroke) var(--sel-stroke) 0;transform:rotate(45deg);opacity:0}
+.sel [role=option][data-state=checked]{background:var(--sel-row-chosen);color:var(--sel-row-chosen-fg);font-weight:var(--sel-row-chosen-weight)}
+.sel [role=option][data-state=checked]::after{opacity:1}
+.sel [role=option][data-active]{background:var(--sel-row-on);color:var(--sel-row-on-fg)}
+.sel [role=option][data-disabled]{opacity:.4;cursor:not-allowed}
+
+@media (pointer:coarse){.sel button,.sel [role=option]{min-height:44px}}
+@media (prefers-reduced-motion:reduce){.sel button,.sel [role=listbox]{transition:none}}
+/* Windows high contrast drops backgrounds: the option the keys are on gets a line */
+@media (forced-colors:active){.sel [role=option][data-active]{outline:2px solid Highlight;outline-offset:-2px}}

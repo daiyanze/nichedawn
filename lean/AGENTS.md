@@ -142,6 +142,10 @@ n.peek();                                                       // read without 
   history entry's state.
 - A menu, picker or small box that a button opens: `popover({ button, panel })`, or `dropdown(...)` for a menu of
   buttons (ui/popover.ts). Do not write the outside-press, Escape and focus code again.
+- A select in your own markup: `createSelect({ id, items, value })` (headless/select.ts), then spread its sets, `<button {...s.trigger}>`, `<div {...s.option(x)}>`.
+  Call it in the component's body. A set brings its own `ref`, `onKeyDown` and `onClick`: one of yours on the same element replaces it and
+  breaks the select, so put yours on an element around it. Style by `data-state`, `data-active`, `data-side`; a new look is a new file of
+  variables in headless/themes/, not a rule in select.css. On touch the system's own `<select>` is often the better one.
 - `createLoader({ maxAge })` reads a file again once its answer is older than that; the site's `load()` uses ten minutes.
 - A page that finds its address names nothing calls `notFound()`.
 

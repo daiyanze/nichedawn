@@ -13,6 +13,7 @@ import { html, raw, type Raw } from "../lean/html";
 import { lookoutsSvg } from "./landing";
 import { docHref, frontMatter, markdown } from "../lean/markdown";
 import type { DocFile } from "../lean/docs";
+import { shareHead } from "./share";
 import { ORIGIN } from "./summary";
 import { zhHref } from "../web/lib/twins";
 import { zh } from "../web/shell/zh";
@@ -88,7 +89,7 @@ export function page(tpl: string, landing: string, p: Page): string {
 <meta property="og:title" content="${p.title}">
 <meta property="og:description" content="${p.description}">
 <meta property="og:url" content="${ORIGIN + p.path}">
-<link rel="canonical" href="${ORIGIN + p.path}">
+${shareHead(p.lang, ORIGIN)}<link rel="canonical" href="${ORIGIN + p.path}">
 ${other.length > 1 ? other.map((l) => html`<link rel="alternate" hreflang="${TAG[l]}" href="${ORIGIN + p.alternates[l]!}">
 `) : null}${other.length > 1 && html`<link rel="alternate" hreflang="x-default" href="${ORIGIN + p.alternates.en!}">
 `}${p.path.startsWith(BLOG) ? html`<link rel="alternate" type="application/atom+xml" title="Nichedawn ${WORDS[p.lang].blog}" href="${blogPath(p.lang)}/feed.xml">

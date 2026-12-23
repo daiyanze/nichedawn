@@ -9,6 +9,7 @@ import { samples, type Sample } from "./sample";
 import { statusCls, termChart } from "../web/components/termchart";
 import { COATS, place, point, r1, sit, stand } from "./meerkat";
 import { zh } from "../web/shell/zh";
+import { shareHead } from "./share";
 import { ORIGIN } from "./summary";
 import { toZh } from "./tozh";
 
@@ -206,7 +207,7 @@ export function landingHtml(tpl: string, t: Today | null, scans: Record<string, 
     checkdemo: checkDemo(tried), termdemo: tableDemo(tried), agentdemo: agentDemo(tried), paneldemo: panelDemo(),
   };
   tpl = tpl.replace(/\{\{(checkdemo|termdemo|agentdemo|paneldemo)\}\}/g, (_, k: string) => always[k]!);
-  tpl = tpl.replace("{{lookouts}}", lookoutsSvg);
+  tpl = tpl.replace("{{lookouts}}", lookoutsSvg).replace("{{share}}\n", shareHead("en", ORIGIN).value);
   if (!t || !t.rising.length || !t.n90) return tpl.replace(PROOF, "");
   const days = Object.keys(scans).sort(), scan = scans[days[days.length - 1]] ?? {};
   // the platforms where most launches made it
@@ -224,7 +225,7 @@ export function landingHtml(tpl: string, t: Today | null, scans: Record<string, 
 /** The landing page in Chinese (/zh), from the finished English one. */
 export const landingZh = (page: string): string => {
   const one = (html: string, re: RegExp) => html.replace(re, (all, a: string, t: string, b: string) => { const to = zh(t); return to === null ? all : a + to + b; });
-  let out = toZh(page).replace('<html lang="en">', '<html lang="zh-CN" class="i18n" data-lang="zh">')
+  let out = toZh(page.replace(shareHead("en", ORIGIN).value, shareHead("zh", ORIGIN).value)).replace('<html lang="en">', '<html lang="zh-CN" class="i18n" data-lang="zh">')
     .replace(`<link rel="canonical" href="${ORIGIN}/">`, `<link rel="canonical" href="${ORIGIN}/zh">`).replace(`property="og:url" content="${ORIGIN}/"`, `property="og:url" content="${ORIGIN}/zh"`);
   for (const p of ['name="description"', 'property="og:title"', 'property="og:description"']) out = one(out, new RegExp(`(<meta ${p} content=")([^"]+)(">)`));
   return out;

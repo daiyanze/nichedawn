@@ -11,8 +11,8 @@ Everything comes from public store pages. Some pages are open to everyone, the o
 
 ## Your first five minutes
 
-1. Open [Today](/). The first card is the best term of the latest scans, with its call and the three signs behind it: Demand, Room and Timing.
-2. Click **Brief** on that card. The term's page says who is already there, what people expect to find, and what can go wrong. See [A term's page](./05-term.md).
+1. Open [Today](/). **Marked** has the terms recent scans called Build now or Watch, and **New terms** has the latest scan's by early score. Pick your platform in the menu to see only that. See [Today](./03-today.md).
+2. Click a term. Its page says who is already there, what people expect to find, and what can go wrong. See [A term's page](./05-term.md).
 3. Go back and open [Explore](/terms) to see every term of the scan at once. See [Explore](./04-explore.md).
 
 If you already have an idea of your own, type it into [Check an idea](/check). The store is read on the spot and you get the same call the scan would make.
@@ -21,7 +21,7 @@ If you already have an idea of your own, type it into [Check an idea](/check). T
 
 | You want to know | Open |
 | --- | --- |
-| What should I build today? | [Today](/) |
+| What is taking off, and what is new today? | [Today](/) |
 | What changed this week? | [This week](/week) |
 | How does every term compare? | [Explore](/terms) |
 | Is my own idea still early? | [Check an idea](/check) |
@@ -32,7 +32,7 @@ If you already have an idea of your own, type it into [Check an idea](/check). T
 
 ## A routine that takes a few minutes a day
 
-- Read Today. If the top card says **Build now**, read its brief and copy the prototype prompt.
+- Read Today. If a term under **Marked** says **Build now**, open it, read the brief and copy the prototype prompt.
 - Once a week, read [This week](/week) for terms that heated up and openings where a leader went quiet.
 - Before you commit to anything, look at the [Track record](/record): it shows what happened to earlier calls that were as late as yours would be.
 

@@ -357,6 +357,8 @@ describe("a subscription", () => {
     expect([p.until, p.subs[0].state, sub.status]).toEqual([null, "asked", "canceled"]);
     await o.told("customer.subscription.deleted", sub);
     expect((await o.boss.json<AdminHome>("/api/admin/home")).waiting.pro).toBe(1);
+    // to the customer, whose page lists the payment: the page of the subscription only says that it ended
+    expect((await o.boss.json<AdminPro>("/api/admin/pro")).subs[0].stripe).toBe(`https://dashboard.stripe.com/test/customers/${sub.customer}`);
     await o.told("charge.refunded", { payment_intent: "pi_9", customer: sub.customer, refunded: true });
     expect((await o.page()).subs[0].state).toBe("refunded");
     const again = await o.start();

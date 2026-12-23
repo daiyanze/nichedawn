@@ -174,9 +174,10 @@ export async function forgetSubs(db: AccountsDb, user: string) {
 
 // ---------------------------------------------------------------- the admin page and the daily run
 
+/** stripe: where the administrator goes next. The subscription, or, when the money is wanted back, the customer: that page lists the payments, and a payment is where Stripe sends money back. */
 export async function adminSubs(db: AccountsDb, at: string): Promise<AdminProSub[]> {
-  const rows = await all<Omit<AdminProSub, "stripe"> & { sub: string | null }>(db, "SELECT s.id, u.email, s.plan, s.price, s.state, s.paid, s.until, s.renews, s.sub FROM pro_subs s LEFT JOIN user u ON u.id = s.user_id WHERE s.paid IS NOT NULL ORDER BY s.state <> 'asked', s.paid DESC, s.id LIMIT 100");
-  return rows.map(({ sub, ...r }) => ({ ...r, price: r.price / 100, renews: !!r.renews, stripe: sub && `${at}subscriptions/${sub}` }));
+  const rows = await all<Omit<AdminProSub, "stripe"> & { sub: string | null; customer: string | null }>(db, "SELECT s.id, u.email, s.plan, s.price, s.state, s.paid, s.until, s.renews, s.sub, s.customer FROM pro_subs s LEFT JOIN user u ON u.id = s.user_id WHERE s.paid IS NOT NULL ORDER BY s.state <> 'asked', s.paid DESC, s.id LIMIT 100");
+  return rows.map(({ sub, customer, ...r }) => ({ ...r, price: r.price / 100, renews: !!r.renews, stripe: r.state === "asked" && customer ? `${at}customers/${customer}` : sub && `${at}subscriptions/${sub}` }));
 }
 export const countSubsBack = async (db: AccountsDb) => (await all<{ n: number }>(db, "SELECT count(*) AS n FROM pro_subs WHERE state = 'asked'"))[0].n;
 /** When Stripe's message about the money did not find its subscription. */

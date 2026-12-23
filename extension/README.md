@@ -72,7 +72,8 @@ Raise `version` in `manifest.json` and merge. `.github/workflows/extension.yml` 
 running the new version waits: the workflow looks again every day. Nothing is sent when the store already has that version, so
 a change to the extension without a higher version stays unpublished.
 
-`bun run ext:pack` writes the same package to `extension/nichedawn-<version>.zip`, for an upload by hand. The API cannot make a
+`bun run ext:pack` writes the same package to `extension/nichedawn-extension-<version>.zip`. It is also attached to the newest entry on the
+[Releases page](https://github.com/daiyanze/nichedawn/releases/latest), for an upload by hand. The API cannot make a
 new listing or change its texts and pictures: those are edited in the [developer dashboard](https://chrome.google.com/webstore/devconsole).
 
 The workflow needs, in the repository's Actions settings: the secret `CWS_KEY` (the JSON key of a Google Cloud service account

@@ -1,4 +1,4 @@
-/** Builds the extension and zips extension/dist into extension/nichedawn-<version>.zip, the package the Chrome Web Store takes. */
+/** Builds the extension and zips extension/dist into extension/nichedawn-extension-<version>.zip, the package the Chrome Web Store takes. */
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { $ } from "bun";
@@ -8,7 +8,7 @@ export async function pack(): Promise<{ file: string; version: string }> {
   const here = import.meta.dir;
   await $`bun run ${join(here, "build.ts")}`;
   const { version } = (await Bun.file(join(here, "dist/manifest.json")).json()) as { version: string };
-  const file = join(here, `nichedawn-${version}.zip`);
+  const file = join(here, `nichedawn-extension-${version}.zip`);
   await rm(file, { force: true });
   await $`zip -qrX ${file} .`.cwd(join(here, "dist"));
   return { file, version };

@@ -1,5 +1,6 @@
 name: release
 # Puts a new version on the Releases page once it is live: after a deploy, when package.json has a version without a tag yet.
+# The Chrome extension's package is attached to it, whatever that one's own number is (extension.yml adds later ones).
 # The text is that version's part of CHANGELOG.md. A new version starts with `bun run release <major|minor|patch>` (README, "Releases").
 on:
   workflow_run:
@@ -40,3 +41,6 @@ jobs:
           # the commit that raised the number, not whatever was merged after it
           commit=$(git log -1 --format=%H -S"\"version\": \"$VERSION\"" -- package.json)
           gh release create "v$VERSION" --target "$commit" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest
+          bun install --frozen-lockfile
+          bun run ext:pack
+          gh release upload "v$VERSION" extension/nichedawn-extension-*.zip

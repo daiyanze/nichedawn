@@ -20,7 +20,9 @@ import { today } from "../src/pipeline";
 import type { DayData, Evidence, Extra } from "../src/types";
 import type { DetailLine } from "../src/pipeline";
 
-const DB = "nichedawn";
+/** SITE_ENV=staging: the databases of the staging site (staging.jsonc) in place of the real ones. */
+export const STAGING = process.env.SITE_ENV === "staging";
+export const DB = STAGING ? "nichedawn-staging" : "nichedawn";
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, new INTEGER, gone INTEGER, ids INTEGER, fresh INTEGER,

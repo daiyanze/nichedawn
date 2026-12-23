@@ -46,7 +46,7 @@ if (import.meta.main) {
     await Bun.$`git fetch --quiet --tags origin`;
     // a version already in the files but not out yet has no tag: finish that one first
     if (!(await Bun.$`git tag --list v${version}`.text()).trim()) throw new Error(`v${version} is not released yet`);
-    const commits = (await Bun.$`git log --reverse --format=%s v${version}..HEAD`.text()).trim().split("\n").filter(Boolean);
+    const commits = (await Bun.$`git log --no-merges --reverse --format=%s v${version}..HEAD`.text()).trim().split("\n").filter(Boolean);
     if (!commits.length) throw new Error(`nothing new since v${version}`);
     const to = next(version, what as Level), day = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10); // JST
     await Bun.write("package.json", pkg.replace(`"version": "${version}"`, `"version": "${to}"`));

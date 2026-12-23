@@ -55,6 +55,6 @@ If you publish an extension and want its entry corrected or removed, see [Correc
 
 ## Changes and questions
 
-When these terms change, the new text appears here with a new date. For a question, [write on the project's GitHub]({{issues}}). What you write there is public.
+When these terms change, the new text appears here with a new date. For a question, write to [{{contact}}](mailto:{{contact}}). You can also [ask on the project's GitHub]({{issues}}), where everybody can read it.
 
 What the site keeps about you is in the [privacy policy](/legal/privacy).

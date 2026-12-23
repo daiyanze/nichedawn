@@ -65,7 +65,7 @@ Only fingerprints of tokens and login codes are stored, not the tokens and codes
 
 A login ends after {{sessionDays}} days without use. When you delete your account on the [account page](/app/account), your details, logins, tokens, the list of what you follow, the record of mails and counts of what you used are deleted at once. So are your sponsorships, and one that is on the site comes down. One thing waits until the day is over: how often you used each feature that day, under a fingerprint of your e-mail address, so that a new account made the same day does not start its daily limits again. It is deleted within a day after that. Results the scan has published about a term stay; they never held your name. Recovery copies of the database are gone after 30 days. If an administrator ever acted on your account, a note of that stays, with an internal number and without your name or address.
 
-You can also ask what is kept about you, or have it corrected.
+You can also ask what is kept about you, or have it corrected or deleted: write to [{{contact}}](mailto:{{contact}}), from the address of your account if you have one. When you write to us, your address and your message reach our mailbox through Cloudflare, and we use them to answer you.
 
 ## Extension publishers
 
@@ -79,4 +79,4 @@ When you send that form, we keep:
 
 ## Changes and questions
 
-When this policy changes, the new text appears here with a new date. For a question, [write on the project's GitHub]({{issues}}). What you write there is public, so please leave out personal details.
+When this policy changes, the new text appears here with a new date. For a question, write to [{{contact}}](mailto:{{contact}}). You can also [ask on the project's GitHub]({{issues}}). What you write there is public, so please leave out personal details.

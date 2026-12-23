@@ -3,7 +3,7 @@
  * the pages cannot drift from the rules. The build fills them in (lean/docs.ts); a name not listed here fails it.
  * Also where the sections of the old one-page Method now live. No DOM in this file: the build and the tests read it.
  */
-import { DEVS, JUDGE, LIMITS, LOGIN, MAILING, RECORD, REFRESH, REQUESTS, SCAN, TRAFFIC, USER_AGENT, SPONSOR } from "../../src/config";
+import { CONTACT, DEVS, JUDGE, LIMITS, LOGIN, MAILING, RECORD, REFRESH, REQUESTS, SCAN, TRAFFIC, USER_AGENT, SPONSOR } from "../../src/config";
 import { NEW_DAYS } from "../../src/score";
 
 const n = (v: number) => v.toLocaleString("en-US");
@@ -37,6 +37,7 @@ export function docVars(): Record<string, string> {
     sponsorKeepDays: n(SPONSOR.keepDays),
     sponsorPaidDays: n(SPONSOR.keepPaidDays),
     mailDays: n(MAILING.keepDays),
+    contact: CONTACT,
     issues: "https://github.com/daiyanze/nichedawn/issues/new",
     repo: "https://github.com/daiyanze/nichedawn",
   };

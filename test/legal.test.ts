@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { readDocs } from "../lean/docs";
 import { frontMatter, markdown } from "../lean/markdown";
 import { BLOG_LANGS } from "../src/blog";
-import { LIMITS, LOGIN, SPONSOR } from "../src/config";
+import { CONTACT, LIMITS, LOGIN, SPONSOR } from "../src/config";
 import worker, { type Env } from "../src/index";
 import { LEGAL_PAGES, legalFiles, legalPath, legalUrls, type Legal } from "../src/legal";
 import { ORIGIN } from "../src/summary";
@@ -37,6 +37,9 @@ describe("the pages", () => {
       expect(text).toMatch(new RegExp(`${LIMITS.keepVisitorDays} (days|天)`));
       expect(docs[l].find((d) => d.slug === "terms")!.text).toMatch(new RegExp(`${SPONSOR.refundDays} (days|天)`));
     }
+  });
+  test("each names the address to write to", () => {
+    for (const [f, text] of Object.entries(out)) expect(text, f).toContain(`<a href="mailto:${CONTACT}">${CONTACT}</a>`);
   });
   test("a page keeps to its language and names the other", () => {
     expect(out["zh/terms.txt"]).toContain('href="/legal/zh/privacy"');

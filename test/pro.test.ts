@@ -515,6 +515,9 @@ describe("a subscription", () => {
     for (const t of [en, zhCard]) { expect(t).toContain("$9<"); expect(t).toContain("$79<"); expect(t).not.toContain("¥60"); expect(t).toContain("/app/account?pay=usd#pro"); }
     for (const t of [zh, enYuan]) { expect(t).toContain("¥60<"); expect(t).not.toContain("$79"); }
     for (const t of [en, zh, enYuan, zhCard]) expect(t).not.toMatch(/undefined|NaN|·|→/);
+    // one card: three lengths to pick from, the year picked, each with its own button; and a link to the other way to pay
+    for (const t of [en, zh, enYuan, zhCard]) expect([t.match(/type="radio"/g)!.length, t.match(/id="long2" checked/g)!.length, t.match(/class="btn cta big"/g)!.length]).toEqual([3, 1, 3]);
+    expect([en.includes("$6.58 a month"), en.includes('href="?pay=yuan"'), zh.includes("相当于每月 ¥44<"), zh.includes('href="?pay=usd"')]).toEqual([true, true, true, true]);
     await o.boss.ask("/api/admin/pro-sale", { body: { ...PRO.first, on: false, sub: { ...SUB, on: true } } });
     expect((await o.page()).offer).toEqual({ once: null, sub: { day: 1, month: 9, year: 79, open: true } });
     expect(await read("/pricing/zh")).toContain("$79<");

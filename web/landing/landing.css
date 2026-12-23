@@ -197,7 +197,10 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 }
 @media (max-width:760px){
  .lpnav{display:none}.lptop .brand{margin-right:auto}
- .lphero{padding:36px 0 48px}.lplede{font-size:16px}
+ /* on a phone the hero's text and its two buttons run the full width, to the same edges as the picture below */
+ .lphero{padding:36px 0 48px}.lphero h1{text-wrap:wrap}.lplede{max-width:none;font-size:16px;text-wrap:wrap}
+ .lpact>.btn{flex:1 1 0;justify-content:center;text-align:center;white-space:nowrap}
+ html[lang="zh-CN"] .lphero h1{font-size:min(54px,calc((100vw - 48px)/8.3))}
  .lpsec{padding-top:72px}
  .lpsteps,.lptrust,.lpalso{grid-template-columns:1fr}.lpsteps{gap:28px}
  .lpfeat{padding:36px 0}.lpreading dl{grid-template-columns:repeat(2,minmax(0,1fr))}.lptable .hide-s{display:none}.lpseclede{font-size:15px}.lpsplit{grid-template-columns:1fr}.lpstore{display:none}.lppanel{border-left:0}.lpdemo:not(.lpbrowser){padding:20px}

@@ -1,15 +1,15 @@
 /** /sponsor: what sponsoring the site is, what each place costs and how it goes. Closed to everybody but administrators until they open it. */
 import { SPONSOR } from "../../../src/config";
-import { dayWords, firstFree, PLACES, priceOf } from "../../../src/places";
+import { dayWords, dealOf, firstFree, PLACES } from "../../../src/places";
 import type { SponsorForm, SponsorPlace } from "../../../src/me";
 import { SponsorCard, SponsorLine } from "../../components/sponsor";
-import { Bar, filled, PLACE, RailScene, TableScene, Where } from "../../components/sponsorform";
+import { Bar, filled, PLACE, RailScene, savedWords, TableScene, Was, Where } from "../../components/sponsorform";
 import { readForm } from "../../lib/sponsor";
 import { BASE, show, title } from "../../lib/site";
 import { lang } from "../../shell/i18n";
 
 const APPLY = `${BASE}/sponsor/apply`;
-const Price = ({ n, per }: { n: number; per: string }) => <p class="spoprice"><b>{`$${n}`}</b> <span>{per}</span></p>;
+const Price = ({ n, per, was }: { n: number; per: string; was?: number }) => <p class="spoprice">{was && <><Was n={was} /> </>}<b>{`$${n}`}</b> <span>{per}</span></p>;
 
 const Place = ({ p, f }: { p: SponsorPlace; f: SponsorForm }) => {
   const { price, open } = f.prices.places[p];
@@ -25,7 +25,7 @@ const Place = ({ p, f }: { p: SponsorPlace; f: SponsorForm }) => {
 export default async function sponsorPage() {
   const f = await readForm(), { prices } = f, open = PLACES.filter((p) => prices.places[p].open), least = Math.min(...open.map((p) => prices.places[p].price));
   title("Sponsor us");
-  const three = open.length === PLACES.length && prices.all.open, cost = priceOf(prices, PLACES), saved = PLACES.reduce((n, p) => n + prices.places[p].price, 0) - cost, w = filled({});
+  const deal = dealOf(prices), w = filled({});
   show(
     <Bar on="about" trial={f.trial}><a class="btn primary" href={APPLY}>Choose a place</a></Bar>,
     <div class="spo">
@@ -42,7 +42,7 @@ export default async function sponsorPage() {
         {f.visits !== null && <p class="spovisits"><b>{f.visits.toLocaleString("en-US")}</b> <span>visits to the site in the last 30 days, as our own statistics count them</span></p>}
         <ul class="spolist">
           {PLACES.map((p) => <Place p={p} f={f} />)}
-          {three && saved > 0 && <li><Where of="all" /><div><h3>All three together</h3><p>{`$${saved} less than one by one`}</p></div><div class="spocost"><Price n={cost} per={`for ${SPONSOR.days} days`} /><a href={`${APPLY}?place=all`}>{`Free from ${dayWords(firstFree(f.taken, PLACES, f.first), "en", f.today)}`}</a></div></li>}
+          {deal && <li><Where of="all" /><div><h3>All three together</h3><p>{savedWords(deal)}</p></div><div class="spocost"><Price n={deal.price} was={deal.was} per={`for ${SPONSOR.days} days`} /><a href={`${APPLY}?place=all`}>{`Free from ${dayWords(firstFree(f.taken, PLACES, f.first), "en", f.today)}`}</a></div></li>}
           <li><Where of="mail" /><div><h3>Weekly mail</h3><p>For people who asked for it, one sponsor in each, after the text</p></div><div class="spocost"><Price n={prices.mail} per="an issue" /><a href={`${APPLY}?place=mail`}>Not open yet, tell me when it is</a></div></li>
         </ul>
       </section>

@@ -4,11 +4,11 @@
  * approved or up, ?again=<id> goes on with one. What is typed for a new one stays in this browser until it is sent.
  */
 import { SPONSOR } from "../../../src/config";
-import { addDays, answerBy, dayOf, dayWords, firstFree, isDay, isFree, isPlace, lastDay, PLACES, priceOf } from "../../../src/places";
+import { addDays, answerBy, dayOf, dayWords, dealOf, firstFree, isDay, isFree, isPlace, lastDay, PLACES, priceOf } from "../../../src/places";
 import type { MySponsorships, SponsorPlace, Sponsorship } from "../../../src/me";
 import { action, computed, signal, type PageCtx } from "../../../lean";
 import { LoginForm } from "../../components/login";
-import { Bar, noWords, PLACE, Preview, WordFields, wrongIn, type Words, type Wrong } from "../../components/sponsorform";
+import { Bar, noWords, PLACE, Preview, savedWords, Was, WordFields, wrongIn, type Words, type Wrong } from "../../components/sponsorform";
 import { me } from "../../lib/me";
 import { readForm, readMine } from "../../lib/sponsor";
 import { app, BASE, data, kept, send, show, title } from "../../lib/site";
@@ -85,12 +85,8 @@ export default async function applyPage(ctx: PageCtx) {
     <label class={off ? "sporowpick off" : "sporowpick"}><input type="checkbox" checked={on} disabled={off} onChange={(e: Event) => change((e.target as HTMLInputElement).checked)} /><span><b>{name}</b><span class="meta">{where}</span></span><span class="n">{price}</span></label>
   );
   const total = () => priceOf(form.prices, places.value);
-  const deal = () => {
-    const { all } = form.prices, n = places.value.length;
-    if (!all.open || forSale.length < PLACES.length) return null;
-    const saved = PLACES.reduce((s, p) => s + form.prices.places[p].price, 0) - total();
-    return n === PLACES.length && saved > 0 ? `All three together, $${saved} less` : n === PLACES.length - 1 && all.price > total() ? `With the third place it is $${all.price} for all` : null;
-  };
+  const offer = dealOf(form.prices), all = () => places.value.length === PLACES.length;
+  const deal = () => (!offer || !places.value.length ? null : all() ? savedWords(offer) : `All three together are $${offer.price} instead of $${offer.was}`);
 
   const Days = () => (
     <section class="spodays"><h2><label for="spostart">The first day</label></h2>
@@ -126,7 +122,7 @@ export default async function applyPage(ctx: PageCtx) {
         </form>
         <div class="sposide">
           <Preview words={() => look.value} tab={() => tab.value} pick={(t) => { tab.value = t; }} tabs={kind === "words" ? old!.places : undefined} mail={kind === "new"} />
-          {kind !== "words" && <div class="spototal"><span>Total</span><b>{() => `$${total()}`}</b><span class="meta">{deal}</span></div>}
+          {kind !== "words" && <div class="spototal"><span>Total</span><span>{() => offer && all() && <><Was n={offer.was} /> </>}<b>{() => `$${total()}`}</b></span><span class="meta">{deal}</span></div>}
           <button type="submit" form="spoform" class="btn primary spofull" disabled={() => ship.busy.value || (kind !== "words" && nothing())}>{button}</button>
           {() => ship.error.value && <p class="ferr" role="alert">{ship.error.value}</p>}
           <p class="meta">{kind === "words" ? "We look at it within two working days" : () => (places.value.length ? "Nothing to pay now. The link to pay comes by mail once we have said yes" : "Nothing to pay. You get one mail, when it opens")}</p>

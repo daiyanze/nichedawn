@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { SPONSOR } from "../src/config";
 import type { AdminHome, AdminSponsorDone, AdminSponsors, MySponsorships, SponsorForm, SponsorPlace, SponsorsNow } from "../src/me";
-import { addDays, answerBy, cleanLine, cleanLink, dayOf, firstFree, isFree, lastDay, pictureType, priceOf, wrongWords } from "../src/places";
+import { addDays, answerBy, cleanLine, cleanLink, dayOf, dealOf, firstFree, isFree, lastDay, pictureType, priceOf, wrongWords } from "../src/places";
 import { sponsorMail, type SponsorNews } from "../src/sponsormail";
 import { listSponsors, readPrices, sponsorOverdue, sweepSponsors } from "../src/sponsors";
 import { site } from "./help/site";
@@ -39,6 +39,11 @@ describe("the rules", () => {
     expect(priceOf(p, ["table", "rail", "blog"])).toBe(89);
     expect(priceOf({ ...p, all: { price: 200, open: true } }, ["table", "rail", "blog"])).toBe(107);
     expect(priceOf({ ...p, all: { price: 89, open: false } }, ["table", "rail", "blog"])).toBe(107);
+    // the crossed-out price is what the three really cost one by one, and there is none when nothing is saved
+    expect(dealOf(p)).toEqual({ price: 89, was: 107, saved: 18, percent: 17 });
+    expect(dealOf({ ...p, all: { price: 107, open: true } })).toBeNull();
+    expect(dealOf({ ...p, all: { price: 89, open: false } })).toBeNull();
+    expect(dealOf({ ...p, places: { ...p.places, blog: { price: 29, open: false } } })).toBeNull();
   });
   test("the first free day is after everything in the way, and other places do not count", () => {
     const taken = [{ place: "table" as SponsorPlace, start: "2027-01-10", ends: "2027-02-08" }, { place: "rail" as SponsorPlace, start: "2027-02-20", ends: "2027-03-21" }];

@@ -42,10 +42,20 @@ export function firstFree(taken: SponsorTaken[], places: SponsorPlace[], from: s
   return day;
 }
 
+/** What places cost one by one. */
+const sumOf = (p: SponsorPrices, places: SponsorPlace[]) => places.reduce((n, x) => n + p.places[x].price, 0);
 /** The three together cost less than each on its own, while that is offered. */
 export function priceOf(p: SponsorPrices, places: SponsorPlace[]): number {
-  const sum = places.reduce((n, x) => n + p.places[x].price, 0);
+  const sum = sumOf(p, places);
   return places.length === PLACES.length && p.all.open ? Math.min(sum, p.all.price) : sum;
+}
+/**
+ * The offer of all three: what it costs, what the same places cost one by one, and the difference. Null while there is
+ * nothing to save, so a price is only ever crossed out when somebody would really pay it.
+ */
+export function dealOf(p: SponsorPrices): { price: number; was: number; saved: number; percent: number } | null {
+  const price = priceOf(p, PLACES), was = sumOf(p, PLACES), saved = was - price;
+  return PLACES.every((x) => p.places[x].open) && saved > 0 ? { price, was, saved, percent: Math.round((saved / was) * 100) } : null;
 }
 
 // ---------------------------------------------------------------- the words

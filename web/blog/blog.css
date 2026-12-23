@@ -51,15 +51,31 @@ html[lang="zh-CN"] .bgpost .md{line-height:1.85}
 .md-table small{display:inline-block;color:var(--text-secondary);font-size:12px;line-height:1.45}
 .bgpost .md-table th.n{min-width:4.5em}
 .bgpost .md-table td:nth-child(2){white-space:nowrap}
-/* what Pro costs (src/pricing.ts) */
-.proffer{display:grid;grid-template-columns:repeat(3,1fr);list-style:none;margin:40px 0 0;padding:0;border-block:1px solid var(--line)}
-.prways{display:flex;flex-wrap:wrap;gap:4px;margin-top:32px}.prways a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;font-size:14px;color:var(--text-secondary);text-decoration:none}.prways a[aria-current]{background:var(--surface-2);color:var(--text-primary)}.prways+.proffer{margin-top:16px}
-.proffer li{display:flex;flex-direction:column;padding:24px 0}.proffer li+li{padding-left:24px;border-left:1px solid var(--line)}
-.proffer h2{margin:0;font-size:17px;font-weight:500}.proffer p{margin:2px 0 0;font-size:14px;color:var(--text-secondary)}.proffer .prprice{margin:8px 0 4px;font-size:36px;line-height:1.2;font-weight:500;letter-spacing:-.02em;color:var(--text-primary);font-variant-numeric:tabular-nums}
-.proffer .btn{align-self:flex-start;justify-content:center;min-width:120px;min-height:44px;margin-top:auto;font-size:15px}.proffer p:last-of-type{margin-bottom:20px}
-.bg .prtable :is(th,td){height:40px;padding:0;border-bottom:1px solid var(--line);font-size:15px;text-align:right;font-variant-numeric:tabular-nums;white-space:normal}.bg .prtable :is(th,td):first-child{text-align:left}.prtable th{position:static;box-shadow:none;background:none}
+/* what Pro costs (src/pricing.ts): one card, and a switch between the lengths of time that radio buttons work without a script.
+   The three prices lie on top of each other, so nothing moves when another one is picked. */
+.prhead{text-align:center}.prhead p{text-wrap:balance}.prhide{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.prcard{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;margin:40px 0 0;padding:32px 24px 36px;border:0;border-radius:16px;background:var(--surface-2);text-align:center}
+.prcard h2{margin:0;font-size:20px;line-height:28px;font-weight:500;letter-spacing:-.01em}
+.prlong{position:relative;display:grid;grid-template-columns:repeat(3,1fr);box-sizing:border-box;width:100%;max-width:360px;margin-top:16px;padding:4px;border-radius:12px;background:var(--pill-h);--on:#fff}
+:root[data-theme="dark"] .prlong{--on:#454545}
+.prlong::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:8px;background:var(--on);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.prlong label{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:8px;font-size:15px;color:var(--text-secondary);white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none}
+.prlong label:hover{color:var(--text-primary)}.prlong small{font-size:12px;font-variant-numeric:tabular-nums}
+#long1:checked~.prlong::before{transform:translateX(100%)}#long2:checked~.prlong::before{transform:translateX(200%)}
+:is(#long0:checked~.prlong [for=long0],#long1:checked~.prlong [for=long1],#long2:checked~.prlong [for=long2]){color:var(--text-primary);font-weight:500}
+:is(#long0:focus-visible~.prlong [for=long0],#long1:focus-visible~.prlong [for=long1],#long2:focus-visible~.prlong [for=long2]){outline:2px solid var(--focus);outline-offset:2px}
+.prplans{display:grid;width:100%;margin-top:28px}.prplans>div{grid-area:1/1;visibility:hidden}
+:is(#long0:checked~.prplans>:nth-child(1),#long1:checked~.prplans>:nth-child(2),#long2:checked~.prplans>:nth-child(3)){visibility:visible}
+.prcard p{margin:0}.prprice{color:var(--text-secondary);font-size:18px}.prprice b{font-size:64px;line-height:1.1;font-weight:500;letter-spacing:-.04em;color:var(--text-primary);font-variant-numeric:tabular-nums}
+.prcard .prwith{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;margin-top:8px;font-size:15px;color:var(--text-secondary)}
+.prcard .btn{justify-content:center;box-sizing:border-box;min-width:200px;margin-top:24px}
+.prswap{margin:12px 0 0;text-align:center;font-size:14px}.prswap a{display:inline-flex;align-items:center;min-height:44px;color:var(--text-secondary);text-decoration:underline;text-decoration-color:var(--axis);text-underline-offset:3px}.prswap a:hover{color:var(--text-primary)}
+.bg>.prmore{margin-top:40px}.bg .prmore h2{margin:0 0 8px;font-size:20px;line-height:28px;font-weight:500;letter-spacing:-.01em}.bg .prmore h2:not(:first-child){margin-top:56px}
+.bg .prtable{width:100%}.bg .prtable :is(th,td){height:44px;padding:0 0 0 16px;border-bottom:1px solid var(--line);font-size:15px;font-weight:400;text-align:right;font-variant-numeric:tabular-nums;white-space:normal;color:var(--text-secondary)}.bg .prtable :is(th,td):first-child{padding:0;text-align:left}.bg .prtable td:first-child{color:var(--text-primary)}.bg .prtable :is(th,td):last-child{color:var(--text-primary);font-weight:500}.prtable th{position:static;box-shadow:none;background:none}
 .bg .prsame{display:flex;flex-wrap:wrap;gap:4px 16px;margin:16px 0 0;font-size:14px;color:var(--text-secondary)}.prsame span:first-child{color:var(--text-primary)}
-@media (max-width:560px){.proffer{grid-template-columns:1fr}.proffer li+li{padding-left:0;border-left:0;border-top:1px solid var(--line)}}
-.bg>.proffer+.md{margin-top:48px}.bg>.md h2:not(:first-child){margin-top:40px}
+.prfacts{margin:0}.prfacts div{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 24px;padding:14px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.55}.prfacts dt{color:var(--text-secondary)}.prfacts dd{margin:0;text-wrap:pretty}
+html[lang="zh-CN"] :is(.prcard h2,.bg .prmore h2){font-weight:600;letter-spacing:0}
+@media (max-width:560px){.prcard{padding:28px 16px 32px}.prfacts div{grid-template-columns:1fr}.prcard .btn{width:100%;max-width:360px}}
+@media (prefers-reduced-motion:reduce){.prlong::before{transition:none}}
 /* who sells it (docs/legal): two columns of words */
 .law .md-table td:first-child{min-width:7em}.law .md-table td:nth-child(2){white-space:normal}

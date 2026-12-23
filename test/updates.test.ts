@@ -1,6 +1,6 @@
 /** What tells open pages that a new version is up (src/updates.ts): the object behind /api/live and who may connect. */
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { live, Updates } from "../src/updates";
+import { announce, live, Updates } from "../src/updates";
 
 const g = globalThis as Record<string, unknown>;
 beforeAll(() => { g.WebSocketRequestResponsePair = class { constructor(public request: string, public response: string) {} }; });
@@ -36,4 +36,11 @@ test("without a connection it says the version; another site cannot connect", as
   expect((await ask({ Upgrade: "websocket", Origin: "https://other.test" })).status).toBe(403);
   expect((await ask({ Upgrade: "websocket" })).status).toBe(403);
   expect((await ask({}, {})).status).toBe(404);
+});
+
+test("a new Worker wakes the object until it has the new code, then leaves it alone", async () => {
+  const says = ["old", "new", "new"], asked: string[] = [];
+  const env = { UPDATES: { idFromName: (n: string) => n, get: () => ({ fetch: async () => { asked.push(says[0]); return Response.json({ build: says.shift() }); } }) } as unknown as DurableObjectNamespace };
+  for (let i = 0; i < 4; i++) await announce(env, "new");
+  expect(asked).toEqual(["old", "new"]);
 });

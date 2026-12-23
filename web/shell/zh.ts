@@ -854,6 +854,7 @@ const dated = (text: string, to: Rule[1]): Rule => [new RegExp(`^${text.replaceA
 
 const RULES: Rule[] = [
   // Pro
+  [/^The payment page could not be opened\. (Stripe .+)$/, (m) => `付款页面打不开。Stripe 的说明：${m[1].replace(/^Stripe /, "")}`],
   [/^You have Pro until (\S+(?: \d\d:\d\d)?)$/, (m) => `Pro 有效期到 ${m[1]}`],
   [/^Start it by (\S+ \d\d:\d\d)\. It then lasts 24 hours$/, (m) => `请在 ${m[1]} 前启用，启用后 24 小时有效`],
   [/^Start it when you need it, within (\d+) days$/, (m) => `${m[1]} 天内需要时再启用`],

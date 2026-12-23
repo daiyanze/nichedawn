@@ -11,7 +11,7 @@ Nichedawn reads public pages of the Chrome Web Store and other browsers' stores 
 
 ## No advice and no promise
 
-The calls, scores and numbers are for reference. They can be wrong, late or missing. What you build, and what it costs you, is your decision.
+The calls, scores and numbers are for reference and are not advice. They can be wrong, late or missing. What you build, and what it costs you, is your decision.
 
 The site is offered as it is, without a warranty of any kind. It may change, pause or stop. As far as the law allows, whoever runs it is not liable for a loss that comes from using it or from not being able to. Rights that the law gives you and that cannot be signed away stay yours.
 

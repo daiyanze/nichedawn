@@ -49,8 +49,6 @@ const PHRASES: Record<string, string> = {
   "Corrections and removal": "更正和移除", "Atom feed": "Atom 订阅源", "Source on GitHub": "GitHub 源码", "Report a problem": "报告问题", "Project": "项目", "Daily terms (JSON)": "每日关键词（JSON）",
   "Finds new terms in the Chrome Web Store every day and says whether to build now, watch or skip": "每天找出 Chrome 应用商店里的新词，并判断现在做、观察还是跳过",
   "Data from public Chrome Web Store pages, read once a day": "数据来自 Chrome 应用商店的公开页面，每天读取一次",
-  "Not affiliated with Google or the Chrome Web Store": "与 Google 和 Chrome 应用商店没有关联",
-  "The calls are for reference, not advice": "判定只供参考，不构成建议",
   "MIT License": "MIT 许可证", "Terms of use": "使用条款", "Privacy policy": "隐私政策",
   // ---- the landing page (/, web/landing/index.html)
   "Nichedawn: see what is taking off in the Chrome Web Store": "Nichedawn：看清 Chrome 应用商店里什么正在起量",

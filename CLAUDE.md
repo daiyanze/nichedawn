@@ -12,6 +12,7 @@ mistake and its fix.
 - `bun lean/test/chrome.ts`: lean's DOM tests in a real Chrome (focus, input methods); run it after changing lean's drawing.
 - `DATA_DIR=<a clone of the data repository> bun run build`: the site into public/ (an empty folder works too).
 - `bun run routes`: write web/routes.gen.ts again after adding or renaming a page in web/pages/.
+- `bun run release <major|minor|patch>`: start the next version (README, "Releases"). Only when a release is asked for; other changes leave the version and CHANGELOG.md alone.
 
 ## Interface text
 

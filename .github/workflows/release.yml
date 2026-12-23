@@ -1,0 +1,42 @@
+name: release
+# Puts a new version on the Releases page once it is live: after a deploy, when package.json has a version without a tag yet.
+# The text is that version's part of CHANGELOG.md. A new version starts with `bun run release <major|minor|patch>` (README, "Releases").
+on:
+  workflow_run:
+    workflows: [deploy]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+concurrency: release
+permissions:
+  contents: write # the tag and the release
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+      - name: Is there a new version?
+        id: version
+        run: |
+          version=$(jq -r .version package.json)
+          if git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
+            echo "v$version is already out"
+          else
+            echo "new=$version" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.version.outputs.new != ''
+        uses: oven-sh/setup-bun@v2
+      - name: Tag it and write the release
+        if: steps.version.outputs.new != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.new }}
+        run: |
+          bun scripts/release.ts notes > "$RUNNER_TEMP/notes.md"
+          # the commit that raised the number, not whatever was merged after it
+          commit=$(git log -1 --format=%H -S"\"version\": \"$VERSION\"" -- package.json)
+          gh release create "v$VERSION" --target "$commit" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest

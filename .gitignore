@@ -10,3 +10,4 @@ web/.dev/
 extra.log
 mails/
 run-facts.json
+extension/*.zip

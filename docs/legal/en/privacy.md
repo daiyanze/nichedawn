@@ -54,9 +54,13 @@ The site sets cookies only to log you in and keep you logged in. Without an acco
 
 ## The Chrome extension
 
-The extension looks at the address of the open tab to see whether it is a Chrome Web Store search. If it is, the search words are sent to this site to look them up. Other addresses are not sent or stored.
+The extension sees the address of a tab only while it shows the Chrome Web Store; Chrome does not tell it any other address. On a store search it looks the words up in lists it downloads from this site, so the words stay on your computer. They are sent to this site only when you press the button to check a term now. What was found for a term is kept in your browser until the end of the day.
+
+If you connect your account, the token you paste is kept in your browser and sent to this site with each request, and nowhere else. Disconnecting removes it.
 
 When you press the button to check your own extensions, Chrome asks for your permission first. The extension then reads which extensions you have, compares them on your computer with a list of the whole store that it downloads from this site, and gives the permission back. Which extensions you have is not sent to us and not stored.
+
+The extension uses this information only to show you its readings. It is not sold, not used for advertising or credit decisions, and not passed to anyone else. The use of information received from Google APIs will adhere to the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements.
 
 ## How it is protected
 

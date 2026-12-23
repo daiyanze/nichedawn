@@ -2,7 +2,7 @@
 
 While you search the Chrome Web Store, a side panel shows Nichedawn's reading of the term you searched,
 without leaving the page. Anywhere else it lists the terms the newest scan found and takes any term you
-type. Manifest V3, one side panel, no popup, no options page. Not published to the store.
+type. Manifest V3, one side panel, no popup, no options page.
 
 ## Load it in Chrome
 
@@ -53,9 +53,10 @@ and on install.
 
 ## Privacy and permissions
 
-`sidePanel`, `tabs` (to read the active tab's address), `storage`, `alarms`, and the site's own origin.
+`sidePanel`, `storage`, `alarms`, the site's own origin, and `chromewebstore.google.com`: with that origin Chrome gives the
+panel the address of store tabs and of no others, so the `tabs` permission ("Read your browsing history") is not needed.
 No content script, no page is read, no browsing history is kept or sent, no remote code. What is sent is
-the term and, once you connect your account, your token, to the Nichedawn site and nowhere else. The token
+a term when **Check it now** is pressed and, once you connect your account, your token, to the Nichedawn site and nowhere else. The token
 is kept in this browser (`chrome.storage.local`).
 
 `management` is optional: Chrome asks for it when **My extensions** is used, not at install, and the panel gives it back as
@@ -63,6 +64,20 @@ soon as the list is read (`src/installed.ts`). The panel downloads the list of t
 computer, so the site never learns which extensions they have. Do not look them up one by one through `/api/item`: that
 would tell it. Do not touch `chrome.management` before the permission is granted: Chrome then keeps the object without `getAll`
 for as long as the panel is open.
+
+## Publish a new version
+
+Raise `version` in `manifest.json` and merge. `.github/workflows/extension.yml` then builds, uploads and submits it
+(`extension/publish.ts`, Chrome Web Store API v2), and Google puts it online once its review passes. While a review is still
+running the new version waits: the workflow looks again every day. Nothing is sent when the store already has that version, so
+a change to the extension without a higher version stays unpublished.
+
+`bun run ext:pack` writes the same package to `extension/nichedawn-<version>.zip`, for an upload by hand. The API cannot make a
+new listing or change its texts and pictures: those are edited in the [developer dashboard](https://chrome.google.com/webstore/devconsole).
+
+The workflow needs, in the repository's Actions settings: the secret `CWS_KEY` (the JSON key of a Google Cloud service account
+whose address is entered in the dashboard under Account) and the variables `CWS_PUBLISHER` (publisher ID) and `CWS_ITEM`
+(the extension's ID). Without them it does nothing.
 
 ## Code
 

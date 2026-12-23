@@ -1,0 +1,26 @@
+name: extension
+# Sends the extension to the Chrome Web Store when manifest.json has a newer version than the store (extension/publish.ts).
+# The daily run sends a version that had to wait for the review of the one before.
+on:
+  push:
+    branches: [main]
+    paths: ["extension/manifest.json", "extension/publish.ts", "extension/pack.ts", ".github/workflows/extension.yml"]
+  schedule:
+    - cron: "20 1 * * *" # 10:20 JST
+  workflow_dispatch:
+concurrency: extension
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CWS_KEY: ${{ secrets.CWS_KEY }}
+      CWS_PUBLISHER: ${{ vars.CWS_PUBLISHER }}
+      CWS_ITEM: ${{ vars.CWS_ITEM }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run ext:publish

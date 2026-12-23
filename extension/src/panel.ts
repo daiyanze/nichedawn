@@ -1,7 +1,8 @@
 /**
  * The side panel. It follows the active tab of its window: on a store search it shows Nichedawn's
  * reading of the searched term (screen one), anywhere else the terms the newest scan found (screen two)
- * with a box to check any term. It reads the tab's address only (chrome.tabs), never the page.
+ * with a box to check any term. It reads the tab's address only, and Chrome
+ * gives it the address of store pages alone (manifest.json host_permissions), never the page.
  *
  * Opened as a normal page with ?url=<address> (sidepanel.html?url=...), it shows what the panel would
  * show for that address and does not follow tabs: for previews and screenshots.
@@ -361,7 +362,10 @@ async function start(): Promise<void> {
   view = { screen: "term", term: "", typed: false };
   follow(placeOf(await active()));
   chrome.tabs.onActivated.addListener(async (i) => { if (i.windowId === win.id) follow(placeOf(await active())); });
-  chrome.tabs.onUpdated.addListener((_id, change, tab) => { if (change.url && tab.active && tab.windowId === win.id) follow(placeOf(change.url)); });
+  chrome.tabs.onUpdated.addListener((_id, change, tab) => {
+    // Chrome tells the address of a store page only; leaving the store shows as a load without one
+    if ((change.url || change.status === "loading") && tab.active && tab.windowId === win.id) follow(placeOf(tab.url));
+  });
   // back online: a screen that failed for want of a network tries again
   addEventListener("online", () => { if (root.querySelector(".state.offline")) void show(view); });
 }

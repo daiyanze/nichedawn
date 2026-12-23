@@ -1,8 +1,10 @@
 /**
  * The blog's script (src/blog.ts makes the pages, served at /blog). A page is plain HTML in its own language, at its
- * own address; this only makes the theme button and the language menu work.
+ * own address; this only makes the theme button and the language menu work, and puts whoever sponsors the blog under a post.
  */
-import { themeButton, watchExternal } from "../lean";
+import type { SponsorsNow } from "../src/me";
+import { render, themeButton, watchExternal } from "../lean";
+import { countSeen, SponsorEnd } from "./components/sponsor";
 import { EXTERNAL_REL } from "./lib/links";
 import { bindLangButton, type Lang } from "./shell/i18n";
 import { zh } from "./shell/zh";
@@ -19,3 +21,10 @@ watchExternal(EXTERNAL_REL);
 // the other language is another address: the same post there, or the list when it is not translated
 const goto = JSON.parse(document.body.dataset.goto!) as Record<Lang, string>;
 bindLangButton(document.getElementById("lang")!, here, (l) => location.assign(goto[l]));
+
+// under a post: whoever sponsors the blog, once the post itself is there. With nobody the place stays empty.
+const under = document.getElementById("postad");
+if (under) void fetch("/api/sponsor").then((r) => (r.ok ? (r.json() as Promise<SponsorsNow>) : null)).catch(() => null).then((now) => {
+  const w = now?.shown.blog;
+  if (w) render(under, () => { const at = SponsorEnd({ w, l: here }) as HTMLElement; countSeen(at, w.id, "blog"); return at; });
+});

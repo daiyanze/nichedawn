@@ -1,7 +1,7 @@
 ---
 title: Terms of use
 description: What you agree to when you use Nichedawn
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 By using Nichedawn, or by making an account on it, you agree to these terms. If you do not agree, please do not use it.
 
@@ -33,6 +33,17 @@ This part applies once you have an account.
 - Keep your personal tokens to yourself: whoever has one can read the data as you.
 - You can revoke a token, and delete your account, on the [account page](/app/account) at any time.
 - An account that breaks these terms may be closed.
+
+## Sponsors
+
+A few places on the site can hold a sponsor. This part applies when you ask for one.
+
+- We read every application and may say no, and we say why. Nothing is charged before we have said yes and you have paid.
+- A place is yours for {{sponsorDays}} days, from the first day we agreed on, and holds nobody else in that time. Days on which we failed to show your sponsorship are added.
+- If you are not happy with it, you get the whole price back when you ask within {{sponsorRefundDays}} days of its first day.
+- The text, logo and link have to be yours to use, true and lawful, and stay so. We do not take gambling, adult content or services that sell installs or reviews. A sponsorship that turns out to be one of these, or leads to something harmful, comes down.
+- If we take one down for a reason that is not yours, you get the price of the remaining days back.
+- It is always marked as a sponsor, and people who pay for the site do not see it. It changes no call, score or order, and we do not promise a number of views or clicks.
 
 ## The code and the data
 

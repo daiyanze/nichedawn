@@ -58,6 +58,8 @@ export interface TableOpts<R> {
   startAt?: number;
   /** rows to mark (and scroll to on the first load), such as the extension a link came from */
   mark?: (r: R) => boolean;
+  /** A row over the others that is none of them: not sorted, filtered or counted. The content of its one cell, once there is any. */
+  top?: { readonly value: object | null };
 }
 
 export const DAY = /^\d{4}(-\d{2}(-\d{2})?)?$/;

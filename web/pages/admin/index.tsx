@@ -12,13 +12,14 @@ const QUOTA: Record<AdminHome["site"]["full"][number]["id"], string> = { size: "
 interface Todo { what: string; why: string; to: string; go: string }
 
 function todos(h: AdminHome): Todo[] {
-  const { site, people } = h, asked = h.waiting.requests;
+  const { site, people } = h, asked = h.waiting.requests, sponsors = h.waiting.sponsors;
   return [
     ...(site.failing ? [{ what: `${count(site.errors)} of ${count(site.requests)} requests failed in 24 hours`, why: "", to: "/admin/monitor", go: "See monitoring" }] : []),
     ...h.fresh.filter(isBehind).map((f) => ({ what: f.day === null ? `${FRESH[f.id][0]}: none yet` : f.behind ? `${FRESH[f.id][0]} is ${f.behind} ${f.behind === 1 ? "day" : "days"} old` : "A newer scan is waiting", why: f.day && !f.behind ? "" : freshNote(f, h.now), to: "/admin/pipeline", go: "See the pipeline" })),
     ...site.full.map((q) => ({ what: `${QUOTA[q.id]} at ${Math.round((q.used / q.of) * 100)}% of this month's allowance`, why: "", to: "/admin/monitor", go: "See monitoring" })),
     ...(people.odd ? [{ what: `${people.odd} ${people.odd === 1 ? "person stands" : "people stand"} out`, why: "Far more requests than usual today", to: "/admin/users?show=odd", go: "See who" }] : []),
     ...(asked ? [{ what: `${asked} ${asked === 1 ? "publisher is" : "publishers are"} waiting for an answer`, why: "Corrections and removal", to: "/admin/requests", go: "See the requests" }] : []),
+    ...(sponsors ? [{ what: `${sponsors} ${sponsors === 1 ? "sponsor is" : "sponsors are"} waiting for you`, why: "Applications, new text, and money to send back", to: "/admin/sponsors", go: "See the sponsors" }] : []),
   ];
 }
 

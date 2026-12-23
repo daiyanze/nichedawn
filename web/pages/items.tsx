@@ -5,11 +5,14 @@
  */
 import { BOARD, type AllRow, type Board, type BoardKind, type GoneRow, type NewRow, type RisingRow } from "../../src/boards";
 import type { ItemHit } from "../../src/items";
-import { setQuery } from "../../lean";
+import { onCleanup, setQuery, signal } from "../../lean";
 import { dataTable, type Col } from "../components/datatable";
 import { Help, Stars } from "../components/ui";
 import { fmt, q, request, show, title } from "../lib/site";
 import { HitTable, ItemName, Mono, ask } from "../components/extension";
+import { countSeen, SponsorLine } from "../components/sponsor";
+import { lang } from "../shell/i18n";
+import { sponsors } from "../shell/sponsor";
 
 type Tab = "all" | BoardKind;
 const TABS: [Tab, string][] = [["all", "All"], ["new", "New listings"], ["gone", "Left the store"], ["rising", "Rising"]];
@@ -31,14 +34,32 @@ const ALL_COLS: Col<AllRow>[] = [
   { key: "gone", label: "missing since", type: "date", cell: (x) => <Mono v={x.gone} /> },
 ];
 
+/** Over the first row of these tables: who sponsors them, once the rows are there. */
+function sponsorRow() {
+  const top = signal<Node | null>(null);
+  let stop = () => {}, left = false;
+  onCleanup(() => { left = true; stop(); });
+  return {
+    top,
+    show: () => void sponsors().then(({ shown: { table: w } }) => {
+      if (!w || left) return;
+      const line = <SponsorLine w={w} l={lang} /> as HTMLElement;
+      top.value = line;
+      stop = countSeen(line, w.id, "table");
+    }),
+  };
+}
+
 /** The table of every extension the scan has read, drawn into `out`; `count` says how many match. */
 async function allTable(out: HTMLElement, count: HTMLElement) {
   let first: Board<AllRow> | null = null;
+  const sponsor = sponsorRow();
   // ?at=<id>&rank=<n>: opened from an extension's rank, at its page of the list, its row marked
   const sp = new URLSearchParams(location.search), at = sp.get("at"), rank = Number(sp.get("rank"));
   try {
     await dataTable<AllRow>(out, {
       cols: ALL_COLS,
+      top: sponsor.top,
       order: "users",
       dir: "desc",
       ...(at && rank > 0 ? { startAt: rank - 1, mark: (x: AllRow) => x.id === at } : {}),
@@ -54,6 +75,7 @@ async function allTable(out: HTMLElement, count: HTMLElement) {
         count.textContent = filtered ? `${fmt(pg.matched)} of ${fmt(first!.total)} match` : `${fmt(first!.total)} in all`;
       },
     }).ready;
+    sponsor.show();
     if (!first || !(first as Board<AllRow>).total) out.replaceChildren(<p class="meta">The scan has not read any extension yet.</p>);
   } catch (e) {
     out.replaceChildren(<p class="err">{(e as Error).message}</p>);
@@ -179,9 +201,11 @@ async function board(kind: BoardKind, days: number, sort: string, out: HTMLEleme
         { key: "day", label: "between", type: "date", cell: (x) => <Mono v={`${x.before_day} → ${x.day}`} /> }, C.created];
   const base = `/api/board?kind=${kind}&${kind === "rising" ? `sort=${sort}` : `days=${days}`}`;
   let first: Board<Row> | null = null;
+  const sponsor = sponsorRow();
   try {
     const table = dataTable<Row>(out, {
       cols,
+      top: sponsor.top,
       order: kind === "rising" ? (sort === "rate" ? "growth" : "gain") : "users",
       dir: "desc",
       empty: "No extension passes these filters.",
@@ -203,7 +227,8 @@ async function board(kind: BoardKind, days: number, sort: string, out: HTMLEleme
     await table.ready;
     const b = first as Board<Row> | null;
     if (!b?.latest) return void out.replaceChildren(<p class="meta">No finished scan yet.</p>);
-    if (!b.all) {
+    if (b.all) sponsor.show();
+    else {
       count.textContent = b.total ? `${fmt(b.total)} in all` : "";
       out.replaceChildren(
         <p class="meta">

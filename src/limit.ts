@@ -29,6 +29,8 @@ export function limitFor(path: string): keyof LimitEnv | null {
   if (path.startsWith("/api/auth/") || path.startsWith("/api/request")) return "LIMIT_LOGIN";
   // read once by every page that is opened, and cheap
   if (path === "/api/me") return null;
+  // so is who sponsors the site, and each page counts that it was seen
+  if (path === "/api/sponsor" || path === "/api/sponsor/seen" || path.startsWith("/api/sponsor/logo/")) return "LIMIT_PAGE";
   if (path.startsWith("/api/") || path === "/mcp" || path === "/follow.xml") return "LIMIT_API";
   if (SUMMARY_PAGE.test(path)) return "LIMIT_PAGE";
   return null;
@@ -49,6 +51,6 @@ export async function limited(req: Request, path: string, env: LimitEnv): Promis
     console.error("rate limit:", e);
   }
   if (ok) return null;
-  if (name === "LIMIT_PAGE") return new Response("Too many requests. Try again in a minute.", { status: 429, headers: { "Retry-After": "60" } });
+  if (name === "LIMIT_PAGE" && !path.startsWith("/api/")) return new Response("Too many requests. Try again in a minute.", { status: 429, headers: { "Retry-After": "60" } });
   return Response.json({ error: "Too many requests. Try again in a minute." }, { status: 429, headers: { "Retry-After": "60" } });
 }

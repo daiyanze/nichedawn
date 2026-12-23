@@ -279,6 +279,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests and the 
 │   ├── health.ts         sentinels and the day's health (is the scan to be trusted?)
 │   ├── mail.ts           every mail the site sends: the shared frame, the login code, sending through Cloudflare
 │   ├── requests.ts       corrections and removals asked for by publishers: the form and its admin page
+│   ├── sponsors.ts       sponsors: applications, the admin's answers, what is shown where, the counts (places.ts, sponsormail.ts)
 │   ├── removed.ts        taking an extension off the site, and putting it back
 │   ├── watch.ts          the Worker's daily check that the scan arrived
 │   ├── digest.ts         sends the day's alerts to Slack and by mail
@@ -443,6 +444,12 @@ The addresses in the secret `ADMIN_EMAILS` are administrators once they log in; 
 A publisher asks for a correction or a removal with the form at `/app/removal` ([`src/requests.ts`](src/requests.ts)). A mail asks them to confirm the address, whoever runs the site is told over the channels below, and an administrator answers at `/app/admin/requests`. The form is open while `LOGIN` is not `off` and `ADMIN_EMAILS` is set, because nobody could see the requests otherwise; until then the page points to GitHub.
 
 Removing an extension writes it to the table `removed` of the scan's database and deletes its rows there ([`src/removed.ts`](src/removed.ts)); they are kept for 30 days so that it can be put back. Before each scan and deploy, `bun run removed` writes that list to `removed.json` in the data folder and takes the extensions out of the files there; the scan then leaves them out wherever it reads the store. The history of the data repository still has the older files.
+
+### Sponsors
+
+A sponsor stands for 30 days in the first row of the tables on Extensions, at the foot of the sidebar, under blog posts, or in all three. Somebody applies at `/app/sponsor/apply` (what it is and costs is on `/app/sponsor`), an administrator answers at `/app/admin/sponsors`, and the sponsor follows it on `/app/sponsor/mine` ([`src/sponsors.ts`](src/sponsors.ts), [`src/places.ts`](src/places.ts), the mails in [`src/sponsormail.ts`](src/sponsormail.ts)). Payment is by hand: the administrator makes a payment link in Stripe for each one and marks it as paid; from then on it goes up and comes down by its dates.
+
+Until an administrator opens it under "Places and prices" there, the pages, the addresses under `/api/sponsor` and every sponsor on the site are for administrators only. Prices and which place is for sale are set in the same place, without a deploy. Whoever pays for Nichedawn sees no sponsor: `paysUs()` in `src/sponsors.ts` is the one place that decides it. Views and clicks are counted by the day and place in the accounts database, without who it was.
 
 ### Secrets
 

@@ -53,6 +53,13 @@ test("the replay and the store-wide publishers", () => {
     .toBe('把找词放回 <span class="mono">2025-12-20</span> 到 <span class="mono">2026-11-14</span> 每周重跑，用的是今天的用户数，不是<a href="/record">战绩</a>');
 });
 
+test("lines about a sponsorship, with their days", () => {
+  expect(zh("Free from 11 January 2027")).toBe("2027 年 1 月 11 日起可用");
+  expect(zh("30 days, until 9 February")).toBe("共 30 天，到 2 月 9 日");
+  expect(zh("is up, 17 days to go")).toBe("展示中，还有 17 天");
+  expect(zh("2 sponsors are waiting for you")).toBe("有 2 个赞助在等你");
+});
+
 test("the footer's words", () => {
   expect(zh("Corrections and removal")).toBe("更正和移除");
   expect(zh("Not affiliated with Google or the Chrome Web Store")).toBe("与 Google 和 Chrome 应用商店没有关联");

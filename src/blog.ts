@@ -129,6 +129,7 @@ ${jsonLd(ld)}`,
 <header class="bghead"><h1>${p.title}</h1><p>${p.description}</p>
 <p class="bgfacts">${time(p.day)}${p.updated && html`<span>${w.updated} ${time(p.updated)}</span>`}</p></header>
 <div class="md">${raw(markdown(p.text, { dropTitle: true, link: link(lang) }).html)}</div>
+<div id="postad"></div>
 <footer class="bgend"><p class="bgfacts"><a href="${blogPath(lang)}">${w.all}</a><a href="${BLOG}/${lang}/${p.slug}.md">${w.md}</a><a href="${REPO}/${lang}/${p.file}">${w.edit}</a></p>
 ${newer || older ? html`<nav class="docpager" aria-label="${w.more}">${step(newer, w.newer, "prev")}${step(older, w.older, "next")}</nav>` : null}</footer>
 </article>`,

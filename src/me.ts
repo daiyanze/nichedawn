@@ -110,7 +110,7 @@ export interface AdminHome {
   now: number; day: string; fresh: AdminFresh[]; today: AdminRun[];
   site: { requests: number; errors: number; failing: boolean; full: AdminMonitor["quotas"] };
   people: { all: number; odd: number; week: number; token: number; days: { day: string; n: number }[] };
-  waiting: { pipeline: number; monitor: number; users: number; requests: number };
+  waiting: { pipeline: number; monitor: number; users: number; requests: number; sponsors: number };
 }
 
 /** What a publisher asks for with the form (requests.ts). */
@@ -147,3 +147,40 @@ export interface AdminMail { templates: MailTemplate[]; mailings: AdminMailing[]
 export interface AdminMailingPage extends AdminMailing { missed: { email: string; state: "failed" | "unsure" | "off"; error: string | null }[]; people: MailPerson[] }
 /** The answer to one step of the sending. error: why it stopped for now. */
 export interface MailStep { mailing: AdminMailing; error: string | null }
+
+// ---------------------------------------------------------------- sponsors (sponsors.ts, places.ts)
+
+/** The first row of the extension tables, the foot of the rail, the end of a blog post. */
+export type SponsorPlace = "table" | "rail" | "blog";
+/** What the administrator sets. on: the pages for sponsors are open and sponsors are shown; until then only an administrator sees any of it. all: the three together. mail: the weekly mail, an issue; not sold yet. */
+export interface SponsorPrices { on: boolean; places: Record<SponsorPlace, { price: number; open: boolean }>; all: { price: number; open: boolean }; mail: number }
+/** Days a place is taken, both included. */
+export interface SponsorTaken { place: SponsorPlace; start: string; ends: string }
+/** logo: the address of the picture. zh: the line for people who read Chinese, "" when there is none. */
+export interface SponsorWords { name: string; line: string; zh: string; url: string; logo: string }
+/** GET /api/sponsor: what to show where. Empty for whoever pays. offer: the free place in the rail may say that it can be had. */
+export interface SponsorsNow { shown: Partial<Record<SponsorPlace, SponsorWords & { id: string }>>; offer: boolean }
+/** GET /api/sponsor/form. visits: to the site in the last 30 days, null when not known. trial: still closed to others. */
+export interface SponsorForm { prices: SponsorPrices; today: string; first: string; last: string; taken: SponsorTaken[]; visits: number | null; trial: boolean }
+/**
+ * open: waits for our answer. ask: we asked for a change. approved: waits for the payment. paid: shown from start to ends.
+ * lapsed: not paid or not changed in time. cancelled: by the sponsor. stopped: taken down.
+ */
+export type SponsorState = "open" | "ask" | "approved" | "paid" | "declined" | "lapsed" | "cancelled" | "stopped";
+export type SponsorStep = "asked" | "change-asked" | "edited" | "approved" | "paid" | "declined" | "lapsed" | "cancelled" | "stopped" | "refund-asked" | "refunded" | "words-sent" | "words-ok" | "words-no" | "longer";
+export interface Sponsorship extends SponsorWords {
+  id: string; at: number; places: SponsorPlace[]; start: string; ends: string; price: number; note: string; state: SponsorState;
+  /** when it came into that state */
+  since: number; next: SponsorWords | null; due: number | null; pay: string | null; receipt: string | null; said: string | null; refund: "asked" | "done" | null;
+  counts: { day: string; place: SponsorPlace; views: number; clicks: number }[];
+  log: { at: number; what: SponsorStep }[];
+}
+/** GET /api/sponsor/mine, and the answer to every change there. */
+export interface MySponsorships { today: string; list: Sponsorship[]; wish: boolean }
+export interface AdminSponsorship extends Sponsorship { email: string; lang: Tongue; account: boolean }
+/** /api/admin/sponsors. The ones to look at first. wishes: how many people want to hear of the weekly mail. */
+export interface AdminSponsors { now: number; today: string; prices: SponsorPrices; list: AdminSponsorship[]; wishes: number }
+/** What a change there answers. error: why the mail to the sponsor did not go out. */
+export interface AdminSponsorDone { page: AdminSponsors; id: string; error: string | null }
+/** Does the link open, and where does it end? */
+export interface SponsorLink { opens: boolean; status: number; host: string }

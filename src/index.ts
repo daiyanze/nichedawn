@@ -11,6 +11,7 @@
  * /legal/terms and /legal/privacy are made the same way (legal.ts), and so are the pages for readers from a search engine or an AI answer:
  * /manual (manual.ts), /record (recordpage.ts), /weekly (report.ts) and /llms.txt (llms.ts).
  * /api/request takes a publisher's request to have an entry corrected or removed (requests.ts).
+ * /api/sponsor* is who sponsors the site, and how to become one (sponsors.ts).
  * Accounts: /api/me, /api/auth/* and /api/account* (account.ts), and /api/admin/* for administrators (admin.ts). rules.ts says who may use which feature
  * of the data and how often a day, as set on /app/admin/limits; gate.ts says which addresses are open to all whatever is set there.
  * The site is at nichedawn.com; its earlier addresses send pages there (home.ts).
@@ -35,6 +36,7 @@ import { manualFile, MANUAL } from "./manual";
 import { recordFile, RECORD_PAGE } from "./recordpage";
 import { weeklyFile } from "./report";
 import { signals } from "./signals";
+import { sponsorApi, sponsorOverdue, sweepSponsors } from "./sponsors";
 import { storePage } from "./storepage";
 import { mailOff, sweepMailings } from "./mailing";
 import { overdue, requestApi, sweepRequests } from "./requests";
@@ -314,7 +316,8 @@ export default {
     ctx.waitUntil(watch(env));
     ctx.waitUntil(digest(env, (path, fallback) => json(env, HOME, path, fallback)));
     if (!env.ACCOUNTS) return;
-    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS)]));
+    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS), sweepSponsors(env)]));
+    ctx.waitUntil(sponsorOverdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(overdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(monitor(env, "24h").then((m) => alarm(m)).then((note) => note && send(env, note)));
   },
@@ -418,6 +421,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname === "/api/me") return me(req, url, env);
   if (url.pathname.startsWith("/api/auth/")) return authApi(req, url, env);
   if (url.pathname === "/api/request" || url.pathname === "/api/request/confirm") return requestApi(req, url, env, (p) => ctx.waitUntil(p));
+  if (url.pathname === "/api/sponsor" || url.pathname.startsWith("/api/sponsor/")) return sponsorApi(req, url, env, caller, (p) => ctx.waitUntil(p));
   if (url.pathname === "/api/mail-off") return mailOff(req, url, env);
   if (caller && (url.pathname === "/api/account" || url.pathname.startsWith("/api/account/"))) return accountApi(req, url, env, caller);
   if (caller && url.pathname.startsWith("/api/admin/")) return adminApi(req, url, env, caller);

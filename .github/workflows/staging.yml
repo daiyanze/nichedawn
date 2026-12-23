@@ -49,7 +49,9 @@ jobs:
         run: bun run accounts
       - env:
           SITE_ENV: staging
-        run: bun run staging:deploy
+        run: |
+          set -o pipefail
+          bun run staging:deploy | tee deploy.log
       - name: Give the Worker its keys
         # only what staging may have: no Google or GitHub login, no key that starts jobs, and Stripe's test keys
         env:
@@ -67,3 +69,18 @@ jobs:
           done
           have=$(bunx wrangler secret list -c staging.jsonc)
           grep -q '"AUTH_SECRET"' <<< "$have" || openssl rand -hex 32 | tr -d '\n' | bunx wrangler secret put AUTH_SECRET -c staging.jsonc
+      - name: Check that it is closed without the password and works with it
+        # at its workers.dev address: it needs nothing set up in the dashboard, and Cloudflare turns these runners away at nichedawn.com
+        env:
+          VIEW_PASSWORD: ${{ secrets.STAGING_PASSWORD || secrets.VIEW_PASSWORD }}
+        run: |
+          site=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          code() { curl -s -m 20 -o /dev/null -w '%{http_code}' "$@"; }
+          for try in 1 2 3 4 5 6; do # new secrets take a moment to reach every machine
+            out="$(code "$site/") $(code "$site/data/index/days.json") $(code "$site/api/me")"
+            in="$(code -u "x:$VIEW_PASSWORD" "$site/") $(code -u "x:$VIEW_PASSWORD" "$site/app") $(code -u "x:$VIEW_PASSWORD" "$site/api/health")"
+            echo "without the password: $out; with it: $in"
+            [ "$out" = "401 401 401" ] && [ "$in" = "200 200 200" ] && { curl -s -u "x:$VIEW_PASSWORD" "$site/api/health"; exit 0; }
+            sleep 5
+          done
+          echo "::error::The staging site does not answer as it should."; exit 1

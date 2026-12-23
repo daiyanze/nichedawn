@@ -8,7 +8,7 @@ mistake and its fix.
 ## Branches
 
 - Start from `develop` and open pull requests against `develop`. A merge there goes to the staging site only (README, "Staging").
-- `main` is the live site. Only Grant decides when it goes live: then `develop` is merged into `main` with a merge commit, never squashed.
+- `main` is the live site. Only Grant decides when it goes live: then a copy of `develop`, the branch `go-live`, is merged into `main` with a merge commit, never squashed (README, "Staging"). Never open a pull request from `develop` itself: GitHub deletes a merged branch.
 - An urgent fix may go straight to `main` when he asks for it; merge `main` back into `develop` right after.
 - `main` stays the default branch: GitHub runs the scheduled scan and deploy from it.
 

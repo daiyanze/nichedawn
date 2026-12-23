@@ -27,8 +27,9 @@ const WORDS = {
     card: [
       "You pay by card, Apple Pay, Google Pay or Link on a page of Stripe, which can show the price in your own currency. Taxes are included",
       "The seller on your receipt is Link, a company of Stripe. Your card statement says LINK.COM",
-      "Pro starts as soon as the payment is through, and renews itself. Cancel on the account page whenever you like: it then runs to the end of what you paid",
-      `If you are not happy with it, ask for your money back on the account page within ${PRO.refundDays} days of subscribing. You get all of it as long as no day went past the numbers of a free account, and Pro ends at once`,
+      "A subscription starts as soon as the payment is through, and renews itself. Cancel on the account page whenever you like: it then runs to the end of what you paid",
+      `A single day is paid once. You start it yourself on the account page, within ${PRO.startDays} days of paying, and it lasts 24 hours. After those ${PRO.startDays} days it is gone`,
+      `If you are not happy with a subscription, ask for your money back on the account page within ${PRO.refundDays} days of subscribing. You get all of it as long as no day went past the numbers of a free account, and Pro ends at once. A single day can be sent back until you start it`,
       "This way is not open to buyers in China. They can pay in yuan with Alipay or WeChat Pay",
     ],
     facts: [
@@ -51,8 +52,9 @@ const WORDS = {
     card: [
       "在 Stripe 的页面上用信用卡、Apple Pay、Google Pay 或 Link 付款，页面可能换算成你当地的货币。价格已含税",
       "收据上的卖家是 Stripe 旗下的 Link，信用卡账单上显示 LINK.COM",
-      "付款成功后马上生效，到期自动续费。随时可以在账号页取消，取消后用到已付的这一期结束",
-      `不满意的话，订阅后 ${PRO.refundDays} 天内在账号页申请，只要每天都没超过免费账号的次数，就全额退款，Pro 随即结束`,
+      "订阅在付款成功后马上生效，到期自动续费。随时可以在账号页取消，取消后用到已付的这一期结束",
+      `1 天的只付一次，由你在账号页自己启用，启用后 24 小时有效。付款后 ${PRO.startDays} 天内没有启用就作废`,
+      `订阅不满意的话，${PRO.refundDays} 天内在账号页申请，只要每天都没超过免费账号的次数，就全额退款，Pro 随即结束。1 天的启用后不能退`,
       "这种方式不向中国的买家开放，请用人民币付款",
     ],
     facts: [
@@ -91,11 +93,11 @@ export function pricingPage(frame: string, lang: BlogLang, offer: ProOffer, rule
   const plan = (title: string, price: string, lines: string[], buy: string, primary = false) => html`<li><h2>${title}</h2><p class="prprice">${price}</p>${lines.map((l) => html`<p>${l}</p>`)}<a class="btn${primary ? " primary" : ""}" href="${APP}/account?pay=${way}#pro" aria-label="${`${buy}: ${title}`}">${buy}</a></li>`;
   const less = (s: { month: number; year: number }) => (yearSaves(s) ? [w.saves(yearSaves(s))] : []);
   const plans = card
-    ? [plan(w.monthly, `$${sub!.month}`, [w.per.month, w.renews], w.subscribe), plan(w.yearly, `$${sub!.year}`, [w.per.year, w.renews, ...less(sub!)], w.subscribe, true)]
+    ? [plan(w.plan.day, `$${sub!.day}`, [w.once, w.start], w.buy), plan(w.monthly, `$${sub!.month}`, [w.per.month, w.renews], w.subscribe), plan(w.yearly, `$${sub!.year}`, [w.per.year, w.renews, ...less(sub!)], w.subscribe, true)]
     : [plan(w.plan.day, `¥${once!.day}`, [w.once, w.start], w.buy), plan(w.plan.month, `¥${once!.month}`, [w.once], w.buy), plan(w.plan.year, `¥${once!.year}`, [w.once, ...less(once!)], w.buy, true)];
   const ways = once && sub ? html`<nav class="prways" aria-label="${w.ways}">${(["usd", "yuan"] as const).map((x) => html`<a href="?pay=${x}"${x === way ? raw(' aria-current="true"') : null}>${w.pay[x]}</a>`)}</nav>` : null;
   const main = html`<header class="bghead"><h1>${w.title}</h1><p>${w.lede}</p></header>
-${ways}<ul class="proffer${card ? " two" : ""}">${plans}</ul>
+${ways}<ul class="proffer">${plans}</ul>
 <section class="md"><h2>${w.what}</h2>
 <table class="prtable"><thead><tr><th>${w.feature}</th><th>${w.free}</th><th>${w.pro}</th></tr></thead>
 <tbody>${differ.map((x) => html`<tr><td>${name(x.f)}</td><td>${cell(x.member)}</td><td>${cell(x.pro)}</td></tr>`)}<tr><td>${w.ads}</td><td>${w.shown}</td><td>${w.hidden}</td></tr></tbody></table>

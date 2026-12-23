@@ -1,5 +1,5 @@
-/** Pro on the account page: until when somebody has it, buying it in yuan or subscribing in US dollars, what they paid, cancelling, and asking for the money back. Not there while it cannot be bought and never was. */
-import type { ProOrder, ProPage, ProPlan, ProSub, ProSubPlan } from "../../src/me";
+/** Pro on the account page: until when somebody has it, buying it in yuan or by card in US dollars (a day, or a subscription), what they paid, cancelling, and asking for the money back. Not there while it cannot be bought and never was. */
+import type { ProCurrency, ProOrder, ProPage, ProPlan, ProSub, ProSubPlan } from "../../src/me";
 import { PRO } from "../../src/config";
 import { action, onMount, setQuery, signal } from "../../lean";
 import { readUses } from "../lib/left";
@@ -10,11 +10,13 @@ import { lang } from "../shell/i18n";
 /** Where Stripe lets people change their card and read their receipts. */
 const LINK = "https://app.link.com";
 const AT = "/api/account/pro", clears = [AT];
+const DAY = `Start it when you need it, within ${PRO.startDays} days`;
 const PLAN: Record<ProPlan, string> = { day: "1 day", month: `${PRO.days.month} days`, year: "1 year" };
 const day = (at: number) => new Date(at).toLocaleDateString("sv-SE"); // 2027-01-22, on the reader's own calendar
 const minute = (at: number) => `${day(at)} ${new Date(at).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}`;
 /** Whether the money can still come back, under what was bought. */
 const Back = ({ of }: { of: ProOrder | ProSub }) => (of.used ? <small>Used past the free limits, so the money stays paid</small> : of.back === null || ("start" in of && of.start !== null) ? null : <small>{`Money back until ${day(of.back)}, as long as no day goes past the free limits`}</small>);
+const SIGN: Record<ProCurrency, string> = { cny: "¥", usd: "$" };
 /** An end that is near needs its hour. */
 const endOf = (at: number) => (at - Date.now() < 2 * 86400_000 ? minute(at) : day(at));
 
@@ -37,8 +39,8 @@ export function ProPart() {
     },
     failed: () => { came.value = "late"; return undefined; },
   });
-  const buy = action(async (what: "buy" | "subscribe", plan: ProPlan) => {
-    const { url } = await send<{ url: string }>(`${AT}-${what}`, { plan, lang });
+  const buy = action(async (what: "buy" | "subscribe", plan: ProPlan, pay: "usd" | "yuan") => {
+    const { url } = await send<{ url: string }>(`${AT}-${what}`, { plan, lang, pay });
     location.href = url;
     // the button stays busy until the browser has left
     await new Promise((r) => setTimeout(r, 8000));
@@ -55,7 +57,7 @@ export function ProPart() {
 
   const Order = ({ o }: { o: ProOrder }) => (
     <div class="setrow">
-      <span><span>{PLAN[o.plan]}</span><small>{`Paid ¥${o.price} on ${day(o.paid)}`}</small>{o.start !== null && <small>{`Start it by ${minute(o.start)}. It then lasts 24 hours`}</small>}<Back of={o} /></span>
+      <span><span>{PLAN[o.plan]}</span><small>{`Paid ${SIGN[o.currency]}${o.price} on ${day(o.paid)}`}</small>{o.start !== null && <small>{`Start it by ${minute(o.start)}. It then lasts 24 hours`}</small>}<Back of={o} /></span>
       {o.state === "asked" ? <span class="meta">The money is on its way back</span> : o.state === "refunded" ? <span class="meta">Money sent back</span>
         : o.back !== null ? <>{() => (sure.value === o.id
           ? <span class="setacts"><button type="button" class="danger" disabled={() => refund.busy.value} onClick={() => refund.run(o.id)}>{o.start !== null ? "Yes, send it back" : "Yes, end these days"}</button><button type="button" onClick={() => { sure.value = null; refund.clear(); }}>Keep it</button></span>
@@ -85,9 +87,9 @@ export function ProPart() {
     if (unread.value && back) return <p class="ferr" role="alert">Could not read this. Open the page again</p>;
     if (!p || !(p.offer || p.until || p.orders.length || p.subs.length)) return null;
     const { offer } = p, runs = p.subs.find((s) => s.renews);
-    const Buy = ({ what, plan, name, more, price }: { what: "buy" | "subscribe"; plan: ProPlan; name: string; more: string; price: string }) => (
+    const Buy = ({ what, plan, name, more, price, pay = "yuan" }: { what: "buy" | "subscribe"; plan: ProPlan; name: string; more: string; price: string; pay?: "usd" | "yuan" }) => (
       <div class="setrow"><span><span>{name}</span><small>{more}</small></span>
-        <span class="setacts prbuy"><b translate="no">{price}</b><button type="button" disabled={() => buy.busy.value} aria-label={what === "subscribe" ? `Subscribe, ${name}` : p.until ? `Add ${name}` : `Buy ${name}`} onClick={() => buy.run(what, plan)}>{what === "subscribe" ? "Subscribe" : p.until ? "Add" : "Buy"}</button></span></div>
+        <span class="setacts prbuy"><b translate="no">{price}</b><button type="button" disabled={() => buy.busy.value} aria-label={what === "subscribe" ? `Subscribe, ${name}` : p.until ? `Add ${name}` : `Buy ${name}`} onClick={() => buy.run(what, plan, pay)}>{what === "subscribe" ? "Subscribe" : p.until ? "Add" : "Buy"}</button></span></div>
     );
     return (
       <section class="set" id="pro" ref={(el: HTMLElement) => { here = el; }}>
@@ -107,10 +109,11 @@ export function ProPart() {
                 <button type="button" aria-pressed={String(!card)} onClick={() => { buy.clear(); way.value = "yuan"; }}>Yuan, Alipay or WeChat Pay</button>
               </div>}
               <p class="meta">{`Money back within ${PRO.refundDays} days, as long as no day goes past the free limits`}</p>
+              {card && <p class="meta">Taxes are included. Not for buyers in China</p>}
               {!open && <p class="meta">Only administrators can buy it for now</p>}
               {card
-                ? (["month", "year"] as ProSubPlan[]).map((plan) => <Buy what="subscribe" plan={plan} name={plan === "month" ? "Monthly" : "Yearly"} more="Renews until you cancel, taxes included. Not for buyers in China" price={`$${sub![plan]}`} />)
-                : (["day", "month", "year"] as const).map((plan) => <Buy what="buy" plan={plan} name={PLAN[plan]} more={plan === "day" ? `Start it when you need it, within ${PRO.startDays} days` : "Paid once, with Alipay or WeChat Pay"} price={`¥${once![plan]}`} />)}
+                ? <><Buy what="buy" pay="usd" plan="day" name={PLAN.day} more={DAY} price={`$${sub!.day}`} />{(["month", "year"] as ProSubPlan[]).map((plan) => <Buy what="subscribe" pay="usd" plan={plan} name={plan === "month" ? "Monthly" : "Yearly"} more="Renews until you cancel" price={`$${sub![plan]}`} />)}</>
+                : (["day", "month", "year"] as const).map((plan) => <Buy what="buy" plan={plan} name={PLAN[plan]} more={plan === "day" ? DAY : "Paid once, with Alipay or WeChat Pay"} price={`¥${once![plan]}`} />)}
             </>;
           }}</>}
           {() => buy.error.value && <p class="ferr" role="alert">{buy.error.value}</p>}

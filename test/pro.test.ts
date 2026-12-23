@@ -7,7 +7,7 @@ import { daysOf, readSale, signedByStripe, sweepPro } from "../src/pro";
 import { sweepSubs, type Subscription } from "../src/prosub";
 import { site } from "./help/site";
 
-const SUB = { on: false, month: 9, year: 79 };
+const SUB = { on: false, day: 1, month: 9, year: 79 };
 const DAY = 86400_000, HOOK = "whsec_test", KEYS = { STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: HOOK };
 const frames = pricingFiles(await Bun.file("web/blog/index.html").text(), await Bun.file("web/landing/index.html").text());
 
@@ -93,7 +93,7 @@ describe("while it is closed", () => {
     expect([(await mei.ask("/pricing")).status, (await s.browser().ask("/pricing/zh")).status, (await boss.ask("/pricing")).status]).toEqual([404, 404, 200]);
     expect((await boss.ask("/pricing")).headers.get("X-Robots-Tag")).toBe("noindex");
     expect([(await mei.json<Me>("/api/me")).sold, (await boss.json<Me>("/api/me")).sold]).toEqual([false, true]);
-    expect((await page(boss)).offer).toEqual({ once: { day: 5, month: 60, year: 528, open: false }, sub: { month: 9, year: 79, open: false } });
+    expect((await page(boss)).offer).toEqual({ once: { day: 5, month: 60, year: 528, open: false }, sub: { day: 1, month: 9, year: 79, open: false } });
   });
   test("it cannot be opened without the keys, and nothing is sold without them", async () => {
     const { boss, page, hook } = await open(false, {});
@@ -459,6 +459,34 @@ describe("a subscription", () => {
     await sweepSubs(o.s.env, quiet, Date.now() + 31 * DAY);
     near((await o.page()).until, Date.now() + 60 * DAY);
   });
+  test("a single day by card: sold once by Managed Payments, started by hand, sent back before that", async () => {
+    const o = await subscribed(), buy = (plan: string) => o.mei.ask("/api/account/pro-buy", { body: { plan, lang: "en", pay: "usd" } });
+    expect((await buy("month")).status).toBe(400);
+    expect((await buy("day")).status).toBe(200);
+    const x = [...o.sessions.values()].at(-1)!, form = Object.fromEntries(o.forms.at(-1)!.form), id = x.client_reference_id;
+    expect(form).toMatchObject({ mode: "payment", "managed_payments[enabled]": "true", "line_items[0][price_data][currency]": "usd", "line_items[0][price_data][unit_amount]": "100", "line_items[0][price_data][tax_behavior]": "inclusive", "line_items[0][price_data][product_data][tax_code]": PRO.taxCode });
+    for (const k of Object.keys(form)) expect(k).not.toMatch(/custom_text|payment_method|adaptive_pricing/);
+    o.pay(x);
+    // the same number in yuan is not the price
+    await o.told("checkout.session.completed", { ...x, currency: "cny" });
+    expect((await o.page()).orders).toEqual([]);
+    await o.told("checkout.session.completed", x);
+    expect((await o.page()).orders).toMatchObject([{ id, plan: "day", price: 1, currency: "usd", starts: null }]);
+    expect((await o.boss.json<AdminPro>("/api/admin/pro")).orders).toMatchObject([{ price: 1, currency: "usd" }]);
+    near(((await (await o.act("start", id)).json()) as ProPage).until, Date.now() + DAY);
+    expect((await o.act("refund", id)).status).toBe(409);
+    expect((await buy("day")).status).toBe(200);
+    const y = o.pay([...o.sessions.values()].at(-1)!);
+    await o.told("checkout.session.completed", y);
+    expect((await o.act("refund", y.client_reference_id)).status).toBe(200);
+    await o.told("charge.refunded", { payment_intent: y.payment_intent, customer: "cus_1", refunded: true });
+    expect((await o.page()).orders.find((r) => r.id === y.client_reference_id)!.state).toBe("refunded");
+  });
+  test("prices saved before there was a day by card keep, and it starts with its first one", async () => {
+    const o = await subscribed();
+    o.s.rows("UPDATE settings SET value = ? WHERE key = 'pro'", JSON.stringify({ on: false, day: 5, month: 60, year: 528, sub: { on: true, month: 12, year: 99 } }));
+    expect((await o.page()).offer!.sub).toEqual({ day: PRO.first.sub.day, month: 12, year: 99, open: true });
+  });
   test("each way is opened by itself, and the page shows one at a time", async () => {
     const o = await subscribed(), out = o.s.browser(), read = async (at: string) => (await out.ask(at)).text();
     const [en, zh, enYuan, zhCard] = [await read("/pricing"), await read("/pricing/zh"), await read("/pricing?pay=yuan"), await read("/pricing/zh?pay=usd")];
@@ -466,7 +494,7 @@ describe("a subscription", () => {
     for (const t of [zh, enYuan]) { expect(t).toContain("¥60<"); expect(t).not.toContain("$79"); }
     for (const t of [en, zh, enYuan, zhCard]) expect(t).not.toMatch(/undefined|NaN|·|→/);
     await o.boss.ask("/api/admin/pro-sale", { body: { ...PRO.first, on: false, sub: { ...SUB, on: true } } });
-    expect((await o.page()).offer).toEqual({ once: null, sub: { month: 9, year: 79, open: true } });
+    expect((await o.page()).offer).toEqual({ once: null, sub: { day: 1, month: 9, year: 79, open: true } });
     expect(await read("/pricing/zh")).toContain("$79<");
     expect((await o.mei.ask("/api/account/pro-buy", { body: { plan: "day" } })).status).toBe(404);
   });

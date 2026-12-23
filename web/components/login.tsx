@@ -2,6 +2,7 @@
  * Logging in: the card with the ways in (LoginForm), the page that stands where a closed page would be (loginInstead),
  * and what the public summary of a term or an extension carries below it.
  */
+import { CONTACT } from "../../src/config";
 import type { Way } from "../../src/me";
 import { action, handleSubmit, Html, HttpError, onCleanup, onMount, signal, stripBase, type Child, type PageCtx } from "../../lean";
 import { me, over } from "../lib/me";
@@ -155,7 +156,7 @@ export const closedNote = () => { title("Closed"); show(<h1>This page is closed 
 
 /**
  * In place of a page once the day's uses of what it needs are used up (seen, lib/me.ts): which they were, when the next
- * ones come, and what a login gives. A page's public summary stays, with the note under it.
+ * ones come, and what a login or Pro gives; with Pro, where to ask for more. A page's public summary stays, with the note under it.
  */
 export function overNote() {
   const o = over.peek()!, pro = me.peek().sold ? o.pro : null, more = o.member && (o.member.limit === null || o.member.limit > o.limit), at = hour(o.resets);
@@ -171,6 +172,8 @@ export function overNote() {
         return still.length > 0 && <div class="lgstill"><h2>You can still use</h2><p>{still.map((id) => <Name id={id} />)}</p></div>;
       }}
       {pro && <p class="acts"><a class="btn primary" href="/pricing">{pro.limit === null ? "Go on without a limit with Pro" : `${fmt(pro.limit)} a day with Pro`}</a></p>}
+      {/* nothing higher to buy: whoever needs more says how much, which tells whether a larger plan is worth making */}
+      {me.peek().user?.pro && <p class="lgmore"><span>Not enough?</span> <a href={`mailto:${CONTACT}?subject=${encodeURIComponent(`Nichedawn Pro: ${FEATURE[o.feature]}`)}`}>Tell us how many you need</a> <span class="meta" translate="no">{CONTACT}</span></p>}
       {!o.member && <p class="lgsmall"><a href={`${BASE}/account#uses`}>See what you have left today</a></p>}
       {more && <LoginForm heading={o.member!.limit === null ? "Log in to go on without a limit" : `Log in for ${fmt(o.member!.limit)} a day`} lede="You stay on this page" />}
     </div>

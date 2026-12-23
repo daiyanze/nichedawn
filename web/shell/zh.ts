@@ -792,7 +792,7 @@ const PHRASES: Record<string, string> = {
   "What raises an alarm": "出现这些情况就报警", "No new extensions": "新增为 0", "The store list is read again every 10 minutes for an hour first": "先每 10 分钟重读一次，满 1 小时才报",
   "The scan stops": "同时停止扫描", "No results for today in the morning": "到早上还没有当天的数据",
   // Pro: on the account page, where uses are used up, and the administrator's pages
-  "Pro": "Pro", "Higher daily limits, and no sponsors on the site": "每天能用更多次，网站上不显示赞助", "What it gives": "包含什么", "See all prices": "看全部价格", "See what Pro gives": "看看 Pro 包含什么", "These are the limits of Pro": "这是 Pro 的次数",
+  "Pro": "Pro", "Higher daily limits, and no sponsors on the site": "每天能用更多次，网站上不显示赞助", "What it gives": "包含什么", "See all prices": "看全部价格", "See what Pro gives": "看看 Pro 包含什么", "These are the limits of Pro": "这是 Pro 的次数", "Not enough?": "不够用？", "Tell us how many you need": "告诉我们你要多少",
   "It does not renew itself": "到期不自动续费", "Thank you, the payment is through": "谢谢，付款成功", "Looking for your payment": "正在确认付款", "The payment is not confirmed yet": "还没确认到付款", "This can take a minute. If you paid, nothing is lost": "可能要等一分钟。已经付了的话不会丢", "Look again": "再查一次",
   "Only administrators can buy it for now": "现在只有管理员能买", "1 year": "1 年", "Paid once, with Alipay or WeChat Pay": "一次性付款，支付宝或微信支付", "Buy": "购买", "Add": "加购",
   "Yes, end these days": "确定退款，结束这段 Pro", "The money is on its way back": "退款处理中", "Go on without a limit with Pro": "用 Pro 不限次数",

@@ -198,7 +198,7 @@ startKeyboard({
   ] : []),
 });
 startInstall();
-startAccount(document.getElementById("acct")!);
+startAccount(document.getElementById("acct")!, document.querySelector<HTMLElement>(".footlinks")!);
 startAdmin(document.getElementById("anav")!);
 startSponsor(document.getElementById("railad")!);
 whenOver(overNote);

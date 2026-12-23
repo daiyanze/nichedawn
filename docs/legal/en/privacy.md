@@ -17,7 +17,7 @@ You can read this site without giving your name or e-mail address. It does not f
 
 ## What stays in your browser
 
-The theme and the language are stored in your browser, not in our database. So is the list of what you follow while you are not logged in; with an account it is kept there too, see below. An application to sponsor the site that you have not sent yet stays in your browser as well. When you open the Following page or use the feed of your list, the list is part of the address that is requested, so it can appear in the technical logs.
+The theme and the language are stored in your browser, not in our database. So is the list of what you follow while you are not logged in; with an account it is kept there too, see below. An application to sponsor the site that you have not sent yet stays in your browser as well, and so does what you fill in on the launch helper page. When you open the Following page or use the feed of your list, the list is part of the address that is requested, so it can appear in the technical logs.
 
 ## When you make an account
 

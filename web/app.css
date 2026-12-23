@@ -713,6 +713,19 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
 .winmine{margin-top:40px}.winmine h2{font-size:15px;font-weight:600;margin:0 0 8px}.winmine ul{list-style:none;margin:0;padding:0}.winmine li{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;min-height:44px;border-top:1px solid var(--grid)}.winmine li>span:first-child{flex:1;min-width:200px}.winmine b{font-weight:500}.winmine .acts{margin:0}.winmine .danger,.winmine .danger:hover{background:var(--spam);color:var(--surface-1)}.winmine .adquote{flex-basis:100%;margin-bottom:12px}
 @media (max-width:860px){.winone{grid-template-columns:minmax(0,1fr)}.winusers{grid-column:1;grid-row:auto}}
 
+/* ---- the launch helper: the extension on the left, the places to go through on the right ---- */
+.ln{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px 56px;align-items:start}.ln h2{font-size:15px;font-weight:600;margin:0 0 4px}
+.lnform{position:sticky;top:16px;display:grid;gap:6px}.lnform>label:not(.rqkind){margin-top:8px}.lnform p{margin:4px 0 0}.lnform .rqkind{padding:6px 0}.lnform .linkbtn{padding:0;min-height:0}
+.lnform :is(input:not([type=checkbox]),textarea){font:inherit;box-sizing:border-box;width:100%;min-height:36px;padding:0 10px;border:1px solid var(--axis);border-radius:var(--r-ctl);background:var(--surface-1);color:var(--text-primary)}.lnform textarea{padding:8px 10px;line-height:1.5;resize:vertical}
+.lnlist{max-width:820px}.lnlist>p{margin:0}.lnlist section{margin-top:28px}.lnul{list-style:none;margin:0;padding:0}
+.lnone{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:0 14px;align-items:start;padding:18px 0;border-top:1px solid var(--grid)}.lnul>li:first-child{border-top:0}
+.lnone>input{margin:3px 0 0;width:16px;height:16px;accent-color:var(--text-primary)}.lnone h3{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;font-size:15px;font-weight:600}.lnone h3 .meta{font-size:13px;font-weight:400}
+.lnbody p{margin:6px 0 0;line-height:1.55}.lnahead{font-weight:500}.lnbody ul{margin:6px 0 0;padding-left:18px;line-height:1.55;color:var(--text-secondary)}.lnbody li{margin:3px 0}.lnsrc{display:flex;flex-wrap:wrap;gap:2px 12px}
+.lndone :is(.lnahead,ul,.lnsrc){display:none}.lndone h3 a{color:var(--text-secondary)}
+.lnnot dl{margin:0}.lnnot dl>div{padding:12px 0;border-top:1px solid var(--grid);line-height:1.55}.lnnot dl>div:first-child{border-top:0}.lnnot dt{font-weight:500}.lnnot dd{margin:2px 0 0;color:var(--text-secondary)}.lnlist>section+p{margin-top:24px}
+@media (max-width:1000px){.ln{grid-template-columns:minmax(0,1fr)}.lnform{position:static}}
+@media (max-width:600px){.lnone{grid-template-columns:20px minmax(0,1fr)}.lnone>.copybtn{grid-column:2;justify-self:start;margin-top:12px;min-height:44px}.lnone>input{width:20px;height:20px}.lnform :is(input:not([type=checkbox]),textarea){min-height:44px;font-size:16px}.lnform .linkbtn{min-height:44px}}
+
 /* ---- the admin pages ---- */
 #anav{display:none}:root[data-admin] #anav{display:flex;flex-direction:column;flex:1}:root[data-admin] :is(#nav,.railad,.railrow .palbtn,#install,.acct,.foot){display:none}
 :root[data-admin] .phead h1{font-size:20px;font-weight:600}

@@ -53,6 +53,7 @@ The landing page is at `/`; every page of the app lives under `/app`, with Today
 - **Term page** at `/app/term?t=<term>`. One page per term: timing, who is there, what they leave open, the words rivals use, all read off the store data. A trend chart shows one measure day by day (users of new entrants, new entrants, leader users or early score) over a band with the term's status on each scanned day, and lists the days the status changed. Term names across the site lead here.
 - **Prototype prompt.** One button on every brief copies a prompt for a coding agent (Claude Code, Cursor, …) with the term, the rivals and the limits that keep a new extension reviewable.
 - **Wins** at `/app/wins`. Extensions people built from a term found here, sent in by their authors and looked at by an administrator before they are shown, with their users day by day. Open to everybody.
+- **Launch helper** at `/app/launch`. Where to tell people about a new extension, the rules of each place with the day they were read, and a prompt for an AI of your own that helps with the text. It runs in the browser: nothing typed there is sent, and the site calls no AI. The places are a list in [`src/launch.ts`](src/launch.ts). Open to everybody; another page can fill it in with `?name=&words=&term=&link=&site=`.
 - **Openings.** A term is flagged when its biggest extension left the store, has had no update for a year, or is rated under 3.5.
 - **Track record** at `/app/record`. Every term the scan flagged, with its leader's users 7, 30 and 90 days later, hits and misses alike, and a table of what entrants got by how late they launched. Nothing on it is picked by hand.
 - **Replay** at `/app/replay`. The term finder run on the past year from the store as it is today: what it would have found, and what became of it.
@@ -282,6 +283,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests (lean's 
 │   ├── amo.ts, stores.ts Firefox add-ons, and the terms open there
 │   ├── follow.ts, follows.ts  what a visitor follows, its feed, and the copy kept with the account
 │   ├── wins.ts           the Wins page: what people send in, and the admin's answers
+│   ├── launch.ts         the launch helper: the places, their rules and the prompts
 │   ├── replay.ts         the term finder run on the past year
 │   ├── summary.ts        the public summary of a term's and an extension's page
 │   ├── blog.ts, manual.ts, report.ts, recordpage.ts, legal.ts, landing.ts, llms.ts  the plain pages the build writes

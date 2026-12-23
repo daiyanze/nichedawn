@@ -132,8 +132,8 @@ const AfterSummary = ({ kind }: { kind: "term" | "item" }) => (
   </div>
 );
 
-/** The pages anyone may open: the guide, the login, the form for publishers, the pages for sponsors and the Wins page, which ask for a login themselves. */
-const OPEN = /^\/(login|removal|mail-off|sponsor(\/.*)?|wins(\/.*)?|method(\/.*)?)$/;
+/** The pages anyone may open: the guide, the login, the form for publishers, the pages for sponsors, the launch helper and the Wins page, which ask for a login themselves. */
+const OPEN = /^\/(login|launch|removal|mail-off|sponsor(\/.*)?|wins(\/.*)?|method(\/.*)?)$/;
 
 /** What to draw where a closed page would be; nothing for an open one. */
 export function loginInstead(ctx: PageCtx) {

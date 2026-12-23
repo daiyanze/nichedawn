@@ -27,6 +27,7 @@ If you already have an idea of your own, type it into [Check an idea](/check). T
 | Is my own idea still early? | [Check an idea](/check) |
 | What is happening in the whole store? | [Extensions](/items), [Publishers](/devs) |
 | Can the calls be trusted? | [Track record](/record), [Replay](/replay), [Wins](/wins) |
+| Where do I launch my extension? | [Launch helper](/launch) |
 | How do I get the data out? | [Alerts and data](/export), [Agent](/agent) |
 | When did the scan run, and how did it go? | [Scan log](/stats) |
 

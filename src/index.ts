@@ -26,7 +26,7 @@ import { adminApi, type AdminEnv } from "./admin";
 import { atom, type Alert } from "./alerts";
 import { loginMode, type AuthEnv } from "./auth";
 import { prototypePrompt, type Brief } from "./brief";
-import { APP, CHECK } from "./config";
+import { APP, CHECK, CONTACT } from "./config";
 import { allBoard, board, boardQuery } from "./boards";
 import { devItems, ensureTables, iconUrl, itemBrief, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
 import { authorized, needs, OPEN_FILE, PANEL_PAGE, refusal } from "./gate";
@@ -399,7 +399,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   /** For a tool of the MCP server: the use, or an error the agent can read. */
   const tool = async (feature: Feature, name = "") => {
     if (rules && limitOf(rules, feature, caller) === 0) throw new Error(caller ? "This is closed at the moment." : `This needs a personal token from ${url.origin}${APP}/account.`);
-    if (!(await spend(feature)).ok) throw new Error(overText(limitOf(rules!, feature, caller)!));
+    if (!(await spend(feature)).ok) throw new Error(overText(limitOf(rules!, feature, caller)!) + (caller?.pro ? ` Not enough? Write to ${CONTACT} and say how many you need.` : ""));
     if (feature === "mcp") used(env, feature, name);
   };
 

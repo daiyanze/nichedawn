@@ -1,11 +1,11 @@
-/** What a login gives and how much of it is left today: on the account page, at the foot of the rail, above a page with a limit, and once as a welcome. */
+/** What a login gives and how much of it is left today: on the account page, as a ring in the rail, above a page with a limit, and once as a welcome. */
 import type { Feature, UsesToday } from "../../src/me";
 import { onMount, signal } from "../../lean";
 import { FEATURE } from "../lib/features";
 import { hour, place, readUses, unread, uses } from "../lib/left";
 import { over } from "../lib/me";
 import { BASE, fmt, kept } from "../lib/site";
-import { byLeft, isLow, leftAt, PAGE } from "../lib/uses";
+import { byLeft, isLow, leftAt, PAGE, shareLeft } from "../lib/uses";
 
 /** A feature's name, as a link to the page it is used on. */
 export const Name = ({ id }: { id: Feature }) => (PAGE[id] ? <a href={BASE + (PAGE[id] === "/" ? "" : PAGE[id])}>{FEATURE[id]}</a> : <span>{FEATURE[id]}</span>);
@@ -54,7 +54,7 @@ export function UsesLeft() {
   );
 }
 
-/** At the foot of the rail: the feature nearest to its limit. A press opens all of them. */
+/** Beside the name in the rail: a ring, as full as the day's uses are. A press opens what is left of each feature. */
 export function RailLeft() {
   let btn!: HTMLButtonElement;
   const pop = (
@@ -64,25 +64,18 @@ export function RailLeft() {
   ) as HTMLElement;
   pop.addEventListener("beforetoggle", (e) => {
     if ((e as ToggleEvent).newState !== "open") return;
-    const r = btn.getBoundingClientRect();
+    const r = btn.parentElement!.getBoundingClientRect();
     pop.style.left = `${r.left}px`;
     pop.style.bottom = `${innerHeight - r.top + 6}px`;
     pop.style.maxHeight = `${r.top - 20}px`;
     void readUses();
   });
-  const Row = () => {
-    const u = uses.value!, first = u.admin ? undefined : byLeft(u.features).limited[0];
-    return (
-      <>
-        <span class="leftline"><span>{first ? FEATURE[first.id] : "Left today"}</span><span class="n">{!first ? "No limit" : first.left ? `${fmt(first.left)} of ${fmt(first.limit)} left` : "Used up"}</span></span>
-        {first && <span class="meter" aria-hidden="true"><i style={`width:${(100 * first.left) / first.limit}%`}></i></span>}
-      </>
-    );
-  };
-  const tone = () => { const u = uses.value, l = u && !u.admin ? byLeft(u.features).limited[0] : null; return `leftbtn${l && !l.left ? " out" : l && isLow(l) ? " low" : ""}`; };
+  const share = () => (uses.value ? shareLeft(uses.value) : 1);
   return (
     <>
-      <button type="button" class={tone} hidden={() => !uses.value} title="See what you have left today" ref={(el: HTMLButtonElement) => { btn = el; el.popoverTargetElement = pop; }}>{() => uses.value && <Row />}</button>
+      <button type="button" class={() => `leftbtn${share() <= 0.2 ? " low" : ""}`} hidden={() => !uses.value} aria-label="Left today" title="See what you have left today" ref={(el: HTMLButtonElement) => { btn = el; el.popoverTargetElement = pop; }}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><circle class="on" cx="10" cy="10" r="7.5" pathLength="100" stroke-dasharray={() => `${100 * share()} 100`} /></svg>
+      </button>
       {pop}
     </>
   );
@@ -114,7 +107,7 @@ export function Welcome() {
           {free.length > 0 && <div><h3>As often as you like</h3><ul>{free.map((id) => <li><Name id={id} /></li>)}</ul></div>}
           <div><h3>A number of times a day</h3><ul class="counted">{limited.map((l) => <li><Name id={l.id} /><b>{`${fmt(l.limit)} a day`}</b></li>)}</ul></div>
         </div>
-        <p class="meta">{`The counts start again every day at ${hour(u.resets)}, your time. What is left always shows above your name in the sidebar`}</p>
+        <p class="meta">{`The counts start again every day at ${hour(u.resets)}, your time. What is left always shows in the ring beside your name in the sidebar`}</p>
         {u.admin && <p class="meta">Administrators have no limits. This is what other people with a login see</p>}
         <button type="button" class="primary" onClick={close}>Got it</button>
       </section>

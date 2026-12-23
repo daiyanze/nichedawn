@@ -923,7 +923,7 @@ const RULES: Rule[] = [
   [/^([\d,.k]+) of ([\d,.k]+) left$/, (m) => `还剩 ${m[1]} / ${m[2]}`],
   [/^([\d,.k]+) of ([\d,.k]+) left today$/, (m) => `今天还剩 ${m[1]} / ${m[2]} 次`],
   [/^Used up, back at ([\d:]+)$/, (m) => `今天用完了，${m[1]} 恢复`],
-  [/^The counts start again every day at ([\d:]+), your time\. What is left always shows above your name in the sidebar$/, (m) => `次数每天 ${m[1]} 恢复（你的当地时间）。侧栏里你的名字上方，随时能看到还剩多少`],
+  [/^The counts start again every day at ([\d:]+), your time\. What is left always shows in the ring beside your name in the sidebar$/, (m) => `次数每天 ${m[1]} 恢复（你的当地时间）。侧栏里你的名字旁边有一个圆环，随时能看到还剩多少`],
   [/^All of it comes back at (.+), your time$/, (m) => `每天 ${m[1]} 恢复（你的当地时间）`],
   [/^The number after the slash is the limit a day\. It starts again at ([\d:]+)$/, (m) => `斜杠后是每天的上限，每天 ${m[1]} 重新计算`],
   [/^(Up|Down) ([\d,]+)%$/, (m) => `${m[1] === "Up" ? "增加" : "减少"} ${m[2]}%`],

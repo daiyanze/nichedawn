@@ -1,24 +1,25 @@
-/** The foot of the rail: who is logged in, a link to the account page (and to the admin pages, for an administrator); or the way to log in. Empty while accounts are off. */
-import { Html, render } from "../../lean";
-import { ic } from "../components/icons";
+/** The foot of the rail: who is logged in, a link to the account page and what is left today; or the way to log in. Empty while accounts are off. An administrator also gets a link to the admin pages in the footer. */
+import { effect, render } from "../../lean";
 import { RailLeft } from "../components/uses";
 import { me, whenEnded } from "../lib/me";
 import { BASE, data, redraw } from "../lib/site";
 
-export function startAccount(at: HTMLElement) {
+export function startAccount(at: HTMLElement, footer: HTMLElement) {
   whenEnded(() => { data.clear(); redraw(); });
+  // added only for an administrator: nobody else is to learn from the page that there is an admin
+  const admin = (<a href={`${BASE}/admin`}>Admin</a>) as HTMLElement;
+  effect(() => { if (me.value.user?.admin) footer.append(admin); else admin.remove(); });
   render(at, () => <>{() => {
     const { login, user } = me.value;
     if (user) {
       const name = user.name || user.email.split("@")[0];
-      return (<>
-        {user.admin && <a class="accttool" href={`${BASE}/admin`}><Html html={ic("admin")} />Admin</a>}
-        <RailLeft />
+      return (<div class="acctrow">
         <a class="acctme" href={`${BASE}/account`}>
           <span class="acctface" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
           <span class="acctwho" translate="no"><b>{name}</b><span>{user.email}</span></span>
         </a>
-      </>);
+        <RailLeft />
+      </div>);
     }
     return login === "off" ? null : <a class="btn acctin" href={`${BASE}/login`}>Log in</a>;
   }}</>);

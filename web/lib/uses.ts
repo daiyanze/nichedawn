@@ -21,6 +21,12 @@ export function leftAt(path: string, u: UsesToday): Left[] {
   return pageFeatures(path).flatMap((f) => limited.find((l) => l.id === f) ?? []);
 }
 
+/** How much of the day is left over all limited features, 0 to 1, each counting the same; 1 for an administrator, whom nothing stops. */
+export function shareLeft(u: UsesToday): number {
+  const { limited } = byLeft(u.features);
+  return u.admin || !limited.length ? 1 : limited.reduce((sum, l) => sum + l.left / l.limit, 0) / limited.length;
+}
+
 /** Few enough to say so. */
 export const isLow = ({ left, limit }: Left) => left > 0 && left <= limit / 5;
 

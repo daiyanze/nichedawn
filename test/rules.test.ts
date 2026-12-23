@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { LIMITS } from "../src/config";
 import { FEATURES, featuresOf, pageFeatures } from "../src/features";
 import type { AdminLimits, AdminUserPage, DayOver, Feature, Limit, Me, Rules, UsesToday } from "../src/me";
-import { byLeft, isLow, leftAt } from "../web/lib/uses";
+import { byLeft, isLow, leftAt, shareLeft } from "../web/lib/uses";
 import { network, nextDay, readRules, sweepVisitors } from "../src/rules";
 import { site } from "./help/site";
 
@@ -219,5 +219,11 @@ describe("what is left today", () => {
     const l = byLeft([{ id: "today", used: 0, limit: 5 }, { id: "check", used: 9, limit: 10 }, { id: "term", used: 7, limit: 5 }, { id: "feed", used: 1, limit: 0 }, { id: "mcp", used: 1, limit: null }]);
     expect(l.limited.map((x) => [x.id, x.left])).toEqual([["term", 0], ["check", 1], ["today", 5]]);
     expect(l.free).toEqual(["mcp"]);
+  });
+  test("the ring beside the name: the mean share left, full for an administrator", () => {
+    const u: UsesToday = { inForce: true, admin: false, resets: 0, features: [{ id: "download", used: 1, limit: 1 }, { id: "check", used: 1, limit: 2 }, { id: "terms", used: 0, limit: 5 }, { id: "feed", used: 1, limit: 0 }, { id: "mcp", used: 1, limit: null }] };
+    expect(shareLeft(u)).toBe(0.5);
+    expect(shareLeft({ ...u, admin: true })).toBe(1);
+    expect(shareLeft({ ...u, features: [] })).toBe(1);
   });
 });

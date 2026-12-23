@@ -107,6 +107,19 @@ jobs:
           have=$(bunx wrangler secret list) || exit 0
           grep -q '"AUTH_SECRET"' <<< "$have" || openssl rand -hex 32 | tr -d '\n' | bunx wrangler secret put AUTH_SECRET
           exit 0
+      - name: Tell open pages about the new version
+        # wakes the object that holds their connections (src/updates.ts) with the new code; a problem here is not a problem of the deploy
+        if: steps.gate.outputs.go == 'true' && env.KEEP_PASSWORD != 'true'
+        continue-on-error: true
+        run: |
+          want=$(grep -o 'name="build" content="[^"]*"' public/index.html | cut -d'"' -f4)
+          for i in $(seq 12); do
+            got=$(curl -fsS https://nichedawn.com/api/live | jq -r .build) || got=""
+            echo "$got"
+            [ "$got" = "$want" ] && exit 0
+            sleep 10
+          done
+          echo "::warning::/api/live does not answer with version $want"
       - name: Check that today's scan arrived
         # the daily run only: no results for today by now means the scan did not run or failed, and a failed run here is the alarm
         if: steps.gate.outputs.go == 'true' && env.DATA_REPO_TOKEN != '' && github.event_name == 'schedule'

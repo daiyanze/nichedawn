@@ -8,8 +8,10 @@ import { data, go, load, send, show, title } from "../../../lib/site";
 
 const AT = "/api/admin/mail";
 type Text = Omit<MailTemplate, "id" | "at">;
-/** What was typed and not saved when a page was left, by the id of its template ("" for a new one). */
-const left = new Map<string, Text>();
+/** What was typed and not saved when a page was left, by the id of its template ("" for a new one). Kept by the tab: the next page can be loaded whole (lib/update.ts). */
+const KEY = "templates";
+const left = new Map<string, Text>((() => { try { return JSON.parse(sessionStorage.getItem(KEY) ?? "[]") as [string, Text][]; } catch { return []; } })());
+const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify([...left])); } catch { /* kept until the tab loads again */ } };
 
 export default async function templatePage(ctx: PageCtx) {
   title("Template");
@@ -20,8 +22,9 @@ export default async function templatePage(ctx: PageCtx) {
   let over = false;
   const was = signal<Text>(t ? only(t) : { name: "", en: { subject: "", body: "" }, zh: { subject: "", body: "" } }), text = signal<Text>(left.get(id) ?? was.peek()), back = signal(left.has(id));
   left.delete(id);
+  keep();
   const dirty = computed(() => JSON.stringify(text.value) !== JSON.stringify(was.value));
-  onCleanup(() => { if (!over && dirty.peek()) left.set(id, text.peek()); });
+  onCleanup(() => { if (!over && dirty.peek()) { left.set(id, text.peek()); keep(); } });
   listen(window, "beforeunload", (e) => { if (dirty.peek()) e.preventDefault(); });
   const set = (part: Partial<Text>) => { missing.value = null; text.value = { ...text.peek(), ...part }; };
 

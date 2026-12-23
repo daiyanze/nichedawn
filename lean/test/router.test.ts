@@ -21,7 +21,7 @@ const data = createLoader({
 const open = (url: string, v: unknown) => gates.get(url)!(v);
 
 const outlet = document.createElement("main");
-let shown = 0, errors = 0, clicks = 0;
+let shown = 0, errors = 0, clicks = 0, newer = false;
 const count = signal(0), seen: string[] = [];
 const draw = (s: string) => { shown++; outlet.innerHTML = s; };
 
@@ -48,6 +48,7 @@ beforeAll(async () => {
       ["/file", pageRoute(async () => ({ default: () => draw("file"), reads: ({ query }) => [`/f/${query.get("n")}.json`], loading: () => "wait" }))],
     ],
     notFound: () => draw("not found"),
+    whole: () => newer,
     load: (u) => data.load(u, { signal: null }),
     onError: () => { errors++; outlet.textContent = "error"; },
   });
@@ -111,6 +112,27 @@ test("a listener a page put on document goes when the page is left", async () =>
   await settle();
   document.dispatchEvent(new Event("pointerdown"));
   expect(clicks).toBe(1);
+});
+
+test("a link is left to the browser once the app says a new version is up", async () => {
+  router.go("/fast");
+  await settle();
+  const a = document.createElement("a");
+  a.href = "/day/1";
+  document.body.append(a);
+  let left = false;
+  const stop = (e: Event) => { left = !e.defaultPrevented; e.preventDefault(); };
+  addEventListener("click", stop);
+  newer = true;
+  a.click();
+  await settle();
+  expect([left, outlet.textContent]).toEqual([true, "fast"]);
+  newer = false;
+  a.click();
+  await settle();
+  expect([left, location.pathname]).toEqual([false, "/day/1"]);
+  removeEventListener("click", stop);
+  a.remove();
 });
 
 test("a #part link lands on the part; a hash-only change does not draw the page again", async () => {

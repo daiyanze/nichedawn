@@ -148,7 +148,7 @@ describe("the settings", () => {
   });
   test("every feature has a first setting, and every page of the app's rail belongs to one", async () => {
     expect(Object.keys(LIMITS.first).sort()).toEqual([...FEATURES].sort());
-    const rail = [...(await Bun.file("web/index.html").text()).matchAll(/href="\/app(\/[\w/]*)?"/g)].map((m) => m[1] || "/").filter((p) => !/^\/(method|account|login|removal|wins)/.test(p));
+    const rail = [...(await Bun.file("web/index.html").text()).matchAll(/href="\/app(\/[\w/]*)?"/g)].map((m) => m[1] || "/").filter((p) => !/^\/(method|account|launch|login|removal|wins)/.test(p));
     expect(rail.length).toBeGreaterThan(8);
     for (const p of rail) expect([p, pageFeatures(p).length > 0]).toEqual([p, true]);
     expect(featuresOf("/data/runs/2026-12-22/day.json")).toContain("reports");

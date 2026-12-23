@@ -39,3 +39,9 @@ The store is read on the spot, so the first check of a term can take a few secon
 - **The store is limiting how fast we can read it**: the numbers come from the scan's last reading of each extension instead of a new one.
 
 The term stays in the address (`/app/check?t=…`), so the link can be shared.
+
+## When it is built
+
+[Launch helper](/launch) lists the places to tell people about a new extension, with what each one asks and how long before the launch you have to start. Fill in your extension and copy a prompt per place: your own AI then helps with the text. Where a site does not take text from an AI, the prompt only has it ask you questions and check your draft.
+
+Tick off what is done. All of it stays in your browser.

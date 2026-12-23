@@ -1,0 +1,59 @@
+/**
+ * Fills the scan's database of the staging site (staging.jsonc) and keeps it up to date with the data repository. Only ever
+ * writes to the staging database: it refuses to run without SITE_ENV=staging.
+ *
+ *   SITE_ENV=staging bun run staging:data [DATA_DIR] [--reseed]
+ *
+ * An empty database starts from the newest weekly backup of the real one in R2 (backup.yml), or, without one, from the
+ * data repository alone; that has everything but the version, permission and rating histories and the Firefox tables.
+ * Then every scanned day it does not have yet is added. --reseed empties it first.
+ */
+import { mkdir, readdir, rm } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { cli, d1, databaseId, daySql, DB, sh, STAGING } from "./d1";
+
+const BACKUPS = 35; // days to look back for a weekly backup
+
+/** The scanned days a database whose newest day is `newest` does not have. */
+export const missing = (days: string[], newest: string | null) => days.filter((d) => /^\d{4}-\d\d-\d\d$/.test(d) && (!newest || d > newest)).sort();
+
+/** The names a backup of `now`'s day or the days before it would have, newest first. */
+export const backupDays = (now: number, back = BACKUPS) => Array.from({ length: back }, (_, i) => new Date(now + 9 * 3600_000 - i * 86400_000).toISOString().slice(0, 10));
+
+if (import.meta.main) {
+  if (!STAGING) throw new Error("SITE_ENV=staging is not set: this would write to the real site's database");
+  const { data } = cli(), rows = async <T>(command: string) => (JSON.parse(await d1(false, { command }))[0]?.results ?? []) as T[];
+  await mkdir(".wrangler", { recursive: true });
+  await databaseId(DB);
+  const tables = async () => (await rows<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'")).map((t) => t.name);
+  let have = await tables();
+  if (process.argv.includes("--reseed") && have.length) {
+    await rows(have.map((t) => `DROP TABLE "${t}";`).join(" "));
+    have = [];
+  }
+  if (!have.includes("days")) {
+    const bucket = process.env.BUCKET || "nichedawn-backup", gz = resolve(".wrangler/seed.sql.gz"), sql = resolve(".wrangler/seed.sql");
+    let from = "";
+    for (const day of backupDays(Date.now())) {
+      const p = Bun.spawn(["bunx", "wrangler", "r2", "object", "get", `${bucket}/d1/${day}.sql.gz`, "--file", gz, "--remote"], { stdout: "ignore", stderr: "ignore" });
+      if ((await p.exited) === 0) { from = day; break; }
+    }
+    if (from) {
+      console.log(`starting from the backup of ${from}`);
+      await sh(["bash", "-c", `gunzip -c "$1" > "$2"`, "-", gz, sql]);
+      await d1(false, { file: sql });
+      await rm(sql); await rm(gz);
+    } else {
+      console.log("no backup found: starting from the data repository");
+      await sh(["bun", "run", "backfill:import", "--from-data", data]);
+    }
+  }
+  const newest = (await tables()).includes("days") ? (await rows<{ day: string | null }>("SELECT max(day) AS day FROM days"))[0]?.day ?? null : null;
+  for (const day of missing(await readdir(join(data, "runs")).catch(() => []), newest)) {
+    if (!(await Bun.file(join(data, "runs", day, "day.json")).exists())) continue;
+    const file = resolve(`.wrangler/d1-${day}.sql`);
+    await Bun.write(file, await daySql(data, day));
+    await d1(false, { file });
+    console.log(`${day} added`);
+  }
+}

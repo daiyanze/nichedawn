@@ -19,6 +19,7 @@
  * /api/health says whether the databases answer (healthz.ts), for the status page: a Worker of its own (src/status), where /status leads.
  * /api/live is a WebSocket that tells open pages when a new version is up (updates.ts).
  * The site is at nichedawn.com; its earlier addresses send pages there (home.ts).
+ * The staging copy runs this code too, under the rules of staging.ts.
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
 import { accountApi, allowed, authApi, count, countLimited, givenToken, identify, me, sweep, withCookies, type Caller } from "./account";
@@ -62,11 +63,12 @@ import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { alarm } from "./alarm";
 import { counted, monitor, sweepTraffic, tally } from "./traffic";
+import { staged, unlocked, type StageEnv } from "./staging";
 import { announce, live, type UpdatesEnv } from "./updates";
 import { featureOf, used } from "./usage";
 import { send, watch, type WatchEnv } from "./watch";
 
-export interface Env extends WatchEnv, LimitEnv, AuthEnv, AdminEnv, ProEnv, UpdatesEnv {
+export interface Env extends WatchEnv, LimitEnv, AuthEnv, AdminEnv, ProEnv, UpdatesEnv, StageEnv {
   ASSETS: Fetcher;
   /** optional: when set, every page and answer needs it (a private copy); the public site has none */
   VIEW_PASSWORD?: string;
@@ -325,12 +327,14 @@ function tools(env: Env, origin: string, ctx?: ExecutionContext, spend?: Spend):
 export { Updates } from "./updates";
 
 export default {
-  fetch: (req: Request, env: Env, ctx: ExecutionContext): Promise<Response> => {
+  fetch: (req: Request, given: Env, ctx: ExecutionContext): Promise<Response> => {
+    const env = staged(given);
     if (env.UPDATES) ctx.waitUntil(announce(env));
     return counted(req, env, ctx, (e) => respond(req, e, ctx));
   },
   /** The cron trigger (wrangler.jsonc): is today's scan in the database (watch.ts), and did the site do well since yesterday (traffic.ts)? */
-  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(_event: ScheduledController, given: Env, ctx: ExecutionContext): Promise<void> {
+    const env = staged(given);
     ctx.waitUntil(watch(env));
     ctx.waitUntil(digest(env, (path, fallback) => json(env, HOME, path, fallback)));
     if (!env.ACCOUNTS) return;
@@ -351,6 +355,8 @@ async function whoWasLimited(req: Request, url: URL, env: Env) {
 async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const away = moved(req);
   if (away) return away;
+  const closed = unlocked(env);
+  if (closed) return closed;
   // On a copy with a password: the install manifest and the app icons say nothing about the data, and a browser
   // fetches them without the password when it installs the site as an app, so they are served before it is asked for.
   if (req.method === "GET" && OPEN_FILE.test(new URL(req.url).pathname)) {
@@ -360,7 +366,8 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     const rules = await (await env.ASSETS.fetch(new Request(origin + pathname))).text();
     return new Response(`${rules.trimEnd()}\n\nSitemap: ${origin}/sitemap.xml\n`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
   }
-  if (!authorized(req, env))
+  // Stripe has no password; it signs its messages (stripe.ts)
+  if (!authorized(req, env) && new URL(req.url).pathname !== "/api/stripe")
     return new Response("Password required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="nichedawn"' } });
   const url = new URL(req.url);
   const over = await limited(req, url.pathname, env);

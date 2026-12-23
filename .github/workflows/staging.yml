@@ -1,0 +1,69 @@
+name: staging
+# Uploads the branch develop to the staging site (staging.jsonc; README, "Staging"): on every push to develop, or by hand from that
+# branch. A workflow of its own, not a switch in deploy.yml, so a mistake here cannot reach the real site. It reads the real
+# site's data and writes only to the staging Worker and its two databases.
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      reseed:
+        description: Empty the scan's staging database and fill it again from the newest backup
+        type: boolean
+        default: false
+concurrency: staging
+permissions:
+  contents: read
+jobs:
+  staging:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATA_REPO: ${{ vars.DATA_REPO || 'daiyanze/nichedawn-data' }}
+      BUCKET: ${{ vars.BACKUP_BUCKET || 'nichedawn-backup' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DATA_REPO }}
+          token: ${{ secrets.DATA_REPO_TOKEN }}
+          path: data
+          persist-credentials: false # nothing here may push to it
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Leave out what publishers asked to have removed
+        # without SITE_ENV: the list of the real site
+        run: bun run removed data
+      - name: Bring the staging copy of the scan's database up to date
+        env:
+          SITE_ENV: staging
+          RESEED: ${{ inputs.reseed && '--reseed' || '' }}
+        run: bun run staging:data data $RESEED
+      - name: Bring the staging accounts database up to date
+        # new migrations run here before they ever meet the real accounts
+        env:
+          SITE_ENV: staging
+        run: bun run accounts
+      - env:
+          SITE_ENV: staging
+        run: bun run staging:deploy
+      - name: Give the Worker its keys
+        # only what staging may have: no Google or GitHub login, no key that starts jobs, and Stripe's test keys
+        env:
+          VIEW_PASSWORD: ${{ secrets.STAGING_PASSWORD || secrets.VIEW_PASSWORD }}
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+          STRIPE_SECRET_KEY: ${{ secrets.STAGING_STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STAGING_STRIPE_WEBHOOK_SECRET }}
+        run: |
+          [ -n "$VIEW_PASSWORD" ] || echo "::warning::No STAGING_PASSWORD: the staging site stays closed to everybody."
+          for name in VIEW_PASSWORD ADMIN_EMAILS ALERT_EMAIL_TO STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
+            value="${!name}"
+            [ -n "$value" ] || continue
+            printf '%s' "$value" | bunx wrangler secret put "$name" -c staging.jsonc
+          done
+          have=$(bunx wrangler secret list -c staging.jsonc)
+          grep -q '"AUTH_SECRET"' <<< "$have" || openssl rand -hex 32 | tr -d '\n' | bunx wrangler secret put AUTH_SECRET -c staging.jsonc

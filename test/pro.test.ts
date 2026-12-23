@@ -499,13 +499,14 @@ describe("a subscription", () => {
       await set(yuan, usd);
       expect([await selling(), await seen()]).toEqual([yuan || usd, yuan || usd]);
     }
-    const landing = await Bun.file("web/landing/index.html").text(), files = { ...frames, map: sitemap([], []), llms: llmsText([], [], []) };
+    const landing = await Bun.file("web/landing/index.html").text(), bar = (t: string) => /<nav class="lpnav"[\s\S]*?<\/nav>/.exec(t)![0];
+    const files = { ...frames, map: sitemap([], []), llms: llmsText([], [], []) };
     for (const [f, t] of Object.entries(files)) {
       const zh = f === "zh.txt" ? "/pricing/zh" : "/pricing", shut = withSelling(t, false), shown = withSelling(t, true);
       expect([f, shut.includes("selling"), shown.includes("selling")]).toEqual([f, false, false]);
       if (f === "map") { expect(shut).not.toContain("/pricing"); expect(shown).toContain("/pricing/zh</loc>"); }
       else if (f === "llms") { expect(shut).not.toContain("/pricing"); expect(shown).toContain("/pricing)"); }
-      else { expect(shut).not.toContain(`<li><a href="${zh}">`); expect(shown).toContain(`<li><a href="${zh}">${f === "zh.txt" ? "价格" : "Pricing"}</a></li>`); }
+      else { expect(bar(shut)).not.toContain("/pricing"); expect(bar(shown)).toContain(`href="${zh}"`); expect(shut).not.toContain(`<li><a href="${zh}">`); expect(shown).toContain(`<li><a href="${zh}">${f === "zh.txt" ? "价格" : "Pricing"}</a></li>`); }
     }
     expect(toZh(landing)).toContain(onlySelling('<li><a href="/pricing/zh">价格</a></li>'));
   });

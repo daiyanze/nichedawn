@@ -1,5 +1,6 @@
-/** The foot of the rail: who is logged in, a link to the account page and what is left today; or the way to log in. Empty while accounts are off. An administrator also gets a link to the admin pages in the footer, and everybody one to the prices while Pro is sold. */
-import { effect, render } from "../../lean";
+/** The foot of the rail: who is logged in, a link to the account page and what is left today; or the way to log in. Whoever has no Pro is led to the prices while it is sold. Empty while accounts are off. An administrator also gets a link to the admin pages in the footer, and everybody one to the prices while Pro is sold. */
+import { effect, Html, render } from "../../lean";
+import { ic } from "../components/icons";
 import { RailLeft } from "../components/uses";
 import { me, whenEnded } from "../lib/me";
 import { BASE, data, redraw } from "../lib/site";
@@ -15,13 +16,13 @@ export function startAccount(at: HTMLElement, footer: HTMLElement) {
     const { login, user } = me.value;
     if (user) {
       const name = user.name || user.email.split("@")[0];
-      return (<div class="acctrow">
+      return (<>{me.value.selling && !user.pro && <a class="acctpro" href="/pricing"><Html html={ic("star")} />Get Pro</a>}<div class="acctrow">
         <a class="acctme" href={`${BASE}/account`}>
           <span class="acctface" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
           <span class="acctwho" translate="no"><b>{name}</b><span>{user.email}</span></span>
         </a>
         <RailLeft />
-      </div>);
+      </div></>);
     }
     return login === "off" ? null : <a class="btn acctin" href={`${BASE}/login`}>Log in</a>;
   }}</>);

@@ -1,5 +1,5 @@
 /** /admin/pro: is Pro sold and for how much, what is missing before it can be, and who bought it. */
-import type { AdminPro, ProPlan, ProSale, ProState, ProSubPlan, ProSubState } from "../../../src/me";
+import type { AdminPro, ProPlan, ProSale, ProState, ProSubState } from "../../../src/me";
 import { PRO } from "../../../src/config";
 import { action, computed, signal } from "../../../lean";
 import { data, fmt, load, send, show, title } from "../../lib/site";
@@ -7,6 +7,7 @@ import { ago } from "../../lib/when";
 
 const AT = "/api/admin/pro";
 const PLAN: Record<ProPlan, string> = { day: "1 day", month: `${PRO.days.month} days`, year: "1 year" };
+const CARD: Record<ProPlan, string> = { day: PLAN.day, month: "Monthly", year: "Yearly" };
 const STATE: Record<ProState, string> = { open: "Not paid", paid: "Paid", asked: "Wants the money back", refunded: "Money sent back", lapsed: "Not paid" };
 const SUB: Record<ProSubState, string> = { open: "Not paid", active: "Active", late: "Payment failed", ended: "Ended", asked: "Wants the money back", refunded: "Money sent back", lapsed: "Not paid" };
 
@@ -32,8 +33,8 @@ export default async function proPage() {
     </span></div>
     <p class="adlimnote">{hint}</p>
   </>;
-  const Dollars = ({ plan }: { plan: ProSubPlan }) => (
-    <tr><td><b>{plan === "month" ? "Monthly" : "Yearly"}</b></td><td><span class="adlimset"><span translate="no">$</span><input type="number" min="1" step="1" inputmode="numeric" aria-label={`${plan === "month" ? "Monthly" : "Yearly"}, price`} value={String(draft.peek().sub[plan])} onInput={(e: Event) => setSub({ [plan]: Number((e.target as HTMLInputElement).value) })} /></span></td></tr>
+  const Dollars = ({ plan }: { plan: ProPlan }) => (
+    <tr><td><b>{CARD[plan]}</b></td><td><span class="adlimset"><span translate="no">$</span><input type="number" min="1" step="1" inputmode="numeric" aria-label={`${CARD[plan]}, price`} value={String(draft.peek().sub[plan])} onInput={(e: Event) => setSub({ [plan]: Number((e.target as HTMLInputElement).value) })} /></span></td></tr>
   );
   const Price = ({ plan }: { plan: ProPlan }) => (
     <tr><td><b>{PLAN[plan]}</b></td><td><span class="adlimset"><span translate="no">¥</span><input type="number" min="1" step="1" inputmode="numeric" aria-label={`${PLAN[plan]}, price`} value={String(draft.peek()[plan])} onInput={(e: Event) => set({ [plan]: Number((e.target as HTMLInputElement).value) })} /></span></td></tr>
@@ -41,8 +42,8 @@ export default async function proPage() {
   show(
     <div class="phead"><h1>Pro</h1><a class="btn" href="/pricing">See the pricing page</a></div>,
     <dl class="adfacts prready">{ready.map(([name, what]) => <div><dt>{name}</dt><dd>{what}</dd></div>)}<div><dt>People with Pro now</dt><dd>{fmt(active)}</dd></div></dl>,
-    <Who name="US dollars, by card" on={() => draft.value.sub.on} turn={(on) => setSub({ on })} hint={() => (draft.value.sub.on ? "Everybody with a login can subscribe, except buyers in China" : "Nobody else can subscribe. Whoever has a subscription already keeps it")} />,
-    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th></tr></thead><tbody><Dollars plan="month" /><Dollars plan="year" /></tbody></table></div>,
+    <Who name="US dollars, by card" on={() => draft.value.sub.on} turn={(on) => setSub({ on })} hint={() => (draft.value.sub.on ? "Everybody with a login can pay this way, except buyers in China" : "Nobody else can buy it this way. Whoever has it already keeps it")} />,
+    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th></tr></thead><tbody><Dollars plan="day" /><Dollars plan="month" /><Dollars plan="year" /></tbody></table></div>,
     <Who name="Yuan, Alipay or WeChat Pay" on={() => draft.value.on} turn={(on) => set({ on })} hint={() => (draft.value.on ? "Everybody with a login can buy it this way" : "Nobody else can buy it this way. Whoever has it already keeps it")} />,
     <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th></tr></thead><tbody><Price plan="day" /><Price plan="month" /><Price plan="year" /></tbody></table></div>,
     <div class="adlimbar">
@@ -58,9 +59,9 @@ export default async function proPage() {
         <td><span class="prdo">{s.stripe && <a class="btn" href={s.stripe}>{s.state === "asked" ? "Refund in Stripe" : "Open in Stripe"}</a>}{s.state === "asked" && <button type="button" class="btn" disabled={() => did.busy.value} onClick={() => did.run(s.id)}>Mark as sent back</button>}</span></td></tr>
     ))}</tbody></table></div> : <p class="meta">Nobody has subscribed yet</p>)}</>,
     <>{() => did.error.value && <p class="ferr" role="alert">{did.error.value}</p>}</>,
-    <h2>Orders in yuan</h2>,
+    <h2>Paid once</h2>,
     orders.length ? <div class="adlist"><table><thead><tr><th>Who</th><th>Plan</th><th class="n">Price</th><th>Paid</th><th>Status</th><th></th></tr></thead><tbody>{orders.map((o) => (
-      <tr><td>{o.email ? <span translate="no">{o.email}</span> : <span class="meta">Account deleted</span>}</td><td>{PLAN[o.plan]}</td><td class="n" translate="no">{`¥${o.price}`}</td><td>{o.paid && ago(o.paid)}</td>
+      <tr><td>{o.email ? <span translate="no">{o.email}</span> : <span class="meta">Account deleted</span>}</td><td>{PLAN[o.plan]}</td><td class="n" translate="no">{`${o.currency === "usd" ? "$" : "¥"}${o.price}`}</td><td>{o.paid && ago(o.paid)}</td>
         <td>{o.state === "asked" ? <span class="chipst u-odd"><i></i>{STATE.asked}</span> : STATE[o.state]}</td><td><span class="prdo">{o.stripe && <a class="btn" href={o.stripe}>{o.state === "asked" ? "Refund in Stripe" : "Open in Stripe"}</a>}</span></td></tr>
     ))}</tbody></table></div> : <p class="meta">Nobody has bought it yet</p>,
   );

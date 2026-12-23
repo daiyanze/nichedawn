@@ -237,7 +237,7 @@ export const SPONSOR = {
 
 /** Nichedawn Pro (pro.ts, prosub.ts). first: the prices, in yuan and (sub) in US dollars, until the administrator saves others at /app/admin/pro, and not sold to anybody else until then. */
 export const PRO = {
-  first: { on: false, day: 5, month: 60, year: 528, sub: { on: false, month: 9, year: 79 } } as ProSale,
+  first: { on: false, day: 5, month: 60, year: 528, sub: { on: false, day: 1, month: 9, year: 79 } } as ProSale,
   days: { day: 1, month: 30, year: 365 } as Record<ProPlan, number>,
   refundDays: 7, // the promise: the whole price back within this many days, as long as no day went past the free limits
   startDays: 7, // a single day is started within this many days of paying, or it is gone; until then it can be sent back

@@ -49,10 +49,11 @@ A few places on the site, and the page of its code on GitHub, can hold a sponsor
 
 Pro gives your account higher daily limits and hides sponsors on the site. This part applies when you buy it.
 
-- The pricing page says what it costs and what you get. There are two ways to pay: a subscription by card in US dollars, or one payment in yuan with Alipay or WeChat Pay.
-- A subscription starts when the first payment is confirmed, and renews itself every month or year at the price you subscribed for until you cancel it. Cancel on the account page or at Link at any time: it then runs to the end of what you paid. It is sold by Link, a company of Stripe, and Link's terms, shown when you pay, apply to the payment. Buyers in China cannot use it.
+- The pricing page says what it costs and what you get. There are two ways to pay: by card in US dollars, for a subscription or a single day, or once in yuan with Alipay or WeChat Pay.
+- A subscription starts when the first payment is confirmed, and renews itself every month or year at the price you subscribed for until you cancel it. Cancel on the account page or at Link at any time: it then runs to the end of what you paid. 
+- What you pay for in US dollars is sold by Link, a company of Stripe, and Link's terms, shown when you pay, apply to the payment. Buyers in China cannot pay this way.
 - If a payment for a subscription fails, Pro goes on for {{proLateDays}} days while Stripe tries again. If we change the price of a subscription you have, we write to you at least 30 days before.
-- A payment in yuan is made once, before Pro starts, and does not renew itself.
+- A payment in yuan, or for a single day, is made once, before Pro starts, and does not renew itself.
 - 30 days and a year start when the payment is confirmed. Days you buy while you still have some are added to the end.
 - A single day starts when you start it on the account page, and lasts 24 hours. Start it within {{proStartDays}} days of paying: after that it is gone. You can have its price back within those days as long as you have not started it.
 - If you are not happy with 30 days, a year or a new subscription, ask for your money back on the account page within {{proRefundDays}} days of your first payment for it. You get the whole price as long as you have not used Pro: on no day since it started did you use a feature more often than a free account may, by the numbers on the pricing page. Pro then ends at once.

@@ -5,7 +5,7 @@ updated: 2026-12-23
 ---
 ## 日本語
 
-この表記は、人民元でのお支払い（Alipay、WeChat Pay）で販売する Nichedawn Pro についてのものです。米ドルのサブスクリプションは Stripe グループの Link が販売します。
+この表記は、人民元でのお支払い（Alipay、WeChat Pay）で販売する Nichedawn Pro についてのものです。米ドルでのお支払い分は Stripe グループの Link が販売します。
 
 | 項目 | 内容 |
 | --- | --- |
@@ -25,7 +25,7 @@ updated: 2026-12-23
 
 ## 中文
 
-本页针对用支付宝或微信支付以人民币购买的 Nichedawn Pro。美元订阅由 Stripe 旗下的 Link 出售。
+本页针对用支付宝或微信支付以人民币购买的 Nichedawn Pro。用美元付款的由 Stripe 旗下的 Link 出售。
 
 | 项目 | 内容 |
 | --- | --- |

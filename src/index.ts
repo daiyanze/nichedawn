@@ -5,7 +5,7 @@
  * user name, or "Authorization: Bearer <password>" for clients that cannot do Basic (MCP clients, scripts).
  *
  * Besides the files: /api/check?term= (the instant check, live.ts), /api/items?q=, /api/item?id= and /api/dev?id=
- * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/stores?term= and /api/ports (what Firefox has under a term, and the terms open there, from D1: stores.ts), /feed.xml (alerts, alerts.ts), /api/signals (warning signs on big extensions, signals.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
+ * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/stores?term= and /api/ports (what Firefox has under a term, and the terms open there, from D1: stores.ts), /api/firefox?id= (an extension's Firefox version and its low ratings: twin.ts), /feed.xml (alerts, alerts.ts), /api/signals (warning signs on big extensions, signals.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
  * /app/term and /app/item come with a public summary written in (summary.ts), and /sitemap.xml lists them.
  * /blog is plain HTML and an Atom feed the build made from Markdown (blog.ts).
  * /legal/terms and /legal/privacy are made the same way (legal.ts), and so are the pages for readers from a search engine or an AI answer:
@@ -58,6 +58,7 @@ import { HOME, moved, STATUS_PAGE } from "./home";
 import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
+import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { alarm } from "./alarm";
 import { counted, monitor, sweepTraffic, tally } from "./traffic";
@@ -100,6 +101,7 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
     if (url.pathname === "/api/items") return await cached(req, ctx, async () => ({ items: await searchItems(db, url.searchParams.get("q") ?? "") }));
     if (url.pathname === "/api/stores") return await cached(req, ctx, async () => ({ stores: await termStores(db, url.searchParams.get("term") ?? "") }), (b) => ((b as { stores: unknown[] }).stores.length ? 3600 : EMPTY_SECONDS));
     if (url.pathname === "/api/ports") return await cached(req, ctx, () => ports(db), (b) => ((b as { rows: unknown[] }).rows.length ? 3600 : EMPTY_SECONDS));
+    if (url.pathname === "/api/firefox") return await cached(req, ctx, () => firefoxOf(db, url.searchParams.get("id") ?? ""), (b) => { const f = (b as Awaited<ReturnType<typeof firefoxOf>>).firefox; return f?.ratings && !f.low ? EMPTY_SECONDS : 86400; });
     if (url.pathname === "/api/dev") return await cached(req, ctx, async () => ({ items: await devItems(db, url.searchParams.get("id") ?? "") }));
     if (url.pathname === "/api/signals") return await cached(req, ctx, () => signals(db, new Date().toISOString().slice(0, 10)));
     if (url.pathname === "/api/follow") return await cached(req, ctx, async () => ({ items: await followItems(db, parseFollow(url.searchParams).ids) }));
@@ -111,7 +113,7 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
     } catch (e) {
       // deployed before the scan made the store-wide tables: make them (empty) and answer again
       if (!missingTable(e)) throw e;
-      await ensureTables(db, url.pathname === "/api/stores" || url.pathname === "/api/ports" ? STORES_SCHEMA : undefined);
+      await ensureTables(db, ["/api/stores", "/api/ports", "/api/firefox"].includes(url.pathname) ? STORES_SCHEMA : undefined);
       return await answer();
     }
   } catch (e) {
@@ -454,7 +456,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
       throw e;
     }
   }
-  if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
+  if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
   if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
   if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx, spend).map((t) => ({ ...t, run: async (a) => { await spend("mcp", t.name); return t.run(a); } })));

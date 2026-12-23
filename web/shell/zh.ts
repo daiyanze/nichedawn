@@ -116,7 +116,7 @@ const PHRASES: Record<string, string> = {
   "Lost 10% or more of its users over 14 days or more, seen in the last 30 days.": "隔 14 天以上用户数少了 10% 以上，最近 30 天内发现。",
   "Asked for permissions or sites it did not have before, in the last 30 days. A new owner often does this.": "最近 30 天新要了以前没有的权限或站点。换了主人的插件常这样做。",
   "The publisher's name on the store page changed in the last 30 days. Extensions change hands this way.": "商店页上的发布者名称在最近 30 天变了。插件常这样易手。",
-  "The rating fell by 0.2 or more over 14 days or more, with 50+ ratings.": "隔 14 天以上评分降了 0.2 以上，评分人数 50+。",
+  "The rating fell by 0.2 or more over 14 days or more, with 50+ ratings. Read their reviews first: something went wrong lately.": "隔 14 天以上评分降了 0.2 以上，评分人数 50+。先去读它们的评论，最近多半出了问题。", "fell by": "降了", "reviews": "评论", "Start with the reviews since then": "先看这之后的评论",
   "No update for 365 days or more. Its users may be waiting for a better one.": "365 天以上没有更新。它的用户可能在等更好的替代品。",
   "Chrome no longer runs Manifest V2 extensions, so their users need a replacement.": "Chrome 已经不再运行 Manifest V2 插件，它们的用户需要替代品。",
   "Extensions with 10,000+ users that show a sign of trouble. These often come before an extension is sold, pulled or left behind, which is when its users look for another one. Counts are what the store shows, and most extensions are read every 14 days, so a sign can show up to two weeks late.":
@@ -1300,6 +1300,7 @@ const RULES: Rule[] = [
   [/^leader (\d+) users, (-?\d+)\/day$/, (m) => `领头者 ${m[1]} 用户，每天 ${m[2]}`],
   [/^followers grow too \((\d+)\/day\)$/, (m) => `跟进者也在涨（每天 ${m[1]}）`],
   [/^weak signal$/, () => "信号弱"],
+  [/^From ([\d.]+) to ([\d.]+) between (\S+) and (\S+)$/, (m) => `${m[3]} 到 ${m[4]}，从 ${m[1]} 降到 ${m[2]}`],
   [/^([\d,.]+[kKM]?) with ([12]) stars?$/, (m) => `${m[1]} 条 ${m[2]} 星`],
   [/^needs a device to test: (.+)$/, (m) => `需要设备才能测试：${m[1]}`],
   [/^Compared with the snapshot of (\S+); details read for ([\d,.k]+) new extensions\. Charts: each dot is an extension with the term in its name, launched in the last 120 days \(log scale\)\. The verdict table lists Build now and Watch, then the best 30 Skips\.$/,

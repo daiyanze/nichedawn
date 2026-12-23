@@ -4,6 +4,7 @@ import { Complaints } from "../components/complaints";
 import { FollowButton } from "../components/follow";
 import { everyDays } from "../../src/refresh";
 import { change } from "../../src/change";
+import { ratingFall } from "../../src/signals";
 import type { Change, ItemPage, TermSeen } from "../../src/items";
 import { usersChart } from "../components/itemchart";
 import { Html } from "../../lean";
@@ -118,7 +119,7 @@ export default async function itemPage() {
     p.gone && <p class="meta">Missing from the store's list since {p.gone}.</p>,
     <h2 id="users">Users</h2>,
     users,
-    !p.gone && <Complaints id={x.id} name={x.name} rated={reviewed} />,
+    !p.gone && <Complaints id={x.id} name={x.name} rated={reviewed} fall={ratingFall(p.ratings, new Date(now).toISOString().slice(0, 10))} />,
     <h2>Details</h2>,
     <div class="card">
       <table class="kv">

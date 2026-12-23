@@ -4,13 +4,14 @@
  */
 import { complaintsPrompt } from "../../src/complaints";
 import { firefoxReviews, storeUrl } from "../../src/stores";
+import type { ratingFall } from "../../src/signals";
 import type { Twin } from "../../src/twin";
 import { signal } from "../../lean";
 import { storePage } from "../lib/links";
 import { fmt, q, request } from "../lib/site";
 import { lang } from "../shell/i18n";
 import { CopyButton } from "./copy";
-import { Help, plural } from "./ui";
+import { Chip, Help, plural } from "./ui";
 
 const loadTwin = async (id: string): Promise<Twin | null> => {
   try {
@@ -36,7 +37,7 @@ const Firefox = ({ f }: { f: Twin }) => {
   );
 };
 
-export function Complaints({ id, name, rated }: { id: string; name: string; rated: boolean }) {
+export function Complaints({ id, name, rated, fall }: { id: string; name: string; rated: boolean; fall: ReturnType<typeof ratingFall> }) {
   const url = `${storePage(id)}/reviews`;
   const twin = signal<Twin | null>(null);
   void loadTwin(id).then((f) => { if (f?.ratings) twin.value = f; });
@@ -45,6 +46,7 @@ export function Complaints({ id, name, rated }: { id: string; name: string; rate
     <>
       <h2 id="complaints">What people complain about<Help>Nichedawn does not copy reviews: the Chrome store does not allow reading them by machine, and on Firefox they belong to the people who wrote them. The prompt asks your own AI for the five most common complaints, which of them a new extension could fix, and what to build first. The Firefox version is shown only when its name and its website or publisher are the same.</Help></h2>
       <div class="card">
+        {fall && <p class="tsteps"><Chip cls="s-suspected-spam" label="Falling rating" /><span>{`From ${fall.from.rating.toFixed(1)} to ${fall.to.rating.toFixed(1)} between ${fall.from.day} and ${fall.to.day}`}</span><span class="meta">Start with the reviews since then</span></p>}
         <p class="meta">Open the reviews, select the bad ones and copy them. Then paste the prompt into your AI, with the reviews under it.</p>
         <p class="acts">
           {rated ? <a class="btn" href={url}>Read bad reviews</a> : null}

@@ -196,6 +196,12 @@ export const MAILING = {
   templates: 50,
   keepDays: 180, // who got what is deleted after this
 };
+/**
+ * Our own extension's id in the Chrome Web Store, "" until it has one. The Wins page shows it apart from what people sent
+ * in, and only once the scan has read it in the store: the id can be filled in while the review still runs.
+ */
+export const OWN_EXTENSION = "";
+
 /** Extensions sent in for the Wins page (wins.ts). words, by, site, reply: letters. */
 export const WINS = {
   words: 280,

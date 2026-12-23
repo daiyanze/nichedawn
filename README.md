@@ -454,6 +454,7 @@ Everything tunable lives in [`src/config.ts`](src/config.ts).
 | `USER_AGENT` | how the scan names itself to the store; **change it in a fork** to point at your own repository |
 | `SCAN` | batch sizes, requests in flight, retries, the daily caps (`maxNew`, `maxTerms`, `maxFollowed`, `matchCap`), retention days |
 | `JUDGE` | every verdict threshold (taken, fresh, late, spam, crowded, …) |
+| `OWN_EXTENSION` | the id of this site's own extension in the Chrome Web Store; the Wins page shows it apart from the rest once the scan has read it there |
 | `WINS` | limits of what people send in for the Wins page, and how many it shows |
 | `GAP`, `DEVS`, `CHECK` | thresholds for openings and bulk publishers; limits of the instant check |
 | `LIMITS`, `PRO`, `SPONSOR` | the first daily limits of each feature, and the first prices; an administrator changes them on the site |

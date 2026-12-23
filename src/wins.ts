@@ -7,11 +7,11 @@
  * the page says so. The scan reads the ones shown every day (WINS_SQL, scripts/followed.ts).
  */
 import type { AccountsDb, AuthEnv } from "./auth";
-import { APP, WINS } from "./config";
+import { APP, OWN_EXTENSION, WINS } from "./config";
 import { HOME } from "./home";
-import { goneOf, idIn, latestOf, missingTable, type Db, type ItemRow, type Reading } from "./items";
+import { goneOf, idIn, itemBrief, latestOf, missingTable, type Db, type ItemRow, type Reading } from "./items";
 import { sendMail, winAnswer } from "./mail";
-import type { AdminWin, AdminWinDone, AdminWins, MyWin, MyWins, WinShown, WinsPage } from "./me";
+import type { AdminWin, AdminWinDone, AdminWins, MyWin, MyWins, OwnExtension, WinShown, WinsPage } from "./me";
 import { isOpen } from "./requests";
 import { random } from "./tokens";
 import { send, type WatchEnv } from "./watch";
@@ -33,13 +33,21 @@ export const WINS_SQL = "SELECT w.item FROM wins w JOIN user u ON u.id = w.user_
 
 type Row = { item: string; term: string; found: string; said: string | null; said_day: string | null; words: string; by: string; site: string };
 
+/** Ours, once the scan has read it in the store and as long as it is there. It was not built from a term, so it stays out of the list. */
+export async function ownExtension(db: Db, id = OWN_EXTENSION): Promise<OwnExtension | null> {
+  const x = id ? await itemBrief(db, id) : null;
+  return x && !x.gone ? { id, name: x.item.name, users: x.latest?.users ?? null } : null;
+}
+
 /** GET /api/wins, for everybody. One whose extension was taken off this site on request is not there either. */
 export async function winsPage(env: WinEnv): Promise<WinsPage> {
   const open = isOpen(env), db = env.DB;
-  if (!open || !db) return { open, list: [] };
+  if (!db) return { open, list: [], own: null };
+  const own = await ownExtension(db);
+  if (!open) return { open, list: [], own };
   const rows = await all<Row>(env.ACCOUNTS!, `SELECT w.item, w.term, w.found, w.said, w.said_day, w.words, w."by", w.site FROM wins w JOIN user u ON u.id = w.user_id
     WHERE w.state = 'shown' AND coalesce(u.banned, 0) = 0 ORDER BY w.done DESC LIMIT ${WINS.most}`);
-  if (!rows.length) return { open, list: [] };
+  if (!rows.length) return { open, list: [], own };
   const ids = rows.map((r) => r.item), of = marks(ids.length);
   const [items, read, gone] = await Promise.all([
     all<ItemRow>(db, `SELECT * FROM items WHERE id IN (${of})`, ...ids),
@@ -52,7 +60,7 @@ export async function winsPage(env: WinEnv): Promise<WinsPage> {
     const history = read.filter((h) => h.id === r.item).map(({ day, users }) => ({ day, users })), latest = latestOf(x, history.at(-1));
     return [{ id: r.item, name: x.name, term: r.term, found: r.found, said: r.said && r.said_day ? { call: r.said, day: r.said_day } : null, launched: x.created, words: r.words, by: r.by, site: r.site, history, latest, gone: goneOf(x, gone.find((g) => g.id === r.item)) }];
   });
-  return { open, list: list.sort((a, b) => (b.latest?.users ?? 0) - (a.latest?.users ?? 0)) };
+  return { open, list: list.sort((a, b) => (b.latest?.users ?? 0) - (a.latest?.users ?? 0)), own };
 }
 
 // ---------------------------------------------------------------- sending one in

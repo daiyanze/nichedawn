@@ -272,6 +272,8 @@ const PHRASES: Record<string, string> = {
   "<p>Sent in by the people who built them, and looked at by us before they are shown. That an extension was built because of the term is what its author says.</p><p>The launch day and the users are the store's. The day the term was first checked and the call on it are the scan's. Only those who sent theirs in are here, so this says nothing about how often it works out: the <a href=\"/record\">track record</a> does.</p>":
     "<p>由作者自己提交，我们看过之后才展示。插件是不是因为这个词而做的，以作者的说法为准。</p><p>上线日期和用户数来自商店；第一次检查这个词的日期和判定来自扫描。这里只有主动提交的作品，所以看不出成功的比例，那要看<a href=\"/record\">战绩</a>。</p>",
   "Built for the term": "对应的词", "Term first checked here": "这里第一次检查这个词", "Our call before the launch": "上线前的判定", "No user count yet": "还没有用户数", "user": "用户",
+  "Our own extension": "我们自己的插件", "Shows what Nichedawn knows about a term while you search the Chrome Web Store": "在 Chrome 应用商店搜索时，显示 Nichedawn 对这个词的判定",
+  "We made it to go with this site, not from a term, so it is not one of the wins": "它是为配合本站做的，不是从某个词做出来的，所以不算在成果里",
   "What you sent in": "你提交的作品", "We are looking at it": "正在审核", "On this page": "展示中", "Not shown": "没有展示", "Take it back": "撤回", "Yes, take it back": "确定撤回", "Leave it": "保留",
   "Send in your extension": "提交你的插件", "This is not open yet": "还没有开放", "Log in to send in your extension": "登录后提交你的插件",
   "Best with the contact address shown on its store page: that is how we know it is yours": "最好用商店页面上显示的联系邮箱登录，这样我们才知道插件是你的",

@@ -11,6 +11,7 @@ import { visitor } from "./limit";
 import { loginCode, sendMail } from "./mail";
 import { mailboxOf } from "./mailbox";
 import { setMails } from "./mailing";
+import { proApi, ProError, proUntil, saleFor, type ProEnv } from "./pro";
 import { closedTo, limitOf, rulesOf, usesToday } from "./rules";
 import type { AccountPage, Me, Tongue } from "./me";
 import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
@@ -19,6 +20,8 @@ export interface Person { id: string; name: string; email: string; role?: string
 export interface Caller {
   person: Person;
   via: "session" | "token";
+  /** until when they have Pro, in ms; null without it (pro.ts) */
+  pro: number | null;
   /** the id of the session, for a login in the browser */
   session?: string;
   /** Set-Cookie lines that keep the login going, to be put on the answer */
@@ -53,7 +56,7 @@ export async function identify(req: Request, url: URL, env: AuthEnv, need: Need,
     // a token that is no good is not made up for by a cookie: the caller should hear that it stopped working
     if (given) {
       const person = await ownerOf(db, given, need === "feed", now);
-      return person && { person, via: "token", cookies: [] };
+      return person && { person, via: "token", pro: await proUntil(db, person.id, now, true), cookies: [] };
     }
   }
   if (!(req.headers.get("Cookie") ?? "").includes("session_token=")) return null;
@@ -64,7 +67,7 @@ export async function identify(req: Request, url: URL, env: AuthEnv, need: Need,
   const u = response.user as Person;
   // put on the list while logged in: it counts at once, not from the next login
   if (u.role !== "admin" && isAdmin(env, u.email)) { await makeAdmin(db, u.id); u.role = "admin"; }
-  return { person: { id: u.id, name: u.name, email: u.email, role: u.role ?? null }, via: "session", session: response.session.id, cookies: headers.getSetCookie() };
+  return { person: { id: u.id, name: u.name, email: u.email, role: u.role ?? null }, via: "session", pro: await proUntil(db, u.id, now, need === "login" || need === "feed"), session: response.session.id, cookies: headers.getSetCookie() };
 }
 
 export const allowed = (need: Need, c: Caller | null) => need === "open" || (!!c && (need === "login" || need === "feed" || (c.via === "session" && (need === "account" || c.person.role === "admin"))));
@@ -110,11 +113,11 @@ export async function sweep(db: AccountsDb, now = Date.now()) {
 
 // ---------------------------------------------------------------- /api/me and /api/auth/*
 
-export async function me(req: Request, url: URL, env: AuthEnv): Promise<Response> {
+export async function me(req: Request, url: URL, env: ProEnv): Promise<Response> {
   if (loginMode(env) === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
-  const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]);
+  const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]), sale = await saleFor(env, c);
   const db = env.ACCOUNTS!, [follows, [u]] = c ? await Promise.all([listOf(db, c.person.id), all<{ lang: Tongue | null }>(db, "SELECT lang FROM user WHERE id = ?", c.person.id)]) : [{} as never, []];
-  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", follows, lang: u?.lang ?? null } };
+  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", follows, lang: u?.lang ?? null, pro: c.pro }, sold: !!sale };
   return done(out, c?.cookies);
 }
 
@@ -151,7 +154,7 @@ async function sendCode(req: Request, url: URL, env: AuthEnv, now = Date.now()):
 const all = async <T>(db: AccountsDb, sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
 
 /** GET /api/account is the whole account page in one answer; POST /api/account/<what> changes one thing. */
-export async function accountApi(req: Request, url: URL, env: AuthEnv, c: Caller): Promise<Response> {
+export async function accountApi(req: Request, url: URL, env: ProEnv, c: Caller, later: (p: Promise<unknown>) => void): Promise<Response> {
   const db = env.ACCOUNTS!, id = c.person.id, what = url.pathname.slice("/api/account/".length);
   if (req.method === "GET" && url.pathname === "/api/account") {
     const [[u], linked, tokens, feed, sessions, off] = await Promise.all([
@@ -168,9 +171,18 @@ export async function accountApi(req: Request, url: URL, env: AuthEnv, c: Caller
     return done(page, c.cookies);
   }
   if (req.method === "GET" && what === "uses") return done(await usesToday(env, c), c.cookies);
+  if (req.method === "GET" && what === "pro") return done(await proApi(env, url, c, "", {}, later), c.cookies);
   if (req.method !== "POST") return fail(405, "Use POST.");
   if (!sameSite(req, url)) return fail(403, "Not from this site.");
   const b = await body(req);
+  if (what.startsWith("pro-")) {
+    try {
+      return done(await proApi(env, url, c, what.slice(4), b, later), c.cookies);
+    } catch (e) {
+      if (e instanceof ProError) return fail(e.status, e.message);
+      throw e;
+    }
+  }
   switch (what) {
     case "name": {
       const name = str(b.name).replace(/\s+/g, " ").slice(0, 60);

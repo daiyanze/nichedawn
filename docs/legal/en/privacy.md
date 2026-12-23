@@ -31,11 +31,12 @@ This part applies once you have an account. We keep:
 - **What you follow**: the terms and extensions on your list and when you added them, so that it is the same on every device. A list this browser had before joins your account when you log in. The daily scan reads the terms people follow, without whose they are, and checks them. A term that at least one extension uses then appears in the site's public results like any other, without saying that somebody follows it, so please do not follow words that are private to you.
 - **Notices we write to you**: which news about the service was sent to you, when, whether it went out, and whether a draft we have not sent yet is meant for you, for {{mailDays}} days; and whether you turned such mails off. You can do that on the [account page](/app/account) or with the link in the mail. Mails that concern your account, its security or our terms still reach you.
 - **Sponsorships you apply for**: your text, logo and link, the places and days, the price, what you and we wrote about it, what was done and when, and whether you want to hear when the weekly mail opens. One that comes to nothing is deleted {{sponsorKeepDays}} days later, one that was shown {{sponsorPaidDays}} days after its last day.
+- **Pro, when you buy it**: the plan, the price, when you ordered and paid, whether you asked for the money back, and the number Stripe gave the payment. An order you did not pay is deleted about {{proOpenDays}} days later.
 - **Login codes sent**: when a code was mailed and whether it went out, with a fingerprint of the e-mail address and of the IP address. This is deleted after about two days.
 
 ## What it is used for
 
-To log you in, to send you news about the service, to show you your account and what changed for what you follow, to choose terms for the daily scan, to keep the site up, to set and keep daily limits, to handle sponsorships and to stop abuse. What we get from Google and GitHub is used for the login and your account only. None of it is sold, given to sponsors, used to choose which sponsor you see or used to train AI models.
+To log you in, to send you news about the service, to show you your account and what changed for what you follow, to choose terms for the daily scan, to keep the site up, to set and keep daily limits, to handle sponsorships and Pro, and to stop abuse. What we get from Google and GitHub is used for the login and your account only. None of it is sold, given to sponsors, used to choose which sponsor you see or used to train AI models.
 
 Whoever runs the site can see your account details, your list and these counts in order to do this work.
 
@@ -43,7 +44,7 @@ Whoever runs the site can see your account details, your list and these counts i
 
 - **Cloudflare** runs the site, stores its database, counts its visitors and delivers our e-mails, such as login codes, news about the service and answers to requests, so it also receives your address and the mail.
 - **Google** or **GitHub**, when you log in with one of them, learns that you logged in here.
-- **Stripe** takes the payment when you sponsor the site. Your card details go to Stripe and not to us.
+- **Stripe** takes the payment when you sponsor the site or buy Pro. It gets your e-mail address and what you order. Your card details, or your Alipay or WeChat Pay account, go to Stripe and not to us.
 
 These companies may handle the data in countries other than yours. Beyond them, data is passed on only when the law requires it.
 
@@ -63,7 +64,7 @@ Only fingerprints of tokens and login codes are stored, not the tokens and codes
 
 ## How to delete it
 
-A login ends after {{sessionDays}} days without use. When you delete your account on the [account page](/app/account), your details, logins, tokens, the list of what you follow, the record of mails and counts of what you used are deleted at once. So are your sponsorships, and one that is on the site comes down. One thing waits until the day is over: how often you used each feature that day, under a fingerprint of your e-mail address, so that a new account made the same day does not start its daily limits again. It is deleted within a day after that. Results the scan has published about a term stay; they never held your name. Recovery copies of the database are gone after 30 days. If an administrator ever acted on your account, a note of that stays, with an internal number and without your name or address.
+A login ends after {{sessionDays}} days without use. When you delete your account on the [account page](/app/account), your details, logins, tokens, the list of what you follow, the record of mails and counts of what you used are deleted at once. So are your sponsorships, and one that is on the site comes down. What was paid for Pro stays in our books, as an amount and a date with the number of the payment at Stripe, no longer linked to your account. One thing waits until the day is over: how often you used each feature that day, under a fingerprint of your e-mail address, so that a new account made the same day does not start its daily limits again. It is deleted within a day after that. Results the scan has published about a term stay; they never held your name. Recovery copies of the database are gone after 30 days. If an administrator ever acted on your account, a note of that stays, with an internal number and without your name or address.
 
 You can also ask what is kept about you, or have it corrected or deleted: write to [{{contact}}](mailto:{{contact}}), from the address of your account if you have one. When you write to us, your address and your message reach our mailbox through Cloudflare, and we use them to answer you.
 

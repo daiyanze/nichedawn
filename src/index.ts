@@ -11,6 +11,7 @@
  * /legal/terms and /legal/privacy are made the same way (legal.ts), and so are the pages for readers from a search engine or an AI answer:
  * /manual (manual.ts), /record (recordpage.ts), /weekly (report.ts) and /llms.txt (llms.ts).
  * /api/request takes a publisher's request to have an entry corrected or removed (requests.ts).
+ * /pricing says what Pro costs (pricing.ts), and /api/stripe hears from Stripe that it was paid (pro.ts).
  * /api/sponsor* is who sponsors the site, and how to become one (sponsors.ts).
  * Accounts: /api/me, /api/auth/* and /api/account* (account.ts), and /api/admin/* for administrators (admin.ts). rules.ts says who may use which feature
  * of the data and how often a day, as set on /app/admin/limits; gate.ts says which addresses are open to all whatever is set there.
@@ -33,6 +34,8 @@ import { itemSummary, ORIGIN, termSummary, withSummary, type Summary } from "./s
 import { agentMarkdown, TOKEN } from "./agent";
 import { blogFile } from "./blog";
 import { legalFile } from "./legal";
+import { pricingFile, pricingLang, pricingPage } from "./pricing";
+import { saleFor, stripeHook, sweepPro, type ProEnv } from "./pro";
 import { manualFile, MANUAL } from "./manual";
 import { recordFile, RECORD_PAGE } from "./recordpage";
 import { weeklyFile } from "./report";
@@ -57,7 +60,7 @@ import { counted, monitor, sweepTraffic, tally } from "./traffic";
 import { featureOf, used } from "./usage";
 import { send, watch, type WatchEnv } from "./watch";
 
-export interface Env extends WatchEnv, LimitEnv, AuthEnv, AdminEnv {
+export interface Env extends WatchEnv, LimitEnv, AuthEnv, AdminEnv, ProEnv {
   ASSETS: Fetcher;
   /** optional: when set, every page and answer needs it (a private copy); the public site has none */
   VIEW_PASSWORD?: string;
@@ -318,7 +321,7 @@ export default {
     ctx.waitUntil(watch(env));
     ctx.waitUntil(digest(env, (path, fallback) => json(env, HOME, path, fallback)));
     if (!env.ACCOUNTS) return;
-    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS), sweepSponsors(env)]));
+    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS), sweepSponsors(env), sweepPro(env)]));
     ctx.waitUntil(sponsorOverdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(overdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(monitor(env, "24h").then((m) => alarm(m)).then((note) => note && send(env, note)));
@@ -426,8 +429,9 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname.startsWith("/api/auth/")) return authApi(req, url, env);
   if (url.pathname === "/api/request" || url.pathname === "/api/request/confirm") return requestApi(req, url, env, (p) => ctx.waitUntil(p));
   if (url.pathname === "/api/sponsor" || url.pathname.startsWith("/api/sponsor/")) return sponsorApi(req, url, env, caller, (p) => ctx.waitUntil(p));
+  if (url.pathname === "/api/stripe") return stripeHook(req, env, (p) => ctx.waitUntil(p));
   if (url.pathname === "/api/mail-off") return mailOff(req, url, env);
-  if (caller && (url.pathname === "/api/account" || url.pathname.startsWith("/api/account/"))) return accountApi(req, url, env, caller);
+  if (caller && (url.pathname === "/api/account" || url.pathname.startsWith("/api/account/"))) return accountApi(req, url, env, caller, (p) => ctx.waitUntil(p));
   if (caller && url.pathname.startsWith("/api/admin/")) return adminApi(req, url, env, caller);
   if (url.pathname === "/api/check") {
     try {
@@ -466,6 +470,14 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
     const page = await file(env, url.origin, post.file);
     if (!page) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
     return new Response((await page.text()).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": post.type, "Cache-Control": "public, max-age=0, must-revalidate" } });
+  }
+  const prices = pricingLang(url.pathname);
+  if (prices) {
+    // before it is sold only an administrator sees the page, so nobody may keep a copy of it
+    const c = await identify(req, url, env, "open").catch(() => null), sale = await saleFor(env, c), frame = sale && (await file(env, url.origin, pricingFile(prices)));
+    if (!sale || !frame) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+    const body = pricingPage((await frame.text()).replaceAll(ORIGIN, url.origin), prices, sale, (await rulesOf(env)).rules);
+    return withCookies(new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache", ...(sale.on ? {} : { "X-Robots-Tag": "noindex" }) } }), c?.cookies ?? []);
   }
   if (SUMMARY_PAGE.test(url.pathname)) return summaryPage(url, env, ctx);
   // the app lives under /app: every address there is the app shell, which draws the page in the browser

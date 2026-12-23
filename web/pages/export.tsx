@@ -21,7 +21,7 @@ export default async function exportPage(ctx: PageCtx) {
     const u = await readUses(), f = u?.features.find((x) => x.id === "download");
     if (u && f?.limit && f.used >= f.limit) {
       title("Alerts and data");
-      over.value = { error: "", feature: "download", limit: f.limit, resets: u.resets, member: null };
+      over.value = { error: "", feature: "download", limit: f.limit, resets: u.resets, member: null, pro: null };
       return overNote();
     }
   }

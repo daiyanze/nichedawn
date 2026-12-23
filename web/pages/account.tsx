@@ -4,6 +4,7 @@ import { action, For, handleSubmit, Html, onMount, signal, toast, type Action } 
 import { CopyButton } from "../components/copy";
 import { ic } from "../components/icons";
 import { WAY, whyNot } from "../components/login";
+import { ProPart } from "../components/pro";
 import { UsesLeft } from "../components/uses";
 import { ago, device } from "../lib/when";
 import { me, readMe } from "../lib/me";
@@ -16,7 +17,7 @@ const Failed = ({ of }: { of: Action<never[], unknown> | Action<[string], unknow
 
 export default async function accountPage() {
   title("Account");
-  if (!me.peek().user) return go(`/login?next=${encodeURIComponent(`${BASE}/account`)}`);
+  if (!me.peek().user) return go(`/login?next=${encodeURIComponent(`${BASE}/account${location.search}${location.hash}`)}`);
   const first = await load<AccountPage>(PAGE);
   const p = signal(first);
   const change = (part: Partial<AccountPage>) => { p.value = { ...p.peek(), ...part }; };
@@ -92,6 +93,7 @@ export default async function accountPage() {
       </section>
 
       <UsesLeft />
+      <ProPart />
 
       <section class="set">
         <div class="setname"><h2>Ways to log in</h2></div>

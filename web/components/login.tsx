@@ -158,7 +158,7 @@ export const closedNote = () => { title("Closed"); show(<h1>This page is closed 
  * ones come, and what a login gives. A page's public summary stays, with the note under it.
  */
 export function overNote() {
-  const o = over.peek()!, more = o.member && (o.member.limit === null || o.member.limit > o.limit), at = hour(o.resets);
+  const o = over.peek()!, pro = me.peek().sold ? o.pro : null, more = o.member && (o.member.limit === null || o.member.limit > o.limit), at = hour(o.resets);
   const note = (
     <div class="lgover">
       <h1>That was all for today</h1>
@@ -170,6 +170,7 @@ export function overNote() {
         const still = [...free, ...limited.filter((l) => l.left && l.id !== o.feature).map((l) => l.id)];
         return still.length > 0 && <div class="lgstill"><h2>You can still use</h2><p>{still.map((id) => <Name id={id} />)}</p></div>;
       }}
+      {pro && <p class="acts"><a class="btn primary" href="/pricing">{pro.limit === null ? "Go on without a limit with Pro" : `${fmt(pro.limit)} a day with Pro`}</a></p>}
       {!o.member && <p class="lgsmall"><a href={`${BASE}/account#uses`}>See what you have left today</a></p>}
       {more && <LoginForm heading={o.member!.limit === null ? "Log in to go on without a limit" : `Log in for ${fmt(o.member!.limit)} a day`} lede="You stay on this page" />}
     </div>

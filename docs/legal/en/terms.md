@@ -45,6 +45,17 @@ A few places on the site, and the page of its code on GitHub, can hold a sponsor
 - If we take one down for a reason that is not yours, you get the price of the remaining days back.
 - It is always marked as a sponsor, and people who pay for the site do not see it there. It changes no call, score or order, and we do not promise a number of views or clicks.
 
+## Pro
+
+Pro gives your account higher daily limits and hides sponsors on the site. This part applies when you buy it.
+
+- The pricing page says what it costs and what you get. You pay once, before it starts, and it does not renew itself.
+- It starts when the payment is confirmed. Days you buy while you still have some are added to the end.
+- If you are not happy with it, ask for your money back on the account page within {{proRefundDays}} days of paying, and you get the whole price. Pro then ends at once.
+- If we stop Pro, or close your account although you kept to these terms, you get back the price of the days that are left. When you delete the account yourself, or it is closed because it broke these terms, Pro ends with it.
+- A daily limit may change while you have Pro. If one goes down and you no longer want it, write to {{contact}} for the price of the days that are left.
+- Who sells it is on the page [特定商取引法に基づく表記](/legal/commerce).
+
 ## The code and the data
 
 The code is open under the MIT license: [{{repo}}]({{repo}}). That license covers the code, not the data on this site.

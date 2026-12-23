@@ -9,14 +9,16 @@ export interface Followed { t: string[]; i: string[] }
 /** How often a day a feature may be used. 0: not at all, null: as often as they like. */
 export type Limit = number | null;
 /** Who may use what (rules.ts). on: false when nobody is stopped and uses are only counted. */
-export interface Rules { on: boolean; features: Record<Feature, { visitor: Limit; member: Limit }> }
-/** The 429 of somebody who used up a day's uses. resets: when the next day begins, in ms. member: what a login gives, for somebody without one. */
-export interface DayOver { error: string; feature: Feature; limit: number; resets: number; member: { limit: Limit } | null }
+export interface Rules { on: boolean; features: Record<Feature, Limits> }
+/** For somebody without a login, with one, and with Pro. */
+export interface Limits { visitor: Limit; member: Limit; pro: Limit }
+/** The 429 of somebody who used up a day's uses. resets: when the next day begins, in ms. member: what a login gives, for somebody without one. pro: what Pro gives, for somebody with a login and without it. */
+export interface DayOver { error: string; feature: Feature; limit: number; resets: number; member: { limit: Limit } | null; pro: { limit: Limit } | null }
 /** The languages the site is in. A person's is null until a page has told it. */
 export type Tongue = "en" | "zh";
 
-/** The answer of /api/me. closed: the features this person may not use now. mcpToken: the MCP server wants a personal token. */
-export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; follows: Followed; lang: Tongue | null } | null; closed?: Feature[]; mcpToken?: boolean }
+/** The answer of /api/me. closed: the features this person may not use now. mcpToken: the MCP server wants a personal token. sold: Pro can be bought. pro: until when this person has it, in ms. */
+export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; follows: Followed; lang: Tongue | null; pro: number | null } | null; closed?: Feature[]; mcpToken?: boolean; sold?: boolean }
 
 /** The answer of /api/account. */
 export interface AccountPage {
@@ -37,9 +39,9 @@ export interface AccountPage {
 /**
  * GET /api/account/uses: what this person has left today. features: how often each was used today, and how often a day somebody
  * with a login may (0: closed, null: no limit). inForce: false while uses are only counted and nobody is stopped. admin: the
- * limits shown do not hold for this person. resets: when the next day of counting begins, in ms.
+ * limits shown do not hold for this person. pro: they are the ones of Pro. resets: when the next day of counting begins, in ms.
  */
-export interface UsesToday { features: { id: Feature; used: number; limit: Limit }[]; inForce: boolean; admin: boolean; resets: number }
+export interface UsesToday { features: { id: Feature; used: number; limit: Limit }[]; inForce: boolean; admin: boolean; pro: boolean; resets: number }
 
 // ---------------------------------------------------------------- the admin pages (admin.ts)
 
@@ -59,6 +61,8 @@ export interface AdminUserPage extends AdminUser {
   features: { id: Feature; n: number; today: number; limit: Limit }[];
   /** the limits stop people; false while uses are only counted */
   inForce: boolean;
+  /** until when they have Pro, in ms */
+  pro: number | null;
   /** when the next day of counting begins */
   resets: number;
   log: { at: number; what: string; admin: string | null }[];
@@ -110,7 +114,7 @@ export interface AdminHome {
   now: number; day: string; fresh: AdminFresh[]; today: AdminRun[];
   site: { requests: number; errors: number; failing: boolean; full: AdminMonitor["quotas"] };
   people: { all: number; odd: number; week: number; token: number; days: { day: string; n: number }[] };
-  waiting: { pipeline: number; monitor: number; users: number; requests: number; sponsors: number };
+  waiting: { pipeline: number; monitor: number; users: number; requests: number; sponsors: number; pro: number };
 }
 
 /** What a publisher asks for with the form (requests.ts). */
@@ -147,6 +151,20 @@ export interface AdminMail { templates: MailTemplate[]; mailings: AdminMailing[]
 export interface AdminMailingPage extends AdminMailing { missed: { email: string; state: "failed" | "unsure" | "off"; error: string | null }[]; people: MailPerson[] }
 /** The answer to one step of the sending. error: why it stopped for now. */
 export interface MailStep { mailing: AdminMailing; error: string | null }
+
+// ---------------------------------------------------------------- Pro (pro.ts)
+
+export type ProPlan = "month" | "year";
+/** What the administrator sets. on: anybody with a login can buy it; until then only an administrator. The prices are whole yuan. */
+export interface ProSale { on: boolean; month: number; year: number }
+export type ProState = "open" | "paid" | "asked" | "refunded" | "lapsed";
+/** One order that was paid. price: yuan. starts, ends: the days it gives, in ms; null once the money goes back. back: until when it can be asked back, null when it cannot. */
+export interface ProOrder { id: string; plan: ProPlan; price: number; paid: number; starts: number | null; ends: number | null; state: ProState; back: number | null }
+/** GET /api/account/pro, and the answer to a change there. sale: null while it cannot be bought. trial: only an administrator can. */
+export interface ProPage { until: number | null; sale: ProSale | null; trial: boolean; orders: ProOrder[] }
+export interface AdminProOrder { id: string; at: number; email: string | null; plan: ProPlan; price: number; state: ProState; paid: number | null; asked: number | null; stripe: string | null }
+/** /api/admin/pro. keys: what the Worker has of Stripe's; live: false for keys of its test mode. active: how many people have Pro now. */
+export interface AdminPro { now: number; sale: ProSale; keys: { secret: boolean; hook: boolean; live: boolean }; active: number; orders: AdminProOrder[] }
 
 // ---------------------------------------------------------------- sponsors (sponsors.ts, places.ts)
 

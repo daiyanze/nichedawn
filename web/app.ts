@@ -18,6 +18,8 @@ import { readWaiting, startAdmin } from "./shell/admin";
 import { closedNote, loginInstead, overNote } from "./components/login";
 import { useAt } from "../src/features";
 import { closedPage, me, over, ready, whenOver } from "./lib/me";
+import { place, startLeft } from "./lib/left";
+import { startPageLeft } from "./shell/left";
 // from the start, not only on the pages that show it: a login takes the list to the account
 import "./lib/follow";
 
@@ -54,6 +56,7 @@ function startPages() {
         setQuery(to, "/terms");
       }
       const p = stripBase(location.pathname, BASE);
+      place.value = p;
       document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", stripBase((a as HTMLAnchorElement).pathname, BASE) === (p.startsWith("/day/") ? "/stats" : p.startsWith("/method/") ? "/method" : p.startsWith("/admin/mail/") ? "/admin/mail" : p === "/dev" ? "/devs" : p === "/item" || p === "/store" ? "/items" : p)));
       rail.classList.remove("open");
       menu.setAttribute("aria-expanded", "false");
@@ -193,4 +196,6 @@ startInstall();
 startAccount(document.getElementById("acct")!);
 startAdmin(document.getElementById("anav")!);
 whenOver(overNote);
+startLeft();
+startPageLeft(document.getElementById("left")!);
 startPages();

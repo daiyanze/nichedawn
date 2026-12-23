@@ -1,6 +1,10 @@
 /** /export: how to follow the scan (feed, Slack, e-mail) and every file that can be downloaded. */
 import type { Alert } from "../../src/alerts";
 import type { DayMeta } from "../../src/types";
+import type { PageCtx } from "../../lean";
+import { overNote } from "../components/login";
+import { readUses } from "../lib/left";
+import { over } from "../lib/me";
 import { Facts } from "../components/ui";
 import { feedKey, load, q, show, title } from "../lib/site";
 import { ALERT_CHIP, AlertChip } from "../components/alerts";
@@ -11,7 +15,16 @@ import { DAYS } from "../lib/files";
 export const reads = () => ["/data/feed.json", DAYS];
 
 /** /export: how to follow the scan (feed, Slack, e-mail) and every file that can be downloaded. */
-export default async function exportPage() {
+export default async function exportPage(ctx: PageCtx) {
+  // sent here by a file that was refused (src/index.ts)
+  if (ctx.query.has("over")) {
+    const u = await readUses(), f = u?.features.find((x) => x.id === "download");
+    if (u && f?.limit && f.used >= f.limit) {
+      title("Alerts and data");
+      over.value = { error: "", feature: "download", limit: f.limit, resets: u.resets, member: null };
+      return overNote();
+    }
+  }
   const [alerts, days] = await Promise.all([load<Alert[]>("/data/feed.json"), load<Record<string, DayMeta>>("/data/index/days.json")]);
   const key = await feedKey(), feed = `${location.origin}/feed.xml${key ? `?k=${key}` : ""}`;
   const ds = Object.keys(days).sort().reverse();

@@ -386,6 +386,8 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
 
   // a robot is held to the limits like anybody, but its reading is not somebody using the site
   const feature = data ? useAt(req, url) : null, seen = featureOf(req, url), spent = feature && (rules?.on || seen) ? await spend(feature) : null;
+  // a file opened from a link has no page to say it on: back to the page of the files, which does
+  if (spent && !spent.ok && feature === "download") return withCookies(new Response(null, { status: 303, headers: { Location: `${APP}/export?over=1`, "Cache-Control": "no-store" } }), caller?.cookies ?? []);
   if (spent && !spent.ok) return withCookies(dayOver(rules!, feature!, caller, now), caller?.cookies ?? []);
   const res = await answer(req, url, env, ctx, caller, tool);
   if (!res.ok && res.status !== 304) spent?.undo();

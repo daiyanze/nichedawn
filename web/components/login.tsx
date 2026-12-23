@@ -6,6 +6,9 @@ import type { Way } from "../../src/me";
 import { action, handleSubmit, Html, HttpError, onCleanup, onMount, signal, stripBase, type Child, type PageCtx } from "../../lean";
 import { me, over } from "../lib/me";
 import { FEATURE } from "../lib/features";
+import { hour, uses } from "../lib/left";
+import { byLeft } from "../lib/uses";
+import { Name } from "./uses";
 import { greeting, skyArt } from "../lib/sky";
 import { app, BASE, fmt, send, show, summaryOf, title } from "../lib/site";
 import { lang } from "../shell/i18n";
@@ -155,13 +158,18 @@ export const closedNote = () => { title("Closed"); show(<h1>This page is closed 
  * ones come, and what a login gives. A page's public summary stays, with the note under it.
  */
 export function overNote() {
-  const o = over.peek()!, more = o.member && (o.member.limit === null || o.member.limit > o.limit);
-  const at = new Date(o.resets).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const o = over.peek()!, more = o.member && (o.member.limit === null || o.member.limit > o.limit), at = hour(o.resets);
   const note = (
     <div class="lgover">
       <h1>That was all for today</h1>
       <p class="lgused"><span>{FEATURE[o.feature]}</span><b>{`${fmt(o.limit)} a day`}</b></p>
       <p class="meta">{`The next ones come at ${at}, your time`}</p>
+      {() => {
+        // the rest of what a login gives does not stop with this one
+        const u = o.member ? null : uses.value, { limited, free } = byLeft(u?.features ?? []);
+        const still = [...free, ...limited.filter((l) => l.left && l.id !== o.feature).map((l) => l.id)];
+        return still.length > 0 && <div class="lgstill"><h2>You can still use</h2><p>{still.map((id) => <Name id={id} />)}</p></div>;
+      }}
       {!o.member && <p class="lgsmall"><a href={`${BASE}/account#uses`}>See what you have left today</a></p>}
       {more && <LoginForm heading={o.member!.limit === null ? "Log in to go on without a limit" : `Log in for ${fmt(o.member!.limit)} a day`} lede="You stay on this page" />}
     </div>

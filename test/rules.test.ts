@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { LIMITS } from "../src/config";
 import { FEATURES, featuresOf, pageFeatures } from "../src/features";
 import type { AdminLimits, AdminUserPage, DayOver, Feature, Limit, Me, Rules, UsesToday } from "../src/me";
-import { byLeft } from "../web/lib/uses";
+import { byLeft, isLow, leftAt } from "../web/lib/uses";
 import { network, nextDay, readRules, sweepVisitors } from "../src/rules";
 import { site } from "./help/site";
 
@@ -182,6 +182,18 @@ describe("what is left today", () => {
     const b = await boss.json<UsesToday>("/api/account/uses");
     expect([b.admin, b.features[0]]).toEqual([true, { id: "today", used: 0, limit: 3 }]);
     expect(await status(out.ask("/api/account/uses"))).toBe(401);
+  });
+  test("a page says what is left of its own features, and nothing to whom nothing stops", () => {
+    const u: UsesToday = { features: [{ id: "lists", used: 1, limit: 100 }, { id: "search", used: 9, limit: 10 }, { id: "term", used: 5, limit: null }], inForce: true, admin: false, resets: 0 };
+    expect(leftAt("/items", u)).toEqual([{ id: "lists", limit: 100, left: 99 }, { id: "search", limit: 10, left: 1 }]);
+    expect(leftAt("/items", u).map(isLow)).toEqual([false, true]);
+    expect([leftAt("/term", u), leftAt("/items", { ...u, inForce: false }), leftAt("/items", { ...u, admin: true })]).toEqual([[], [], []]);
+  });
+  test("a file opened from a link once the downloads are used up leads to the page of the files", async () => {
+    const { ann } = await start(open({ download: [0, 1] })), file = (mode: string) => ann.ask("/data/export/terms.csv", { headers: { "Sec-Fetch-Mode": mode } });
+    await file("navigate");
+    const r = await file("navigate");
+    expect([r.status, r.headers.get("Location")]).toEqual([303, "/app/export?over=1"]);
   });
   test("a count set back lets a person who was stopped go on, up to the same limit", async () => {
     const { s, ann, boss } = await start(open({ today: [0, 2] })), id = s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'ann@x.test'")[0].id;

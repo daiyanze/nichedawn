@@ -235,12 +235,14 @@ export const SPONSOR = {
   keepPaidDays: 730, // and one that was shown after this
 };
 
-/** Nichedawn Pro (pro.ts). first: the prices in yuan until the administrator saves others at /app/admin/pro, and not sold to anybody else until then. */
+/** Nichedawn Pro (pro.ts, prosub.ts). first: the prices, in yuan and (sub) in US dollars, until the administrator saves others at /app/admin/pro, and not sold to anybody else until then. */
 export const PRO = {
-  first: { on: false, day: 5, month: 60, year: 528 } as ProSale,
+  first: { on: false, day: 5, month: 60, year: 528, sub: { on: false, month: 9, year: 79 } } as ProSale,
   days: { day: 1, month: 30, year: 365 } as Record<ProPlan, number>,
   refundDays: 7, // the promise: the whole price back within this many days
   startDays: 7, // a single day is started within this many days of paying, or it is gone; until then it can be sent back
+  lateDays: 7, // a subscription whose payment failed goes on this long
+  taxCode: "txcd_10701400", // what we sell, for the taxes on a subscription: a website that gives information, for business
   payMinutes: 60, // how long Stripe's page can be paid on
   perDay: 10, // orders one person can start in 24 hours
   keepOpenDays: 30, // an order nobody paid is deleted after this

@@ -768,9 +768,10 @@ const PHRASES: Record<string, string> = {
   "Yes, end these days": "确定退款，结束这段 Pro", "The money is on its way back": "退款处理中", "Go on without a limit with Pro": "用 Pro 不限次数",
   "Choose a day, 30 days or a year.": "请选 1 天、30 天或 1 年。", "Start now": "现在启用", "Not started in time": "过期没启用", "Yes, send it back": "确定退款", "This day can no longer be started.": "这一天已经不能启用了。", "Pro cannot be bought at the moment.": "现在不能购买 Pro。", "Too many orders today. Try again tomorrow.": "今天下单次数太多，请明天再试。", "The payment page could not be opened. Try again in a minute.": "付款页面打不开，请过一分钟再试。", "This can no longer be sent back.": "已经过了可以退款的时间。",
   "With Pro": "Pro", "Somebody with Pro cannot get less than somebody without it.": "Pro 的次数不能比普通登录用户少。", "Pro until": "Pro 到期日", "Send it back in Stripe": "在 Stripe 里退款", "See the orders": "去看订单",
-  "See the pricing page": "看价格页", "Who can buy Pro": "谁能买 Pro", "Everybody with a login can buy Pro, and the pricing page is public": "登录用户都能购买 Pro，价格页对所有人公开", "Nobody else can buy Pro or open the pricing page. Whoever has it already keeps it": "别人买不了 Pro，也打不开价格页。已经买了的不受影响",
+  "See the pricing page": "看价格页", "Who can buy Pro": "谁能买 Pro",
   "Secret key of Stripe": "Stripe 密钥", "Signing secret of the webhook": "Webhook 签名密钥", "There": "已设置", "There, for test payments only": "已设置，只能测试付款", "Missing: STRIPE_SECRET_KEY in the secrets of the repository": "缺少：仓库 Secrets 里的 STRIPE_SECRET_KEY", "Missing: STRIPE_WEBHOOK_SECRET in the secrets of the repository": "缺少：仓库 Secrets 里的 STRIPE_WEBHOOK_SECRET",
   "People with Pro now": "现在有 Pro 的人数", "Plan": "方案", "Everybody will be able to pay. Did a payment of your own go through, and one sent back?": "之后所有人都能付款。你自己试过付款和退款了吗？", "Orders": "订单", "Who": "谁", "Wants the money back": "要退款", "Not paid": "未付款", "Account deleted": "账号已删除", "Open in Stripe": "在 Stripe 里打开", "Nobody has bought it yet": "还没有人购买",
+  "US dollars, by card": "美元，信用卡", "Yuan, Alipay or WeChat Pay": "人民币，支付宝或微信", "How to pay": "付款方式", "Monthly": "按月", "Yearly": "按年", "Subscribe": "订阅", "Renews until you cancel, taxes included. Not for buyers in China": "自动续费，随时可取消，已含税。不向中国的买家开放", "Card and receipts at Link": "在 Link 换卡、看收据", "The last payment did not go through. Change your card at Link": "最近一次扣款失败，请到 Link 换一张卡", "Ended": "已结束", "Yes, end it now": "确定退款，现在结束", "Yes, cancel the subscription": "确定取消订阅", "Cancel subscription": "取消订阅", "Choose a month or a year.": "请选按月或按年。", "You have a subscription already.": "你已经有订阅了。", "You still have days of Pro. Subscribe when they end.": "你的 Pro 还没到期，到期后再订阅。", "This subscription does not go on.": "这个订阅已经不再续费。", "Stripe did not take this. Try again in a minute.": "Stripe 没有处理成功，请过一分钟再试。", "Your subscription could not be cancelled, so the account is still there. Try again in a minute.": "订阅没能取消，所以账号还没有删除。请过一分钟再试。", "Their subscription could not be cancelled. Try again in a minute.": "这个人的订阅没能取消，请过一分钟再试。", "Everybody with a login can subscribe, except buyers in China": "登录用户都能订阅，中国的买家除外", "Nobody else can subscribe. Whoever has a subscription already keeps it": "别人不能订阅。已经订阅的不受影响", "Everybody with a login can buy it this way": "登录用户都能这样买", "Nobody else can buy it this way. Whoever has it already keeps it": "别人不能这样买。已经买了的不受影响", "Subscriptions": "订阅", "Since": "开始", "Paid until": "已付到", "Cancelled, runs out": "已取消，到期结束", "Payment failed": "扣款失败", "Active": "生效中", "Mark as sent back": "标为已退款", "Nobody has subscribed yet": "还没有人订阅", "Orders in yuan": "人民币订单",
   "Give each price in whole yuan.": "价格请填整数（元）。", "Add the keys of Stripe first: nobody could pay.": "请先设置 Stripe 密钥，否则没人能付款。",
   // sponsors: the pages for them, and the administrator's
   "Sponsor us": "赞助我们", "My sponsorships": "我的赞助", "Sponsors": "赞助", "Sponsor this spot": "在这里赞助", "Only you and other administrators can open this page": "这个页面现在只有管理员能打开", "Open it to everybody": "去开放",
@@ -854,6 +855,12 @@ const dated = (text: string, to: Rule[1]): Rule => [new RegExp(`^${text.replaceA
 
 const RULES: Rule[] = [
   // Pro
+  [/^\$(\d+) a (month|year)$/, (m) => `每${m[2] === "month" ? "月" : "年"} $${m[1]}`],
+  [/^Renews on (\S+)$/, (m) => `${m[1]} 自动续费`],
+  [/^Cancelled\. It runs until (\S+)$/, (m) => `已取消，用到 ${m[1]}`],
+  [/^Since (\d{4}-\d\d-\d\d)$/, (m) => `${m[1]} 开始`],
+  [/^Subscribe, (Monthly|Yearly)$/, (m) => `订阅，${zh(m[1]) ?? m[1]}`],
+  [/^Stripe did not take this\. (Stripe .+)$/, (m) => `没有处理成功。Stripe 的说明：${m[1].replace(/^Stripe /, "")}`],
   [/^The payment page could not be opened\. (Stripe .+)$/, (m) => `付款页面打不开。Stripe 的说明：${m[1].replace(/^Stripe /, "")}`],
   [/^You have Pro until (\S+(?: \d\d:\d\d)?)$/, (m) => `Pro 有效期到 ${m[1]}`],
   [/^Start it by (\S+ \d\d:\d\d)\. It then lasts 24 hours$/, (m) => `请在 ${m[1]} 前启用，启用后 24 小时有效`],

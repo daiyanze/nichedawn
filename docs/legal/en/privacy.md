@@ -31,7 +31,7 @@ This part applies once you have an account. We keep:
 - **What you follow**: the terms and extensions on your list and when you added them, so that it is the same on every device. A list this browser had before joins your account when you log in. The daily scan reads the terms people follow, without whose they are, and checks them. A term that at least one extension uses then appears in the site's public results like any other, without saying that somebody follows it, so please do not follow words that are private to you.
 - **Notices we write to you**: which news about the service was sent to you, when, whether it went out, and whether a draft we have not sent yet is meant for you, for {{mailDays}} days; and whether you turned such mails off. You can do that on the [account page](/app/account) or with the link in the mail. Mails that concern your account, its security or our terms still reach you.
 - **Sponsorships you apply for**: your text, logo and link, the places and days, the price, what you and we wrote about it, what was done and when, and whether you want to hear when the weekly mail opens. One that comes to nothing is deleted {{sponsorKeepDays}} days later, one that was shown {{sponsorPaidDays}} days after its last day.
-- **Pro, when you buy it**: the plan, the price, when you ordered and paid, when you started a single day, whether you asked for the money back, and the number Stripe gave the payment. An order you did not pay is deleted about {{proOpenDays}} days later.
+- **Pro, when you buy it**: the plan, the price, when you ordered and paid, when you started a single day, whether you asked for the money back, and the number Stripe gave the payment. For a subscription also until when it is paid, whether it renews, and the numbers Stripe gave it and you as its customer. An order you did not pay is deleted about {{proOpenDays}} days later.
 - **Login codes sent**: when a code was mailed and whether it went out, with a fingerprint of the e-mail address and of the IP address. This is deleted after about two days.
 
 ## What it is used for
@@ -44,7 +44,7 @@ Whoever runs the site can see your account details, your list and these counts i
 
 - **Cloudflare** runs the site, stores its database, counts its visitors and delivers our e-mails, such as login codes, news about the service and answers to requests, so it also receives your address and the mail.
 - **Google** or **GitHub**, when you log in with one of them, learns that you logged in here.
-- **Stripe** takes the payment when you sponsor the site or buy Pro. It gets your e-mail address and what you order. Your card details, or your Alipay or WeChat Pay account, go to Stripe and not to us.
+- **Stripe** takes the payment when you sponsor the site or buy Pro. A subscription to Pro is sold by its company Link, which also sends you the receipts and answers questions about the payment. It gets your e-mail address and what you order. Your card details, or your Alipay or WeChat Pay account, go to Stripe and not to us.
 
 These companies may handle the data in countries other than yours. Beyond them, data is passed on only when the law requires it.
 

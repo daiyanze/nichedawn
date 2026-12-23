@@ -4,8 +4,10 @@ import { PRO } from "../src/config";
 import type { AdminHome, AdminLimits, AdminPro, AdminUserPage, DayOver, Me, ProPage, SponsorsNow, UsesToday } from "../src/me";
 import { pricingFiles, yearSaves } from "../src/pricing";
 import { daysOf, readSale, signedByStripe, sweepPro } from "../src/pro";
+import { sweepSubs, type Subscription } from "../src/prosub";
 import { site } from "./help/site";
 
+const SUB = { on: false, month: 9, year: 79 };
 const DAY = 86400_000, HOOK = "whsec_test", KEYS = { STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: HOOK };
 const frames = pricingFiles(await Bun.file("web/blog/index.html").text(), await Bun.file("web/landing/index.html").text());
 
@@ -15,19 +17,28 @@ const sign = async (body: string, secret = HOOK, t = Math.floor(Date.now() / 100
   return `t=${t},v1=${"0".repeat(64)},v1=${[...mac].map((x) => x.toString(16).padStart(2, "0")).join("")}`;
 };
 
-type Session = { id: string; url: string; client_reference_id: string; status: string; payment_status: string; amount_total: number; currency: string; payment_intent: string | null };
+type Session = { id: string; url: string; client_reference_id: string; status: string; payment_status: string; amount_total: number; currency: string; payment_intent: string | null; subscription?: string };
 
 /** A site with Stripe behind it, its administrator, and Mei, who wants Pro. */
 async function open(on = true, keys: object = KEYS) {
   const files = (r: Request) => frames[new URL(r.url).pathname.replace("/pricing/", "")];
   const s = site({ LOGIN: "on", ...keys }), assets = s.env.ASSETS.fetch.bind(s.env.ASSETS);
   s.env.ASSETS = { fetch: async (r: Request) => (files(r) ? new Response(files(r), { headers: { "Content-Type": "text/plain" } }) : assets(r)) } as unknown as Fetcher;
-  const sessions = new Map<string, Session>(), forms: { form: URLSearchParams; headers: Headers }[] = [], stripe = { down: false };
+  const sessions = new Map<string, Session>(), forms: { form: URLSearchParams; headers: Headers }[] = [], stripe = { down: false, noSubs: false }, subs = new Map<string, Subscription>();
   const others = globalThis.fetch;
   globalThis.fetch = (async (i: RequestInfo | URL, init?: RequestInit) => {
     const url = String(i instanceof Request ? i.url : i);
     if (!url.startsWith("https://api.stripe.com/")) return others(i, init);
     if (stripe.down) return Response.json({ error: { message: "no" } }, { status: 500 });
+    const sub = url.split("/subscriptions")[1];
+    if (sub !== undefined) {
+      if (stripe.noSubs) return Response.json({ error: { message: "The provided key does not have the required permissions" } }, { status: 403 });
+      const x = subs.get(sub.slice(1));
+      if (!x) return Response.json({ data: [] });
+      if (init?.method === "DELETE") Object.assign(x, { status: "canceled", ended_at: Math.floor(Date.now() / 1000) });
+      else if (init?.method === "POST") x.cancel_at_period_end = new URLSearchParams(String(init.body)).get("cancel_at_period_end") === "true";
+      return Response.json(x);
+    }
     const id = url.split("/sessions/")[1];
     if (id) return Response.json(sessions.get(id));
     const form = new URLSearchParams(String(init!.body));
@@ -49,7 +60,7 @@ async function open(on = true, keys: object = KEYS) {
   const pay = (x: Session) => Object.assign(x, { status: "complete", payment_status: "paid", payment_intent: `pi_${x.id}` });
   const page = (who = mei) => who.json<ProPage>("/api/account/pro");
   const id = (e = "mei@x.test") => s.rows<{ id: string }>("SELECT id FROM user WHERE email = ?", e)[0].id;
-  return { s, boss, mei, sessions, forms, stripe, hook, buy, pay, page, id, bought: async (plan = "month") => { const x = pay(await buy(plan)); await hook("checkout.session.completed", x); return x; } };
+  return { s, boss, mei, subs, sessions, forms, stripe, hook, buy, pay, page, id, bought: async (plan = "month") => { const x = pay(await buy(plan)); await hook("checkout.session.completed", x); return x; } };
 }
 const near = (a: number | null, b: number) => expect(Math.abs(a! - b)).toBeLessThan(60_000);
 
@@ -59,10 +70,10 @@ describe("the days", () => {
     expect([d.get("a"), d.get("b"), d.get("c")]).toEqual([{ starts: 0, ends: 30 * DAY }, { starts: 30 * DAY, ends: 395 * DAY }, { starts: 1000 * DAY, ends: 1030 * DAY }]);
   });
   test("prices are whole yuan, and what a year saves is worked out from them", () => {
-    expect(readSale({ on: true, day: 5, month: 60, year: 528 })).toEqual({ on: true, day: 5, month: 60, year: 528 });
-    for (const month of [0, -1, 1.5, "60", null]) expect(readSale({ on: true, day: 5, month, year: 528 })).toContain("whole yuan");
-    expect(readSale({ on: true, month: 60, year: 528 })).toContain("whole yuan");
-    expect([yearSaves(PRO.first), yearSaves({ on: true, day: 5, month: 10, year: 200 })]).toEqual([27, 0]);
+    expect(readSale({ on: true, day: 5, month: 60, year: 528, sub: SUB })).toEqual({ on: true, day: 5, month: 60, year: 528, sub: SUB });
+    for (const month of [0, -1, 1.5, "60", null]) expect(readSale({ on: true, day: 5, month, year: 528, sub: SUB })).toContain("whole yuan");
+    expect(readSale({ on: true, month: 60, year: 528, sub: SUB })).toContain("whole yuan");
+    expect([yearSaves(PRO.first), yearSaves({ month: 10, year: 200 })]).toEqual([27, 0]);
   });
   test("a signature of somebody else, of another body or of an hour ago is none", async () => {
     const good = await sign("{}");
@@ -77,17 +88,17 @@ describe("the days", () => {
 describe("while it is closed", () => {
   test("only an administrator can buy it or open the page with the prices", async () => {
     const { s, mei, boss, page } = await open(false);
-    expect(await page()).toEqual({ until: null, sale: null, trial: false, orders: [] });
+    expect(await page()).toEqual({ until: null, offer: null, orders: [], subs: [] });
     expect((await mei.ask("/api/account/pro-buy", { body: { plan: "month" } })).status).toBe(404);
     expect([(await mei.ask("/pricing")).status, (await s.browser().ask("/pricing/zh")).status, (await boss.ask("/pricing")).status]).toEqual([404, 404, 200]);
     expect((await boss.ask("/pricing")).headers.get("X-Robots-Tag")).toBe("noindex");
     expect([(await mei.json<Me>("/api/me")).sold, (await boss.json<Me>("/api/me")).sold]).toEqual([false, true]);
-    expect((await page(boss)).trial).toBe(true);
+    expect((await page(boss)).offer).toEqual({ once: { day: 5, month: 60, year: 528, open: false }, sub: { month: 9, year: 79, open: false } });
   });
   test("it cannot be opened without the keys, and nothing is sold without them", async () => {
     const { boss, page, hook } = await open(false, {});
     expect((await boss.ask("/api/admin/pro-sale", { body: { ...PRO.first, on: true } })).status).toBe(409);
-    expect((await page(boss)).sale).toBeNull();
+    expect((await page(boss)).offer).toBeNull();
     expect((await hook("checkout.session.completed", {})).status).toBe(404);
     expect((await boss.json<AdminPro>("/api/admin/pro")).keys).toEqual({ secret: false, hook: false, live: false });
   });
@@ -255,13 +266,158 @@ describe("having it", () => {
 
 test("the page with the prices: both languages, the numbers of the moment, no script needed", async () => {
   const { s, boss } = await open(), out = s.browser();
-  await boss.ask("/api/admin/pro-sale", { body: { on: true, day: 7, month: 66, year: 600 } });
+  await boss.ask("/api/admin/pro-sale", { body: { on: true, day: 7, month: 66, year: 600, sub: SUB } });
   const en = await (await out.ask("/pricing")).text(), zh = await (await out.ask("/pricing/zh")).text();
   for (const t of [en, zh]) {
-    for (const part of ["¥7<", "¥66", "¥600", "/app/account#pro", "support@nichedawn.com", "commerce"]) expect(t).toContain(part);
+    for (const part of ["¥7<", "¥66", "¥600", "/app/account?pay=yuan#pro", "support@nichedawn.com", "commerce"]) expect(t).toContain(part);
     expect(t).not.toMatch(/\{\{|<!--pricing|undefined|·|→/);
   }
   expect(en).toContain("Instant checks");
   expect(zh).toContain("即时查词");
   expect(zh).not.toMatch(/<td>[A-Za-z ]+<\/td>/);
+});
+
+describe("a subscription", () => {
+  const secs = (ms: number) => Math.floor(ms / 1000);
+  /** Mei has subscribed by the month, and Stripe has said so. */
+  async function subscribed(plan = "month") {
+    const o = await open(true);
+    expect((await o.boss.ask("/api/admin/pro-sale", { body: { ...PRO.first, on: true, sub: { ...SUB, on: true } } })).status).toBe(200);
+    const go = (who = o.mei) => who.ask("/api/account/pro-subscribe", { body: { plan, lang: "en" } });
+    const start = async () => {
+      expect((await go()).status).toBe(200);
+      const x = [...o.sessions.values()].at(-1)!, id = `sub_${o.subs.size}`;
+      const sub: Subscription = { id, status: "active", customer: `cus_${id}`, metadata: { order: x.client_reference_id }, cancel_at_period_end: false, cancel_at: null, ended_at: null, items: { data: [{ current_period_start: secs(Date.now()), current_period_end: secs(Date.now() + 30 * DAY) }] } };
+      o.subs.set(id, sub);
+      Object.assign(x, { status: "complete", payment_status: "paid", subscription: id });
+      return { x, sub, id: x.client_reference_id };
+    };
+    const told = (type: string, object: object) => o.hook(type, object);
+    const act = (what: string, id: string, who = o.mei) => who.ask(`/api/account/pro-${what}`, { body: { id } });
+    return { ...o, go, start, told, act };
+  }
+  /** Moves a subscription into its next period. */
+  const next = (s: Subscription, status = "active") => Object.assign(s, { status, items: { data: [{ current_period_start: secs(Date.now()), current_period_end: secs(Date.now() + 60 * DAY) }] } });
+
+  test("Stripe sells it in dollars with the taxes inside, and it gives Pro once paid", async () => {
+    const o = await subscribed(), { x, id } = await o.start(), form = Object.fromEntries(o.forms.at(-1)!.form);
+    expect(form).toMatchObject({ mode: "subscription", "managed_payments[enabled]": "true", "line_items[0][price_data][currency]": "usd", "line_items[0][price_data][unit_amount]": "900", "line_items[0][price_data][recurring][interval]": "month", "line_items[0][price_data][tax_behavior]": "inclusive", "subscription_data[metadata][order]": id });
+    // Managed Payments refuses these
+    for (const k of Object.keys(form)) expect(k).not.toMatch(/custom_text|payment_method_types|adaptive_pricing/);
+    expect((await o.page()).until).toBeNull();
+    await o.told("checkout.session.completed", x);
+    await o.told("checkout.session.completed", x);
+    const p = await o.page();
+    near(p.until, Date.now() + 30 * DAY);
+    expect(p.subs).toMatchObject([{ id, plan: "month", price: 9, state: "active", renews: true }]);
+    expect((await o.mei.json<Me>("/api/me")).user!.pro).not.toBeNull();
+    expect(await o.boss.json<AdminPro>("/api/admin/pro")).toMatchObject({ active: 1, subs: [{ email: "mei@x.test", price: 9, stripe: "https://dashboard.stripe.com/test/subscriptions/sub_0" }] });
+    // nothing is paid twice
+    expect([(await o.go()).status, (await o.mei.ask("/api/account/pro-buy", { body: { plan: "month" } })).status]).toEqual([409, 409]);
+  });
+  test("coming back settles it without the message", async () => {
+    const o = await subscribed(), { id } = await o.start();
+    near(((await (await o.act("check", id)).json()) as ProPage).until, Date.now() + 30 * DAY);
+  });
+  test("it is renewed, a failed payment leaves some days, and paying after all puts it right", async () => {
+    const o = await subscribed(), { x, sub } = await o.start();
+    await o.told("checkout.session.completed", x);
+    await o.told("customer.subscription.updated", next(sub));
+    near((await o.page()).until, Date.now() + 60 * DAY);
+    await o.told("customer.subscription.updated", next(sub, "past_due"));
+    const late = await o.page();
+    expect(late.subs[0].state).toBe("late");
+    near(late.until, Date.now() + PRO.lateDays * DAY);
+    await o.told("customer.subscription.updated", next(sub));
+    near((await o.page()).until, Date.now() + 60 * DAY);
+    await o.told("customer.subscription.deleted", Object.assign(sub, { status: "canceled", ended_at: secs(Date.now()) - 1 }));
+    expect([(await o.page()).until, (await o.page()).subs[0].state]).toEqual([null, "ended"]);
+  });
+  test("an old message says nothing against what Stripe has now", async () => {
+    const o = await subscribed(), { x, sub } = await o.start();
+    await o.told("checkout.session.completed", x);
+    await o.told("customer.subscription.updated", { ...sub, status: "canceled" });
+    expect((await o.page()).subs[0].state).toBe("active");
+  });
+  test("cancelled it runs to its end, for its owner only", async () => {
+    const o = await subscribed(), { x, id } = await o.start();
+    await o.told("checkout.session.completed", x);
+    expect((await o.act("cancel", id, o.boss)).status).toBe(409);
+    const p = (await (await o.act("cancel", id)).json()) as ProPage;
+    expect(p.subs[0]).toMatchObject({ state: "active", renews: false });
+    near(p.until, Date.now() + 30 * DAY);
+    expect((await o.act("cancel", id)).status).toBe(409);
+    // days are left: a second one would be paid for them again
+    expect((await o.go()).status).toBe(409);
+  });
+  test("the money back in the first days: it ends at once, also at Stripe, and the message about the money marks it", async () => {
+    const o = await subscribed(), { x, sub, id } = await o.start();
+    await o.told("checkout.session.completed", x);
+    const p = (await (await o.act("back", id)).json()) as ProPage;
+    expect([p.until, p.subs[0].state, sub.status]).toEqual([null, "asked", "canceled"]);
+    await o.told("customer.subscription.deleted", sub);
+    expect((await o.boss.json<AdminHome>("/api/admin/home")).waiting.pro).toBe(1);
+    await o.told("charge.refunded", { payment_intent: "pi_9", customer: sub.customer, refunded: true });
+    expect((await o.page()).subs[0].state).toBe("refunded");
+    const again = await o.start();
+    await o.told("checkout.session.completed", again.x);
+    o.s.rows("UPDATE pro_subs SET paid = paid - ? WHERE id = ?", String((PRO.refundDays + 1) * DAY), again.id);
+    expect((await o.act("back", again.id)).status).toBe(409);
+  });
+  test("an administrator can mark the money as sent when the message did not find it", async () => {
+    const o = await subscribed(), { x, id } = await o.start();
+    await o.told("checkout.session.completed", x);
+    await o.act("back", id);
+    expect((await o.boss.json<AdminPro>("/api/admin/pro-done", { body: { id } })).subs[0].state).toBe("refunded");
+  });
+  test("Stripe not answering: nothing is lost, and the message comes again", async () => {
+    const o = await subscribed(), { x, sub, id } = await o.start();
+    o.stripe.down = true;
+    await expect(o.told("checkout.session.completed", x)).rejects.toThrow();
+    o.stripe.down = false;
+    await o.told("checkout.session.completed", x);
+    o.stripe.down = true;
+    expect([(await o.act("cancel", id)).status, (await o.act("back", id)).status]).toEqual([502, 502]);
+    expect((await o.page()).subs[0]).toMatchObject({ state: "active", renews: true });
+    // the account stays as long as it would go on being paid
+    expect((await o.mei.ask("/api/account/delete", { body: {} })).status).toBe(502);
+    expect(o.id()).toBeTruthy();
+    o.stripe.down = false;
+    expect((await o.mei.ask("/api/account/delete", { body: {} })).status).toBe(200);
+    expect(sub.status).toBe("canceled");
+    expect(o.s.rows("SELECT user_id, state FROM pro_subs")).toEqual([{ user_id: null, state: "ended" }]);
+  });
+  test("banned, nobody goes on paying", async () => {
+    const o = await subscribed(), { x, sub } = await o.start();
+    await o.told("checkout.session.completed", x);
+    expect((await o.boss.ask("/api/admin/user-ban", { body: { id: o.id() } })).status).toBe(200);
+    expect(sub.status).toBe("canceled");
+  });
+  test("a key that may not read subscriptions is found out before an administrator pays", async () => {
+    const o = await subscribed();
+    o.stripe.noSubs = true;
+    const r = await o.go(o.boss);
+    expect([r.status, ((await r.json()) as { error: string }).error]).toEqual([502, expect.stringContaining("required permissions")]);
+    expect(o.sessions.size).toBe(0);
+  });
+  test("the daily run reads one whose end has passed, and finds a payment nobody told us of", async () => {
+    const o = await subscribed(), { x, sub } = await o.start(), quiet = async () => {};
+    await sweepSubs(o.s.env, quiet, Date.now() + 3 * 3600_000);
+    expect((await o.page()).subs[0].state).toBe("active");
+    await o.told("checkout.session.completed", x);
+    next(sub);
+    await sweepSubs(o.s.env, quiet, Date.now() + 31 * DAY);
+    near((await o.page()).until, Date.now() + 60 * DAY);
+  });
+  test("each way is opened by itself, and the page shows one at a time", async () => {
+    const o = await subscribed(), out = o.s.browser(), read = async (at: string) => (await out.ask(at)).text();
+    const [en, zh, enYuan, zhCard] = [await read("/pricing"), await read("/pricing/zh"), await read("/pricing?pay=yuan"), await read("/pricing/zh?pay=usd")];
+    for (const t of [en, zhCard]) { expect(t).toContain("$9<"); expect(t).toContain("$79<"); expect(t).not.toContain("¥60"); expect(t).toContain("/app/account?pay=usd#pro"); }
+    for (const t of [zh, enYuan]) { expect(t).toContain("¥60<"); expect(t).not.toContain("$79"); }
+    for (const t of [en, zh, enYuan, zhCard]) expect(t).not.toMatch(/undefined|NaN|·|→/);
+    await o.boss.ask("/api/admin/pro-sale", { body: { ...PRO.first, on: false, sub: { ...SUB, on: true } } });
+    expect((await o.page()).offer).toEqual({ once: null, sub: { month: 9, year: 79, open: true } });
+    expect(await read("/pricing/zh")).toContain("$79<");
+    expect((await o.mei.ask("/api/account/pro-buy", { body: { plan: "day" } })).status).toBe(404);
+  });
 });

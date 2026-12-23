@@ -10,11 +10,12 @@ import { FEATURES } from "./features";
 import { missingTable, type Db } from "./items";
 import type { AdminHome, AdminPipeline, AdminUser, AdminUserPage, AdminUsers, UserState } from "./me";
 import { freshOf, isBehind, isJob, JOBS, runOf, RUNS_SQL, scansOf, type RunRow } from "./runs";
+import { endSubs } from "./prosub";
 import { isBanned } from "./tokens";
 import { monitor, rangeOf } from "./traffic";
 import { countOpen, handle, listRequests, reread, RequestError } from "./requests";
 import { limitsPage, nextDay, readRules, rulesOf, saveRules, setFor, setUses } from "./rules";
-import { adminPro, countPro, ProError, proUntil, saveSale, type ProEnv } from "./pro";
+import { adminPro, countPro, proDone, ProError, proUntil, saveSale, type ProEnv } from "./pro";
 import { checkLink, countSponsors, handleSponsor, listSponsors, SponsorError } from "./sponsors";
 import { testMail } from "./digest";
 import { mailApi, MailError } from "./mailing";
@@ -215,6 +216,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     return done(await limitsPage(env, now));
   }
   if (what.startsWith("sponsor-")) return stepped(() => handleSponsor(env, what.slice("sponsor-".length), (b ?? {}) as Record<string, unknown>, c.person.id, now));
+  if (what === "pro-done") return stepped(() => proDone(env, id, c.person.id, now));
   if (what === "pro-sale") return stepped(() => saveSale(env, b, c.person.id, now));
   if (what === "run") return start(env, c, b?.job, now);
   if (what.startsWith("request-")) {
@@ -248,6 +250,8 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     case "user-ban":
       // an administrator is taken off the list of administrators first: nobody locks the last one out by a slip
       if (target.role === "admin") return fail(400, "An administrator cannot be banned.");
+      // whoever cannot come in does not go on paying
+      try { await endSubs(env, id); } catch (e) { console.error("pro:", e); return fail(502, "Their subscription could not be cancelled. Try again in a minute."); }
       return run("UPDATE user SET banned = 1, \"banExpires\" = NULL WHERE id = ?", OUT);
     case "user-unban":
       return run("UPDATE user SET banned = 0, \"banExpires\" = NULL WHERE id = ?");

@@ -766,7 +766,7 @@ const PHRASES: Record<string, string> = {
   "It does not renew itself": "到期不自动续费", "Thank you, the payment is through": "谢谢，付款成功", "Looking for your payment": "正在确认付款", "The payment is not confirmed yet": "还没确认到付款", "This can take a minute. If you paid, nothing is lost": "可能要等一分钟。已经付了的话不会丢", "Look again": "再查一次",
   "Only administrators can buy it for now": "现在只有管理员能买", "1 year": "1 年", "Paid once, with Alipay or WeChat Pay": "一次性付款，支付宝或微信支付", "Buy": "购买", "Add": "加购",
   "Yes, end these days": "确定退款，结束这段 Pro", "The money is on its way back": "退款处理中", "Go on without a limit with Pro": "用 Pro 不限次数",
-  "Choose 30 days or a year.": "请选 30 天或 1 年。", "Pro cannot be bought at the moment.": "现在不能购买 Pro。", "Too many orders today. Try again tomorrow.": "今天下单次数太多，请明天再试。", "The payment page could not be opened. Try again in a minute.": "付款页面打不开，请过一分钟再试。", "This can no longer be sent back.": "已经过了可以退款的时间。",
+  "Choose a day, 30 days or a year.": "请选 1 天、30 天或 1 年。", "Start now": "现在启用", "Not started in time": "过期没启用", "Yes, send it back": "确定退款", "This day can no longer be started.": "这一天已经不能启用了。", "Pro cannot be bought at the moment.": "现在不能购买 Pro。", "Too many orders today. Try again tomorrow.": "今天下单次数太多，请明天再试。", "The payment page could not be opened. Try again in a minute.": "付款页面打不开，请过一分钟再试。", "This can no longer be sent back.": "已经过了可以退款的时间。",
   "With Pro": "Pro", "Somebody with Pro cannot get less than somebody without it.": "Pro 的次数不能比普通登录用户少。", "Pro until": "Pro 到期日", "Send it back in Stripe": "在 Stripe 里退款", "See the orders": "去看订单",
   "See the pricing page": "看价格页", "Who can buy Pro": "谁能买 Pro", "Everybody with a login can buy Pro, and the pricing page is public": "登录用户都能购买 Pro，价格页对所有人公开", "Nobody else can buy Pro or open the pricing page. Whoever has it already keeps it": "别人买不了 Pro，也打不开价格页。已经买了的不受影响",
   "Secret key of Stripe": "Stripe 密钥", "Signing secret of the webhook": "Webhook 签名密钥", "There": "已设置", "There, for test payments only": "已设置，只能测试付款", "Missing: STRIPE_SECRET_KEY in the secrets of the repository": "缺少：仓库 Secrets 里的 STRIPE_SECRET_KEY", "Missing: STRIPE_WEBHOOK_SECRET in the secrets of the repository": "缺少：仓库 Secrets 里的 STRIPE_WEBHOOK_SECRET",
@@ -854,11 +854,13 @@ const dated = (text: string, to: Rule[1]): Rule => [new RegExp(`^${text.replaceA
 
 const RULES: Rule[] = [
   // Pro
-  [/^You have Pro until (\S+)$/, (m) => `Pro 有效期到 ${m[1]}`],
+  [/^You have Pro until (\S+(?: \d\d:\d\d)?)$/, (m) => `Pro 有效期到 ${m[1]}`],
+  [/^Start it by (\S+ \d\d:\d\d)\. It then lasts 24 hours$/, (m) => `请在 ${m[1]} 前启用，启用后 24 小时有效`],
+  [/^Start it when you need it, within (\d+) days$/, (m) => `${m[1]} 天内需要时再启用`],
   [/^Paid ¥(\d+) on (\S+)$/, (m) => `${m[2]} 付款 ¥${m[1]}`],
-  [/^(\d{4}-\d\d-\d\d) to (\d{4}-\d\d-\d\d)$/, (m) => `${m[1]} 到 ${m[2]}`],
+  [/^(\d{4}-\d\d-\d\d(?: \d\d:\d\d)?) to (\d{4}-\d\d-\d\d(?: \d\d:\d\d)?)$/, (m) => `${m[1]} 到 ${m[2]}`],
   [/^Until (\d{4}-\d\d-\d\d)$/, (m) => `${m[1]} 前可以申请`],
-  [/^(Buy|Add) (\d+ days|1 year)$/, (m) => `${m[1] === "Buy" ? "购买" : "加购"} ${zh(m[2]) ?? m[2]}`],
+  [/^(Buy|Add) (\d+ days?|1 year)$/, (m) => `${m[1] === "Buy" ? "购买" : "加购"} ${zh(m[2]) ?? m[2]}`],
   [/^([\d,]+) a day with Pro$/, (m) => `用 Pro 每天 ${m[1]} 次`],
   [/^(\d+) (?:person wants|people want) the money for Pro back$/, (m) => `${m[1]} 人申请 Pro 退款`],
   // sponsors

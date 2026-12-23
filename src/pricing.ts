@@ -18,15 +18,16 @@ const STAND_IN = "<!--pricing-->";
 const WORDS = {
   en: {
     title: "Pricing", lede: "A free account is for trying things out. Pro is for days when you work with the data",
-    plan: { month: `${PRO.days.month} days`, year: "1 year" }, once: "Paid once", saves: (n: number) => `${n}% less than month by month`, buy: "Buy",
+    plan: { day: "1 day", month: `${PRO.days.month} days`, year: "1 year" }, once: "Paid once", start: `Start it within ${PRO.startDays} days`, saves: (n: number) => `${n}% less than month by month`, buy: "Buy",
     what: "What you get", feature: "Uses a day", free: "Free account", pro: "Pro", none: "No limit", closed: "–",
     same: "Without a limit in both", ads: "Sponsors on the site", shown: "Shown", hidden: "Hidden",
     how: "Good to know",
     facts: [
       "You pay in yuan with Alipay or WeChat Pay, on a page of Stripe. WeChat Pay shows a code to scan, so open it on a computer",
-      "Pro starts as soon as the payment is through. Nothing is sent to you: the higher limits are on your account",
+      `${PRO.days.month} days and a year start as soon as the payment is through. Nothing is sent to you: the higher limits are on your account`,
+      `You start a single day yourself on the account page, within ${PRO.startDays} days of paying, and it lasts 24 hours. After those ${PRO.startDays} days it is gone`,
       "It does not renew itself. Buy again whenever you like, and the days are added to the end",
-      `If you are not happy with it, ask for your money back on the account page within ${PRO.refundDays} days. You get all of it`,
+      `If you are not happy with it, ask for your money back on the account page within ${PRO.refundDays} days. You get all of it. A single day can be sent back until you start it`,
       "The counts start again every day at 00:00 UTC. A check made by an AI app counts as an instant check too",
       "Cards and subscriptions for other countries are not open yet",
     ],
@@ -34,15 +35,16 @@ const WORDS = {
   },
   zh: {
     title: "价格", lede: "免费账号用来体验，Pro 留给真正要用数据干活的日子",
-    plan: { month: `${PRO.days.month} 天`, year: "1 年" }, once: "一次性付款", saves: (n: number) => `比按月买省 ${n}%`, buy: "购买",
+    plan: { day: "1 天", month: `${PRO.days.month} 天`, year: "1 年" }, once: "一次性付款", start: `${PRO.startDays} 天内启用`, saves: (n: number) => `比按月买省 ${n}%`, buy: "购买",
     what: "包含什么", feature: "每天次数", free: "免费账号", pro: "Pro", none: "不限", closed: "–",
     same: "两种都不限次数", ads: "网站上的赞助", shown: "显示", hidden: "不显示",
     how: "购买前请看",
     facts: [
       "以人民币标价，在 Stripe 的页面上用支付宝或微信支付付款。微信支付要扫码，请在电脑上打开",
-      "付款成功后马上生效，直接加在你的账号上，不寄送任何东西",
+      `${PRO.days.month} 天和 1 年在付款成功后马上生效，直接加在你的账号上，不寄送任何东西`,
+      `1 天的由你在账号页自己启用，启用后 24 小时有效。付款后 ${PRO.startDays} 天内没有启用就作废`,
       "到期不会自动续费。随时可以再买，天数接在后面",
-      `不满意的话，付款后 ${PRO.refundDays} 天内在账号页申请，全额退款`,
+      `不满意的话，付款后 ${PRO.refundDays} 天内在账号页申请，全额退款。1 天的启用后不能退`,
       "每天的次数在 UTC 0 点（北京时间早上 8 点）重新开始。AI 应用里的查词也算一次即时查词",
       "其他国家的银行卡和订阅还没开放",
     ],
@@ -71,9 +73,9 @@ export function pricingPage(frame: string, lang: BlogLang, sale: ProSale, rules:
   const cell = (l: Limit) => (l === null ? w.none : l === 0 ? w.closed : l.toLocaleString("en-US"));
   const of = FEATURES.map((f) => ({ f, ...rules.features[f] })), differ = of.filter((x) => x.member !== x.pro), same = of.filter((x) => x.member === null && x.pro === null);
   const saves = yearSaves(sale);
-  const offer = (plan: ProPlan, more: string) => html`<li><h2>${w.plan[plan]}</h2><p class="prprice">¥${String(sale[plan])}</p><p>${w.once}</p>${more && html`<p>${more}</p>`}<a class="btn${plan === "month" ? "" : " primary"}" href="${APP}/account#pro" aria-label="${`${w.buy}: ${w.plan[plan]}`}">${w.buy}</a></li>`;
+  const offer = (plan: ProPlan, more: string) => html`<li><h2>${w.plan[plan]}</h2><p class="prprice">¥${String(sale[plan])}</p><p>${w.once}</p>${more && html`<p>${more}</p>`}<a class="btn${plan === "year" ? " primary" : ""}" href="${APP}/account#pro" aria-label="${`${w.buy}: ${w.plan[plan]}`}">${w.buy}</a></li>`;
   const main = html`<header class="bghead"><h1>${w.title}</h1><p>${w.lede}</p></header>
-<ul class="proffer">${offer("month", "")}${offer("year", saves ? w.saves(saves) : "")}</ul>
+<ul class="proffer">${offer("day", w.start)}${offer("month", "")}${offer("year", saves ? w.saves(saves) : "")}</ul>
 <section class="md"><h2>${w.what}</h2>
 <table class="prtable"><thead><tr><th>${w.feature}</th><th>${w.free}</th><th>${w.pro}</th></tr></thead>
 <tbody>${differ.map((x) => html`<tr><td>${name(x.f)}</td><td>${cell(x.member)}</td><td>${cell(x.pro)}</td></tr>`)}<tr><td>${w.ads}</td><td>${w.shown}</td><td>${w.hidden}</td></tr></tbody></table>

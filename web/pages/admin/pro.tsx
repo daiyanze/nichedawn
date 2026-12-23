@@ -6,7 +6,7 @@ import { data, fmt, load, send, show, title } from "../../lib/site";
 import { ago } from "../../lib/when";
 
 const AT = "/api/admin/pro";
-const PLAN: Record<ProPlan, string> = { month: `${PRO.days.month} days`, year: "1 year" };
+const PLAN: Record<ProPlan, string> = { day: "1 day", month: `${PRO.days.month} days`, year: "1 year" };
 const STATE: Record<ProState, string> = { open: "Not paid", paid: "Paid", asked: "Wants the money back", refunded: "Money sent back", lapsed: "Not paid" };
 
 export default async function proPage() {
@@ -32,7 +32,7 @@ export default async function proPage() {
     </span></div>,
     <p class="adlimnote">{() => (draft.value.on ? "Everybody with a login can buy Pro, and the pricing page is public" : "Nobody else can buy Pro or open the pricing page. Whoever has it already keeps it")}</p>,
     <dl class="adfacts prready">{ready.map(([name, what]) => <div><dt>{name}</dt><dd>{what}</dd></div>)}<div><dt>People with Pro now</dt><dd>{fmt(active)}</dd></div></dl>,
-    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th></tr></thead><tbody><Price plan="month" /><Price plan="year" /></tbody></table></div>,
+    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th></tr></thead><tbody><Price plan="day" /><Price plan="month" /><Price plan="year" /></tbody></table></div>,
     <div class="adlimbar">
       {() => (sure.value
         ? <><span>Everybody will be able to pay. Did a payment of your own go through, and one sent back?</span><button type="button" class="primary" disabled={() => save.busy.value} onClick={() => save.run()}>Yes, open it</button><button type="button" onClick={() => { sure.value = false; }}>Cancel</button></>

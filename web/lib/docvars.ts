@@ -37,6 +37,7 @@ export function docVars(): Record<string, string> {
     sponsorKeepDays: n(SPONSOR.keepDays),
     sponsorPaidDays: n(SPONSOR.keepPaidDays),
     proRefundDays: n(PRO.refundDays),
+    proStartDays: n(PRO.startDays),
     proOpenDays: n(PRO.keepOpenDays),
     mailDays: n(MAILING.keepDays),
     contact: CONTACT,

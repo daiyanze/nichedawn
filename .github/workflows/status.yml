@@ -1,0 +1,22 @@
+name: status
+# Uploads the status page (src/status), a Worker apart from the site: only when it changes, so a site deploy never touches it.
+on:
+  push:
+    branches: [main]
+    paths: ["src/status/**", "src/home.ts", "lean/html.ts", "web/app.css", "web/icons/icon.svg", "status.jsonc", "scripts/status.ts", ".github/workflows/status.yml"]
+  workflow_dispatch:
+concurrency: status
+permissions:
+  contents: read
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: bun run status:deploy

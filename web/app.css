@@ -680,12 +680,14 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
 .acctin{width:100%;justify-content:center;min-height:36px;box-sizing:border-box;background:var(--accent);color:var(--on-accent)}.acctin:hover{background:var(--accent);color:var(--on-accent)}
 /* in the dark theme the log-in buttons take the orange of the brand: a near-white slab was the brightest thing on the page */
 :root[data-theme="dark"] :is(.acctin,.lgbtn.primary:not(.rqcard *)){background:#ff7a1a;color:#0b0b0b}:root[data-theme="dark"] :is(.acctin,.lgbtn.primary:not(.rqcard *)):hover{background:#ff8f3d;color:#0b0b0b}
+.acctpro{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 8px;border-radius:var(--r-ctl);color:var(--text-secondary);text-decoration:none}.acctpro:hover{background:var(--row-h);color:var(--text-primary);text-decoration:none}
 .acctme{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 8px;box-sizing:border-box;border-radius:var(--r-ctl);color:var(--text-primary);text-decoration:none}.acctme:hover{background:var(--row-h);text-decoration:none}
 .acctface{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:600}
 .acctwho{min-width:0;display:grid;line-height:1.35}.acctwho>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acctwho b{font-weight:500}.acctwho span{font-size:12px;color:var(--text-secondary)}
 :root[data-rail=icons] :is(.acctwho,.acctin){display:none}
+@media (min-width:861px){:root[data-rail=icons] .acctpro{justify-content:center;gap:0;padding:0;font-size:0}}
 @media (max-width:860px){
- .acct{display:none}.rail.open .acct{display:block;margin:8px 0 4px}
+ .acct{display:none}.rail.open .acct{display:block;margin:8px 0 4px}.acctpro{min-height:44px}
  .lgsky{padding:20px 20px 238px}.lgin{max-width:none}.lgin h1{font-size:28px}.lgin>.lgcard>.lghead,.lgin>.lgover>h1{max-width:210px}.lgin>.lgover>h1{min-height:150px}
  .lgwide{display:none}.lglow{display:block}.lghigh{width:100%}.lglow{bottom:0;height:230px}
  .lgrest,.set{grid-template-columns:minmax(0,1fr)}.lgcard{max-width:none}.set>div:last-child>:first-child{margin-top:0}

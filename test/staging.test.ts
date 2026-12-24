@@ -1,10 +1,11 @@
 // The staging copy: shares nothing with the real site, opens only through Cloudflare Access, mails nobody outside, takes no real money. No network.
+import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import worker, { type Env } from "../src/index";
 import { sendMail, type MailBinding } from "../src/mail";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { staged, stopped } from "../src/staging";
-import { backupDays, missing } from "../scripts/staging";
+import { backupDays, missing, settingsSql } from "../scripts/staging";
 
 const config = async (f: string) => (await import(`../${f}`)).default as Record<string, any>;
 const ask = (path: string, env: object, init?: RequestInit) => worker.fetch!(new Request(`https://staging.test${path}`, init) as never, env as Env, { waitUntil() {} } as never);
@@ -80,6 +81,13 @@ describe("the staging site", () => {
 });
 
 describe("its data", () => {
+  test("takes the settings of the admin pages over the ones it has", () => {
+    const db = new Database(":memory:");
+    db.run("CREATE TABLE settings (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID");
+    db.run("INSERT INTO settings VALUES ('rules', '{\"on\":false}', 1)");
+    db.run(settingsSql([{ key: "rules", value: '{"on":true}', at: 2 }, { key: "pro", value: `{"note":"it's"}`, at: 3 }]));
+    expect(db.query("SELECT * FROM settings ORDER BY key").all()).toEqual([{ key: "pro", value: `{"note":"it's"}`, at: 3 }, { key: "rules", value: '{"on":true}', at: 2 }]);
+  });
   test("adds the days it does not have, oldest first", () => {
     expect(missing(["2026-12-22", "2026-12-20", "notes", "2026-12-21"], "2026-12-20")).toEqual(["2026-12-21", "2026-12-22"]);
     expect(missing(["2026-12-22", "2026-12-21"], null)).toEqual(["2026-12-21", "2026-12-22"]);

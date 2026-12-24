@@ -10,7 +10,7 @@
  */
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { cli, d1, databaseId, daySql, DB, sh, STAGING } from "./d1";
+import { cli, d1, databaseId, daySql, DB, lit, sh, STAGING } from "./d1";
 
 const BACKUPS = 35; // days to look back for a weekly backup
 
@@ -19,6 +19,11 @@ export const missing = (days: string[], newest: string | null) => days.filter((d
 
 /** The names a backup of `now`'s day or the days before it would have, newest first. */
 export const backupDays = (now: number, back = BACKUPS) => Array.from({ length: back }, (_, i) => new Date(now + 9 * 3600_000 - i * 86400_000).toISOString().slice(0, 10));
+
+/** What the administrators set on the admin pages (the table settings of the accounts database). */
+export interface Setting { key: string; value: string; at: number }
+/** SQL that puts settings in, over the ones of the same name. */
+export const settingsSql = (all: Setting[]) => all.map((s) => `INSERT INTO settings (key, value, at) VALUES (${lit(s.key)}, ${lit(s.value)}, ${lit(s.at)}) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at;`).join("\n");
 
 if (import.meta.main) {
   if (!STAGING) throw new Error("SITE_ENV=staging is not set: this would write to the real site's database");

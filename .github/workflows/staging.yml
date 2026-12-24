@@ -1,14 +1,14 @@
 name: staging
 # Uploads the branch develop to the staging site (staging.jsonc; README, "Staging"): on every push to develop, or by hand from that
 # branch. A workflow of its own, not a switch in deploy.yml, so a mistake here cannot reach the real site. It reads the real
-# site's data and writes only to the staging Worker and its two databases.
+# site's data and admin settings and writes only to the staging Worker and its two databases.
 on:
   push:
     branches: [develop]
   workflow_dispatch:
     inputs:
       reseed:
-        description: Empty the scan's staging database and fill it again from the newest backup
+        description: Fill the scan's staging database again from the newest backup, and take the admin settings of the real site again
         type: boolean
         default: false
 concurrency: staging
@@ -43,10 +43,11 @@ jobs:
           RESEED: ${{ inputs.reseed && '--reseed' || '' }}
         run: bun run staging:data data $RESEED
       - name: Bring the staging accounts database up to date
-        # new migrations run here before they ever meet the real accounts
+        # new migrations run here before they ever meet the real accounts; the settings of the admin pages come from the real site
         env:
           SITE_ENV: staging
-        run: bun run accounts
+          RESEED: ${{ inputs.reseed && '--reseed' || '' }}
+        run: bun run accounts $RESEED
       - env:
           SITE_ENV: staging
         run: |

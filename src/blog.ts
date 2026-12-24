@@ -73,8 +73,9 @@ interface Page { lang: BlogLang; path: string; title: string; description: strin
 export const jsonLd = (ld: object): Raw => raw(`<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`);
 
 /** The link of the bar a page belongs to, marked: "page" on its list, "true" below it. */
-const here = (header: string, path: string) => header.replace(/<a href="(\/(?:blog|manual|pricing|record|weekly)(?:\/zh)?)">/g, (a, root: string) =>
-  (path === root || (path.startsWith(`${root}/`) && !path.startsWith(`${root}/zh`)) ? a.replace(">", ` aria-current="${path === root ? "page" : "true"}">`) : a));
+const here = (header: string, path: string) => header.replace(/<a href="(\/(?:blog|manual|record|weekly)(?:\/zh)?|\/(?:zh)?#pricing)">/g, (a, root: string) =>
+  // the bar leads to the prices on the landing page; the page with all of them is a page below that
+  root.endsWith("#pricing") ? (/^\/pricing(\/zh)?$/.test(path) ? a.replace(">", ' aria-current="true">') : a) : (path === root || (path.startsWith(`${root}/`) && !path.startsWith(`${root}/zh`)) ? a.replace(">", ` aria-current="${path === root ? "page" : "true"}">`) : a));
 
 /** One page, of the blog or of legal.ts, manual.ts, recordpage.ts and report.ts: the template (web/blog/index.html) with everything filled in. ORIGIN stands for the site's address, which the Worker knows. */
 export function page(tpl: string, landing: string, p: Page): string {

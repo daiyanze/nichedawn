@@ -2,9 +2,9 @@
 import { describe, expect, test } from "bun:test";
 import { LIMITS, PRO } from "../src/config";
 import type { AdminHome, AdminLimits, AdminPro, AdminUserPage, DayOver, Me, ProPage, SponsorsNow, UsesToday } from "../src/me";
-import { pricingFiles, yearSaves } from "../src/pricing";
+import { landingPrices, pricingFiles, yearSaves } from "../src/pricing";
 import { llmsText } from "../src/llms";
-import { daysOf, isSelling, readSale, signedByStripe, sweepPro } from "../src/pro";
+import { daysOf, isSelling, openOffer, readSale, signedByStripe, sweepPro } from "../src/pro";
 import { sweepSubs, type Subscription } from "../src/prosub";
 import { onlySelling, withSelling } from "../src/selling";
 import { sitemap } from "../src/summary";
@@ -516,7 +516,7 @@ describe("a subscription", () => {
       expect([f, shut.includes("selling"), shown.includes("selling")]).toEqual([f, false, false]);
       if (f === "map") { expect(shut).not.toContain("/pricing"); expect(shown).toContain("/pricing/zh</loc>"); }
       else if (f === "llms") { expect(shut).not.toContain("/pricing"); expect(shown).toContain("/pricing)"); }
-      else { expect(bar(shut)).not.toContain("/pricing"); expect(bar(shown)).toContain(`href="${zh}"`); expect(shut).not.toContain(`<li><a href="${zh}">`); expect(shown).toContain(`<li><a href="${zh}">${f === "zh.txt" ? "价格" : "Pricing"}</a></li>`); }
+      else { expect(bar(shut)).not.toContain("#pricing"); expect(bar(shown)).toContain(`href="/${f === "zh.txt" ? "zh" : ""}#pricing" aria-current="true"`); expect(shut).not.toContain(`<li><a href="${zh}">`); expect(shown).toContain(`<li><a href="${zh}">${f === "zh.txt" ? "价格" : "Pricing"}</a></li>`); }
     }
     expect(toZh(landing)).toContain(onlySelling('<li><a href="/pricing/zh">价格</a></li>'));
   });
@@ -526,12 +526,29 @@ describe("a subscription", () => {
     for (const t of [en, zhCard]) { expect(t).toContain("$9<"); expect(t).toContain("$79<"); expect(t).not.toContain("¥60"); for (const plan of ["day", "month", "year"]) expect(t).toContain(`/app/account?pay=usd&amp;plan=${plan}#pro`); }
     for (const t of [zh, enYuan]) { expect(t).toContain("¥60<"); expect(t).not.toContain("$79"); }
     for (const t of [en, zh, enYuan, zhCard]) expect(t).not.toMatch(/undefined|NaN|·|→/);
-    // one card: three lengths to pick from, the year picked, each with its own button; and a link to the other way to pay
-    for (const t of [en, zh, enYuan, zhCard]) expect([t.match(/type="radio"/g)!.length, t.match(/id="long2" checked/g)!.length, t.match(/class="btn cta big"/g)!.length]).toEqual([3, 1, 3]);
-    expect([en.includes("$6.58 a month"), en.includes('href="?pay=yuan"'), zh.includes("相当于每月 ¥44<"), zh.includes('href="?pay=usd"')]).toEqual([true, true, true, true]);
+    // three columns, the year with what twelve months cost struck through and what it saves; and a link to the other way to pay
+    for (const t of [en, zh, enYuan, zhCard]) expect([t.match(/class="prcol\b/g)!.length, t.match(/class="btn cta big"/g)!.length, t.includes("−27%")]).toEqual([3, 1, true]);
+    expect([/<s>.*?\$108<\/s>/.test(en), /<s>.*?¥720<\/s>/.test(zh), en.includes("$6.58 a month, $29 saved a year"), zh.includes("相当于每月 ¥44，一年省 ¥192")]).toEqual([true, true, true, true]);
+    expect([en.includes('href="?pay=yuan"'), zh.includes('href="?pay=usd"')]).toEqual([true, true]);
     await o.boss.ask("/api/admin/pro-sale", { body: { ...PRO.first, on: false, sub: { ...SUB, on: true } } });
     expect((await o.page()).offer).toEqual({ once: null, sub: { day: 1, month: 9, year: 79, open: true } });
     expect(await read("/pricing/zh")).toContain("$79<");
     expect((await o.mei.ask("/api/account/pro-buy", { body: { plan: "day" } })).status).toBe(404);
+  });
+  test("the landing page has the prices while Pro is sold, in both languages where both are read", () => {
+    const at = "a\n<!--pricing-->\nb", offer = { once: { day: 5, month: 60, year: 528, open: true }, sub: { day: 1, month: 9, year: 100, open: true } }, rules = { on: true, features: LIMITS.first };
+    expect(landingPrices(at, "en", null, null)).toBe("a\n\nb");
+    const [en, zh] = [landingPrices(at, "en", offer, rules), landingPrices(at, "zh", offer, rules)];
+    expect([en, zh].map((t) => [t.match(/id="pricing"/g)!.length, t.match(/class="prcol\b/g)!.length])).toEqual([[1, 6], [1, 3]]);
+    expect([en.includes('href="/pricing"'), en.includes('href="/pricing?pay=yuan"'), zh.includes('href="/pricing/zh?pay=usd"'), zh.includes("$9<")]).toEqual([true, true, true, false]);
+    // a year that saves too little for a whole percent has nothing struck through
+    const dear = landingPrices(at, "zh", { once: { ...offer.once, year: 720 }, sub: null }, rules);
+    expect([dear.includes("<s>"), dear.includes("%"), dear.includes("?pay=usd")]).toEqual([false, false, false]);
+    for (const t of [en, zh, dear]) expect(t).not.toMatch(/undefined|NaN|·|→/);
+  });
+  test("the staging site shows the first prices without a key, the real one shows none", async () => {
+    const { s } = await open(false), env = { ...s.env, STRIPE_SECRET_KEY: undefined };
+    expect(await openOffer(env)).toBeNull();
+    expect((await openOffer({ ...env, STAGE: "staging" }))?.sub?.year).toBe(PRO.first.sub.year);
   });
 });

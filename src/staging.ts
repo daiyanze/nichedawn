@@ -6,7 +6,7 @@ import { isAdmin } from "./auth";
 import { addresses, type MailBinding } from "./mail";
 import type { ProEnv } from "./stripe";
 
-export interface StageEnv extends ProEnv { STAGE?: string; VIEW_PASSWORD?: string }
+export interface StageEnv extends ProEnv { VIEW_PASSWORD?: string }
 
 /** The Worker's settings as the rest of the code may see them. The real site's come back as they are. */
 export function staged<E extends StageEnv>(env: E): E {

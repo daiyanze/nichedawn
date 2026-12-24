@@ -535,7 +535,7 @@ The branch `develop` has a site of its own, the Worker `nichedawn-staging` ([`st
 What it shares with the real site is the code and the data repository, which it only reads. The rest is its own:
 
 - **Databases.** `nichedawn-staging` starts as a copy of the weekly backup, or of the data repository when there is none, and gets the days it lacks with each upload ([`scripts/staging.ts`](scripts/staging.ts)). Run the workflow by hand with `reseed` to fill it anew. `nichedawn-accounts-staging` starts without anybody's account, and new migrations run there first. What is set on the admin pages (limits, prices) is copied from the real site once and can then be changed there; `reseed` copies it again.
-- **Logging in.** A code by e-mail works at once. Google and GitHub need OAuth apps of their own (`STAGING_LOGIN_…` under [Secrets](#secrets)), so the real site's keys stay off staging.
+- **Logging in.** A code by e-mail works at once. Google and GitHub need OAuth apps of their own (in the environment `staging`, see [Secrets](#secrets)), so the real site's keys stay off it.
 - **Who gets in.** Whoever the Cloudflare Access application in front of `staging.nichedawn.com` lets in; there is no password. The Worker checks the signature of Access itself, with `ACCESS_TEAM` and `ACCESS_AUD` in `staging.jsonc`, so its `workers.dev` address is closed, and so is everything while those two are empty. Only `/api/stripe` and `/api/health` answer there without it.
 - **What it cannot do** ([`src/staging.ts`](src/staging.ts)). Mail goes to `ADMIN_EMAILS` and `ALERT_EMAIL_TO` only, with "[staging]" before the subject. A Stripe key that is not a test key is ignored. There are no daily jobs and no usage counts.
 
@@ -543,23 +543,35 @@ It has no scan of its own, so between uploads its newest day stands still. MCP c
 
 ### Secrets
 
-Set under repository **Settings → Secrets and variables → Actions** (needed only to run the scheduled scan and deploy in your own fork).
+They are needed only to run the scheduled scan and deploy in your own fork. The real site and staging have a GitHub environment each, `production` and `staging`: the same names there, with values of their own. What both use, and what belongs to no site, is a secret of the repository.
+
+**In both environments** (**Settings → Environments**, then the environment):
+
+| Name | Needed for |
+| --- | --- |
+| `LOGIN_GOOGLE_ID`, `LOGIN_GOOGLE_SECRET`, `LOGIN_GITHUB_ID`, `LOGIN_GITHUB_SECRET` (optional) | logging in with Google and GitHub (see [Accounts](#accounts)): an OAuth app for each site, staging's with the callback addresses `https://staging.nichedawn.com/api/auth/callback/google` and `…/callback/github` |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (optional) | taking payments for Pro (see [Pro](#pro)); without them nobody can buy it. On staging the test keys of a Stripe sandbox, whose webhook goes to `/api/stripe` at the `workers.dev` address |
+
+Never set one of these for the whole repository as well: a name the environment `staging` lacks would come from there, with the real site's value. [`staging.yml`](.github/workflows/staging.yml) then leaves it out and warns.
+
+**In the environment `production` only:**
+
+| Name | Needed for |
+| --- | --- |
+| `ANALYTICS_TOKEN` (optional) | a Cloudflare API token with Account Analytics Read and nothing else: the visitors page of the admin then shows the visits Cloudflare Web Analytics counted ([`src/visits.ts`](src/visits.ts)) |
+| `RUN_JOBS_TOKEN` (optional) | a fine-grained GitHub token for this repository with Actions read and write: the admin pages can then start a scan, the Firefox comparison, a site update or a backup |
+| `RESEND_KEY` (optional) | sending the weekly mail (see [Weekly mail](#weekly-mail)) |
+| `SLACK_WEBHOOK_URL` (optional) | daily alerts to Slack |
+| `VIEW_PASSWORD` + variable `KEEP_PASSWORD=true` (optional) | keeps a copy private: every page and answer then needs the password (HTTP Basic with any user name, or `Authorization: Bearer <password>`). Without `KEEP_PASSWORD` the deploy removes any password and anybody can open the site |
+
+**For the repository** (**Settings → Secrets and variables → Actions**):
 
 | Name | Needed for |
 | --- | --- |
 | `DATA_REPO_TOKEN` | fine-grained token with Contents read/write on the data repository only; the scan fails without it |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Workers Scripts Edit and D1 Edit (plus Workers R2 Storage Edit for the weekly backup); without them D1 and deploy are skipped |
-| `VIEW_PASSWORD` + variable `KEEP_PASSWORD=true` (optional) | keeps a copy private: every page and answer then needs the password (HTTP Basic with any user name, or `Authorization: Bearer <password>`). Without `KEEP_PASSWORD` the deploy removes any password and anybody can open the site |
-| `SLACK_WEBHOOK_URL` (optional) | daily alerts to Slack |
-| `ALERT_EMAIL_TO` (optional) | daily alerts by e-mail (see [Alerts](#alerts)) |
-| `LOGIN_GOOGLE_ID`, `LOGIN_GOOGLE_SECRET`, `LOGIN_GITHUB_ID`, `LOGIN_GITHUB_SECRET` (optional) | logging in with Google and GitHub (see [Accounts](#accounts)) |
 | `ADMIN_EMAILS` (optional) | who becomes an administrator, separated by commas |
-| `RUN_JOBS_TOKEN` (optional) | a fine-grained GitHub token for this repository with Actions read and write: the admin pages can then start a scan, the Firefox comparison, a site update or a backup |
-| `ANALYTICS_TOKEN` (optional) | a Cloudflare API token with Account Analytics Read and nothing else: the visitors page of the admin then shows the visits Cloudflare Web Analytics counted ([`src/visits.ts`](src/visits.ts)) |
-| `RESEND_KEY` (optional) | sending the weekly mail (see [Weekly mail](#weekly-mail)) |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (optional) | taking payments for Pro (see [Pro](#pro)); without them nobody can buy it |
-| `STAGING_LOGIN_GOOGLE_ID`, `STAGING_LOGIN_GOOGLE_SECRET`, `STAGING_LOGIN_GITHUB_ID`, `STAGING_LOGIN_GITHUB_SECRET` (optional) | the same on the staging site, from OAuth apps with the callback addresses `https://staging.nichedawn.com/api/auth/callback/google` and `…/callback/github` |
-| `STAGING_STRIPE_SECRET_KEY`, `STAGING_STRIPE_WEBHOOK_SECRET` (optional) | the keys of a Stripe sandbox, to try payments on the staging site; its webhook goes to `/api/stripe` at the `workers.dev` address |
+| `ALERT_EMAIL_TO` (optional) | daily alerts by e-mail (see [Alerts](#alerts)) |
 | `CWS_KEY`, variables `CWS_ITEM` and `CWS_PUBLISHER` (optional) | sending new versions of the extension to the Chrome Web Store ([how](extension/README.md#publish-a-new-version)) |
 | `DATA_REPO` (variable, optional) | the data repository as `owner/name` (default `daiyanze/nichedawn-data`) |
 

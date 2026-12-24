@@ -82,6 +82,7 @@ import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { alarm } from "./alarm";
 import { counted, monitor, sweepTraffic, tally } from "./traffic";
+import { mark, unmarked } from "./mark";
 import { staged, stopped, type StageEnv } from "./staging";
 import { announce, live, type UpdatesEnv } from "./updates";
 import { featureOf, used } from "./usage";
@@ -481,10 +482,10 @@ function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext,
 export { Updates } from "./updates";
 
 export default {
-  fetch: (req: Request, given: Env, ctx: ExecutionContext): Promise<Response> => {
-    const env = staged(given);
+  fetch: async (asked: Request, given: Env, ctx: ExecutionContext): Promise<Response> => {
+    const env = staged(given), req = unmarked(asked, env);
     if (env.UPDATES) ctx.waitUntil(announce(env));
-    return counted(req, env, ctx, async (e) => orLostPage(req, e, await respond(req, e, ctx)));
+    return mark(req, env, await counted(req, env, ctx, async (e) => orLostPage(req, e, await respond(req, e, ctx))));
   },
   /** The cron trigger (wrangler.jsonc): is today's scan in the database (watch.ts), and did the site do well since yesterday (traffic.ts)? */
   async scheduled(_event: ScheduledController, given: Env, ctx: ExecutionContext): Promise<void> {

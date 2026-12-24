@@ -77,6 +77,7 @@ import { digest } from "./digest";
 import { HOME, moved, STATUS_PAGE } from "./home";
 import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
+import { fateSays, type Fates, type StoreFate } from "./fate";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
 import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
@@ -240,6 +241,9 @@ const listOf = (env: Env, origin: string, day?: string) => kept(env, day ?? "lat
   const f = await file(env, origin, day ? `/data/runs/${day}/judged.csv` : "/data/index/latest.csv");
   return f && termsFromCsv(await f.text());
 });
+/** How the extensions with each term did (fate.ts), counted by the build. */
+const fatesOf = (env: Env, origin: string) => kept(env, "fates.json", () => json<Fates | null>(env, origin, "/data/index/fates.json", null));
+const fateIn = (all: Fates | null, term: string) => (all?.terms && Object.hasOwn(all.terms, term) ? all.terms[term] : null);
 const scanDays = async (env: Env, origin: string) => Object.keys(await kept(env, "days.json", () => json<Record<string, DayMeta>>(env, origin, "/data/index/days.json", {}))).sort();
 
 /**
@@ -265,10 +269,11 @@ async function termAnswer(url: URL, env: Env, show: ShowTerms): Promise<Response
   if (pathname === "/api/term") {
     const term = (p.get("t") ?? "").trim().toLowerCase();
     if (!term) return bad("Give a term.");
-    const [got, history, latest] = await Promise.all([briefOf(env, origin, term), json<TermHistory>(env, origin, "/data/index/history.json", {}), listOf(env, origin)]);
+    const [got, history, latest, tried] = await Promise.all([briefOf(env, origin, term), json<TermHistory>(env, origin, "/data/index/history.json", {}), listOf(env, origin), fatesOf(env, origin)]);
     const body: TermAnswer = {
       day: got?.day ?? null, brief: got?.brief ?? null, history: Object.hasOwn(history, term) ? history[term] : {},
       days: Object.hasOwn(idx, term) ? idx[term] : {}, row: latest?.find((t) => t.term === term) ?? null,
+      fate: fateIn(tried, term), store: tried?.store ?? null,
     };
     const over = Object.keys(body.days).length ? await show([term], false) : null;
     return over ?? Response.json(body, { headers: { ...headers, [ROWS_HEADER]: String(rowsIn(body)) } });
@@ -366,7 +371,7 @@ const detail = async (id: string): Promise<Item | null> => { const x = await sto
 
 async function check(raw: string, env: Env, origin: string, ctx?: ExecutionContext): Promise<CheckResult> {
   const term = cleanTerm(raw);
-  const index = await json<{ day: string; shards: number }>(env, origin, "/data/names/index.json", { day: "", shards: 0 });
+  const index = await json<{ day: string; shards: number; store?: StoreFate }>(env, origin, "/data/names/index.json", { day: "", shards: 0 });
   // one answer per term and name list: the store is asked once a day at most
   const key = new Request(`${origin}/api/check?term=${encodeURIComponent(term)}&day=${index.day}&live=${env.LIVE_CHECK ?? "on"}`);
   const hit = await caches.default.match(key);
@@ -377,8 +382,9 @@ async function check(raw: string, env: Env, origin: string, ctx?: ExecutionConte
     detail: env.LIVE_CHECK === "off" || cooling ? undefined : detail,
     spent,
     async names() {
-      const parts = await Promise.all(Array.from({ length: index.shards }, async (_, k) => (await file(env, origin, `/data/names/${k}.txt`))?.text() ?? ""));
-      return { day: index.day, rows: parts.flatMap(parseNames) };
+      const text = async (f: string) => (await file(env, origin, `/data/names/${f}.txt`))?.text() ?? "";
+      const [gone, ...parts] = await Promise.all([text("gone"), ...Array.from({ length: index.shards }, (_, k) => text(String(k)))]);
+      return { day: index.day, rows: parts.flatMap(parseNames), gone: parseNames(gone), store: index.store ?? null };
     },
   };
   const out = await checkTerm(term, deps);
@@ -425,14 +431,15 @@ function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext,
         return Object.entries(byDay).sort().map(([day, [entrants, users, leader_users, n_10k_plus, v, score, rule = 1]]) =>
           ({ day, entrants, users, leader_users, n_10k_plus, verdict: { G: "GO", W: "WATCH", S: "SKIP" }[v] ?? v, score, rule }));
       } },
-    { name: "get_brief", description: `The one-page brief of a term (timing, the biggest extensions with it, what they leave open, words rivals use) and a ready prompt for a coding agent to build a first version. Uses the latest scan${checks ? ", or the instant check for a term no scan has checked" : ""}.`,
+    { name: "get_brief", description: `The one-page brief of a term (timing, the biggest extensions with it, what they leave open, words rivals use), how the extensions that already have the term in their name did (earlier: how many have under 100 users, 100 to 999, 1,000 or more, how many left the store, and of those out for a year how many still have under 100), and a ready prompt for a coding agent to build a first version. Uses the latest scan${checks ? ", or the instant check for a term no scan has checked" : ""}.`,
       inputSchema: { type: "object", properties: { term }, required: ["term"] },
       async run(a) {
         const t = cleanTerm(str(a.term));
         const day = Object.keys((await json<TermIndex>(env, origin, "/data/index/terms.json", {}))[t] ?? {}).sort().pop();
         if (!day && !checks) throw new Error("The scan has not checked this term.");
-        const brief = (day && (await json<Record<string, Brief>>(env, origin, `/data/runs/${day}/briefs.json`, {}))[t]) || (await judge(t)).brief;
-        return { day: day ?? null, brief, prompt: prototypePrompt(brief) };
+        const [kept, tried] = await Promise.all([day ? json<Record<string, Brief>>(env, origin, `/data/runs/${day}/briefs.json`, {}) : null, fatesOf(env, origin)]);
+        const now = kept?.[t] ? null : await judge(t), brief = kept?.[t] ?? now!.brief, fate = now ? now.fate : fateIn(tried, t);
+        return { day: day ?? null, brief, earlier: fate ? { ...fate, says: fateSays(fate, tried?.store).join(" ") } : null, prompt: prototypePrompt(brief) };
       } },
     { name: "get_week", description: `The last 7 days in one answer: terms that became GO or WATCH, the terms whose leader gained most users, and the first openings${off.includes("feed") ? "" : " (get_alerts has the rest)"}.`,
       inputSchema: { type: "object", properties: {} }, async run() { const w = await json<Weekly | null>(env, origin, "/data/weekly.json", null); return w?.openings ? { ...w, openings: w.openings.slice(0, LIST.rows), openings_total: w.openings.length } : w; } },

@@ -9,7 +9,8 @@ import { join } from "node:path";
 import { feedAlerts } from "../src/alerts";
 import { csv } from "../src/csv";
 import { devIndex } from "../src/devs";
-import { nameShards } from "../src/names";
+import { fates } from "../src/fates";
+import { goneNames, nameShards } from "../src/names";
 import { record } from "../src/record";
 import { weekly } from "../src/weekly";
 import { itemListed, sitemap, termIndexed } from "../src/summary";
@@ -161,9 +162,13 @@ if (existsSync(join(data, "index"))) {
     await Bun.write("public/data/today.json", JSON.stringify(home));
     console.log(`today: ${home.platforms.length} platforms, ${home.rising.length} rising, ${home.open.length} open, ${home.up.length}+${home.down.length} moves of ${home.compared}`);
   } else await Bun.write("public/data/today.json", "null");
-  const shards = nameShards(snap, catalog);
+  // how the extensions with each term did, and the whole store to compare with (src/fate.ts)
+  const tried = snap.size ? fates(Object.keys(termIndex), known, (id) => snap.has(id), Date.now() / 1000) : null;
+  await Bun.write("public/data/index/fates.json", JSON.stringify(tried));
+  const shards = nameShards(snap, catalog, undefined, known);
+  await Bun.write("public/data/names/gone.txt", snap.size ? goneNames(snap, known.values()) : "");
   for (const [k, text] of shards.entries()) await Bun.write(`public/data/names/${k}.txt`, text);
-  await Bun.write("public/data/names/index.json", JSON.stringify({ day: snapDay, shards: snap.size ? shards.length : 0 }));
+  await Bun.write("public/data/names/index.json", JSON.stringify({ day: snapDay, shards: snap.size ? shards.length : 0, store: tried?.store }));
   console.log(`names: ${snap.size} from the snapshot of ${snapDay || "n/a"}; export: ${rows.length} term-days`);
 } else {
   // no scan yet: the pages show "no runs yet"

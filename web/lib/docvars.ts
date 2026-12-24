@@ -4,7 +4,7 @@
  * Also where the sections of the old one-page Method now live. No DOM in this file: the build and the tests read it.
  */
 import { COMPARE_MAX } from "../../src/compare";
-import { CONTACT, CREDITS, DAYS_LEFT_OPEN, DEVS, LISTING, MINE, JUDGE, LIMITS, LIST, LOGIN, MAILING, PRO, RECORD, REFRESH, REQUESTS, WINS, SCAN, TRAFFIC, USER_AGENT, SPONSOR, WEEKLY } from "../../src/config";
+import { CONTACT, CREDITS, DAYS_LEFT_OPEN, DEVS, FATE, LISTING, MINE, JUDGE, LIMITS, LIST, LOGIN, MAILING, PRO, RECORD, REFRESH, REQUESTS, WINS, SCAN, TRAFFIC, USER_AGENT, SPONSOR, WEEKLY } from "../../src/config";
 import { NEW_DAYS } from "../../src/score";
 
 const n = (v: number) => v.toLocaleString("en-US");
@@ -14,6 +14,9 @@ export function docVars(): Record<string, string> {
     userAgent: USER_AGENT,
     connections: n(SCAN.connections),
     matchCap: n(SCAN.matchCap),
+    fateFew: n(FATE.few),
+    fateEnough: n(FATE.enough),
+    fateFrom: FATE.from,
     followedTerms: n(SCAN.maxFollowed),
     followedItems: n(SCAN.maxFollowedItems),
     mineNear: n(MINE.near),

@@ -98,6 +98,11 @@ export const RULE1_LATE_DAYS = 14;
 
 /** Openings (see gaps.ts): the biggest extension of a term must have this many users; "stale" is this long without
  * an update; "low rating" is a rating under lowRating from at least minRatings ratings. */
+/**
+ * How the extensions with a term did (fate.ts): fewer than `few` users counts as next to none, `days` is how long one has had to find
+ * its users, and under `enough` extensions nothing is concluded. `from`: the first day the scan could see that one had left the store.
+ */
+export const FATE = { few: 100, some: 1000, days: 365, enough: 10, from: "2026-12-20" };
 export const GAP = { minUsers: 1000, staleDays: 365, lowRating: 3.5, minRatings: 10 };
 
 /** The track record (see record.ts): flagged terms are checked again at these ages (days), at most

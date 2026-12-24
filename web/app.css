@@ -524,6 +524,7 @@ form.grow{flex:1 1 320px}
 .rsub{max-width:none}
 .rname{display:flex;align-items:center;gap:8px;max-width:20rem}.rname a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rname .ico{flex:none}
 .rbars td.meta{white-space:nowrap}
+.fate{margin-top:12px;max-width:640px}.fate td{white-space:nowrap}.fate td:first-child{width:1%;padding-left:0}#fate .why{color:var(--text-primary)}.fate .n{width:1%}
 @media (max-width:640px){.rbars td:nth-child(5){display:none}.rbar{width:30%}.rstats{gap:12px 24px}}
 /* ---- the footer: under every page, one line: the small print on the left, three links on the right (the landing page has its own, in columns: web/landing/landing.css) */
 .foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding:16px 0 20px;border-top:1px solid var(--line);color:var(--text-secondary);font-size:12px}

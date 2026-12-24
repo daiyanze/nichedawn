@@ -11,21 +11,19 @@ const config = async (f: string) => (await import(`../${f}`)).default as Record<
 const ask = (path: string, env: object, init?: RequestInit) => worker.fetch!(new Request(`https://staging.test${path}`, init) as never, env as Env, { waitUntil() {} } as never);
 
 describe("staging.jsonc", () => {
-  test("has every binding of wrangler.jsonc but Analytics Engine, and shares no database, count or name", async () => {
+  test("has every binding of wrangler.jsonc, and shares no database, dataset, count or name", async () => {
     const real = await config("wrangler.jsonc"), copy = await config("staging.jsonc");
-    const own = ["name", "workers_dev", "d1_databases", "ratelimits", "vars", "triggers", "analytics", "analytics_engine_datasets"];
+    const own = ["name", "workers_dev", "d1_databases", "ratelimits", "vars", "triggers", "analytics_engine_datasets"];
     const rest = (c: Record<string, any>) => Object.fromEntries(Object.entries(c).filter(([k]) => !own.includes(k)));
     // a new kind of binding in wrangler.jsonc stops here: give staging one of its own, or list it above
     expect(rest(copy)).toEqual(rest(real));
-    for (const [list, key, shared] of [["d1_databases", "binding", "database_name"], ["ratelimits", "name", "namespace_id"]]) {
+    for (const [list, key, shared] of [["d1_databases", "binding", "database_name"], ["ratelimits", "name", "namespace_id"], ["analytics_engine_datasets", "binding", "dataset"]]) {
       expect(copy[list].map((x: any) => x[key])).toEqual(real[list].map((x: any) => x[key]));
       for (const x of copy[list]) expect(real[list].map((y: any) => y[shared])).not.toContain(x[shared]);
     }
     expect(copy.name).not.toBe(real.name);
     expect(copy.vars).toMatchObject({ ...real.vars, STAGE: "staging" });
     expect(copy.triggers.crons).toEqual([]);
-    expect(copy.analytics_engine_datasets).toBeUndefined();
-    expect(copy.analytics).toBeUndefined();
   });
 });
 
@@ -91,14 +89,14 @@ describe("its keys", () => {
     expect(Object.keys(look.env!)).toEqual(Object.keys(own));
     // the step itself, with a wrangler that only says what it is given
     const run = async (names: string) => {
-      const env = { ...process.env, ...Object.fromEntries(Object.keys(own).map((k) => [k, "v"])), ADMIN_EMAILS: "a", ALERT_EMAIL_TO: "", REPOSITORY: names };
+      const env = { ...process.env, ...Object.fromEntries(Object.keys(own).map((k) => [k, "v"])), ADMIN_EMAILS: "a", ALERT_EMAIL_TO: "", CLOUDFLARE_ACCOUNT_ID: "c", REPOSITORY: names };
       const p = Bun.spawn(["bash", "-e", "-c", `bunx() { [ "$3" = list ] && echo '"AUTH_SECRET"' || { cat > /dev/null; echo "put $4"; }; }\n${give.run}`], { env, stdout: "pipe" });
       const out = await new Response(p.stdout).text();
       expect(await p.exited).toBe(0);
       return out.split("\n").filter((l) => l.startsWith("put ")).map((l) => l.slice(4));
     };
-    expect(await run("")).toEqual(["ADMIN_EMAILS", ...Object.keys(own)]);
-    expect(await run(" LOGIN_GOOGLE_ID STRIPE_SECRET_KEY")).toEqual(["ADMIN_EMAILS", "LOGIN_GOOGLE_SECRET", "LOGIN_GITHUB_ID", "LOGIN_GITHUB_SECRET", "STRIPE_WEBHOOK_SECRET"]);
+    expect(await run("")).toEqual(["ADMIN_EMAILS", "CLOUDFLARE_ACCOUNT_ID", ...Object.keys(own)]);
+    expect(await run(" LOGIN_GOOGLE_ID STRIPE_SECRET_KEY")).toEqual(["ADMIN_EMAILS", "CLOUDFLARE_ACCOUNT_ID", "LOGIN_GOOGLE_SECRET", "LOGIN_GITHUB_ID", "LOGIN_GITHUB_SECRET", "STRIPE_WEBHOOK_SECRET", "ANALYTICS_TOKEN"]);
   });
 });
 

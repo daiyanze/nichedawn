@@ -32,9 +32,10 @@ jobs:
           LOGIN_GITHUB_SECRET: ${{ secrets.LOGIN_GITHUB_SECRET != '' }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY != '' }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET != '' }}
+          ANALYTICS_TOKEN: ${{ secrets.ANALYTICS_TOKEN != '' }}
         run: |
           names=""
-          for name in LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
+          for name in LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET ANALYTICS_TOKEN; do
             [ "${!name}" = true ] && names="$names $name"
           done
           echo "names=$names" >> "$GITHUB_OUTPUT"
@@ -81,7 +82,8 @@ jobs:
           set -o pipefail
           bun run staging:deploy | tee deploy.log
       - name: Give the Worker its keys
-        # only what staging may have: OAuth apps of its own for Google and GitHub, Stripe's test keys, and no key that starts jobs.
+        # only what staging may have: OAuth apps of its own for Google and GitHub, Stripe's test keys, a token
+        # to read its visits with (src/visits.ts asks for this site's address only), and no key that starts jobs.
         # Without a value of its own a name keeps the key the Worker has
         env:
           REPOSITORY: ${{ needs.repository.outputs.names }}
@@ -93,8 +95,9 @@ jobs:
           LOGIN_GITHUB_SECRET: ${{ secrets.LOGIN_GITHUB_SECRET }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          ANALYTICS_TOKEN: ${{ secrets.ANALYTICS_TOKEN }}
         run: |
-          for name in ADMIN_EMAILS ALERT_EMAIL_TO LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
+          for name in ADMIN_EMAILS ALERT_EMAIL_TO CLOUDFLARE_ACCOUNT_ID LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET ANALYTICS_TOKEN; do
             value="${!name}"
             [ -n "$value" ] || continue
             if [[ " $REPOSITORY " == *" $name "* ]]; then

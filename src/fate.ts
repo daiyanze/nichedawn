@@ -19,20 +19,21 @@ export interface Fate {
   many: number;
   /** no longer in the store (known since FATE.from) */
   gone: number;
-  /** of the listed ones, out for FATE.days or more, and how many of those have fewer than FATE.few users */
+  /** of the listed ones, out for FATE.days or more, and how many of those are in the first two groups */
   old: number;
   oldFew: number;
+  oldSome: number;
 }
-/** The same two figures for the whole store, to hold a term's against. */
-export type StoreFate = Pick<Fate, "old" | "oldFew">;
+/** The same figures for the whole store, to hold a term's against. */
+export type StoreFate = Pick<Fate, "old" | "oldFew" | "oldSome">;
 
 export function fateOf(all: Iterable<Tried>, now: number): Fate {
-  const f: Fate = { few: 0, some: 0, many: 0, gone: 0, old: 0, oldFew: 0 };
+  const f: Fate = { few: 0, some: 0, many: 0, gone: 0, old: 0, oldFew: 0, oldSome: 0 };
   for (const x of all) {
     if (x.gone) { f.gone++; continue; }
-    const users = x.users ?? 0, few = users < FATE.few;
-    if (few) f.few++; else if (users < FATE.some) f.some++; else f.many++;
-    if (x.created && now - x.created >= FATE.days * 86400) { f.old++; if (few) f.oldFew++; }
+    const users = x.users ?? 0, few = users < FATE.few, some = !few && users < FATE.some;
+    if (few) f.few++; else if (some) f.some++; else f.many++;
+    if (x.created && now - x.created >= FATE.days * 86400) { f.old++; if (few) f.oldFew++; else if (some) f.oldSome++; }
   }
   return f;
 }
@@ -46,19 +47,20 @@ const n = (v: number) => v.toLocaleString("en-US");
 export const percent = (k: number, of: number) => (of ? Math.round((100 * k) / of) : 0);
 
 /**
- * What the figures say, in a sentence or two. Nothing is concluded from fewer than FATE.enough extensions, or from ones
+ * What the figures say, in a sentence. Nothing is concluded from fewer than FATE.enough extensions, or from ones
  * that had less than a year: most of the store stays under 100 users, so a term is only better or worse than that
  * when the difference is more than chance would make with this many.
  */
-export function fateSays(f: Fate, store?: StoreFate | null): string[] {
+export function fateSays(f: Fate, store?: StoreFate | null): string {
   const all = triedOf(f);
-  if (!all) return ["No extension has this term in its name yet"];
-  if (all < FATE.enough) return [`Only ${n(all)} ${all === 1 ? "extension has" : "extensions have"} tried this term, too few to tell`];
-  if (f.old < FATE.enough) return [`${n(all)} extensions have tried this term, but ${f.old ? `only ${n(f.old)} of them ${f.old === 1 ? "has" : "have"}` : "none has"} been out for a year, so it is too early to tell`];
-  const out = [`${n(f.old)} extensions with this term have been out for a year or more, and ${n(f.oldFew)} of them (${percent(f.oldFew, f.old)}%) still have fewer than ${FATE.few} users.`];
-  if (store?.old) {
-    const usual = store.oldFew / store.old, off = f.oldFew / f.old - usual, chance = 1.64 * Math.sqrt((usual * (1 - usual)) / f.old), pct = percent(store.oldFew, store.old);
-    out.push(off > chance ? `That is worse than the whole store, where it is ${pct}%.` : off < -chance ? `That is better than the whole store, where it is ${pct}%.` : `That is about the same as the whole store, where it is ${pct}%.`);
-  }
-  return out;
+  if (!all) return "No extension has this term in its name yet";
+  if (all < FATE.enough) return `Only ${n(all)} ${all === 1 ? "extension has" : "extensions have"} tried this term, too few to tell`;
+  if (!fateKnown(f)) return `${n(all)} extensions have tried this term, but ${f.old ? `only ${n(f.old)} of them ${f.old === 1 ? "has" : "have"}` : "none has"} been out for a year, so it is too early to tell`;
+  const pct = percent(f.oldFew, f.old), rest = `${n(f.old)} extensions with this term have been out for a year or more, and ${pct}% of them still have fewer than ${FATE.few} users`;
+  if (!store?.old) return rest;
+  const usual = store.oldFew / store.old, off = f.oldFew / f.old - usual, chance = 1.64 * Math.sqrt((usual * (1 - usual)) / f.old);
+  return `${off > chance ? "Worse than" : off < -chance ? "Better than" : "About the same as"} the whole store: ${rest}, against ${percent(store.oldFew, store.old)}%`;
 }
+
+/** Are there enough extensions, out for long enough, to say how they did? */
+export const fateKnown = (f: Fate) => triedOf(f) >= FATE.enough && f.old >= FATE.enough;

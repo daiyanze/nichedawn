@@ -92,7 +92,7 @@ export async function checkTerm(raw: string, deps: CheckDeps): Promise<CheckResu
   const qt = term.split(" ");
   const { day, rows, gone = [], store = null } = await deps.names();
   const hits = rows.filter((r) => hasAllIn(r.words, qt));
-  const tried: Tried[] = [...hits.flatMap((r) => r.tried ?? []), ...gone.filter((r) => hasAllIn(r.words, qt)).flatMap((r) => (r.tried ? { ...r.tried, gone: true } : []))];
+  const tried: Tried[] = [...rows.flatMap((r) => (r.tried && hasAllIn(r.more ? `${r.words} ${r.more}` : r.words, qt) ? r.tried : [])), ...gone.filter((r) => hasAllIn(r.words, qt)).flatMap((r) => (r.tried ? { ...r.tried, gone: true } : []))];
   // newest known first, then the ones nobody has read yet
   const born = (r: NameRow) => r.item?.created ?? 0;
   const picked = [...hits].sort((a, b) => born(b) - born(a)).slice(0, SCAN.matchCap);

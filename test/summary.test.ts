@@ -106,7 +106,7 @@ describe("the Worker", () => {
 
   test("a term's brief, history and readings come one term at a time", async () => {
     files["/data/index/history.json"] = { "pdf tool": { [DAY]: ["New", 40] }, other: { [DAY]: ["Taken", 1] } };
-    const fate = { few: 2, some: 1, many: 0, gone: 0, old: 1, oldFew: 1 }, store = { old: 10, oldFew: 7 };
+    const fate = { few: 2, some: 1, many: 0, gone: 0, old: 1, oldFew: 1, oldSome: 0 }, store = { old: 10, oldFew: 7, oldSome: 2 };
     files["/data/index/fates.json"] = { store, terms: { "pdf tool": fate, other: fate } };
     const at = async (p: string) => (await worker.fetch!(new Request(O + p) as never, { ASSETS, DB } as unknown as Env, { waitUntil() {}, passThroughOnException() {} } as never)) as Response;
     const one = await at("/api/term?t=PDF%20tool");

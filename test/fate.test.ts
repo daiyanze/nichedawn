@@ -15,34 +15,34 @@ const item = (c: string, name: string, users: number | null, days: number): Item
 
 test("each extension is in one group; no count is under 100, no launch date is never a year", () => {
   const f = fateOf([one(null, 400), one(99, 364), one(100, 365), one(999, 10), one(1000, 800), one(5, null), one(50_000, 900, true)], NOW);
-  expect(f).toEqual({ few: 3, some: 2, many: 1, gone: 1, old: 3, oldFew: 1 });
+  expect(f).toEqual({ few: 3, some: 2, many: 1, gone: 1, old: 3, oldFew: 1, oldSome: 1 });
   expect(triedOf(f)).toBe(7);
 });
 
-const f = (x: Partial<Fate>): Fate => ({ few: 0, some: 0, many: 0, gone: 0, old: 0, oldFew: 0, ...x });
-const STORE = { old: 192_682, oldFew: 127_452 };
+const f = (x: Partial<Fate>): Fate => ({ few: 0, some: 0, many: 0, gone: 0, old: 0, oldFew: 0, oldSome: 0, ...x });
+const STORE = { old: 192_682, oldFew: 127_452, oldSome: 38_493 };
 
 test("nothing is concluded from too few extensions, or ones too young", () => {
-  expect(fateSays(f({}))).toEqual(["No extension has this term in its name yet"]);
-  expect(fateSays(f({ few: 1 }), STORE)).toEqual(["Only 1 extension has tried this term, too few to tell"]);
-  expect(fateSays(f({ few: 9, old: 9, oldFew: 9 }), STORE)).toEqual(["Only 9 extensions have tried this term, too few to tell"]);
-  expect(fateSays(f({ few: 125 }), STORE)[0]).toContain("but none has been out for a year");
-  expect(fateSays(f({ few: 20, old: 1 }), STORE)[0]).toContain("but only 1 of them has been");
-  expect(fateSays(f({ few: 20, old: FATE.enough - 1 }), STORE)[0]).toContain("too early to tell");
+  expect(fateSays(f({}))).toBe("No extension has this term in its name yet");
+  expect(fateSays(f({ few: 1 }), STORE)).toBe("Only 1 extension has tried this term, too few to tell");
+  expect(fateSays(f({ few: 9, old: 9, oldFew: 9 }), STORE)).toBe("Only 9 extensions have tried this term, too few to tell");
+  expect(fateSays(f({ few: 125 }), STORE)).toContain("but none has been out for a year");
+  expect(fateSays(f({ few: 20, old: 1 }), STORE)).toContain("but only 1 of them has been");
+  expect(fateSays(f({ few: 20, old: FATE.enough - 1 }), STORE)).toContain("too early to tell");
 });
 
 test("a term is held against the whole store, and is only worse or better by more than chance", () => {
   const says = (old: number, oldFew: number) => fateSays(f({ few: oldFew, some: old - oldFew, old, oldFew }), STORE);
-  expect(says(23, 23)).toEqual(["23 extensions with this term have been out for a year or more, and 23 of them (100%) still have fewer than 100 users.", "That is worse than the whole store, where it is 66%."]);
-  expect(says(14, 2)[1]).toContain("better than");
-  expect(says(10, 8)[1]).toContain("about the same as"); // 80% of ten is nothing unusual
-  expect(says(1000, 800)[1]).toContain("worse than");
-  expect(fateSays(f({ few: 23, old: 23, oldFew: 23 }))).toHaveLength(1); // no figure of the store
+  expect(says(23, 23)).toBe("Worse than the whole store: 23 extensions with this term have been out for a year or more, and 100% of them still have fewer than 100 users, against 66%");
+  expect(says(14, 2)).toStartWith("Better than");
+  expect(says(10, 8)).toStartWith("About the same as"); // 80% of ten is nothing unusual
+  expect(says(1000, 800)).toStartWith("Worse than");
+  expect(fateSays(f({ few: 23, old: 23, oldFew: 23 }))).toStartWith("23 extensions"); // no figure of the store
 });
 
 test("every sentence has its Chinese", () => {
   for (const x of [f({}), f({ few: 1 }), f({ few: 9 }), f({ few: 1250 }), f({ few: 20, old: 1 }), f({ few: 20, old: 5 }), f({ few: 23, old: 23, oldFew: 23 }), f({ few: 2, some: 12, old: 14, oldFew: 2 }), f({ few: 8, some: 2, old: 10, oldFew: 8 })]) {
-    const cn = zh(fateSays(x, STORE).join(" "));
+    const cn = zh(fateSays(x, STORE));
     expect(cn).not.toBeNull();
     expect(cn).not.toMatch(/[A-Za-z]/);
   }
@@ -55,7 +55,7 @@ const want = f({ few: 1, many: 1, gone: 1, old: 1, oldFew: 1 });
 test("the build counts names with every word, plurals too, and the store beside them", () => {
   const all = fates(["tab export", "nothing"], known, (i) => snap.has(i), NOW);
   expect(all.terms).toEqual({ "tab export": want, nothing: f({}) });
-  expect(all.store).toEqual({ old: 2, oldFew: 2 });
+  expect(all.store).toEqual({ old: 2, oldFew: 2, oldSome: 0 });
 });
 
 test("the instant check counts the same from the name list, without judging by those readings", async () => {
@@ -69,4 +69,14 @@ test("the instant check counts the same from the name list, without judging by t
   expect(r.store).toEqual(STORE);
   expect(r.matched).toBe(3); // the one that left is not matched
   expect(asked.sort()).toEqual([id("b"), id("e")]);
+});
+
+test("the instant check knows an extension by its full name, as the build does, where the address is cut short", async () => {
+  const all = new Map([["f", "Table Grabber: Copy, Edit and Export to CSV"], ["a", "Tables to CSV"]].map(([c, name]) => [id(c), item(c, name, 20, 500)]));
+  const list = new Map([[id("f"), "table-grabber-copy"], [id("a"), "tables-to-csv"]]);
+  const rows = nameShards(list, new Map(), 1, all).flatMap(parseNames);
+  const r = await checkTerm("table to csv", { now: NOW, names: async () => ({ day: "2026-12-25", rows, store: STORE }), detail: async () => null });
+  expect(r.fate).toEqual(fates(["table to csv"], all, () => true, NOW).terms["table to csv"]);
+  expect(r.fate!.old).toBe(2);
+  expect(r.matched).toBe(1); // what is judged stays as it was
 });

@@ -14,7 +14,6 @@ export function docVars(): Record<string, string> {
     userAgent: USER_AGENT,
     connections: n(SCAN.connections),
     matchCap: n(SCAN.matchCap),
-    fateFew: n(FATE.few),
     fateEnough: n(FATE.enough),
     fateFrom: FATE.from,
     followedTerms: n(SCAN.maxFollowed),

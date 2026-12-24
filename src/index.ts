@@ -40,7 +40,7 @@ import { agentMarkdown, TOKEN } from "./agent";
 import { blogFile } from "./blog";
 import { legalFile } from "./legal";
 import { landingPrices, PRICING, pricingFile, pricingLang, pricingPage } from "./pricing";
-import { isSelling, offerFor, openOffer, overCredits, saleNow, stripeHook, sweepPro, type ProEnv } from "./pro";
+import { creditsOpen, isSelling, offerFor, openOffer, overCredits, saleNow, stripeHook, sweepPro, type ProEnv } from "./pro";
 import { withSelling } from "./selling";
 import { isAppPage, lostFile, wantsLostPage } from "./lost";
 import { manualFile, MANUAL } from "./manual";
@@ -455,7 +455,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     if (await use.take(limit).catch(failed)) return { ...free, undo };
     const most = capOf(rules, feature, caller), more = !!caller && (most === null || limit < most);
     if (more) {
-      const db = env.ACCOUNTS!, cost = (await saleNow(db, now)).pack.costs[feature];
+      const db = env.ACCOUNTS!, cost = (await saleNow(env, now)).pack.costs[feature];
       if (cost) {
         // counted first, so nobody is asked for credits where the most of a day is reached
         if (!(await use.take(most).catch(failed))) { ctx.waitUntil(countLimited(env, caller!, now).catch(failed)); return { ...free, ok: false, cap: most! }; }
@@ -605,7 +605,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   const moved = movedReport(url.pathname);
   if (moved) return Response.redirect(url.origin + moved + url.search, 301);
   if (/^\/(blog|manual|record|report)\//.test(url.pathname) && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\/+$/, "") + url.search, 301);
-  const plain = legalFile(url.pathname) ?? manualFile(url.pathname) ?? recordFile(url.pathname) ?? weeklyFile(url.pathname) ?? yearFile(url.pathname);
+  const plain = legalFile(url.pathname, url.pathname.startsWith("/legal/") && (await creditsOpen(env))) ?? manualFile(url.pathname) ?? recordFile(url.pathname) ?? weeklyFile(url.pathname) ?? yearFile(url.pathname);
   const post = plain ? { file: plain, type: "text/html; charset=utf-8" } : url.pathname === "/llms.txt" ? { file: "/llms.txt", type: "text/plain; charset=utf-8" } : blogFile(url.pathname);
   if (post) {
     const page = await file(env, url.origin, post.file);

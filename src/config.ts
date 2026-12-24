@@ -266,14 +266,14 @@ export const SPONSOR = {
 };
 
 /** The lengths of Pro that are sold one way, shortest first. */
-export const plansOf = (s: ProPrices): ProSubPlan[] => (["month", "year"] as const).filter((p) => !s.off?.includes(p));
+export const plansOf = (s: ProPrices): ProPlan[] => (["day", "month", "year"] as const).filter((p) => !s.off?.includes(p));
 export const sellsCredits = (s: ProPrices) => !s.off?.includes("credits");
 /** Nichedawn Pro (pro.ts, prosub.ts). first: the prices, in yuan and (sub) in US dollars, until the administrator saves others at /app/admin/pro, and not sold to anybody else until then. */
 export const PRO = {
   first: {
-    on: false, credits: 33, month: 60, year: 528, sub: { on: false, credits: 5, month: 9, year: 79 },
+    on: false, credits: 33, day: 5, month: 60, year: 528, sub: { on: false, credits: 5, day: 1, month: 9, year: 79 },
     // an instant check can read pages of the store and a file is a copy of a list, so they take more. Feed readers ask by themselves, all day: they must not spend anything
-    pack: { size: 200, most: 2000, costs: { ...(Object.fromEntries(FEATURES.map((f) => [f, 1])) as Record<Feature, number>), check: 3, listing: 3, download: 10, feed: 0 } },
+    pack: { on: false, size: 200, most: 2000, costs: { ...(Object.fromEntries(FEATURES.map((f) => [f, 1])) as Record<Feature, number>), check: 3, listing: 3, download: 10, feed: 0 } },
   } as ProSale,
   days: { day: 1, month: 30, year: 365 } as Record<ProPlan, number>,
   refundDays: 7, // the promise: the whole price back within this many days, as long as no day went past the free limits

@@ -50,7 +50,7 @@ export function CreditsPart({ page, way, came, moved }: { page: Signal<ProPage |
                 <button type="button" aria-pressed={String(pay === "yuan")} onClick={() => { buy.clear(); way.value = "yuan"; }}>Yuan, Alipay or WeChat Pay</button>
               </div>}
               {pay === "usd" && <p class="meta">Taxes are included. Not for buyers in China</p>}
-              {!s.open && <p class="meta">Only administrators can buy it for now</p>}
+              {!(s.open && offer!.pack.on) && <p class="meta">Only administrators can buy it for now</p>}
               <div class="setrow crbuy"><span><span>{() => `${fmt(n())} credits`}</span><small>{`Good for ${CREDITS.days} days, paid once`}</small></span>
                 <span class="setacts prbuy"><b translate="no">{cost}</b><button type="button" class="primary" disabled={() => buy.busy.value} onClick={() => buy.run(n(), pay)}>Buy credits</button></span></div>
               <input type="range" class="crslide" aria-label="How many credits" min={String(size)} max={String(most)} step={String(size)} value={String(fit(chosen.peek()))} aria-valuetext={() => `${fmt(n())} credits, ${cost()}`} onInput={(e: Event) => { chosen.value = Number((e.target as HTMLInputElement).value); }} />

@@ -26,6 +26,7 @@
     "backfill": "bun run scripts/backfill.ts",
     "backfill:import": "bun run scripts/backfill-import.ts",
     "replay": "bun run scripts/replay.ts",
+    "year": "bun run scripts/year.ts",
     "dev": "bun run build && wrangler dev",
     "dev:web": "bun run scripts/dev.ts",
     "deploy": "bun run build && wrangler deploy",

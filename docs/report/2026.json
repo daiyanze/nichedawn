@@ -1,0 +1,483 @@
+{
+ "year": 2026,
+ "day": "2026-12-24",
+ "last": "2026-12-23",
+ "listed": 326445,
+ "bare": 30838,
+ "launched": 185635,
+ "before": 59320,
+ "publishers": 142463,
+ "single": 118794,
+ "fresh": 131263,
+ "months": [
+  {
+   "month": "2025-01",
+   "launches": 3823,
+   "publishers": 3108,
+   "many": 668,
+   "known": 3823,
+   "ai": 453,
+   "told": 3724
+  },
+  {
+   "month": "2025-02",
+   "launches": 3296,
+   "publishers": 2814,
+   "many": 417,
+   "known": 3296,
+   "ai": 446,
+   "told": 3208
+  },
+  {
+   "month": "2025-03",
+   "launches": 4537,
+   "publishers": 3882,
+   "many": 573,
+   "known": 4537,
+   "ai": 585,
+   "told": 4393
+  },
+  {
+   "month": "2025-04",
+   "launches": 4608,
+   "publishers": 3999,
+   "many": 515,
+   "known": 4608,
+   "ai": 576,
+   "told": 4454
+  },
+  {
+   "month": "2025-05",
+   "launches": 4427,
+   "publishers": 3843,
+   "many": 461,
+   "known": 4427,
+   "ai": 613,
+   "told": 4308
+  },
+  {
+   "month": "2025-06",
+   "launches": 4556,
+   "publishers": 3979,
+   "many": 491,
+   "known": 4556,
+   "ai": 800,
+   "told": 4444
+  },
+  {
+   "month": "2025-07",
+   "launches": 5346,
+   "publishers": 4674,
+   "many": 537,
+   "known": 5346,
+   "ai": 837,
+   "told": 5198
+  },
+  {
+   "month": "2025-08",
+   "launches": 5093,
+   "publishers": 4518,
+   "many": 427,
+   "known": 5093,
+   "ai": 881,
+   "told": 4948
+  },
+  {
+   "month": "2025-09",
+   "launches": 4929,
+   "publishers": 4171,
+   "many": 674,
+   "known": 4929,
+   "ai": 846,
+   "told": 4816
+  },
+  {
+   "month": "2025-10",
+   "launches": 5250,
+   "publishers": 4261,
+   "many": 907,
+   "known": 5250,
+   "ai": 1057,
+   "told": 5142
+  },
+  {
+   "month": "2025-11",
+   "launches": 5860,
+   "publishers": 4854,
+   "many": 911,
+   "known": 5860,
+   "ai": 1063,
+   "told": 5755
+  },
+  {
+   "month": "2025-12",
+   "launches": 7595,
+   "publishers": 6145,
+   "many": 1312,
+   "known": 7595,
+   "ai": 1466,
+   "told": 7421
+  },
+  {
+   "month": "2026-01",
+   "launches": 8690,
+   "publishers": 7447,
+   "many": 1003,
+   "known": 8690,
+   "ai": 1611,
+   "told": 8459
+  },
+  {
+   "month": "2026-02",
+   "launches": 9577,
+   "publishers": 8240,
+   "many": 1132,
+   "known": 9577,
+   "ai": 1895,
+   "told": 9399
+  },
+  {
+   "month": "2026-03",
+   "launches": 11960,
+   "publishers": 10162,
+   "many": 1541,
+   "known": 11960,
+   "ai": 2424,
+   "told": 11753
+  },
+  {
+   "month": "2026-04",
+   "launches": 13816,
+   "publishers": 11842,
+   "many": 1674,
+   "known": 13816,
+   "ai": 2741,
+   "told": 13563
+  },
+  {
+   "month": "2026-05",
+   "launches": 13873,
+   "publishers": 11601,
+   "many": 1944,
+   "known": 13872,
+   "ai": 2593,
+   "told": 13619
+  },
+  {
+   "month": "2026-06",
+   "launches": 15307,
+   "publishers": 12910,
+   "many": 2059,
+   "known": 15307,
+   "ai": 2964,
+   "told": 15023
+  },
+  {
+   "month": "2026-07",
+   "launches": 16760,
+   "publishers": 13964,
+   "many": 2400,
+   "known": 16760,
+   "ai": 2870,
+   "told": 16482
+  },
+  {
+   "month": "2026-08",
+   "launches": 16161,
+   "publishers": 13814,
+   "many": 1762,
+   "known": 16160,
+   "ai": 2504,
+   "told": 15884
+  },
+  {
+   "month": "2026-09",
+   "launches": 15281,
+   "publishers": 14089,
+   "many": 441,
+   "known": 15281,
+   "ai": 2181,
+   "told": 15032
+  },
+  {
+   "month": "2026-10",
+   "launches": 21624,
+   "publishers": 19766,
+   "many": 559,
+   "known": 21624,
+   "ai": 3128,
+   "told": 21320
+  },
+  {
+   "month": "2026-11",
+   "launches": 22686,
+   "publishers": 20507,
+   "many": 683,
+   "known": 22684,
+   "ai": 3180,
+   "told": 22399
+  },
+  {
+   "month": "2026-12",
+   "launches": 19900,
+   "publishers": 17815,
+   "many": 532,
+   "known": 19875,
+   "ai": 2756,
+   "told": 18562
+  }
+ ],
+ "products": [
+  {
+   "word": "ChatGPT",
+   "before": 749,
+   "now": 1651
+  },
+  {
+   "word": "Claude",
+   "before": 160,
+   "now": 1276
+  },
+  {
+   "word": "Gemini",
+   "before": 305,
+   "now": 1086
+  },
+  {
+   "word": "Copilot",
+   "before": 128,
+   "now": 561
+  },
+  {
+   "word": "Grok",
+   "before": 68,
+   "now": 227
+  },
+  {
+   "word": "NotebookLM",
+   "before": 67,
+   "now": 205
+  },
+  {
+   "word": "DeepSeek",
+   "before": 138,
+   "now": 96
+  }
+ ],
+ "subjects": [
+  {
+   "word": "web table",
+   "before": 5,
+   "now": 228
+  },
+  {
+   "word": "ai visibility",
+   "before": 4,
+   "now": 139
+  },
+  {
+   "word": "browser bridge",
+   "before": 2,
+   "now": 101
+  },
+  {
+   "word": "ai usage",
+   "before": 3,
+   "now": 71
+  },
+  {
+   "word": "browser control",
+   "before": 2,
+   "now": 63
+  },
+  {
+   "word": "webmcp",
+   "before": 1,
+   "now": 48
+  },
+  {
+   "word": "claude code",
+   "before": 2,
+   "now": 46
+  }
+ ],
+ "grew": [
+  {
+   "word": "excel",
+   "before": 63,
+   "now": 696
+  },
+  {
+   "word": "bridge",
+   "before": 69,
+   "now": 756
+  },
+  {
+   "word": "studio",
+   "before": 94,
+   "now": 963
+  },
+  {
+   "word": "vault",
+   "before": 54,
+   "now": 533
+  },
+  {
+   "word": "subtitles",
+   "before": 59,
+   "now": 571
+  },
+  {
+   "word": "local",
+   "before": 99,
+   "now": 917
+  },
+  {
+   "word": "capture",
+   "before": 201,
+   "now": 1695
+  },
+  {
+   "word": "audit",
+   "before": 71,
+   "now": 595
+  },
+  {
+   "word": "claude",
+   "before": 149,
+   "now": 1202
+  },
+  {
+   "word": "csv",
+   "before": 111,
+   "now": 878
+  },
+  {
+   "word": "autofill",
+   "before": 146,
+   "now": 1150
+  },
+  {
+   "word": "lens",
+   "before": 76,
+   "now": 593
+  }
+ ],
+ "faded": [
+  {
+   "word": "summarizer",
+   "before": 244,
+   "now": 332
+  },
+  {
+   "word": "url",
+   "before": 440,
+   "now": 600
+  },
+  {
+   "word": "remover",
+   "before": 200,
+   "now": 317
+  },
+  {
+   "word": "highlighter",
+   "before": 221,
+   "now": 361
+  },
+  {
+   "word": "twitter",
+   "before": 246,
+   "now": 412
+  },
+  {
+   "word": "generator",
+   "before": 805,
+   "now": 1383
+  },
+  {
+   "word": "custom",
+   "before": 201,
+   "now": 382
+  },
+  {
+   "word": "content",
+   "before": 202,
+   "now": 404
+  }
+ ],
+ "quarters": [
+  {
+   "q": 1,
+   "n": 30227,
+   "median": 12,
+   "k": [
+    5196,
+    1058,
+    144
+   ]
+  },
+  {
+   "q": 2,
+   "n": 42996,
+   "median": 10,
+   "k": [
+    5737,
+    1038,
+    135
+   ]
+  },
+  {
+   "q": 3,
+   "n": 48202,
+   "median": 9,
+   "k": [
+    4853,
+    693,
+    72
+   ]
+  },
+  {
+   "q": 4,
+   "n": 64210,
+   "median": 5,
+   "k": [
+    2595,
+    332,
+    37
+   ]
+  }
+ ],
+ "reached": [
+  3121,
+  388,
+  44,
+  3
+ ],
+ "stale": [
+  {
+   "from": 1000,
+   "n": 15396,
+   "one": 7736,
+   "two": 4751
+  },
+  {
+   "from": 10000,
+   "n": 5770,
+   "one": 2376,
+   "two": 1379
+  },
+  {
+   "from": 100000,
+   "n": 1422,
+   "one": 425,
+   "two": 242
+  },
+  {
+   "from": 1000000,
+   "n": 292,
+   "one": 59,
+   "two": 38
+  }
+ ],
+ "staleUsers": 348300000
+}

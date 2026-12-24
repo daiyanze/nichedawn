@@ -67,7 +67,7 @@ export function frame(landing: string, lang: BlogLang): { header: string; footer
   return { header: cut(/<header class="lptop">[\s\S]*?<\/header>/, "header"), footer: cut(/<footer class="foot">[\s\S]*?<\/footer>/, "footer").replace("{{lookouts}}", lookoutsSvg) };
 }
 
-interface Page { lang: BlogLang; path: string; title: string; description: string; main: Raw; head: Raw; alternates: Partial<Record<BlogLang, string>>; /** room for columns beside the text (the manual) */ wide?: boolean }
+interface Page { lang: BlogLang; path: string; title: string; description: string; main: Raw; head: Raw; alternates: Partial<Record<BlogLang, string>>; /** room for columns beside the text (the manual) */ wide?: boolean; /** the picture a shared link shows, when it is not the site's own */ image?: { path: string; alt: string } }
 
 /** Facts about a page for search engines, as a script tag (schema.org). */
 export const jsonLd = (ld: object): Raw => raw(`<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`);
@@ -77,7 +77,7 @@ const here = (header: string, path: string) => header.replace(/<a href="(\/(?:bl
   // the bar leads to the prices on the landing page; the page with all of them is a page below that
   root.endsWith("#pricing") ? (/^\/pricing(\/zh)?$/.test(path) ? a.replace(">", ' aria-current="true">') : a) : (path === root || (path.startsWith(`${root}/`) && !path.startsWith(`${root}/zh`)) ? a.replace(">", ` aria-current="${path === root ? "page" : "true"}">`) : a));
 
-/** One page, of the blog or of legal.ts, manual.ts, recordpage.ts and report.ts: the template (web/blog/index.html) with everything filled in. ORIGIN stands for the site's address, which the Worker knows. */
+/** One page, of the blog or of legal.ts, manual.ts, recordpage.ts, report.ts and yearpage.ts: the template (web/blog/index.html) with everything filled in. ORIGIN stands for the site's address, which the Worker knows. */
 export function page(tpl: string, landing: string, p: Page): string {
   const other = BLOG_LANGS.filter((l) => p.alternates[l]);
   const { header, footer } = frame(landing, p.lang);
@@ -90,7 +90,7 @@ export function page(tpl: string, landing: string, p: Page): string {
 <meta property="og:title" content="${p.title}">
 <meta property="og:description" content="${p.description}">
 <meta property="og:url" content="${ORIGIN + p.path}">
-${shareHead(p.lang, ORIGIN)}<link rel="canonical" href="${ORIGIN + p.path}">
+${shareHead(p.lang, ORIGIN, p.image)}<link rel="canonical" href="${ORIGIN + p.path}">
 ${other.length > 1 ? other.map((l) => html`<link rel="alternate" hreflang="${TAG[l]}" href="${ORIGIN + p.alternates[l]!}">
 `) : null}${other.length > 1 && html`<link rel="alternate" hreflang="x-default" href="${ORIGIN + p.alternates.en!}">
 `}${p.path.startsWith(BLOG) ? html`<link rel="alternate" type="application/atom+xml" title="Nichedawn ${WORDS[p.lang].blog}" href="${blogPath(p.lang)}/feed.xml">

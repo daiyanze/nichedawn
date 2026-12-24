@@ -61,3 +61,19 @@ html[lang="zh-CN"] .bg .prmore h2{font-weight:600;letter-spacing:0}
 @media (max-width:560px){.prfacts div{grid-template-columns:1fr}}
 /* who sells it (docs/legal): two columns of words */
 .law .md-table td:first-child{min-width:7em}.law .md-table td:nth-child(2){white-space:normal}
+/* the yearly report (src/yearpage.ts): columns drawn as plain boxes, each with its figure on hover; the year before in grey */
+.yr{margin:32px 0}.yr figcaption{display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:space-between;font-size:15px;line-height:1.4;font-weight:500}
+.yrkeys{display:flex;gap:16px;font-size:13px;font-weight:400;color:var(--text-secondary)}.yrkeys span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;background:var(--series-1)}.yrkeys .past::before{background:var(--axis)}
+.yrplot{position:relative;height:240px;margin-top:32px;padding:0 0 24px 48px;font-size:12px;line-height:16px;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.yrgrid{position:absolute;inset:0 0 24px;display:flex;flex-direction:column;justify-content:space-between}.yrgrid span{height:0;border-top:1px solid var(--grid);margin-left:48px}.yrgrid span:last-child{border-color:var(--axis)}
+.yrgrid span{text-indent:-48px;line-height:0}
+.yrcols{position:relative;display:flex;gap:2px;height:100%}
+.yrcol{position:relative;flex:1;min-width:0}.yrcol i{position:absolute;inset:auto 0 0;height:var(--v);margin:0 auto;max-width:28px;border-radius:4px 4px 0 0;background:var(--series-1);font-style:normal}.yrcol.past i{background:var(--axis)}
+.yrcol b{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);font-weight:500;color:var(--text-primary);white-space:nowrap}
+.yrcol b.r{left:0;transform:none}
+.yrcol em{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);font-style:normal;white-space:nowrap}
+.yrtip{display:none;position:absolute;z-index:1;bottom:calc(var(--v) + 6px);left:50%;transform:translateX(-50%);padding:4px 8px;border-radius:6px;background:var(--text-primary);color:var(--surface-1);white-space:pre}
+.yrcol:hover .yrtip{display:block}.yrcol:hover i{opacity:.8}.yrcol:hover b{visibility:hidden}
+.yrcol:nth-last-child(-n+3) .yrtip{left:auto;right:0;transform:none}
+@media (max-width:560px){.yrcol:nth-child(even) em{visibility:hidden}}
+.yr details{margin-top:12px;font-size:14px}.yr details .md-table{margin-top:12px}

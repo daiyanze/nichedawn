@@ -26,6 +26,8 @@ import { manualFiles, manualUrls, type Manual } from "../src/manual";
 import { pricingFiles } from "../src/pricing";
 import { recordFiles, recordUrls } from "../src/recordpage";
 import { weeklyFiles, weeklyUrls, type Report } from "../src/report";
+import type { Year } from "../src/year";
+import { yearFiles, yearUrls } from "../src/yearpage";
 import type { Payoff, TrackRecord } from "../src/record";
 import { readReports } from "./reports";
 import { writeRoutes } from "../lean/fsroutes";
@@ -83,6 +85,9 @@ for (const [f, text] of Object.entries(pricingFiles(plainTpl, landingTpl))) awai
 // the User Manual once more as plain pages (src/manual.ts)
 const manual: Manual = { en: await readDocs("docs/guide/en", docVars()), zh: await readDocs("docs/guide/zh", docVars()) };
 for (const [f, text] of Object.entries(manualFiles(plainTpl, landingTpl, manual))) await Bun.write(`public/manual/${f}`, text);
+// the yearly report (src/yearpage.ts) from the figures kept in docs/report/, newest first
+const years = await Promise.all([...new Bun.Glob("*.json").scanSync("docs/report")].sort().reverse().map(async (f) => JSON.parse(await Bun.file(`docs/report/${f}`).text()) as Year));
+for (const [f, text] of Object.entries(yearFiles(plainTpl, landingTpl, years))) await Bun.write(`public/report/${f}`, text);
 // the plain pages made from the scan's data, filled in below: the track record and the weekly reports, linking the keywords that have a page
 let reports: Report[] = [];
 const hasPage = new Set<string>();
@@ -135,7 +140,7 @@ if (existsSync(join(data, "index"))) {
   const mapItems = [...known.values()].filter((x) => itemListed(x) && (!snap.size || snap.has(x.id))).sort((a, b) => (b.users ?? 0) - (a.users ?? 0)).map((x) => x.id);
   for (const t of mapTerms) hasPage.add(t.term);
   reports = (await readReports(data)).all;
-  const plain = [...manualUrls(manual), ...recordUrls(dayData[dayData.length - 1]?.day), ...weeklyUrls(reports), ...blogUrls(posts), ...legalUrls(legal)];
+  const plain = [...manualUrls(manual), ...recordUrls(dayData[dayData.length - 1]?.day), ...weeklyUrls(reports), ...yearUrls(years), ...blogUrls(posts), ...legalUrls(legal)];
   await Bun.write("public/data/sitemap.xml", sitemap(mapTerms, mapItems, plain));
   console.log(`sitemap: ${mapTerms.length} terms, ${mapItems.length} extensions`);
   // the home page: platforms, what is rising, old needs left open and what moved on the latest scan
@@ -172,7 +177,7 @@ if (existsSync(join(data, "index"))) {
   const has = (t: string) => hasPage.has(t);
   for (const [f, text] of Object.entries(recordFiles(plainTpl, landingTpl, await read<TrackRecord>("record.json"), await read<Payoff>("index/payoff.json"), has))) await Bun.write(`public/record/${f}`, text);
   for (const [f, text] of Object.entries(weeklyFiles(plainTpl, landingTpl, reports, has))) await Bun.write(`public/weekly/${f}`, text);
-  await Bun.write("public/llms.txt", llmsText(manual.en, posts.en, reports));
+  await Bun.write("public/llms.txt", llmsText(manual.en, posts.en, reports, years));
   console.log(`plain pages: ${manual.en.length + manual.zh.length} manual, ${reports.length} weekly report(s)`);
 }
 

@@ -207,16 +207,17 @@ async function monthOver(db: AccountsDb, user: string, limit: number, now: numbe
  * Counts the rows of an answer that is ready to go out. Gives what is used up already, or null: it may go.
  * The answer that crosses the line still goes, so nobody loses half a page. Free accounts also count together by their connection, so
  * that ten of them do not get ten times as much; not where the connection is not the person's own (`shared`: AI apps, feed readers).
+ * `paid`: credits were taken for it, so what Pro gives holds, and the connection does not count.
  * A count that cannot be written stops nobody.
  */
-export async function takeRows(req: Request, env: AuthEnv, rules: Rules, c: Caller | null, n: number, shared: boolean, now = Date.now()): Promise<RowsOver | null> {
+export async function takeRows(req: Request, env: AuthEnv, rules: Rules, c: Caller | null, n: number, shared: boolean, now = Date.now(), paid = false): Promise<RowsOver | null> {
   if (n <= 0) return null;
-  const free = !rules.on || unlimited(c), caps = capsOf(rules), own = caps.rows[!c ? "visitor" : c.pro ? "pro" : "member"];
+  const free = !rules.on || unlimited(c), caps = capsOf(rules), pro = !!c?.pro || paid, own = caps.rows[!c ? "visitor" : pro ? "pro" : "member"];
   try {
-    const over = c && !free ? await monthOver(env.ACCOUNTS!, c.person.id, caps.month[c.pro ? "pro" : "member"], now) : null;
+    const over = c && !free ? await monthOver(env.ACCOUNTS!, c.person.id, caps.month[pro ? "pro" : "member"], now) : null;
     if (over) return over;
     if (!(await (await Use.of(req, env, c, "rows", now)).take(free ? null : own, n))) return { limit: own, resets: nextDay(now) };
-    if (c && !c.pro && !shared && !free && !(await (await Use.of(req, env, null, "network", now)).take(caps.network, n))) return { limit: caps.network, resets: nextDay(now) };
+    if (c && !pro && !shared && !free && !(await (await Use.of(req, env, null, "network", now)).take(caps.network, n))) return { limit: caps.network, resets: nextDay(now) };
   } catch (e) {
     console.error("count:", e);
   }
@@ -243,9 +244,9 @@ export function capOver(rules: Rules, feature: Feature, c: Caller | null, limit:
   return over({ error: overText(limit), feature, limit, resets: nextDay(now), member: null, pro: null, cap: true }, now);
 }
 /** The 429 for rows (takeRows) or terms (takeTerms) used up. */
-export function rowsOver(rules: Rules, feature: Feature, c: Caller | null, o: RowsOver, now = Date.now()): Response {
+export function rowsOver(rules: Rules, feature: Feature, c: Caller | null, o: RowsOver, now = Date.now(), credits: OverCredits | null = null): Response {
   const caps = capsOf(rules), rows = o.terms ? caps.terms : caps.rows, pro = o.month ? caps.month.pro : rows.pro;
-  return over({ error: rowsText(o), feature, limit: o.limit, resets: o.resets, member: c ? null : { limit: rows.member }, pro: c && !c.pro && pro > o.limit ? { limit: pro } : null, cap: true, ...(o.terms ? { terms: true } : { rows: true }), ...(o.month && { month: true }) }, now);
+  return over({ error: rowsText(o), feature, limit: o.limit, resets: o.resets, member: c ? null : { limit: rows.member }, pro: c && !c.pro && pro > o.limit ? { limit: pro } : null, ...(credits && { credits }), cap: true, ...(o.terms ? { terms: true } : { rows: true }), ...(o.month && { month: true }) }, now);
 }
 function over(body: DayOver, now: number): Response {
   const { resets } = body;

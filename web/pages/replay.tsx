@@ -1,22 +1,36 @@
 /** /replay: the term finder run on the past year from the store as it is today. */
 import { On } from "../components/on";
+import type { ReplayAnswer } from "../../src/lists";
 import type { Replay, ReplayRow } from "../../src/replay";
-import { dataTable, localRows, type Col } from "../components/datatable";
+import { askRows, dataTable, type Col } from "../components/datatable";
 import type { Child } from "../../lean";
 import { Help, Icon, plural } from "../components/ui";
-import { fmt, load, q, show, title } from "../lib/site";
+import { ago, fmt, q, show, title } from "../lib/site";
 import { band, pct } from "../components/payoff";
-
-/** Read with the page's code when a link to it is pointed at. */
-export const reads = () => ["/data/index/replay.json"];
 
 /**
  * /replay: the term finder run on the past year from the store as it is today. The page says so in its first
  * line and keeps the rest of the caveats behind the "?", so it is never read as the track record.
  */
 export default async function replayPage() {
-  const y = await load<Replay | null>("/data/index/replay.json").catch(() => null);
   title("Replay");
+  const cols: Col<ReplayRow>[] = [
+    { key: "day", label: "found", type: "date", range: [ago(400), ago(0)], cell: (o) => <span class="mono nw">{o.day}</span> },
+    { key: "term", label: "term", type: "text", cell: (o) => <a class="t nw" href={`/items?q=${q(o.term)}`} translate="no">{o.term}</a> },
+    { key: "then", label: "extensions then", type: "num", num: true, cell: (o) => fmt(o.then) },
+    { key: "after", label: "launched after", type: "num", num: true, cell: (o) => fmt(o.after) },
+    { key: "name", label: "biggest today", type: "text", cell: (o) => <span class="rname" translate="no" title={o.name}><Icon id={o.id} /><a href={`/item?id=${q(o.id)}`}>{o.name}</a></span> },
+    { key: "users", label: "users", type: "num", num: true, cell: (o) => fmt(o.users) },
+    { key: "after_users", label: "biggest launched after", type: "num", num: true, cell: (o) => (o.after ? fmt(o.after_users) : "") },
+  ];
+  const table = <div id="rt" class="rtable"></div> as HTMLElement;
+  // every page of the table comes with the numbers above it
+  let y: ReplayAnswer | null = null;
+  await dataTable<ReplayRow>(table, { cols, order: "day", dir: "desc", empty: "No term passes these filters.", load: askRows<ReplayRow, ReplayAnswer>("/api/replay", (a) => { y = a; }) }).ready.catch(() => {});
+  drawReplay(y, table);
+}
+
+function drawReplay(y: ReplayAnswer | null, table: HTMLElement) {
   const Head = ({ from, to }: { from: string; to: string }) => (
     <>
       <div class="phead"><h1>Replay<Help><ReplayHelp /></Help></h1></div>
@@ -25,9 +39,8 @@ export default async function replayPage() {
       </p>
     </>
   );
-  if (!y || !y.rows.length) return show(<Head from="" to="" />, <p class="meta">The replay has not run yet: it needs the store-wide backfill</p>);
+  if (!y || !y.total) return show(<Head from="" to="" />, <p class="meta">The replay has not run yet: it needs the store-wide backfill</p>);
   const Stat = ({ l, children }: { l: string; children?: Child }) => <div><dt>{l}</dt><dd class="mono">{children}</dd></div>;
-  const table = <div id="rt" class="rtable"></div> as HTMLElement;
   show(
     <Head from={y.from} to={y.to} />,
     <dl class="rstats">
@@ -40,28 +53,13 @@ export default async function replayPage() {
     <h2>Every term found</h2>,
     table,
   );
-  const cols: Col<ReplayRow>[] = [
-    { key: "day", label: "found", type: "date", range: [y.from, y.to], value: (o) => o.day, cell: (o) => <span class="mono nw">{o.day}</span> },
-    { key: "term", label: "term", type: "text", value: (o) => o.term, cell: (o) => <a class="t nw" href={`/items?q=${q(o.term)}`} translate="no">{o.term}</a> },
-    { key: "then", label: "extensions then", type: "num", num: true, value: (o) => o.then, cell: (o) => fmt(o.then) },
-    { key: "after", label: "launched after", type: "num", num: true, value: (o) => o.after, cell: (o) => fmt(o.after) },
-    { key: "name", label: "biggest today", type: "text", value: (o) => o.name, cell: (o) => <span class="rname" translate="no" title={o.name}><Icon id={o.id} /><a href={`/item?id=${q(o.id)}`}>{o.name}</a></span> },
-    { key: "users", label: "users", type: "num", num: true, value: (o) => o.users, cell: (o) => fmt(o.users) },
-    { key: "after_users", label: "biggest launched after", type: "num", num: true, value: (o) => (o.after ? o.after_users : null), cell: (o) => (o.after ? fmt(o.after_users) : "") },
-  ];
-  const at = new Map(y.rows.map((o, i) => [o, i]));
-  dataTable<ReplayRow>(table, {
-    cols, order: "day", dir: "desc", empty: "No term passes these filters.",
-    // the order the replay wrote: newest week first, then the biggest
-    load: localRows(y.rows, cols, (a, b) => at.get(a)! - at.get(b)!),
-  });
 }
 
 /**
  * The share of launches that reached 1,000 users, as one list of thin bars on one scale: by how late they
  * launched after a term's first extension, then the base rate. The widest bar is the only one in colour.
  */
-function ReachBars({ y }: { y: Replay }) {
+function ReachBars({ y }: { y: Omit<Replay, "rows"> }) {
   const share = (k: number, n: number) => (n ? k / n : 0);
   const bands = y.payoff.bands.map((b) => ({ label: band(b), k: b.k1, n: b.n, extra: b.n ? `median ${fmt(b.median_users)} ${plural(b.median_users, "user")}` : "" }));
   const base = [

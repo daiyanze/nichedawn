@@ -69,6 +69,9 @@ export function added(before: string | null, after: string | null): string[] {
   return parse(after).filter((p) => !was.has(p));
 }
 
+/** The last part of the store's category, in words. */
+export const categoryWords = (c: string | null) => (c ?? "").split("/").pop()!.replaceAll("_", " ");
+
 /** Every kind of sign, as of `today` (the latest scan day). */
 export async function signals(db: Db, today: string): Promise<Signals> {
   const S = SIGNAL, recent = minus(today, S.recentDays);

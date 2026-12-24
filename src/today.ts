@@ -17,7 +17,7 @@ import { GAP } from "./config";
 import { toks } from "./check";
 import type { CatalogItem, Gap } from "./types";
 
-export const TODAY = { launchDays: 90, hitUsers: 1000, openUsers: 10_000, openMax: 1_000_000, minLaunches: 100, keepAll: 40, keepEach: 8, moves: 8 };
+export const TODAY = { launchDays: 90, hitUsers: 1000, openUsers: 10_000, openMax: 1_000_000, minLaunches: 100, keepAll: 40, keepEach: 8, moves: 8, shown: 12 };
 
 /** The platforms, by the words that name them in an extension's name (each a whole word or words). */
 export const PLATFORMS: { key: string; label: string; words: string[] }[] = [
@@ -74,6 +74,12 @@ export interface TodayItem {
 }
 export interface OpenItem extends TodayItem { why: "stale" | "low" | "gone" }
 export interface Move { id: string; name: string; from: number; to: number; age: number | null; hosts: string[] }
+/** What the Today page shows of it, for one platform or for all (/api/today): the first of each list, and how many it has. */
+export type TodayAnswer = Pick<Today, "day" | "n90" | "hit" | "platforms" | "rising" | "open"> & { host: string; counts: { rising: number; open: number } };
+export function todayPage(t: Today, host: string): TodayAnswer {
+  const on = <T extends { hosts: string[] }>(rows: T[]) => (host ? rows.filter((x) => x.hosts.includes(host)) : rows), rising = on(t.rising), open = on(t.open);
+  return { day: t.day, n90: t.n90, hit: t.hit, platforms: t.platforms, host, counts: { rising: rising.length, open: open.length }, rising: rising.slice(0, TODAY.shown), open: open.slice(0, TODAY.shown) };
+}
 export interface Today {
   day: string;
   /** listed extensions launched in the window, and of those at TODAY.hitUsers+ users */

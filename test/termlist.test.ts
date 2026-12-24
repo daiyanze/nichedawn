@@ -15,20 +15,20 @@ const idx: TermIndex = Object.fromEntries(Array.from({ length: N }, (_, i) => [n
 const list = termsFromCsv(NOW), before = termsFromCsv(WAS), ask = (q: string) => termsPage(new URLSearchParams(q), list, before, idx);
 
 test("the table: one page, in the order asked for, with the counts of the whole list", () => {
-  const a = ask("size=50&page=1&sort=pace&dir=desc");
+  const a = ask("page=1&sort=pace&dir=desc");
   expect([a.total, a.match, a.page, a.rows.length, a.rows[0].pace]).toEqual([300, 270, 1, 50, 243]);
   expect(a.rows.map((t) => t.pace)).toEqual([...a.rows.map((t) => t.pace)].sort((x, y) => y - x));
   expect(a.status).toMatchObject({ New: 270, Dormant: 30 });
   expect(ask("sort=term&dir=asc").rows[0].term).toBe(name(0));
   // a filter and a search narrow it, and a size or a column that is none of ours changes nothing
   expect(ask("q=chatgpt&theme=chatgpt&min=60").rows.every((t) => t.theme === "chatgpt" && t.score >= 60)).toBe(true);
-  expect(ask("size=5000&sort=constructor").rows).toHaveLength(25);
+  expect(ask("size=5000&sort=constructor").rows).toHaveLength(50);
   const w = ask("q=word001").rows[0];
   expect([w.moved, w.users, w.du, w.first, w.trend]).toEqual(["Was Heating yesterday", 3, 2, OLD, [1, 3]]);
 });
 
 test("no view names more than its share of the list", () => {
-  for (const [q, most] of [["view=map", SHOWN.dots + SHOWN.side], ["view=lanes&status=012345", 6 * SHOWN.lane], ["view=themes", SHOWN.themes], ["view=similar", SHOWN.like + 1], ["view=compare", 25 + 2], ["size=100", 100]] as const) {
+  for (const [q, most] of [["view=map", SHOWN.dots + SHOWN.side], ["view=lanes&status=012345", 6 * SHOWN.lane], ["view=themes", SHOWN.themes], ["view=similar", SHOWN.like + 1], ["view=compare", 50 + 2], ["size=100", 50]] as const) {
     const n = handed(ask(q)).length;
     expect([q, n > 0 && n <= most]).toEqual([q, true]);
   }
@@ -66,23 +66,23 @@ function start(terms: Partial<Caps["terms"]>) {
 }
 
 test("different terms a day: one seen again is free, past the end nothing new comes, and other accounts of the connection count too", async () => {
-  const { s, set } = start({ visitor: 20, member: 60, network: 100 }), boss = s.browser(), ann = s.browser(), bob = s.browser(), out = s.browser();
+  const { s, set } = start({ visitor: 40, member: 120, network: 200 }), boss = s.browser(), ann = s.browser(), bob = s.browser(), out = s.browser();
   await boss.byCode("boss@x.test"); await ann.byCode("ann@x.test"); await bob.byCode("bob@x.test");
   expect((await set(boss)).status).toBe(200);
-  const page = (n: number) => `/api/terms?day=${DAY}&page=${n}&more=1`;
+  const page = (n: number) => `/api/terms?day=${DAY}&page=${n}`;
   // the page that crosses the line still goes
   for (const n of [0, 1, 0, 2, 1]) expect((await ann.ask(page(n))).status).toBe(200);
   const no = await ann.ask(page(3)), b = (await no.json()) as DayOver;
-  expect([no.status, b.terms, b.rows, b.limit, b.pro]).toEqual([429, true, undefined, 60, { limit: 400 }]);
+  expect([no.status, b.terms, b.rows, b.limit, b.pro]).toEqual([429, true, undefined, 120, { limit: 400 }]);
   expect((await ann.ask(page(2))).status).toBe(200);
   // the same terms by another way are no new ones; another term's page is
   const seen = (await ann.json<TermsAnswer>(page(0))).rows[0].term;
   expect([(await ann.ask(`/api/term?t=${encodeURIComponent(seen)}`)).status, (await ann.ask(`/api/term?t=${name(1)}`)).status]).toEqual([200, 429]);
   expect(await ann.json<unknown[]>("/api/suggest?q=word00")).toEqual([]);
   expect((await ann.json<string[]>("/api/names")).length).toBe(N);
-  // the free accounts of one connection together: 75 by ann, 50 more by bob, and no more
+  // the free accounts of one connection together: 150 by ann, 50 more by bob, and no more
   expect((await bob.ask(page(0))).status).toBe(200);
-  for (const n of [5, 6]) expect([n, (await bob.ask(page(n))).status]).toEqual([n, n === 5 ? 200 : 429]);
+  for (const n of [3, 4]) expect([n, (await bob.ask(page(n))).status]).toEqual([n, n === 3 ? 200 : 429]);
   expect((await boss.ask(page(6))).status).toBe(200);
   // without a login: Today's lists, up to their own end
   expect((await out.ask("/api/marks?list=terms")).status).toBe(200);
@@ -94,17 +94,19 @@ test("different terms a day: one seen again is free, past the end nothing new co
   expect(s.rows<{ n: number }>("SELECT count(DISTINCT who) AS n FROM seen_terms")[0].n).toBe(3);
   // nothing in the table says who or what
   expect(JSON.stringify(s.rows("SELECT * FROM seen_terms"))).not.toMatch(new RegExp(`word|${id}`));
-  expect((await boss.json<AdminLimits>("/api/admin/limits")).caps.terms.member).toBe(60);
+  expect((await boss.json<AdminLimits>("/api/admin/limits")).caps.terms.member).toBe(120);
 });
 
-test("opening a list is a use, its other pages are not; one term's answer has all its page needs", async () => {
+test("every page, order and filter of a list is a use; one term's answer has all its page needs", async () => {
   const { s, set } = start({}), boss = s.browser(), ann = s.browser();
   await boss.byCode("boss@x.test"); await ann.byCode("ann@x.test");
   await set(boss);
   const most = LIMITS.first.terms.member!;
-  for (let i = 0; i < most; i++) expect((await ann.ask(`/api/terms?day=${DAY}`)).status).toBe(200);
-  expect([(await ann.ask("/api/terms?scope=all")).status, (await ann.ask("/api/terms?scope=all&more=1&page=1")).status]).toEqual([429, 200]);
-  expect([(await ann.ask("/api/terms?day=2020-01-01&more=1")).status, (await s.browser().ask("/api/terms?more=1")).status]).toEqual([404, 401]);
+  // a list that is not there takes none
+  expect([(await ann.ask("/api/terms?day=2020-01-01")).status, (await s.browser().ask("/api/terms")).status]).toEqual([404, 401]);
+  for (let i = 0; i < most; i++) expect((await ann.ask(`/api/terms?day=${DAY}&${["", "page=1", "sort=pace", "q=chatgpt"][i % 4]}`)).status).toBe(200);
+  // the way around it from before every page counted
+  expect([(await ann.ask("/api/terms?scope=all")).status, (await ann.ask("/api/terms?scope=all&more=1&page=1")).status]).toEqual([429, 429]);
   const t = await ann.json<TermAnswer>(`/api/term?t=${name(1)}`);
   expect([Object.keys(t.days), t.row?.term]).toEqual([[OLD, DAY], name(1)]);
   expect(Object.keys(await ann.json<object>(`/api/readings?t=${name(1)},none`))).toEqual([name(1)]);

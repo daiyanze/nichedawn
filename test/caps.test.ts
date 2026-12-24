@@ -42,7 +42,7 @@ async function start(c: Partial<Caps>, on = true) {
   const mcp = async (who: typeof ann, name: string, args = {}) => ((await who.json("/mcp", { body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } } })) as { result: { isError?: boolean; content: { text: string }[] } }).result;
   return { s, boss, ann, bob, out: s.browser(), mcp };
 }
-const all = (page: number) => `/api/board?kind=all&size=50&page=${page}`;
+const all = (page: number) => `/api/board?kind=all&page=${page}`;
 
 describe("rows a day", () => {
   test("every way to the lists and pages counts together; the answer that crosses the line still goes", async () => {
@@ -50,18 +50,18 @@ describe("rows a day", () => {
     const first = await ann.ask(all(0));
     expect([first.status, first.headers.get("X-Rows"), ((await first.json()) as { rows: unknown[] }).rows.length]).toEqual([200, null, 50]);
     expect((await ann.ask(`/api/follow?i=${Array.from({ length: 50 }, (_, i) => id(i)).join(",")}`)).status).toBe(200);
-    expect((await mcp(ann, "list_extensions", { page: 0 })).isError).toBeUndefined(); // 200 of 120
+    expect((await mcp(ann, "list_extensions", { page: 0 })).isError).toBeUndefined(); // 150 of 120
     for (const p of [all(1), `/api/item?id=${id(200)}`, "/api/items?q=word7", "/api/stores?term=x"]) {
       const r = await ann.ask(p), b = (await r.json()) as DayOver;
       expect([p, r.status, b.cap, b.rows, b.limit, b.pro]).toEqual([p, 429, true, true, 120, { limit: 200 }]);
     }
     expect((await mcp(ann, "find_extension", { query: "word9" })).content[0].text).toContain("120 extensions a day");
     // what is not made of rows goes on, and nobody stops an administrator
-    expect((await ann.ask("/data/today.json")).status).toBe(200);
+    expect((await ann.ask("/data/record.json")).status).toBe(200);
     for (let i = 0; i < 5; i++) expect((await boss.ask(all(i))).status).toBe(200);
     await s.settle();
     const who = s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'ann@x.test'")[0].id, p = await boss.json<AdminUserPage>(`/api/admin/user?id=${who}`);
-    expect(p.rows).toEqual({ today: 200, limit: 120, month: 200, monthLimit: 5000 });
+    expect(p.rows).toEqual({ today: 150, limit: 120, month: 150, monthLimit: 5000 });
     // set back to 0 by an administrator, it goes on
     await boss.ask("/api/admin/user-uses", { body: { id: who, feature: "all", n: 0 } });
     expect((await ann.ask(all(1))).status).toBe(200);
@@ -79,17 +79,26 @@ describe("rows a day", () => {
     expect((await mcp(bob, "find_extension", { query: "word9" })).isError).toBeUndefined();
     expect((await bob.ask(all(3), ip("8.8.8.8"))).status).toBe(200);
   });
-  test("a list paid with credits gives them back when the rows are used up", async () => {
+  test("credits go on past a free account's rows, to those of Pro, and come back for a page that does not go out", async () => {
     const { s, ann, boss } = await start({ rows: { visitor: 10, member: 60, pro: 200 }, network: 1000 });
     const r = rules(caps({ rows: { visitor: 10, member: 60, pro: 200 }, network: 1000 }));
-    r.features.lists = { visitor: 1, member: 1, pro: 1 };
+    r.features.lists = { visitor: 1, member: 3, pro: 3 };
     expect((await boss.ask("/api/admin/limits", { body: r })).status).toBe(200);
     s.rows("INSERT INTO credit_orders (id, user_id, at, credits, price, currency, state, paid, ends) SELECT 'a', id, 0, 9, 500, 'usd', 'paid', 1, 9999999999999 FROM user WHERE email = 'ann@x.test'");
     const spent = async () => { await s.settle(); return s.rows("SELECT 1 FROM credit_spends").length; };
     expect([(await ann.ask(all(0))).status, await spent()]).toEqual([200, 0]);
-    expect([(await ann.ask(all(1))).status, await spent()]).toEqual([200, 1]);
-    const over = await ann.ask(all(2)), b = (await over.json()) as DayOver;
-    expect([over.status, b.rows, b.credits, await spent()]).toEqual([429, true, undefined, 1]);
+    expect([(await ann.ask(all(1))).status, await spent()]).toEqual([200, 0]); // 100 of 60
+    expect([(await ann.ask(all(2))).status, await spent()]).toEqual([200, 1]); // still one of the day's three, but past the rows
+    expect([(await ann.ask(all(3))).status, await spent()]).toEqual([200, 2]); // 200 of Pro's 200
+    // what is no list ends where a free account does
+    expect([(await ann.ask("/api/items?q=word7")).status, await spent()]).toEqual([429, 2]);
+    const over = await ann.ask(all(4)), b = (await over.json()) as DayOver;
+    expect([over.status, b.rows, b.limit, b.credits, await spent()]).toEqual([429, true, 200, undefined, 2]);
+    // without any left it says what they would do
+    s.rows("DELETE FROM credit_orders");
+    s.rows("INSERT INTO credit_orders (id, user_id, at, credits, price, currency, state, paid, ends) SELECT 'b', id, 0, 9, 500, 'usd', 'paid', 1, 9999999999999 FROM user WHERE email = 'boss@x.test'");
+    s.rows("UPDATE feature_uses SET n = 1 WHERE feature = 'lists'");
+    expect((await ann.ask(all(5))).status).toBe(429);
   });
   test("nobody is stopped while uses are only counted", async () => {
     const { ann } = await start({ rows: { visitor: 1, member: 1, pro: 1 }, network: 1 }, false);
@@ -126,12 +135,12 @@ describe("rows a day", () => {
 
 test("the files nobody's page reads are closed, also under another spelling, and to an account; an administrator may look", async () => {
   const { ann, boss, out } = await start({});
-  for (const p of ["/data/names/0.txt", "/data/sitemap.xml", "/data/index/wins.json", "/data/index/latest.csv", "/data/index/history.json", "/data/runs/2026-12-23/briefs.json", "/data/runs/2026-12-23/refresh.csv", "/data/runs/2026-12-23/evidence.json", "/data/runs/2026-12-23/mine.json", "/%64ata/names/0.txt", "/data/%6eames/0.txt", "/data//names/0.txt"]) {
+  for (const p of ["/data/names/0.txt", "/data/sitemap.xml", "/data/index/wins.json", "/data/index/latest.csv", "/data/index/history.json", "/data/today.json", "/data/weekly.json", "/data/devs.json", "/data/index/replay.json", "/data/runs/2026-12-23/briefs.json", "/data/runs/2026-12-23/refresh.csv", "/data/runs/2026-12-23/evidence.json", "/data/runs/2026-12-23/mine.json", "/%64ata/names/0.txt", "/data/%6eames/0.txt", "/data//names/0.txt"]) {
     expect([p, internal(p), (await ann.ask(p)).status, (await out.ask(p)).ok]).toEqual([p, true, 404, false]);
   }
   expect((await boss.ask("/data/names/0.txt")).status).toBe(200);
   // what the pages and the browser extension read
-  for (const p of ["/data/index/days.json", "/data/devs.json", "/data/listed.bin", "/data/runs/2026-12-23/new.csv", "/data/export/terms.csv"])
+  for (const p of ["/data/index/days.json", "/data/listed.bin", "/data/runs/2026-12-23/new.csv", "/data/export/terms.csv"])
     expect([p, (await ann.ask(p)).status]).toEqual([p, 200]);
 });
 

@@ -1,6 +1,6 @@
 /**
  * The rules of a data table that need no page: its columns and view, the view in the address, the filters,
- * and sorting and paging rows already in the page. datatable.ts draws the table.
+ * and sorting and paging rows (src/lists.ts does it in the Worker). datatable.ts draws the table.
  *
  * Filters: a text column takes words its value holds; a number or a day column takes a smallest and a
  * largest value, either left empty (a day can be 2026, 2026-12 or 2026-12-05); a column of choices is a menu.
@@ -49,7 +49,7 @@ export interface TableOpts<R> {
   /** the order when the address gives none */
   order: string;
   dir: "asc" | "desc";
-  load: (v: View, size: number) => Promise<Page<R>>;
+  load: (v: View) => Promise<Page<R>>;
   /** after each load: how many rows match, and whether a filter is set */
   loaded?: (p: Page<R>, filtered: boolean) => void;
   /** what the table says when no row passes the filters */
@@ -104,7 +104,7 @@ export function passes(t: ColType, f: string, x: string | number | null): boolea
   return (!DAY.test(lo) || s >= lo) && (!DAY.test(hi) || s.slice(0, hi.length) <= hi);
 }
 
-/** A `load` for rows already in the page: filters, sorts and pages them here. */
+/** Filters, sorts and pages rows that are all at hand. */
 export function localRows<R>(rows: R[], cols: Col<R>[], tie?: (a: R, b: R) => number) {
   const byKey = new Map(cols.map((c) => [c.key, c]));
   const facets: Record<string, [string, number][]> = {};

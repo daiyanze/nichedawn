@@ -104,7 +104,10 @@ export const RECORD = {
 
 /** Publishers (see devs.ts): the window for "recent" (only publishers with a launch in it are listed), what counts as
  * launching in bulk, and how many of each one's extensions the list carries. */
-export const DEVS = { days: 30, bulkLaunches: 5, bulkMedianUsers: 20, listItems: 10 };
+export const DEVS = { days: 30, bulkLaunches: 5, bulkMedianUsers: 20, listItems: 3 };
+
+/** Every list goes out this many rows at a time, on the site and to AI apps, and no address can ask for more: a page of a list is one use, so its size is part of the limits. */
+export const LIST = { rows: 50 };
 
 /**
  * The instant check (see live.ts). It takes the scan's reading of an extension when it is recent enough: freshDays for
@@ -165,14 +168,14 @@ export const LOGIN = {
 /**
  * Who may use each feature and how often a day, until the administrator saves settings of their own (rules.ts, /app/admin/limits).
  * 0: closed, null: no limit. The numbers start tight: raising one later bothers nobody, and a free login is for trying the site.
- * In the extension lists every page, sorting and filter is a use, hence more of them; port gaps and warning signs show
- * everything at once, hence fewer; the feed allows one read an hour. They stop nobody before the rules are turned on.
+ * A list counts by the page (LIST.rows rows): opening it, turning a page, sorting and filtering are a use each, in every list alike. Ten pages are
+ * the rows a free account may see in a day (caps.rows); credits go on from there to those of Pro. The feed allows one read an hour. They stop nobody before the rules are turned on.
  * pro: for whoever pays (pro.ts). More than a person needs in a day, too few to copy the data by program; checks stay low, because each can read pages of the store.
  */
-const DATA = { visitor: 0, member: 5, pro: 100 }, ONCE = { visitor: 0, member: 2, pro: 50 }, READ = { visitor: 0, member: null, pro: null };
+const DATA = { visitor: 0, member: 5, pro: 100 }, PAGES = { visitor: 0, member: 10, pro: 300 }, READ = { visitor: 0, member: null, pro: null };
 export const LIMITS = {
   first: {
-    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: DATA, extension: READ, compare: DATA, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: { visitor: 0, member: 15, pro: 300 }, publisher: DATA, ports: ONCE, signals: ONCE,
+    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: PAGES, extension: READ, compare: DATA, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: PAGES, publisher: PAGES, ports: PAGES, signals: PAGES,
     reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, weekly: { visitor: 0, member: null, pro: null }, download: { visitor: 0, member: 0, pro: 1 }, mcp: { visitor: 0, member: 5, pro: 150 },
   } as Record<Feature, Limits>,
   // stopped for everybody until the administrator starts them (switches.ts)

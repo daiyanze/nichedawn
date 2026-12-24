@@ -113,8 +113,8 @@ test("a board pages, sorts by any column and filters by each", async () => {
 });
 
 test("the address of a board query", () => {
-  expect(boardQuery(new URLSearchParams("order=users&dir=asc&page=2&size=50&f.name=pdf&f.users=100..&f.created="))).toEqual({ order: "users", dir: "asc", page: 2, size: 50, filter: { name: "pdf", users: "100.." } });
-  expect(boardQuery(new URLSearchParams("dir=up"))).toEqual({ order: undefined, dir: undefined, page: 0, size: undefined, filter: {} });
+  expect(boardQuery(new URLSearchParams("order=users&dir=asc&page=2&size=50&f.name=pdf&f.users=100..&f.created="))).toEqual({ order: "users", dir: "asc", page: 2, filter: { name: "pdf", users: "100.." } });
+  expect(boardQuery(new URLSearchParams("dir=up"))).toEqual({ order: undefined, dir: undefined, page: 0, filter: {} });
 });
 
 test("the page has Chinese wording", () => {

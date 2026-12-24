@@ -78,7 +78,7 @@ Pro gives your account higher daily limits and hides sponsors on the site. This 
 <!--credits-->- The pricing page says what they cost and how many one use of each feature takes. You pay once, by card in US dollars, where Link is the seller, or in yuan with Alipay or WeChat Pay.
 <!--credits-->- The uses your account has for the day always go first. After them each use takes its credits by itself, also one made by an app or a script with your token. A use that gets no answer takes none.
 <!--credits-->- They are good for {{creditDays}} days from the moment the payment is confirmed. What is left then is gone, without money back. The ones that end first are used first.
-<!--credits-->- Credits do not lift the most that one account can use or read in a day. That limit keeps the site up for everybody and the data from being copied as a whole.
+<!--credits-->- In the lists, credits also let a free account read on past its own rows and terms of the day, but never past what Pro gives in a day. Credits do not lift that, nor the other limits on what one account can use in a day. These limits keep the site up for everybody and the data from being copied as a whole.
 <!--credits-->- If you change your mind, ask for your money back on the account page within {{creditRefundDays}} days of paying. You get the whole price of that purchase as long as none of its credits was spent. After that there is no money back for a change of mind.
 <!--credits-->- They belong to your account. They cannot be passed on, sold or turned into money, and they are good for nothing but this site.
 <!--credits-->- What a use takes may change. If it goes up and you no longer want the credits you have, write to {{contact}} for the price of the ones that are left.

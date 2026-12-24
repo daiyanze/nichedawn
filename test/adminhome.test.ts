@@ -20,7 +20,7 @@ test("the overview: today's runs only, what is behind, who stands out, and the p
   const s = site({ DB: scanDb() }), boss = s.browser(), ann = s.browser();
   await boss.byCode("boss@x.test");
   await ann.byCode("ann@x.test");
-  await ann.ask("/data/today.json");
+  await ann.ask("/api/today");
   await s.settle();
   const day = new Date(NOW).toISOString().slice(0, 10);
   s.rows(`UPDATE uses SET web = 5000, token = 3 WHERE day = '${day}'`);

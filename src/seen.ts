@@ -1,6 +1,6 @@
 /**
  * How many different terms one person is shown in a day. The lists give a page at a time (termlist.ts), and without an end to the pages
- * a script would put the whole list together again. A term counts once a day, so sorting, filtering and going back take nothing more.
+ * a script would put the whole list together again. A term counts once a day, so going back takes nothing more of them.
  * What is kept is fingerprints, and only until the day is over: the terms themselves are not written down.
  */
 import type { Caller } from "./account";
@@ -26,14 +26,14 @@ async function show(db: AccountsDb, secret: string, who: string, day: string, te
 
 /**
  * Counts the terms of an answer that is ready to go out. Gives what is used up already, or null: it may go. Free accounts count together by their
- * connection too, unless it is not the person's own (`shared`). A count that cannot be written stops nobody.
+ * connection too, unless it is not the person's own (`shared`) or credits were taken for it (`paid`): then what Pro gives holds. A count that cannot be written stops nobody.
  */
-export async function takeTerms(req: Request, env: AuthEnv, rules: Rules, c: Caller | null, terms: string[], shared: boolean, now = Date.now()): Promise<RowsOver | null> {
+export async function takeTerms(req: Request, env: AuthEnv, rules: Rules, c: Caller | null, terms: string[], shared: boolean, now = Date.now(), paid = false): Promise<RowsOver | null> {
   if (!terms.length || !rules.on || unlimited(c)) return null;
-  const db = env.ACCOUNTS!, secret = env.AUTH_SECRET!, caps = capsOf(rules).terms, own = caps[!c ? "visitor" : c.pro ? "pro" : "member"], day = dayOf(now), net = `net:${network(visitor(req))}`;
+  const db = env.ACCOUNTS!, secret = env.AUTH_SECRET!, caps = capsOf(rules).terms, pro = !!c?.pro || paid, own = caps[!c ? "visitor" : pro ? "pro" : "member"], day = dayOf(now), net = `net:${network(visitor(req))}`;
   try {
     if (!(await show(db, secret, c ? c.person.id : net, day, terms, own))) return { limit: own, resets: nextDay(now), terms: true };
-    if (c && !c.pro && !shared && !(await show(db, secret, `free:${net}`, day, terms, caps.network))) return { limit: caps.network, resets: nextDay(now), terms: true };
+    if (c && !pro && !shared && !(await show(db, secret, `free:${net}`, day, terms, caps.network))) return { limit: caps.network, resets: nextDay(now), terms: true };
   } catch (e) {
     console.error("count:", e);
   }

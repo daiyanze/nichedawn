@@ -1,6 +1,7 @@
 /** /admin/limits: which features run at all (src/switches.ts), who may use each and how often a day, for people without a login, with one, and with Pro. Nothing changes before Save. */
 import type { AdminLimits, Caps, Feature, Limit, Rules } from "../../../src/me";
 import { FEATURES } from "../../../src/features";
+import { LIST } from "../../../src/config";
 import { action, computed, signal } from "../../../lean";
 import { FEATURE } from "../../lib/features";
 import { touches } from "../../lib/touches";
@@ -10,10 +11,12 @@ import { data, fmt, load, send, show, title } from "../../lib/site";
 const AT = "/api/admin/limits";
 type Who = "visitor" | "member" | "pro";
 const WHO: Record<Who, [head: string, inName: string]> = { visitor: ["Without a login", "without a login"], member: ["Logged in", "logged in"], pro: ["With Pro", "with Pro"] };
+/** How every list counts. */
+const EACH = `A page of ${LIST.rows} rows is one use, and so is another order or filter`;
 /** What the parts of the site are, where the name alone does not say it. */
 const WHAT: Partial<Record<Feature, string>> = {
-  today: "The first page", check: "Judging one term now, also from the extension and MCP", term: "The full page of a term. The summary needs no login", terms: "Explore and Compare",
-  extension: "The full page of an extension. The summary needs no login", compare: "Up to 5 extensions side by side. Each set of them is one", lists: "All extensions, new, gone and rising", reports: "Days, this week and scan log", weekly: "One mail a week at most, so only Closed makes a difference. Its sender is set under Mail", download: "A data file opened from a link", mcp: "Calls by AI apps", mine: "How many it holds is set under this table", listing: "One extension or draft beside the biggest of its term",
+  today: "The first page", check: "Judging one term now, also from the extension and MCP", term: "The full page of a term. The summary needs no login", terms: `Explore and Compare. ${EACH}`,
+  extension: "The full page of an extension. The summary needs no login", compare: "Up to 5 extensions side by side. Each set of them is one", lists: `All extensions, new, gone and rising. ${EACH}`, publisher: EACH, ports: EACH, signals: EACH, reports: "Days, this week and scan log", weekly: "One mail a week at most, so only Closed makes a difference. Its sender is set under Mail", download: "A data file opened from a link", mcp: "Calls by AI apps", mine: "How many it holds is set under this table", listing: "One extension or draft beside the biggest of its term",
 };
 
 /** The settings to begin with. How many extensions a list holds is there also when nobody saved it yet. */

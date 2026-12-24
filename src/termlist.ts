@@ -8,10 +8,11 @@
  */
 import { change } from "../web/components/termchart";
 import {
-  apply, applyBase, called, daysLeft, fromQuery, inBrush, markMoves, mostSimilar, noFilters, PAGE_SIZES, pageOf, SORTS, sortTerms, STATUSES,
+  apply, applyBase, called, daysLeft, fromQuery, inBrush, markMoves, mostSimilar, noFilters, pageOf, SORTS, sortTerms, STATUSES,
   type Status, type Term, type TermSort,
 } from "../web/lib/model";
 import { matching, worthFollowing, type Suggestion } from "../web/lib/suggest";
+import { LIST } from "./config";
 import { PLATFORMS } from "./today";
 import type { TermIndex } from "./types";
 
@@ -65,7 +66,7 @@ function sortOf(p: URLSearchParams, first: TermSort): TermSort {
   return key ? { key, dir: p.get("dir") === "asc" ? 1 : -1 } : first;
 }
 function pageIn<T>(rows: T[], p: URLSearchParams) {
-  const size = PAGE_SIZES.find((n) => String(n) === p.get("size")) ?? PAGE_SIZES[0], at = pageOf(rows.length, Number(p.get("page")), size);
+  const at = pageOf(rows.length, Number(p.get("page")), LIST.rows);
   return { rows: rows.slice(at.from, at.to), page: at.page };
 }
 

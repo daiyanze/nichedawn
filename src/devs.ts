@@ -1,7 +1,7 @@
 /**
  * Publishers: the extensions each one has in the store, and who launches in bulk.
  * The build writes this as /data/devs.json from the whole store (the backfill, the re-reads and the catalog,
- * full.ts); the Publishers pages read it. Only publishers that launched something in the last DEVS.days
+ * full.ts); it goes to nobody whole: the Worker gives the Publishers pages a page of it (lists.ts). Only publishers that launched something in the last DEVS.days
  * are listed (all of them would be 50,000 and 27 MB), each with its newest DEVS.listItems extensions;
  * a publisher's page asks the database for the rest (/api/dev).
  */
@@ -15,9 +15,9 @@ export interface Dev {
   recent: number;
   /** many recent launches with almost no users: likely generated listings */
   bulk: boolean;
-  /** extensions in the store, and the most users any of them has (missing in lists built before 2026-12-21) */
-  n?: number;
-  most?: number;
+  /** extensions in the store, and the most users any of them has */
+  n: number;
+  most: number;
   /** the newest DEVS.listItems */
   items: { id: string; name: string; users: number; created: number | null }[];
 }
@@ -26,7 +26,7 @@ export function devIndex(catalog: Iterable<CatalogItem>, now: number, keep = DEV
   const by = new Map<string, Dev>();
   for (const x of catalog) {
     if (!x.pub?.id) continue;
-    const d = by.get(x.pub.id) ?? by.set(x.pub.id, { id: x.pub.id, name: null, recent: 0, bulk: false, items: [] }).get(x.pub.id)!;
+    const d = by.get(x.pub.id) ?? by.set(x.pub.id, { id: x.pub.id, name: null, recent: 0, bulk: false, n: 0, most: 0, items: [] }).get(x.pub.id)!;
     d.name ??= x.pub.name;
     d.items.push({ id: x.id, name: x.name, users: x.users ?? 0, created: x.created });
   }
@@ -44,5 +44,5 @@ export function devIndex(catalog: Iterable<CatalogItem>, now: number, keep = DEV
     d.items = d.items.slice(0, keep);
     out.push(d);
   }
-  return out.sort((a, b) => b.recent - a.recent || b.n! - a.n! || (a.id < b.id ? -1 : 1));
+  return out.sort((a, b) => b.recent - a.recent || b.n - a.n || (a.id < b.id ? -1 : 1));
 }

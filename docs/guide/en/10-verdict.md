@@ -24,7 +24,7 @@ A term that needs hardware to test is never more than Watch.
 
 ## The start checklist {#checklist}
 
-On Today and on a term's page the same rules are shown as a checklist. The first four must all hold for Build now:
+On <!--on today-->Today and on <!--/on-->a term's page the same rules are shown as a checklist. The first four must all hold for Build now:
 
 1. **New**: the first entrant is at most {{judge.freshDays}} days old.
 2. **People install**: the leader gains {{judge.leaderPace}}+ users a day, or the entrants have {{judge.minSignalUsers}}+ users together.
@@ -38,4 +38,4 @@ The last two make a good moment better:
 
 ## Why these numbers
 
-The thresholds come from a handful of waves watched in the store in late 2026. They will be tuned against the [Track record](/record). Every number on this page is read from the code that makes the call, so this page changes when the rules do.
+The thresholds come from a handful of waves watched in the store in late 2026.<!--on record--> They will be tuned against the [Track record](/record).<!--/on--> Every number on this page is read from the code that makes the call, so this page changes when the rules do.

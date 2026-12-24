@@ -1,4 +1,5 @@
 /** /replay: the term finder run on the past year from the store as it is today. */
+import { On } from "../components/on";
 import type { Replay, ReplayRow } from "../../src/replay";
 import { dataTable, localRows, type Col } from "../components/datatable";
 import type { Child } from "../../lean";
@@ -20,7 +21,7 @@ export default async function replayPage() {
     <>
       <div class="phead"><h1>Replay<Help><ReplayHelp /></Help></h1></div>
       <p class="sub rsub">
-        The term finder rerun weekly {from ? <>from <span class="mono">{from}</span> to <span class="mono">{to}</span></> : "on the past year"} with today’s users, not the <a href="/record">Track record</a>
+        The term finder rerun weekly {from ? <>from <span class="mono">{from}</span> to <span class="mono">{to}</span></> : "on the past year"} with today’s users<On f="record">, not the <a href="/record">Track record</a></On>
       </p>
     </>
   );

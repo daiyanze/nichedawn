@@ -11,31 +11,59 @@ Everything comes from public store pages. Some pages are open to everyone, the o
 
 ## Your first five minutes
 
+<!--on today-->
 1. Open [Today](/). **Marked** has the terms recent scans called Build now or Watch, and **New terms** has the latest scan's by early score. Pick your platform in the menu to see only that. See [Today](./03-today.md).
+<!--/on-->
+<!--on term-->
 2. Click a term. Its page says who is already there, what people expect to find, and what can go wrong. See [A term's page](./05-term.md).
+<!--/on-->
+<!--on terms-->
 3. Go back and open [Explore](/terms) to see every term of the scan at once. See [Explore](./04-explore.md).
+<!--/on-->
 
+<!--on check-->
 If you already have an idea of your own, type it into [Check an idea](/check). The store is read on the spot and you get the same call the scan would make.
+<!--/on-->
 
 ## Which page answers what
 
 | You want to know | Open |
 | --- | --- |
+<!--on today-->
 | What is taking off, and what is new today? | [Today](/) |
+<!--/on-->
+<!--on reports-->
 | What changed this week? | [This week](/week) |
+<!--/on-->
+<!--on terms-->
 | How does every term compare? | [Explore](/terms) |
+<!--/on-->
+<!--on check-->
 | Is my own idea still early? | [Check an idea](/check) |
-| What is happening in the whole store? | [Extensions](/items), [Publishers](/devs) |
-| Can the calls be trusted? | [Track record](/record), [Replay](/replay), [Wins](/wins) |
+<!--/on-->
+<!--on lists|search-->
+| What is happening in the whole store? | [Extensions](/items)<!--on publisher-->, [Publishers](/devs)<!--/on--> |
+<!--/on-->
+| Can the calls be trusted? | <!--on record-->[Track record](/record), <!--/on--><!--on replay-->[Replay](/replay), <!--/on-->[Wins](/wins) |
 | Where do I launch my extension? | [Launch helper](/launch) |
-| How do I get the data out? | [Alerts and data](/export), [Agent](/agent) |
+<!--on feed|download|mcp-->
+| How do I get the data out? | <!--on feed|download-->[Alerts<!--on download--> and data<!--/on-->](/export)<!--on mcp-->, <!--/on--><!--/on--><!--on mcp-->[Agent](/agent)<!--/on--> |
+<!--/on-->
+<!--on reports-->
 | When did the scan run, and how did it go? | [Scan log](/stats) |
+<!--/on-->
 
 ## A routine that takes a few minutes a day
 
+<!--on today-->
 - Read Today. If a term under **Marked** says **Build now**, open it, read the brief and copy the prototype prompt.
+<!--/on-->
+<!--on reports-->
 - Once a week, read [This week](/week) for terms that heated up and openings where a leader went quiet.
+<!--/on-->
+<!--on record-->
 - Before you commit to anything, look at the [Track record](/record): it shows what happened to earlier calls that were as late as yours would be.
+<!--/on-->
 
 > [!TIP]
 > Press <kbd>⌘</kbd> <kbd>K</kbd> (<kbd>Ctrl</kbd> <kbd>K</kbd> on Windows) anywhere to jump to a page, a term or an extension. More in [Search and keyboard](./02-keyboard.md).

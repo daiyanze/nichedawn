@@ -1,4 +1,5 @@
 /** /term?t=: the one-page brief of a term, with its “copy prototype prompt” button and its trend. */
+import { On } from "../components/on";
 import type { Payoff } from "../../src/record";
 import { FollowButton } from "../components/follow";
 import type { DayMeta, TermIndex } from "../../src/types";
@@ -60,7 +61,7 @@ function Trend({ term, idx, hist, scanDays }: { term: string; idx: TermIndex; hi
 export default async function termPage() {
   const term = (new URLSearchParams(location.search).get("t") ?? "").trim().toLowerCase();
   if (!term) title("Term");
-  if (!term) return show(<h1>Term</h1>, <p class="meta">No term given. <a href="/check">Check a term</a>.</p>);
+  if (!term) return show(<h1>Term</h1>, <p class="meta">No term given.<On f="check"> <a href="/check">Check a term</a>.</On></p>);
   // opened by its address: the Worker's summary is on screen and stays until everything is in
   const first = summaryOf(term);
   // the Worker's title says more to a search engine than the term alone
@@ -84,5 +85,5 @@ export default async function termPage() {
       <Trend term={term} idx={idx} hist={hist} scanDays={Object.keys(days).sort()} />
     </>
   );
-  show(<div class="phead"><div><h1>{term}</h1></div><div class="right"><FollowButton kind="t" id={term} /></div></div>, <p class="sub">{from}</p>, <BriefView b={b} payoff={payoff} afterLead={<>{trend}<OtherStores stores={stores} /></>} />);
+  show(<div class="phead"><div><h1>{term}</h1></div><div class="right"><On f="following"><FollowButton kind="t" id={term} /></On></div></div>, <p class="sub">{from}</p>, <BriefView b={b} payoff={payoff} afterLead={<>{trend}<OtherStores stores={stores} /></>} />);
 }

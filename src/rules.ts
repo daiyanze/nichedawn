@@ -2,7 +2,9 @@
  * Who may use what, and how often a day: the settings of /app/admin/limits, kept in the accounts database and read by every
  * request for data. Each feature (features.ts) has one setting for people without a login, one for those with one, and one
  * for those who pay (pro.ts).
- * While the rules are off nothing is closed and nobody is stopped: uses are counted, so that the numbers can be chosen by
+ * Each feature has a main switch too (off): a stopped one is there for nobody, administrators included, whatever its numbers say and
+ * whether the rules are on or not. What the site then hides is in switches.ts.
+ * While the rules are off nothing else is closed and nobody is stopped: uses are counted, so that the numbers can be chosen by
  * what people really do. This works on top of gate.ts: an address that belongs to no feature stays closed without a login,
  * and the account and admin addresses are not subject to any setting here. The limits per minute (limit.ts) stay as they are.
  */
@@ -21,14 +23,14 @@ const all = async <T>(db: AccountsDb, sql: string, ...v: unknown[]) => (await db
 const each = (of: (f: Feature) => Limits) => Object.fromEntries(FEATURES.map((f) => [f, of(f)])) as Rules["features"];
 
 /** What holds until the administrator saves something: nobody is stopped; with LOGIN "on" all of it needs a login, without limits. */
-export const unsaved = (env: AuthEnv): Rules => (loginMode(env) === "on" ? { on: true, features: each(() => ({ visitor: 0, member: null, pro: null })) } : { on: false, features: each((f) => LIMITS.first[f]) });
+export const unsaved = (env: AuthEnv): Rules => (loginMode(env) === "on" ? { on: true, features: each(() => ({ visitor: 0, member: null, pro: null })) } : { on: false, features: each((f) => LIMITS.first[f]), off: LIMITS.off });
 
 const isLimit = (v: unknown): v is Limit => v === null || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= LIMITS.most);
 const more = (a: Limit, b: Limit) => a !== b && (a === null || (b !== null && a > b));
 
 /** Settings as they came from the page, or what is wrong with them. */
 export function readRules(v: unknown): Rules | string {
-  const r = (v && typeof v === "object" ? v : {}) as { on?: unknown; features?: Record<string, { visitor?: unknown; member?: unknown; pro?: unknown }>; holds?: unknown; caps?: unknown };
+  const r = (v && typeof v === "object" ? v : {}) as { on?: unknown; off?: unknown; features?: Record<string, { visitor?: unknown; member?: unknown; pro?: unknown }>; holds?: unknown; caps?: unknown };
   if (typeof r.on !== "boolean" || !r.features || typeof r.features !== "object") return "These settings are not complete.";
   const out = {} as Rules["features"];
   for (const f of FEATURES) {
@@ -40,7 +42,9 @@ export function readRules(v: unknown): Rules | string {
   }
   const caps = r.caps === undefined ? undefined : readCaps(r.caps);
   if (typeof caps === "string") return caps;
-  const rest = caps && { caps };
+  const off = r.off;
+  if (off !== undefined && !(Array.isArray(off) && off.every((f) => FEATURES.includes(f)))) return "These settings are not complete.";
+  const rest = { ...(caps && { caps }), ...(off && { off: FEATURES.filter((f) => (off as Feature[]).includes(f)) }) };
   // a page from before there was this setting sends none: the saved one stays (saveRules)
   if (r.holds === undefined) return { on: r.on, features: out, ...rest };
   const h = (r.holds && typeof r.holds === "object" ? r.holds : {}) as { member?: unknown; pro?: unknown }, held = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0 && (n as number) <= MINE.most;
@@ -84,7 +88,7 @@ export async function rulesOf(env: AuthEnv, now = Date.now(), fresh = false): Pr
     const first = unsaved(env);
     // a feature added after the settings were saved starts with its first setting
     const saved = row && (JSON.parse(row.value) as Rules);
-    const k: Kept = { rules: saved ? { on: saved.on, features: each((f) => whole(f, saved.features[f])), ...(saved.holds && { holds: saved.holds }), ...(saved.caps && { caps: saved.caps }) } : first, at: row?.at ?? null, read: now };
+    const k: Kept = { rules: saved ? { on: saved.on, features: each((f) => whole(f, saved.features[f])), ...(saved.holds && { holds: saved.holds }), ...(saved.caps && { caps: saved.caps }), ...(saved.off && { off: saved.off }) } : first, at: row?.at ?? null, read: now };
     kept.set(db, k);
     return k;
   } catch (e) {
@@ -108,26 +112,41 @@ export const capsOf = (rules: Rules): Caps => ({ ...LIMITS.caps, ...rules.caps }
 
 export async function saveRules(env: AuthEnv, admin: string, rules: Rules, now = Date.now()) {
   const had = (await rulesOf(env, now, true)).rules;
-  rules = { ...rules, holds: rules.holds ?? holdsOf(had), ...((rules.caps ?? had.caps) && { caps: rules.caps ?? had.caps }) };
+  rules = { ...rules, holds: rules.holds ?? holdsOf(had), ...((rules.caps ?? had.caps) && { caps: rules.caps ?? had.caps }), off: rules.off ?? had.off ?? [] };
+  const flipped = FEATURES.filter((f) => rules.off!.includes(f) !== !!had.off?.includes(f));
   const db = env.ACCOUNTS!, value = JSON.stringify(rules);
   await db.batch([
     db.prepare("INSERT INTO settings (key, value, at) VALUES ('rules', ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at").bind(value, now),
     db.prepare("INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, 'limits', ?)").bind(now, admin, rules.on ? "on" : "off"),
+    ...flipped.map((f) => db.prepare("INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, 'switch', ?)").bind(now, admin, `${f}:${rules.off!.includes(f) ? "stopped" : "started"}`)),
   ] as unknown as D1PreparedStatement[]);
   kept.set(db, { rules, at: now, read: now });
 }
+
+/** Whether a feature is stopped for everybody: by its switch, or because the numbers in force leave it to nobody. */
+export const isOff = (rules: Rules, f: Feature): boolean => {
+  const { visitor, member, pro } = rules.features[f];
+  return !!rules.off?.includes(f) || (rules.on && visitor === 0 && member === 0 && pro === 0);
+};
+/** The stopped features as they are now. A site without accounts has no settings. */
+export const offNow = async (env: Partial<AuthEnv>): Promise<Feature[]> => {
+  if (!env.ACCOUNTS || loginMode(env as AuthEnv) === "off") return [];
+  const { rules } = await rulesOf(env as AuthEnv);
+  return FEATURES.filter((f) => isOff(rules, f));
+};
 
 const capSet = (rules: Rules, f: Feature): Limit => (f === "check" || f === "download" ? capsOf(rules)[f] : null);
 /** The most uses of a feature one person gets in a day, those paid for one by one included. null: there is no such end. */
 export const capOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (!rules.on || c?.person.role === "admin" ? null : capSet(rules, f));
 /** What is set for this person, also while the rules only count. */
 export const setFor = (rules: Rules, f: Feature, who: "admin" | "pro" | "member" | "visitor"): Limit => {
+  if (isOff(rules, f)) return 0;
   if (who === "admin") return null;
   const l = rules.features[f][who], cap = capSet(rules, f);
   return more(l, cap) ? cap : l;
 };
-/** 0: closed. null: as often as they like, which an administrator always may. */
-export const limitOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (!rules.on || c?.person.role === "admin" ? null : setFor(rules, f, !c ? "visitor" : c.pro ? "pro" : "member"));
+/** 0: closed. null: as often as they like, which an administrator always may, unless it is stopped. */
+export const limitOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (isOff(rules, f) ? 0 : !rules.on || c?.person.role === "admin" ? null : setFor(rules, f, !c ? "visitor" : c.pro ? "pro" : "member"));
 export const closedTo = (rules: Rules, c: Caller | null): Feature[] => FEATURES.filter((f) => limitOf(rules, f, c) === 0);
 
 /** The MCP server is closed to whoever brings no token. */
@@ -240,8 +259,9 @@ export async function pastFree(env: AuthEnv, c: Caller, from: number, now = Date
     all<{ day: string; feature: Feature; n: number }>(env.ACCOUNTS!, `SELECT day, feature, n - (SELECT count(DISTINCT s.use) FROM credit_spends s WHERE s.user_id = f.user_id AND s.feature = f.feature AND date(s.at / 1000, 'unixepoch') = f.day) AS n
       FROM feature_uses f WHERE user_id = ? AND day >= ? AND n > 0 ORDER BY day DESC`, c.person.id, dayOf(from)),
   ]);
-  const free: Caller = { ...c, pro: null };
-  return rows.find((r) => FEATURES.includes(r.feature) && more(r.n, limitOf(rules, r.feature, free)))?.day ?? null;
+  // of a feature stopped since then the numbers that wait still count; one left to nobody has none to go by
+  const free: Caller = { ...c, pro: null }, set: Rules = { ...rules, off: [] };
+  return rows.find((r) => FEATURES.includes(r.feature) && !isOff(set, r.feature) && more(r.n, limitOf(set, r.feature, free)))?.day ?? null;
 }
 
 /**

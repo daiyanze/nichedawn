@@ -1,9 +1,9 @@
 ---
-title: Explore
+title: <!--on terms-->Explore<!--/on-->
 group: Use the site
 description: Every term of a scan, with filters and six views
 ---
-# Explore
+# <!--on terms-->Explore<!--/on-->
 
 [Explore](/terms) lists every term of one scan, with one set of filters and six ways to look at them.
 

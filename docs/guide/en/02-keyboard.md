@@ -17,17 +17,56 @@ Press <kbd>⌘</kbd> <kbd>K</kbd> (<kbd>Ctrl</kbd> <kbd>K</kbd> on Windows and L
 
 Press <kbd>G</kbd>, then a letter. While <kbd>G</kbd> is waiting for the letter, the letters show beside the sidebar's rows.
 
-| Keys | Page | Keys | Page |
-| --- | --- | --- | --- |
-| <kbd>G</kbd> <kbd>T</kbd> | Today | <kbd>G</kbd> <kbd>R</kbd> | Track record |
-| <kbd>G</kbd> <kbd>E</kbd> | Explore | <kbd>G</kbd> <kbd>Y</kbd> | Replay |
-| <kbd>G</kbd> <kbd>W</kbd> | This week | <kbd>G</kbd> <kbd>N</kbd> | Wins |
-| <kbd>G</kbd> <kbd>C</kbd> | Check an idea | <kbd>G</kbd> <kbd>I</kbd> | Agent |
-| <kbd>G</kbd> <kbd>X</kbd> | Extensions | <kbd>G</kbd> <kbd>A</kbd> | Alerts and data |
-| <kbd>G</kbd> <kbd>P</kbd> | Publishers | <kbd>G</kbd> <kbd>L</kbd> | Scan log |
-| <kbd>G</kbd> <kbd>O</kbd> | Port gaps | <kbd>G</kbd> <kbd>M</kbd> | User Manual |
-| <kbd>G</kbd> <kbd>F</kbd> | Following | <kbd>G</kbd> <kbd>S</kbd> | Warning signs |
-| <kbd>G</kbd> <kbd>V</kbd> | My extensions | <kbd>G</kbd> <kbd>U</kbd> | Launch helper |
+| Keys | Page |
+| --- | --- |
+<!--on today-->
+| <kbd>G</kbd> <kbd>T</kbd> | Today |
+<!--/on-->
+<!--on terms-->
+| <kbd>G</kbd> <kbd>E</kbd> | Explore |
+<!--/on-->
+<!--on reports-->
+| <kbd>G</kbd> <kbd>W</kbd> | This week |
+<!--/on-->
+<!--on check-->
+| <kbd>G</kbd> <kbd>C</kbd> | Check an idea |
+<!--/on-->
+<!--on lists|search-->
+| <kbd>G</kbd> <kbd>X</kbd> | Extensions |
+<!--/on-->
+<!--on publisher-->
+| <kbd>G</kbd> <kbd>P</kbd> | Publishers |
+<!--/on-->
+<!--on ports-->
+| <kbd>G</kbd> <kbd>O</kbd> | Port gaps |
+<!--/on-->
+<!--on following-->
+| <kbd>G</kbd> <kbd>F</kbd> | Following |
+<!--/on-->
+<!--on mine-->
+| <kbd>G</kbd> <kbd>V</kbd> | My extensions |
+<!--/on-->
+<!--on record-->
+| <kbd>G</kbd> <kbd>R</kbd> | Track record |
+<!--/on-->
+<!--on replay-->
+| <kbd>G</kbd> <kbd>Y</kbd> | Replay |
+<!--/on-->
+| <kbd>G</kbd> <kbd>N</kbd> | Wins |
+<!--on mcp-->
+| <kbd>G</kbd> <kbd>I</kbd> | Agent |
+<!--/on-->
+<!--on feed|download-->
+| <kbd>G</kbd> <kbd>A</kbd> | Alerts<!--on download--> and data<!--/on--> |
+<!--/on-->
+<!--on reports-->
+| <kbd>G</kbd> <kbd>L</kbd> | Scan log |
+<!--/on-->
+| <kbd>G</kbd> <kbd>M</kbd> | User Manual |
+<!--on signals-->
+| <kbd>G</kbd> <kbd>S</kbd> | Warning signs |
+<!--/on-->
+| <kbd>G</kbd> <kbd>U</kbd> | Launch helper |
 
 ## Move through a table
 

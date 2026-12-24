@@ -10,6 +10,7 @@ import { docHref, markdown } from "../lean/markdown";
 import { zhHref } from "../web/lib/twins";
 import { BLOG_LANGS, jsonLd, page, TAG, type BlogLang } from "./blog";
 import { APP } from "./config";
+import { bySwitch } from "./switches";
 import { ORIGIN } from "./summary";
 
 export const MANUAL = "/manual";
@@ -59,24 +60,36 @@ ${groupsOf(docs).map(([g, ds]) => html`<section class="mngroup"><h2>${g}</h2><ul
 
 function docPage(tpl: string, landing: string, docs: DocFile[], lang: BlogLang, i: number): string {
   const w = WORDS[lang], d = docs[i], prev = docs[i - 1], next = docs[i + 1], path = manualPath(lang, d.slug);
-  const doc = markdown(d.text, { dropTitle: true, link: manualLink(lang) }), toc = doc.toc.filter((t) => t.level <= 3);
+  // with everything running; the titles keep their marks for the Worker, but not where a program reads them
+  const [text, toc] = written(lang, bySwitch(d.text, []));
   const step = (x: DocFile | undefined, label: string, cls: string) => (x ? html`<a class="${cls}" href="${manualPath(lang, x.slug)}"><span>${label}</span>${x.title}</a>` : html`<i></i>`);
   return page(tpl, landing, {
     lang, path, title: `${d.title} | ${w.name} | Nichedawn`, description: d.description, alternates: both(d.slug), wide: true,
     head: html`<meta property="og:type" content="article">
-${jsonLd({ "@context": "https://schema.org", "@type": "TechArticle", headline: d.title, description: d.description, inLanguage: TAG[lang], mainEntityOfPage: ORIGIN + path,
+${jsonLd({ "@context": "https://schema.org", "@type": "TechArticle", headline: bySwitch(d.title, []), description: bySwitch(d.description, []), inLanguage: TAG[lang], mainEntityOfPage: ORIGIN + path,
     author: { "@type": "Organization", name: "Nichedawn", url: `${ORIGIN}/` }, publisher: { "@type": "Organization", name: "Nichedawn", url: `${ORIGIN}/` } })}`,
     main: html`<div class="doc">
 <nav class="docnav" aria-label="${w.pages}">${groupsOf(docs).map(([g, ds]) => html`<h2>${g}</h2><ul>${ds.map((x) => html`<li><a href="${manualPath(lang, x.slug)}"${x === d ? raw(' aria-current="page"') : null}>${x.title}</a></li>`)}</ul>`)}</nav>
 <article class="docmain">
 <header class="dochead"><p class="docgroup"><a href="${manualPath(lang)}">${w.name}</a></p><h1>${d.title}</h1><p class="docdesc">${d.description}</p>
 <p class="docacts"><a href="${APP}/method/${d.slug}">${w.app}</a><a href="/docs/${lang}/${d.slug}.md">${w.md}</a><a href="${REPO}/${lang}/${d.file}">${w.edit}</a></p></header>
-<div class="md">${raw(doc.html)}</div>
+${text}
 <nav class="docpager" aria-label="${w.more}">${step(prev, w.prev, "prev")}${step(next, w.next, "next")}</nav>
 </article>
-<aside class="doctoc">${toc.length ? html`<h2>${w.toc}</h2><ul>${toc.map((t) => html`<li class="l${t.level}"><a href="#${t.id}">${t.text}</a></li>`)}</ul>` : null}</aside>
+${toc}
 </div>`,
   });
+}
+
+/** The words of a page and its headings beside them. */
+function written(lang: BlogLang, text: string) {
+  const doc = markdown(text, { dropTitle: true, link: manualLink(lang) }), toc = doc.toc.filter((t) => t.level <= 3);
+  return [html`<div class="md">${raw(doc.html)}</div>`, html`<aside class="doctoc">${toc.length ? html`<h2>${WORDS[lang].toc}</h2><ul>${toc.map((t) => html`<li class="l${t.level}"><a href="#${t.id}">${t.text}</a></li>`)}</ul>` : null}</aside>`] as const;
+}
+/** A finished page with its words made again from other Markdown: the Worker leaves out what is stopped (switches.ts). */
+export function manualAgain(page: string, lang: BlogLang, text: string): string {
+  const [words, toc] = written(lang, text);
+  return page.replace(/<div class="md">[\s\S]*<\/div>(?=\n<nav class="docpager")/, () => words.value).replace(/<aside class="doctoc">[\s\S]*?<\/aside>/, () => toc.value);
 }
 
 /** What the build writes, by its place under public/manual/. Kept as .txt for the same reason as the blog's pages. */
@@ -95,6 +108,12 @@ export function manualFiles(tpl: string, landing: string, manual: Manual): Recor
 /** Their addresses for the sitemap. */
 export const manualUrls = (manual: Manual): { path: string }[] =>
   BLOG_LANGS.flatMap((l) => [{ path: manualPath(l) }, ...manual[l].map((d) => ({ path: manualPath(l, d.slug) }))]);
+
+/** The Markdown a page of it was made from, as the build serves it. */
+export function manualSource(pathname: string): { lang: BlogLang; file: string } | null {
+  const m = manualFile(pathname)?.match(/^\/manual\/(en|zh)\/([\w-]+)\.txt$/);
+  return m && m[2] !== "index" ? { lang: m[1] as BlogLang, file: `/docs/${m[1]}/${m[2]}.md` } : null;
+}
 
 /** The file under public/ that answers an address, or null when the address is no page of it. */
 export function manualFile(pathname: string): string | null {

@@ -8,8 +8,8 @@ export type Way = "google" | "github" | "email";
 export interface Followed { t: string[]; i: string[] }
 /** How often a day a feature may be used. 0: not at all, null: as often as they like. */
 export type Limit = number | null;
-/** Who may use what (rules.ts). on: false when nobody is stopped and uses are only counted. */
-export interface Rules { on: boolean; features: Record<Feature, Limits>; holds?: Holds; caps?: Caps }
+/** Who may use what (rules.ts). on: false when nobody is stopped and uses are only counted. off: the features stopped for everybody (switches.ts), also while uses are only counted; their numbers wait in features. */
+export interface Rules { on: boolean; features: Record<Feature, Limits>; off?: Feature[]; holds?: Holds; caps?: Caps }
 /**
  * What nobody gets past in a day, whatever they pay; not saved yet: LIMITS.caps in config.ts. rows: how many extensions the lists, searches
  * and pages hand to one person. terms: how many different terms (seen.ts), network for all free accounts behind one connection. month: rows in LIMITS.monthDays days for one account. network: the same for all free accounts behind one connection. check, download: uses by one person. live: pages of the store read for everybody together.
@@ -26,8 +26,8 @@ export interface OverCredits { cost: number; left: number; sold: boolean }
 /** The languages the site is in. A person's is null until a page has told it. */
 export type Tongue = "en" | "zh";
 
-/** The answer of /api/me. closed: the features this person may not use now. mcpToken: the MCP server wants a personal token. sold: this person can buy Pro. selling: everybody can. pro: until when this person has it, in ms. */
-export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; follows: Followed; lang: Tongue | null; pro: number | null } | null; closed?: Feature[]; mcpToken?: boolean; sold?: boolean; selling?: boolean }
+/** The answer of /api/me. closed: the features this person may not use now. off: those stopped for everybody, which the site does not speak of. mcpToken: the MCP server wants a personal token. sold: this person can buy Pro. selling: everybody can. pro: until when this person has it, in ms. */
+export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; follows: Followed; lang: Tongue | null; pro: number | null } | null; closed?: Feature[]; off?: Feature[]; mcpToken?: boolean; sold?: boolean; selling?: boolean }
 
 /** The answer of /api/account. */
 export interface AccountPage {

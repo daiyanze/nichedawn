@@ -1,17 +1,19 @@
 ---
-title: Extensions and Publishers
+title: Extensions<!--on publisher--> and Publishers<!--/on-->
 group: Use the site
 description: The whole store, not only the terms
 ---
-# Extensions and Publishers
+# Extensions<!--on publisher--> and Publishers<!--/on-->
 
 These pages look at the whole store, not only at the terms the scan found. Use them to check a call against what is actually happening.
 
+<!--on lists|search-->
 ## Extensions
 
+<!--on lists-->
 [Extensions](/items) has four tabs, each a table:
 
-- **All**: every extension the scan has read, the biggest first. The box above it finds one by the words of its name, its id or its store address.
+- **All**: every extension the scan has read, the biggest first. <!--on search-->The box above it finds one by the words of its name, its id or its store address.<!--/on-->
 - **New listings**: extensions that joined the store's list.
 - **Left the store**: extensions that went missing from it.
 - **Rising**: extensions whose latest user count is above the one before.
@@ -21,9 +23,17 @@ New listings and Left the store take a window of days, Rising an order; they app
 - Click a column name to sort by it.
 - The boxes under the column names filter: words of a name, a smallest and a largest number, or days. A day filter takes `2026`, `2026-12` or `2026-12-05`.
 - Pages of rows are at the bottom.
+<!--/on-->
+<!--off lists-->
+[Extensions](/items) finds an extension by the words of its name, its id or its store address.
+<!--/off-->
 
+<!--on extension-->
 Click an extension for its own page: its store details and the user counts kept for it over time.
+<!--/on-->
+<!--/on-->
 
+<!--on signals-->
 ## Warning signs
 
 [Warning signs](/signals) lists extensions with 10,000+ users that show a sign of trouble, one kind per tab:
@@ -36,9 +46,12 @@ Click an extension for its own page: its store details and the user counts kept 
 - **Still Manifest V2**: Chrome no longer runs these, so their users need a replacement.
 
 These often come before an extension is sold, pulled or left behind, which is when its users look for another one. Most extensions are read every 14 days, so a sign can show up to two weeks late. The first four compare two readings of the same page, kept since 2026-12-22, so they fill in over the following weeks.
+<!--/on-->
 
+<!--on publisher-->
 ## Publishers
 
 [Publishers](/devs) lists publishers that launched something in the last {{devsDays}} days, counted over the whole store. Publishers marked **Bulk launches** put out {{devsBulk}} or more extensions in that time with a median under {{devsBulkUsers}} users: usually spam, and the reason a term with many entrants can be called Suspected spam.
 
 Click a publisher to see every extension of theirs.
+<!--/on-->

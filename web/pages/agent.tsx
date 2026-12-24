@@ -3,7 +3,7 @@
  * itself and checks it), the same per app by hand, things to ask, and the server's tools as it lists them now.
  * The texts come from src/agent.ts, which the Worker also serves as /agent.md.
  */
-import { ASKS, clients, installPrompt, mcpUrl, TOKEN } from "../../src/agent";
+import { asks, clients, installPrompt, mcpUrl, TOKEN } from "../../src/agent";
 import { action, Html, isAbort, signal, toast } from "../../lean";
 import { me } from "../lib/me";
 import { ic } from "../components/icons";
@@ -70,7 +70,7 @@ export default function agentPage() {
     <h2>What to ask</h2>,
     <div class="card">
       <ul class="asks">
-        {ASKS.map((a, i) => {
+        {asks(me.peek().off).map((a, i) => {
           const text = <span id={`ask${i}`} translate="no">{a}</span> as HTMLElement;
           return <li>{text}<button type="button" aria-label="Copy" title="Copy" onClick={() => copy(text)}><Copy /></button></li>;
         })}

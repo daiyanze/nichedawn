@@ -1,5 +1,7 @@
 /** Who is using the site: read once from /api/me as the app starts, and kept in a signal that the rail and the pages follow. */
 import { pageFeatures, useAt } from "../../src/features";
+import { stoppedPath } from "../../src/switches";
+import { APP } from "../../src/config";
 import type { DayOver, Feature, Me } from "../../src/me";
 import { signal } from "../../lean";
 
@@ -20,7 +22,8 @@ export const ready = readMe();
 export const shut = (f: Feature) => !!me.peek().closed?.includes(f);
 /** What stands in the way of a page (its address from the app's root): a login, or that it is closed to everybody for now. Null: nothing. */
 export function closedPage(path: string): "login" | "off" | null {
-  const { login, user } = me.peek(), of = pageFeatures(path);
+  const { login, user, off } = me.peek(), of = pageFeatures(path);
+  if (off && stoppedPath(APP + path, off)) return "off";
   if (login !== "on" || (of.length ? !of.every(shut) : user)) return null;
   return user ? "off" : "login";
 }
@@ -34,6 +37,10 @@ let onEnd = () => {};
 /** What to do when the login ends while the app is open (app.ts draws the page again, which is then the login). */
 export const whenEnded = (fn: () => void) => { onEnd = fn; };
 
+let onStopped = () => {};
+/** What to do when a feature was stopped while the app is open. */
+export const whenStopped = (fn: () => void) => { onStopped = fn; };
+
 let onUse = () => {};
 /** What to do once a feature has been used: the count of what is left has moved. */
 export const whenUsed = (fn: () => void) => { onUse = fn; };
@@ -44,6 +51,11 @@ export async function seen(r: Response): Promise<Response> {
   if (r.status === 429) {
     const b = (await r.clone().json().catch(() => null)) as DayOver | null;
     if (b?.resets) { over.value = b; onOver(); }
+  }
+  if (r.status === 403 && ((await r.clone().json().catch(() => null)) as { stopped?: true } | null)?.stopped) {
+    const was = String(me.peek().off);
+    // only news is worth starting the app again
+    void readMe().then((m) => { if (String(m.off) !== was) onStopped(); });
   }
   if (r.status === 401 && me.peek().login === "on" && me.peek().user) {
     me.value = { ...me.peek(), user: null };

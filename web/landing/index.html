@@ -39,7 +39,7 @@
 <div class="lpwrap">
 <header class="lptop">
 <a class="brand" href="/"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#0b0b0b" rx="14"/><g transform="translate(32 92) scale(1.7)"><path d="M-5.4 -33H5.4L6.7 -25.6H-6.7z" fill="#ff7a1a"/><g transform="translate(0 -31) rotate(0)"><circle cx="-8" cy="-10" r="2.4" fill="#c9540a"/><circle cx="8" cy="-10" r="2.4" fill="#c9540a"/><ellipse cx="0" cy="-8" rx="8.6" ry="8" fill="#ff7a1a"/><ellipse cx="-3.7" cy="-9.4" rx="2.8" ry="3.3" fill="#0b0b0b"/><circle cx="-3.1" cy="-10.3" r="1.05" fill="#fff"/><ellipse cx="3.7" cy="-9.4" rx="2.8" ry="3.3" fill="#0b0b0b"/><circle cx="4.4" cy="-10.3" r="1.05" fill="#fff"/><ellipse cx="0" cy="-4.2" rx="3.1" ry="2.4" fill="#fff"/><ellipse cx="0" cy="-5.2" rx="1.25" ry=".9" fill="#0b0b0b"/></g></g><path d="M9 50.5h46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="18.5" y="44" width="8" height="9" rx="4" fill="#c9540a" stroke="#0b0b0b" stroke-width="1.5"/><rect x="37.5" y="44" width="8" height="9" rx="4" fill="#c9540a" stroke="#0b0b0b" stroke-width="1.5"/></svg>Nichedawn</a>
-<nav class="lpnav" id="lpnav" aria-label="Site"><a href="/#side-panel">Chrome extension</a><a href="/manual">User Manual</a><!--selling <a href="/#pricing">Pricing</a>--><a href="/report">Reports</a><a href="/blog">Blog</a><a href="/app/agent">Agent</a><a href="https://github.com/daiyanze/nichedawn">GitHub</a></nav>
+<nav class="lpnav" id="lpnav" aria-label="Site"><!--on term|check--><a href="/#side-panel">Chrome extension</a><!--/on--><a href="/manual">User Manual</a><!--selling <a href="/#pricing">Pricing</a>--><a href="/report">Reports</a><a href="/blog">Blog</a><!--on mcp--><a href="/app/agent">Agent</a><!--/on--><a href="https://github.com/daiyanze/nichedawn">GitHub</a></nav>
 <div class="dd" id="langbox"><button type="button" id="lang"></button></div>
 <button type="button" id="theme" aria-label="Switch to dark theme" title="Switch theme"><!--ic:moon--><!--ic:sun--></button>
 <a class="lplogin" id="login" href="/app/login" hidden>Log in</a>
@@ -52,7 +52,7 @@
 <div class="lpherotext">
 <h1>See what is taking off in the Chrome Web Store before you build</h1>
 <p class="lplede">Nichedawn reads the whole store every day. It shows which new extensions are gaining users, which keywords just appeared, and which old needs were left open</p>
-<p class="lpact"><a class="btn cta big" href="/app">See today's store</a><a class="btn big" href="/app/check">Check an idea</a></p>
+<p class="lpact"><!--off today--><a class="btn cta big" href="/app">Open Nichedawn</a><!--/off--><!--on today--><a class="btn cta big" href="/app">See today's store</a><!--/on--><!--on check--><a class="btn big" href="/app/check">Check an idea</a><!--/on--></p>
 </div>
 <!--proof-->
 <div class="lpart">
@@ -77,6 +77,7 @@
 <h2 id="lp-what">What you get every morning</h2>
 <div class="bento">
 
+<!--on today-->
 <article class="bn bn-rise home">
 <h3><a href="/app?view=rising">Taking off</a></h3>
 <p>New extensions that passed 1,000 users within 90 days of launch, with who made each one</p>
@@ -90,7 +91,9 @@
 <p class="bnmore"><a href="/app?view=rising">See all {{rising}} on today's page</a></p>
 <!--/proof-->
 </article>
+<!--/on-->
 
+<!--on terms-->
 <article class="bn bn-terms">
 <h3><a href="/app/terms">New keywords</a></h3>
 <p>Words that showed up in extension names for the first time, each one called Build now, Watch or Skip</p>
@@ -98,13 +101,17 @@
 <div class="bncalls"><span><b>{{go}}</b><span class="chipst" style="--dot:var(--go)"><i></i>Build now</span></span><span><b>{{watch}}</b><span class="chipst" style="--dot:var(--watch)"><i></i>Watch</span></span><span><b>{{skip}}</b><span class="chipst" style="--dot:var(--dorm)"><i></i>Skip</span></span></div>
 <!--/proof-->
 </article>
+<!--/on-->
 
+<!--on today-->
 <article class="bn bn-open">
 <h3><a href="/app?view=open">Left open</a></h3>
 <!--proof--><p class="bnbig"><b data-count>{{open}}</b></p><!--/proof-->
 <p>Extensions with 10,000 or more users that got no update for a year, are rated under 3.5, or just left the store</p>
 </article>
+<!--/on-->
 
+<!--on today-->
 <article class="bn bn-plat">
 <h3><a href="/app?view=platforms">By platform</a></h3>
 <p>How many of the new launches on each platform made it</p>
@@ -112,47 +119,63 @@
 {{platforms}}
 </ul><!--/proof-->
 </article>
+<!--/on-->
 
+<!--on check-->
 <article class="bn bn-check">
 <h3><a href="/app/check">Check an idea</a></h3>
 <p>Type a keyword and get the call, with the biggest extensions that already use it</p>
 <form class="bnform" action="/app/check" method="get" role="search"><input type="search" name="t" maxlength="60" required placeholder="claude export" aria-label="A keyword to check" autocomplete="off" spellcheck="false"><button type="submit" class="primary">Check</button></form>
 </article>
+<!--/on-->
 
+<!--on mcp|feed-->
 <article class="bn bn-agent">
+<!--on mcp-->
 <h3><a href="/app/agent">For your agent</a></h3>
 <p>Claude or a script can read the same data</p>
-<pre class="bncode"><span>MCP </span> /mcp
-<span>Atom</span> /feed.xml</pre>
+<!--/on-->
+<!--off mcp-->
+<h3><a href="/app/export">For a feed reader</a></h3>
+<p>New calls and openings come as an Atom feed</p>
+<!--/off-->
+<pre class="bncode"><!--on mcp--><span>MCP </span> /mcp
+<!--/on--><!--on feed--><span>Atom</span> /feed.xml<!--/on--></pre>
 </article>
+<!--/on-->
 
 </div>
 </section>
 
+<!--on check-->
 <section class="lpsec" id="try" aria-labelledby="lp-try">
 <h2 id="lp-try">Try it: check an idea</h2>
 <p class="lpseclede">Pick a keyword and see the answer you would get: the call, the reason, and who is already there</p>
 {{checkdemo}}
 <p class="lpmore"><a href="/app/check">Check your own keyword</a></p>
 </section>
+<!--/on-->
 
 <section class="lpsec" aria-labelledby="lp-ways">
 <h2 id="lp-ways">Use it the way you work</h2>
 
+<!--on terms|term|check-->
 <div class="lpfeat">
 <div class="lpfeattext">
 <h3>A call on every new keyword</h3>
 <p>A keyword is a word or two that showed up in extension names for the first time. Each one gets a page with how old the wave is, how many extensions joined and how fast the leader grows</p>
 <ul>
 <li>Build now, Watch or Skip, with the reason in one sentence</li>
-<li>A build brief to paste into a coding agent</li>
-<li>Type any keyword and get the call on the spot</li>
+<!--on term--><li>A build brief to paste into a coding agent</li><!--/on-->
+<!--on check--><li>Type any keyword and get the call on the spot</li><!--/on-->
 </ul>
-<p class="lpmore"><a href="/app/terms">Explore keywords</a><a href="/app/check">Check an idea</a></p>
+<p class="lpmore"><!--on terms--><a href="/app/terms">Explore keywords</a><!--/on--><!--on check--><a href="/app/check">Check an idea</a><!--/on--></p>
 </div>
 {{termdemo}}
 </div>
+<!--/on-->
 
+<!--on mcp-->
 <div class="lpfeat flip">
 <div class="lpfeattext">
 <h3>Ask your agent</h3>
@@ -166,7 +189,9 @@
 </div>
 {{agentdemo}}
 </div>
+<!--/on-->
 
+<!--on term|check-->
 <div class="lpfeat" id="side-panel">
 <div class="lpfeattext">
 <h3>Chrome side panel: the call beside your store search</h3>
@@ -180,10 +205,11 @@
 </div>
 {{paneldemo}}
 </div>
+<!--/on-->
 
 <div class="lpalso">
-<div><h3>Follow what you care about</h3><p>Follow a keyword or an extension and see what changed for it in the last 30 days. Your list has its own feed address</p><p class="lpmore"><a href="/app/following">Following</a></p></div>
-<div><h3>Alerts</h3><p>New calls and openings come as an Atom feed, for any feed reader</p><p class="lpmore"><a href="/app/export">Alerts and data</a></p></div>
+<!--on following--><div><h3>Follow what you care about</h3><!--on feed--><p>Follow a keyword or an extension and see what changed for it in the last 30 days. Your list has its own feed address</p><!--/on--><!--off feed--><p>Follow a keyword or an extension and see what changed for it in the last 30 days</p><!--/off--><p class="lpmore"><a href="/app/following">Following</a></p></div><!--/on-->
+<!--on feed--><div><h3>Alerts</h3><p>New calls and openings come as an Atom feed, for any feed reader</p><p class="lpmore"><!--on download--><a href="/app/export">Alerts and data</a><!--/on--><!--off download--><a href="/app/export">Alerts</a><!--/off--></p></div><!--/on-->
 <div><h3>Keyboard and desktop app</h3><p>One search box finds any page, keyword or extension, and every page has a shortcut. It installs as a desktop app</p><p class="lpmore"><a href="/manual/keyboard">Search and keyboard</a></p></div>
 </div>
 </section>
@@ -196,7 +222,7 @@
 <li><h3>Call</h3><p>Each new keyword is scored on demand, room and timing, then called Build now, Watch or Skip</p></li>
 </ol>
 <div class="lptrust">
-<p><strong>Every call is kept</strong><span>The <a href="/record">Track record</a> page shows how past calls turned out</span></p>
+<!--on record--><p><strong>Every call is kept</strong><span>The <a href="/record">Track record</a> page shows how past calls turned out</span></p><!--/on-->
 <p><strong>The rules are open</strong><span>They are written down in the <a href="/manual">User Manual</a>, and the code is on <a href="https://github.com/daiyanze/nichedawn">GitHub</a> under the MIT license</span></p>
 </div>
 </section>
@@ -210,9 +236,9 @@
 <p>Reads the Chrome Web Store every day and shows what is taking off, what is new and what was left open</p>
 <p>Data from public Chrome Web Store pages, read once a day</p>
 <p>Open source, free to start</p></div>
-<div class="footcol"><h2 id="ft-decide">Decide</h2><ul aria-labelledby="ft-decide"><li><a href="/app">Today</a></li><li><a href="/app/terms">Explore</a></li><li><a href="/app/week">This week</a></li><li><a href="/app/ports">Port gaps</a></li><li><a href="/app/check">Check an idea</a></li><li><a href="/app/following">Following</a></li></ul></div>
+<div class="footcol"><h2 id="ft-decide">Decide</h2><ul aria-labelledby="ft-decide"><!--on today--><li><a href="/app">Today</a></li><!--/on--><li><a href="/app/terms">Explore</a></li><li><a href="/app/week">This week</a></li><li><a href="/app/ports">Port gaps</a></li><li><a href="/app/check">Check an idea</a></li><li><a href="/app/following">Following</a></li></ul></div>
 <div class="footcol"><h2 id="ft-proof">Evidence</h2><ul aria-labelledby="ft-proof"><li><a href="/app/items">Extensions</a></li><li><a href="/app/store">Store activity</a></li><li><a href="/app/devs">Publishers</a></li><li><a href="/app/signals">Warning signs</a></li><li><a href="/record">Track record</a></li><li><a href="/report">Reports</a></li><li><a href="/app/replay">Replay</a></li><li><a href="/app/wins">Wins</a></li></ul></div>
-<div class="footcol"><h2 id="ft-data">Data</h2><ul aria-labelledby="ft-data"><li><a href="/app/agent">Agent</a></li><li><a href="/app/export">Alerts and data</a></li><li><a href="/feed.xml">Atom feed</a></li><li><a href="/app/stats">Scan log</a></li><li><a href="/manual">User Manual</a></li></ul></div>
+<div class="footcol"><h2 id="ft-data">Data</h2><ul aria-labelledby="ft-data"><li><a href="/app/agent">Agent</a></li><!--on download--><li><a href="/app/export">Alerts and data</a></li><!--/on--><!--off download--><li><a href="/app/export">Alerts</a></li><!--/off--><li><a href="/feed.xml">Atom feed</a></li><li><a href="/app/stats">Scan log</a></li><li><a href="/manual">User Manual</a></li></ul></div>
 <div class="footcol"><h2 id="ft-project">Project</h2><ul aria-labelledby="ft-project"><!--selling <li><a href="/pricing">Pricing</a></li>--><li><a href="/blog">Blog</a></li><li><a href="https://github.com/daiyanze/nichedawn">Source on GitHub</a></li><li><a href="https://github.com/daiyanze/nichedawn/issues/new">Report a problem</a></li><li><a href="https://status.nichedawn.com">Service status</a></li><li><a href="/app/removal">Corrections and removal</a></li><li><a href="/legal/terms">Terms of use</a></li><li><a href="/legal/privacy">Privacy policy</a></li><li><a href="https://github.com/daiyanze/nichedawn/blob/main/LICENSE">MIT License</a></li></ul></div>
 </div>
 <p class="footnote"><span>&copy; 2026 Nichedawn</span></p>

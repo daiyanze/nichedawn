@@ -52,7 +52,7 @@ CREATE INDEX IF NOT EXISTS new_items_id ON new_items (id);
 CREATE INDEX IF NOT EXISTS new_items_day ON new_items (day);
 `;
 
-const lit = (v: unknown) =>
+export const lit = (v: unknown) =>
   v === null || v === undefined || v === "" ? "NULL" : typeof v === "number" ? String(v) : `'${String(v).replaceAll("'", "''")}'`;
 const num = (v: string) => (v === "" || isNaN(Number(v)) ? v : Number(v));
 

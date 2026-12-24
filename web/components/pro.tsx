@@ -1,5 +1,5 @@
 /** Pro on the account page: until when somebody has it, buying it in yuan or as a subscription in US dollars, what they paid, cancelling, and asking for the money back. Not there while it cannot be bought and never was. Credits (credits.tsx) come after it, on what is read here. */
-import type { ProCurrency, ProOrder, ProPage, ProPlan, ProSub, ProSubPlan } from "../../src/me";
+import type { ProCurrency, ProOrder, ProPage, ProPlan, ProSub } from "../../src/me";
 import { plansOf, PRO } from "../../src/config";
 import { action, onMount, setQuery, signal } from "../../lean";
 import { CreditsPart } from "./credits";
@@ -16,6 +16,7 @@ const day = (at: number) => new Date(at).toLocaleDateString("sv-SE"); // 2027-01
 const minute = (at: number) => `${day(at)} ${new Date(at).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}`;
 /** Whether the money can still come back, under what was bought. */
 const Back = ({ of }: { of: ProOrder | ProSub }) => (of.used ? <small>Used past the free limits, so the money stays paid</small> : of.back === null || ("start" in of && of.start !== null) ? null : <small>{`Money back until ${day(of.back)}, as long as no day goes past the free limits`}</small>);
+const DAY = `Start it when you need it, within ${PRO.startDays} days`;
 const SIGN: Record<ProCurrency, string> = { cny: "¥", usd: "$" };
 /** An end that is near needs its hour. */
 const endOf = (at: number) => (at - Date.now() < 2 * 86400_000 ? minute(at) : day(at));
@@ -28,7 +29,7 @@ export function ProPart() {
   /** Which way to pay is shown: the pricing page says it, or the language does. */
   const asks = new URLSearchParams(location.search), asked = asks.get("pay"), way = signal<"usd" | "yuan">(asked === "usd" || asked === "yuan" ? asked : lang === "en" ? "usd" : "yuan");
   /** The length of time picked on the pricing page: only that one is shown, until somebody asks for the others. */
-  const plan0 = asks.get("plan"), picked = signal<ProSubPlan | null>(plan0 === "month" || plan0 === "year" ? plan0 : null);
+  const plan0 = asks.get("plan"), picked = signal<ProPlan | null>(plan0 === "day" || plan0 === "month" || plan0 === "year" ? plan0 : null);
   let here!: HTMLElement;
   /** Said beside what was bought: the address says which of the two it was. */
   const forCredits = location.hash === "#credits";
@@ -43,8 +44,8 @@ export function ProPart() {
     },
     failed: () => { came.value = "late"; return undefined; },
   });
-  const buy = action(async (what: "buy" | "subscribe", plan: ProSubPlan) => {
-    const { url } = await send<{ url: string }>(`${AT}-${what}`, { plan, lang });
+  const buy = action(async (what: "buy" | "subscribe", plan: ProPlan, pay: "usd" | "yuan") => {
+    const { url } = await send<{ url: string }>(`${AT}-${what}`, { plan, lang, pay });
     location.href = url;
     // the button stays busy until the browser has left
     await new Promise((r) => setTimeout(r, 8000));
@@ -95,9 +96,9 @@ export function ProPart() {
     if (unread.value && back) return <p class="ferr" role="alert">Could not read this. Open the page again</p>;
     if (!p || !(p.offer || p.until || p.orders.length || p.subs.length)) return null;
     const { offer } = p, runs = p.subs.find((s) => s.renews);
-    const Buy = ({ what, plan, name, more, price }: { what: "buy" | "subscribe"; plan: ProSubPlan; name: string; more: string; price: string }) => (
+    const Buy = ({ what, plan, name, more, price, pay }: { what: "buy" | "subscribe"; plan: ProPlan; name: string; more: string; price: string; pay: "usd" | "yuan" }) => (
       <div class="setrow"><span><span>{name}</span><small>{more}</small></span>
-        <span class="setacts prbuy"><b translate="no">{price}</b><button type="button" class={{ primary: plan === picked.peek() }} disabled={() => buy.busy.value} aria-label={what === "subscribe" ? `Subscribe, ${name}` : p.until ? `Add ${name}` : `Buy ${name}`} onClick={() => buy.run(what, plan)}>{what === "subscribe" ? "Subscribe" : p.until ? "Add" : "Buy"}</button></span></div>
+        <span class="setacts prbuy"><b translate="no">{price}</b><button type="button" class={{ primary: plan === picked.peek() }} disabled={() => buy.busy.value} aria-label={what === "subscribe" ? `Subscribe, ${name}` : p.until ? `Add ${name}` : `Buy ${name}`} onClick={() => buy.run(what, plan, pay)}>{what === "subscribe" ? "Subscribe" : p.until ? "Add" : "Buy"}</button></span></div>
     );
     return (
       <section class="set" id="pro" ref={(el: HTMLElement) => { here = el; }}>
@@ -119,8 +120,8 @@ export function ProPart() {
               {card && <p class="meta">Taxes are included. Not for buyers in China</p>}
               {!open && <p class="meta">Only administrators can buy it for now</p>}
               {card
-                ? shown.map((plan) => <Buy what="subscribe" plan={plan} name={plan === "month" ? "Monthly" : "Yearly"} more="Renews until you cancel" price={`$${sub![plan]}`} />)
-                : shown.map((plan) => <Buy what="buy" plan={plan} name={PLAN[plan]} more="Paid once, with Alipay or WeChat Pay" price={`¥${once![plan]}`} />)}
+                ? shown.map((plan) => <Buy what={plan === "day" ? "buy" : "subscribe"} pay="usd" plan={plan} name={plan === "day" ? PLAN.day : plan === "month" ? "Monthly" : "Yearly"} more={plan === "day" ? DAY : "Renews until you cancel"} price={`$${sub![plan]}`} />)
+                : shown.map((plan) => <Buy what="buy" pay="yuan" plan={plan} name={PLAN[plan]} more={plan === "day" ? DAY : "Paid once, with Alipay or WeChat Pay"} price={`¥${once![plan]}`} />)}
               {one && <button type="button" class="linkbtn" onClick={() => { buy.clear(); picked.value = null; }}>See all prices</button>}
             </>;
           }}</>}

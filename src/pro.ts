@@ -1,9 +1,10 @@
 /**
  * Nichedawn Pro: higher daily limits (rules.ts) and no sponsors, for people who pay. There are two ways to it: a subscription
- * in US dollars (prosub.ts), and what is here, in yuan. This one is bought for 30 days or a year, once,
+ * in US dollars (prosub.ts), and what is here, in yuan. This one is bought for a day, 30 days or a year, once,
  * with Alipay or WeChat Pay on a page of Stripe's, and does not renew itself: neither of the two can be charged again.
  * Credits (credits.ts) are paid once too, in yuan or by card in US dollars, where Managed Payments sells them like a subscription.
- * Single days were sold until there were credits. Whoever has one can still start it, for PRO.startDays days, and it then lasts 24 hours.
+ * Until an administrator opens credits to everybody (CreditPack.on) nobody else sees them, and a single day of Pro is sold in their place.
+ * Whoever has such a day starts it by hand within PRO.startDays days, also once they are sold no more, and it then lasts 24 hours.
  *
  * An order is written down before anybody is sent to Stripe. That it was paid we hear in three ways, and each settles it once:
  * Stripe tells us (/api/stripe, signed), the person comes back to the account page, or the daily run asks for what is still open.
@@ -29,7 +30,7 @@ export { ProError, signedByStripe, type ProEnv };
 const DAY = 86400_000, HOUR = 3600_000, PAGE = `${HOME}${APP}/admin/pro`;
 const all = async <T>(db: AccountsDb, sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-const isPlan = (v: unknown): v is ProSubPlan => v === "month" || v === "year";
+const isSubPlan = (v: unknown): v is ProSubPlan => v === "month" || v === "year", isPlan = (v: unknown): v is ProPlan => v === "day" || isSubPlan(v);
 const inWords = (days: number) => `${days} day${days === 1 ? "" : "s"}`;
 const isAdmin = (c: Caller | null) => c?.person.role === "admin";
 
@@ -76,24 +77,26 @@ export async function proUntil(db: AccountsDb, user: string, now = Date.now(), c
 
 // ---------------------------------------------------------------- the prices and credits
 
-export async function saleOf(db: AccountsDb): Promise<ProSale> {
+/** On the staging site credits are open until somebody closes them there. */
+export async function saleOf(env: ProEnv): Promise<ProSale> {
+  const db = env.ACCOUNTS!;
   const [r] = await all<{ value: string }>(db, "SELECT value FROM settings WHERE key = 'pro'");
-  const saved = r && (JSON.parse(r.value) as ProSale), { first } = PRO;
+  const saved = r && (JSON.parse(r.value) as ProSale), first: ProSale = { ...PRO.first, pack: { ...PRO.first.pack, on: env.STAGE === "staging" } };
   if (!saved) return first;
-  // a price added after they were saved starts with its first one, and one for something no longer sold is left out
-  const of = (x: ProPrices, or: ProPrices) => ({ credits: x.credits ?? or.credits, month: x.month ?? or.month, year: x.year ?? or.year, ...offOf(x.off) });
+  // a price added after they were saved starts with its first one
+  const of = (x: ProPrices, or: ProPrices) => ({ credits: x.credits ?? or.credits, day: x.day ?? or.day, month: x.month ?? or.month, year: x.year ?? or.year, ...offOf(x.off) });
   return { on: saved.on, ...of(saved, first), sub: { on: saved.sub?.on ?? false, ...of(saved.sub ?? first.sub, first.sub) }, pack: { ...first.pack, ...saved.pack, costs: { ...first.pack.costs, ...saved.pack?.costs } } };
 }
-const SOLD: ProSold[] = ["credits", "month", "year"];
+const SOLD: ProSold[] = ["credits", "day", "month", "year"];
 const offOf = (x: unknown): { off?: ProSold[] } => { const off = SOLD.filter((p) => Array.isArray(x) && x.includes(p)); return off.length ? { off } : {}; };
 
 const saleKept = new WeakMap<AccountsDb, { sale: ProSale; read: number }>();
 /** The same, kept for a few seconds: asked whenever a day's uses of something are used up. */
-export async function saleNow(db: AccountsDb, now = Date.now()): Promise<ProSale> {
-  const had = saleKept.get(db);
+export async function saleNow(env: ProEnv, now = Date.now()): Promise<ProSale> {
+  const db = env.ACCOUNTS!, had = saleKept.get(db);
   if (had && now - had.read < CACHE_MS) return had.sale;
   try {
-    const sale = await saleOf(db);
+    const sale = await saleOf(env);
     saleKept.set(db, { sale, read: now });
     return sale;
   } catch (e) {
@@ -103,8 +106,12 @@ export async function saleNow(db: AccountsDb, now = Date.now()): Promise<ProSale
 }
 /** What is sold one way, for the log of the administrators. */
 const sold = (s: ProPrices & { on: boolean }) => (s.on ? (s.off ? SOLD.filter((p) => !s.off!.includes(p)).join(" ") : "on") : "off");
-const asOffer = ({ on, sub: { on: subOn, ...sub }, pack, ...once }: ProSale, all: boolean): ProOffer | null =>
-  on || subOn || all ? { once: on || all ? { ...once, open: on } : null, sub: subOn || all ? { ...sub, open: subOn } : null, pack } : null;
+/** Single days and credits take turns: what this person is not offered is off, like what is not sold at all. */
+function asOffer({ sub, pack, ...once }: ProSale, all: boolean): ProOffer | null {
+  const not: ProSold[] = pack.on ? ["day"] : all ? [] : ["credits"];
+  const way = ({ on, off, ...prices }: ProPrices & { on: boolean }) => (on || all ? { ...prices, ...offOf([...(off ?? []), ...not]), open: on } : null);
+  return once.on || sub.on || all ? { once: way(once), sub: way(sub), pack } : null;
+}
 export const offersCredits = (o: ProOffer | null) => !!o && ((!!o.once && sellsCredits(o.once)) || (!!o.sub && sellsCredits(o.sub)));
 
 /**
@@ -114,19 +121,21 @@ export const offersCredits = (o: ProOffer | null) => !!o && ((!!o.once && sellsC
 export async function openOffer(env: ProEnv, now = Date.now()): Promise<ProOffer | null> {
   const db = env.ACCOUNTS;
   if (!db || loginMode(env) === "off") return null;
-  if (!env.STRIPE_SECRET_KEY) return env.STAGE === "staging" ? asOffer({ ...PRO.first, on: true, sub: { ...PRO.first.sub, on: true } }, false) : null;
-  return asOffer(await saleNow(db, now), false);
+  if (!env.STRIPE_SECRET_KEY) return env.STAGE === "staging" ? asOffer({ ...PRO.first, on: true, sub: { ...PRO.first.sub, on: true }, pack: { ...PRO.first.pack, on: true } }, false) : null;
+  return asOffer(await saleNow(env, now), false);
 }
+/** Whether credits are there for everybody: until then no page that everybody reads speaks of them (legal.ts). */
+export const creditsOpen = async (env: ProEnv, now = Date.now()) => offersCredits(await openOffer(env, now));
 /** Whether anybody can buy it now, for the links to the prices. */
 export const isSelling = async (env: ProEnv, now = Date.now()) => !!(await openOffer(env, now));
 /** What somebody can buy: each way anybody once it is open, before that an administrator. null: nothing. */
 export async function offerFor(env: ProEnv, c: Caller | null): Promise<ProOffer | null> {
   if (loginMode(env) === "off" || !env.STRIPE_SECRET_KEY) return null;
-  return asOffer(await saleOf(env.ACCOUNTS!), isAdmin(c));
+  return asOffer(await saleOf(env), isAdmin(c));
 }
 /** What somebody has in credits, and what uses take of them. */
 export async function creditsFor(env: ProEnv, c: Caller, now = Date.now()): Promise<CreditsLeft> {
-  const db = env.ACCOUNTS!, [sale, left, offer] = await Promise.all([saleNow(db, now), creditsLeft(db, c.person.id, now), offerFor(env, c)]);
+  const db = env.ACCOUNTS!, [sale, left, offer] = await Promise.all([saleNow(env, now), creditsLeft(db, c.person.id, now), offerFor(env, c)]);
   return { sold: offersCredits(offer), ...left, costs: sale.pack.costs };
 }
 /** What to say of credits to somebody whose uses of a feature are used up: null when they cannot help. */
@@ -142,18 +151,19 @@ export async function overCredits(env: ProEnv, c: Caller, f: Feature, now = Date
 export function readSale(v: unknown): ProSale | string {
   const r = (v && typeof v === "object" ? v : {}) as Record<string, unknown>, sub = (r.sub && typeof r.sub === "object" ? r.sub : {}) as Record<string, unknown>, price = (x: unknown): x is number => Number.isInteger(x) && (x as number) > 0 && (x as number) <= PRO.most;
   if (typeof r.on !== "boolean" || typeof sub.on !== "boolean") return "These settings are not complete.";
-  if (!price(r.credits) || !price(r.month) || !price(r.year)) return "Give each price in whole yuan.";
-  if (!price(sub.credits) || !price(sub.month) || !price(sub.year)) return "Give each price in whole dollars.";
+  if (!price(r.credits) || !price(r.day) || !price(r.month) || !price(r.year)) return "Give each price in whole yuan.";
+  if (!price(sub.credits) || !price(sub.day) || !price(sub.month) || !price(sub.year)) return "Give each price in whole dollars.";
   const pack = readPack(r.pack);
   if (typeof pack === "string") return pack;
-  const out: ProSale = { on: r.on, credits: r.credits, month: r.month, year: r.year, ...offOf(r.off), sub: { on: sub.on, credits: sub.credits, month: sub.month, year: sub.year, ...offOf(sub.off) }, pack };
-  if ([out, out.sub].some((x) => x.on && x.off?.length === SOLD.length)) return "Sell at least one thing, or leave this way to administrators.";
+  const out: ProSale = { on: r.on, credits: r.credits, day: r.day, month: r.month, year: r.year, ...offOf(r.off), sub: { on: sub.on, credits: sub.credits, day: sub.day, month: sub.month, year: sub.year, ...offOf(sub.off) }, pack };
+  if ([out, out.sub].some((x) => x.on && SOLD.every((p) => p === (pack.on ? "day" : "credits") || x.off?.includes(p)))) return "Sell at least one thing, or leave this way to administrators.";
   return out;
 }
 
 function readPack(v: unknown): CreditPack | string {
-  const r = (v && typeof v === "object" ? v : {}) as { size?: unknown; most?: unknown; costs?: unknown }, given = (r.costs && typeof r.costs === "object" ? r.costs : {}) as Record<string, unknown>;
+  const r = (v && typeof v === "object" ? v : {}) as { on?: unknown; size?: unknown; most?: unknown; costs?: unknown }, given = (r.costs && typeof r.costs === "object" ? r.costs : {}) as Record<string, unknown>;
   const whole = (x: unknown, from: number, to: number): x is number => Number.isInteger(x) && (x as number) >= from && (x as number) <= to;
+  if (typeof r.on !== "boolean") return "These settings are not complete.";
   if (!whole(r.size, 1, PRO.most)) return "Give the size of a pack as a whole number.";
   if (!whole(r.most, r.size, r.size * CREDITS.mostPacks) || r.most % r.size) return `The most credits at a time are a whole number of packs, up to ${CREDITS.mostPacks}.`;
   const costs = {} as Record<Feature, number>;
@@ -162,7 +172,7 @@ function readPack(v: unknown): CreditPack | string {
     if (!whole(n, 0, CREDITS.mostCost)) return `What a use takes is a whole number from 0 to ${CREDITS.mostCost}.`;
     costs[f] = n;
   }
-  return { size: r.size, most: r.most, costs };
+  return { on: r.on, size: r.size, most: r.most, costs };
 }
 
 // ---------------------------------------------------------------- Stripe
@@ -283,23 +293,28 @@ async function payOnce(env: ProEnv, origin: string, c: Caller, o: { id: string; 
   }
 }
 
-/** GET /api/account/pro is `what` "". POST /api/account/pro-<what>: buy { plan, lang } gives the address to pay 30 days or a year at, in yuan; credits { credits, lang, pay } the one for credits, in yuan or (pay "usd") by card; credits-back { id } asks for the money for them; check { id } after coming back; start { id } begins a single day; refund { id }. subscribe { plan, lang }, cancel { id } and back { id } are for a subscription. */
+/** GET /api/account/pro is `what` "". POST /api/account/pro-<what>: buy { plan, lang, pay } gives the address to pay a day, 30 days or a year at, in yuan, or (pay "usd") a day by card; credits { credits, lang, pay } the one for credits, in yuan or (pay "usd") by card; credits-back { id } asks for the money for them; check { id } after coming back; start { id } begins a single day; refund { id }. subscribe { plan, lang }, cancel { id } and back { id } are for a subscription. */
 export async function proApi(env: ProEnv, url: URL, c: Caller, what: string, b: Record<string, unknown>, later: (p: Promise<unknown>) => void, now = Date.now()): Promise<ProPage | { url: string }> {
   const db = env.ACCOUNTS!, user = c.person.id;
   switch (what) {
     case "":
       return proPage(env, c, now);
     case "buy": {
-      const sale = (await offerFor(env, c))?.once, plan = b.plan, zh = b.lang === "zh";
+      const usd = b.pay === "usd", offer = await offerFor(env, c), sale = usd ? offer?.sub : offer?.once, plan = b.plan, zh = b.lang === "zh";
       if (!sale) throw new ProError(404, "Pro cannot be bought at the moment.");
-      if (!isPlan(plan)) throw new ProError(400, "Choose 30 days or a year.");
+      if (!isPlan(plan)) throw new ProError(400, "Choose a day, 30 days or a year.");
+      if (usd && plan !== "day") throw new ProError(400, "Choose a month or a year.");
       if (!plansOf(sale).includes(plan)) throw new ProError(404, "Pro cannot be bought at the moment.");
       await notSubscribed(db, user);
       const [n] = await all<{ n: number }>(db, "SELECT count(*) AS n FROM pro_orders WHERE user_id = ? AND at > ?", user, now - DAY);
       if (n.n >= PRO.perDay) throw new ProError(429, "Too many orders today. Try again tomorrow.");
       const id = random(20), price = sale[plan] * 100, days = PRO.days[plan];
-      await all(db, "INSERT INTO pro_orders (id, user_id, at, plan, days, price, currency) VALUES (?, ?, ?, ?, ?, ?, 'cny')", id, user, now, plan, days, price);
-      const s = await payOnce(env, url.origin, c, { id, price, usd: false, zh, part: "pro", name: zh ? `Nichedawn Pro ${days} 天` : `Nichedawn Pro, ${inWords(days)}`, words: zh ? "一次性付款，到期不会自动续费" : "Paid once. It does not renew itself" }, now);
+      await all(db, "INSERT INTO pro_orders (id, user_id, at, plan, days, price, currency) VALUES (?, ?, ?, ?, ?, ?, ?)", id, user, now, plan, days, price, usd ? "usd" : "cny");
+      const single = plan === "day", soon = usd ? (zh ? `，${PRO.startDays} 天内启用` : `, start it within ${PRO.startDays} days`) : "";
+      const s = await payOnce(env, url.origin, c, {
+        id, price, usd, zh, part: "pro", name: (zh ? `Nichedawn Pro ${days} 天` : `Nichedawn Pro, ${inWords(days)}`) + soon,
+        words: single ? (zh ? `请在 ${PRO.startDays} 天内到账号页启用，启用后 24 小时有效` : `Start it on your account page within ${PRO.startDays} days. It then lasts 24 hours`) : zh ? "一次性付款，到期不会自动续费" : "Paid once. It does not renew itself",
+      }, now);
       await all(db, "UPDATE pro_orders SET session = ? WHERE id = ?", s.id, id);
       return { url: s.url };
     }
@@ -324,7 +339,7 @@ export async function proApi(env: ProEnv, url: URL, c: Caller, what: string, b: 
     }
     case "subscribe": {
       const sale = (await offerFor(env, c))?.sub;
-      if (!sale || !isPlan(b.plan) || sale.off?.includes(b.plan)) throw new ProError(404, "Pro cannot be bought at the moment.");
+      if (!sale || !isSubPlan(b.plan) || sale.off?.includes(b.plan)) throw new ProError(404, "Pro cannot be bought at the moment.");
       return subscribe(env, url.origin, c, sale, b, Math.max(await paidUntil(db, user), ...(await subsOf(db, user, now)).filter((s) => s.state === "active" || s.state === "ended").map((s) => s.until ?? 0)), now).catch((e) => { throw e instanceof ProError ? e : notOpened(e, c); });
     }
     case "cancel":
@@ -382,7 +397,7 @@ export const countPro = async (db: AccountsDb) => (await all<{ n: number }>(db, 
 const isLive = (env: ProEnv) => /^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY ?? "");
 export async function adminPro(env: ProEnv, now: number): Promise<AdminPro> {
   const db = env.ACCOUNTS!, at = `https://dashboard.stripe.com/${isLive(env) ? "" : "test/"}`, [sale, subs, credits, running, rows, paid] = await Promise.all([
-    saleOf(db), adminSubs(db, at), adminCredits(db, at), subscribers(db, now),
+    saleOf(env), adminSubs(db, at), adminCredits(db, at), subscribers(db, now),
     all<Omit<AdminProOrder, "stripe"> & { payment: string | null }>(db, "SELECT o.id, o.at, u.email, o.plan, o.price, o.currency, o.state, o.paid, o.asked, o.payment FROM pro_orders o LEFT JOIN user u ON u.id = o.user_id WHERE o.paid IS NOT NULL ORDER BY o.state <> 'asked', o.paid DESC, o.id LIMIT 100"),
     all<Paid & { user_id: string }>(db, `SELECT id, user_id, days, ${FROM} FROM pro_orders WHERE ${BEGUN} AND user_id IS NOT NULL`),
   ]);
@@ -401,7 +416,7 @@ export async function saveSale(env: ProEnv, v: unknown, admin: string, now: numb
   if ((sale.on || sale.sub.on) && !(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET)) throw new ProError(409, "Add the keys of Stripe first: nobody could pay.");
   await all(db, "INSERT INTO settings (key, value, at) VALUES ('pro', ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at", JSON.stringify(sale), now);
   saleKept.delete(db);
-  await all(db, "INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, 'pro-sale', ?)", now, admin, `yuan ${sold(sale)}, dollars ${sold(sale.sub)}`);
+  await all(db, "INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, 'pro-sale', ?)", now, admin, `yuan ${sold(sale)}, dollars ${sold(sale.sub)}, credits ${sale.pack.on ? "on" : "off"}`);
   return adminPro(env, now);
 }
 

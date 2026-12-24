@@ -9,8 +9,8 @@ import { ago } from "../../lib/when";
 
 const AT = "/api/admin/pro";
 const PLAN: Record<ProPlan, string> = { day: "1 day", month: `${PRO.days.month} days`, year: "1 year" };
-const CARD: Record<ProSold, string> = { credits: "One pack of credits", month: "Monthly", year: "Yearly" };
-const ONCE: Record<ProSold, string> = { credits: CARD.credits, month: PLAN.month, year: PLAN.year };
+const CARD: Record<ProSold, string> = { credits: "One pack of credits", day: PLAN.day, month: "Monthly", year: "Yearly" };
+const ONCE: Record<ProSold, string> = { credits: CARD.credits, day: PLAN.day, month: PLAN.month, year: PLAN.year };
 const STATE: Record<ProState, string> = { open: "Not paid", paid: "Paid", asked: "Wants the money back", refunded: "Money sent back", lapsed: "Not paid" };
 const SUB: Record<ProSubState, string> = { open: "Not paid", active: "Active", late: "Payment failed", ended: "Ended", asked: "Wants the money back", refunded: "Money sent back", lapsed: "Not paid" };
 
@@ -18,7 +18,7 @@ export default async function proPage() {
   title("Pro");
   data.clear(AT);
   const page = signal(await load<AdminPro>(AT)), draft = signal<ProSale>({ ...page.peek().sale }), sure = signal(false);
-  const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(page.value.sale)), opens = () => (draft.value.on && !page.value.sale.on) || (draft.value.sub.on && !page.value.sale.sub.on);
+  const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(page.value.sale)), opens = () => (draft.value.pack.on && !page.value.sale.pack.on) || (draft.value.on && !page.value.sale.on) || (draft.value.sub.on && !page.value.sale.sub.on);
   const set = (p: Partial<ProSale>) => { sure.value = false; save.clear(); draft.value = { ...draft.peek(), ...p }; };
   const save = action(() => send<AdminPro>("/api/admin/pro-sale", draft.peek()), { done: (p) => { data.clear(); page.value = p; draft.value = { ...p.sale }; sure.value = false; } });
   const setSub = (p: Partial<ProSale["sub"]>) => set({ sub: { ...draft.peek().sub, ...p } });
@@ -31,7 +31,7 @@ export default async function proPage() {
   ];
   const Who = ({ name, on, turn, hint }: { name: string; on: () => boolean; turn: (on: boolean) => void; hint: () => string }) => <>
     <h2>{name}</h2>
-    <div class="adfind"><span class="adseg" role="group" aria-label="Who can buy Pro">
+    <div class="adfind"><span class="adseg" role="group" aria-label={`Who can buy: ${name}`}>
       <button type="button" aria-pressed={() => String(!on())} onClick={() => turn(false)}>Only administrators</button>
       <button type="button" aria-pressed={() => String(on())} onClick={() => turn(true)}>Open to everybody</button>
     </span></div>
@@ -40,7 +40,7 @@ export default async function proPage() {
   /** Whether one length is sold, beside its price: the pricing table has a column for each that is. */
   const Sold = ({ plan, name, of, turn }: { plan: ProSold; name: string; of: () => ProPrices; turn: (off: ProSold[] | undefined) => void }) => (
     <td><label class="mlpick"><input type="checkbox" aria-label={`Sell ${name}`} checked={() => !of().off?.includes(plan)} onChange={(e: Event) => {
-      const on = (e.target as HTMLInputElement).checked, off = (["credits", "month", "year"] as const).filter((p) => (p === plan ? !on : !!of().off?.includes(p)));
+      const on = (e.target as HTMLInputElement).checked, off = (["credits", "day", "month", "year"] as const).filter((p) => (p === plan ? !on : !!of().off?.includes(p)));
       turn(off.length ? off : undefined);
     }} /></label></td>
   );
@@ -58,10 +58,10 @@ export default async function proPage() {
     <div class="phead"><h1>Pro and credits</h1><a class="btn" href="/pricing">See the pricing page</a></div>,
     <dl class="adfacts prready">{ready.map(([name, what]) => <div><dt>{name}</dt><dd>{what}</dd></div>)}<div><dt>People with Pro now</dt><dd>{fmt(active)}</dd></div></dl>,
     <Who name="US dollars, by card" on={() => draft.value.sub.on} turn={(on) => setSub({ on })} hint={() => (draft.value.sub.on ? "Everybody with a login can pay this way, except buyers in China" : "Nobody else can buy it this way. Whoever has it already keeps it")} />,
-    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th><th>Sold</th></tr></thead><tbody><Dollars plan="credits" /><Dollars plan="month" /><Dollars plan="year" /></tbody></table></div>,
+    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th><th>Sold</th></tr></thead><tbody><Dollars plan="credits" /><Dollars plan="day" /><Dollars plan="month" /><Dollars plan="year" /></tbody></table></div>,
     <Who name="Yuan, Alipay or WeChat Pay" on={() => draft.value.on} turn={(on) => set({ on })} hint={() => (draft.value.on ? "Everybody with a login can buy it this way" : "Nobody else can buy it this way. Whoever has it already keeps it")} />,
-    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th><th>Sold</th></tr></thead><tbody><Price plan="credits" /><Price plan="month" /><Price plan="year" /></tbody></table></div>,
-    <h2>Credits</h2>,
+    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th><th>Sold</th></tr></thead><tbody><Price plan="credits" /><Price plan="day" /><Price plan="month" /><Price plan="year" /></tbody></table></div>,
+    <Who name="Credits" on={() => draft.value.pack.on} turn={(on) => setPack({ on })} hint={() => (draft.value.pack.on ? "Everybody can see and buy credits, in each way to pay that is open. Single days of Pro are no longer sold" : "Nobody else sees credits, and the terms do not name them. Single days of Pro are sold instead")} />,
     <p class="adlimnote">{`Taken on their own once a day's uses of a feature are used up. They end ${CREDITS.days} days after they are paid: Japan's law on prepaid money asks for more when they last longer than six months`}</p>,
     <div class="adlist"><table class="adlimits adprices"><tbody>
       <tr><td><b>Credits in a pack</b></td><td><span class="adlimset"><Num label="Credits in a pack" value={pack.size} min={1} put={(size) => setPack({ size })} /></span></td></tr>

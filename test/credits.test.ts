@@ -3,11 +3,13 @@ import { describe, expect, test } from "bun:test";
 import { CREDITS, LIMITS, PRO } from "../src/config";
 import { creditsLeft, giveBack, takeCredits } from "../src/credits";
 import type { AdminHome, AdminPro, AdminUserPage, DayOver, ProPage, ProSale, UsesToday } from "../src/me";
-import { sweepPro } from "../src/pro";
+import { creditsOpen, offerFor, openOffer, sweepPro } from "../src/pro";
 import { creditsAt } from "../web/lib/uses";
+import { pricingFiles } from "../src/pricing";
 import { site } from "./help/site";
 
-const DAY = 86400_000, HOOK = "whsec_test", OPEN: ProSale = { ...PRO.first, on: true, sub: { ...PRO.first.sub, on: true } };
+const frames = pricingFiles(await Bun.file("web/blog/index.html").text(), await Bun.file("web/landing/index.html").text());
+const DAY = 86400_000, HOOK = "whsec_test", OPEN: ProSale = { ...PRO.first, on: true, sub: { ...PRO.first.sub, on: true }, pack: { ...PRO.first.pack, on: true } };
 const sign = async (body: string) => {
   const t = Math.floor(Date.now() / 1000), key = await crypto.subtle.importKey("raw", new TextEncoder().encode(HOOK), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return `t=${t},v1=${[...new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${t}.${body}`)))].map((x) => x.toString(16).padStart(2, "0")).join("")}`;
@@ -16,7 +18,8 @@ interface Session { id: string; url: string; client_reference_id: string; status
 
 /** Credits are sold both ways, the limits hold, and Mei has a free account with one read of Today a day. */
 async function open(sale: ProSale = OPEN) {
-  const s = site({ LOGIN: "on", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: HOOK }), sessions: Session[] = [], forms: Record<string, string>[] = [], others = globalThis.fetch;
+  const s = site({ LOGIN: "on", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: HOOK }), sessions: Session[] = [], forms: Record<string, string>[] = [], others = globalThis.fetch, assets = s.env.ASSETS.fetch.bind(s.env.ASSETS);
+  s.env.ASSETS = { fetch: async (r: Request) => { const f = frames[new URL(r.url).pathname.replace("/pricing/", "")]; return f ? new Response(f) : assets(r); } } as unknown as Fetcher;
   globalThis.fetch = (async (i: RequestInfo | URL, init?: RequestInit) => {
     const url = String(i instanceof Request ? i.url : i);
     if (!url.startsWith("https://api.stripe.com/")) return others(i, init);
@@ -44,6 +47,42 @@ async function open(sale: ProSale = OPEN) {
   const lot = (n: string, credits: number, ends: number) => s.rows("INSERT INTO credit_orders (id, user_id, at, credits, price, currency, state, paid, ends) VALUES (?, ?, 0, ?, 500, 'usd', 'paid', ?, ?)", n, id, credits as never, Date.now() as never, ends as never);
   return { s, boss, mei, id, sessions, forms, hook, buy, pay, bought, page, left, read, refund, lot };
 }
+
+describe("before credits are open to everybody", () => {
+  const SHUT: ProSale = { ...OPEN, pack: { ...OPEN.pack, on: false } };
+  test("nobody else sees or buys them, and a single day is sold; an administrator tries them", async () => {
+    const o = await open(SHUT), out = o.s.browser();
+    expect((await o.boss.json<AdminPro>("/api/admin/pro")).sale.pack.on).toBe(false);
+    for (const at of ["/pricing", "/pricing/zh", "/pricing?pay=yuan"]) for (const who of [out, o.mei]) {
+      const t = await (await who.ask(at)).text();
+      expect([at, /credits?\b|点数|prtop/i.test(t.replace(/<(script|style)[\s\S]*?<\/\1>/g, "")), t.includes("plan=day")]).toEqual([at, false, true]);
+    }
+    for (const pay of ["usd", "yuan"]) expect((await o.buy(200, pay)).status).toBe(404);
+    expect((await o.mei.ask("/api/account/pro-buy", { body: { plan: "day", pay: "usd" } })).status).toBe(200);
+    await o.read();
+    expect(((await (await o.read()).json()) as DayOver).credits).toBeNull();
+    expect((await o.mei.json<UsesToday>("/api/account/uses")).credits.sold).toBe(false);
+    const boss = await (await o.boss.ask("/pricing")).text();
+    expect([boss.includes("prtop"), boss.includes("plan=day")]).toEqual([true, true]);
+    expect((await o.boss.ask("/api/account/pro-credits", { body: { credits: 200, pay: "usd" } })).status).toBe(200);
+  });
+  test("opened, they take the place of the single day", async () => {
+    const o = await open(), t = await (await o.s.browser().ask("/pricing")).text();
+    expect([t.includes("prtop"), t.includes("plan=day"), /single day/i.test(t)]).toEqual([true, false, false]);
+    expect((await o.mei.ask("/api/account/pro-buy", { body: { plan: "day" } })).status).toBe(404);
+  });
+  test("settings saved before there were credits keep them closed on the live site, open on staging", async () => {
+    const o = await open(), staging = { ...o.s.env, ACCOUNTS: { ...o.s.env.ACCOUNTS! }, STAGE: "staging" };
+    o.s.rows("UPDATE settings SET value = ? WHERE key = 'pro'", JSON.stringify({ on: true, day: 5, month: 60, year: 528, sub: { on: true, day: 2, month: 9, year: 79 } }));
+    expect((await offerFor(o.s.env, null))!.sub).toEqual({ credits: 5, day: 2, month: 9, year: 79, off: ["credits"], open: true });
+    expect([await creditsOpen({ ...o.s.env, ACCOUNTS: { ...o.s.env.ACCOUNTS! } }), await creditsOpen(staging), (await openOffer(staging))!.sub!.off]).toEqual([false, true, ["day"]]);
+  });
+  test("one way that would sell nothing is refused", async () => {
+    const o = await open(), off = ["day", "month", "year"] as const;
+    expect((await o.boss.ask("/api/admin/pro-sale", { body: { ...SHUT, off } })).status).toBe(400);
+    expect((await o.boss.ask("/api/admin/pro-sale", { body: { ...OPEN, off } })).status).toBe(200);
+  });
+});
 
 describe("buying credits", () => {
   test("in dollars Managed Payments sells them, in yuan the wallets do, and they are there once paid, once", async () => {

@@ -5,7 +5,7 @@ import { frontMatter, markdown } from "../lean/markdown";
 import { BLOG_LANGS } from "../src/blog";
 import { CONTACT, LIMITS, LOGIN, SPONSOR } from "../src/config";
 import worker, { type Env } from "../src/index";
-import { LEGAL_PAGES, legalFiles, legalPath, legalUrls, type Legal } from "../src/legal";
+import { LEGAL_PAGES, legalFile, legalFiles, legalPath, legalText, legalUrls, type Legal } from "../src/legal";
 import { ORIGIN } from "../src/summary";
 import { docVars } from "../web/lib/docvars";
 
@@ -15,19 +15,26 @@ const out = legalFiles(tpl, landing, docs);
 
 describe("the pages", () => {
   test("all of them, in both languages, with nothing left unfilled and one title each", () => {
-    expect(Object.keys(out).sort()).toEqual(["en/commerce.txt", "en/privacy.txt", "en/terms.txt", "zh/commerce.txt", "zh/privacy.txt", "zh/terms.txt"]);
+    expect(Object.keys(out).sort()).toEqual(["en", "zh"].flatMap((l) => ["commerce-credits", "commerce", "privacy-credits", "privacy", "terms-credits", "terms"].map((f) => `${l}/${f}.txt`)));
     for (const [f, text] of Object.entries(out)) {
-      expect(text, f).not.toMatch(/\{\{/);
+      expect(text, f).not.toMatch(/\{\{|<!--(day|credits)|&lt;!--/);
       expect(text.match(/<h1/g), f).toHaveLength(1);
     }
   });
   test("the two languages say the same: the same day, sections and list items", () => {
-    for (const slug of LEGAL_PAGES) {
-      const [en, zh] = BLOG_LANGS.map((l) => docs[l].find((d) => d.slug === slug)!);
+    for (const slug of LEGAL_PAGES) for (const credits of [false, true]) {
+      const [en, zh] = BLOG_LANGS.map((l) => ({ text: legalText(docs[l].find((d) => d.slug === slug)!.text, credits) }));
       expect(frontMatter(zh.text).meta.updated).toBe(frontMatter(en.text).meta.updated);
       const shape = (t: string) => [...markdown(t).html.matchAll(/<(h2|li|p)\b/g)].map((m) => m[1]);
       expect(shape(zh.text)).toEqual(shape(en.text));
     }
+  });
+  test("no page speaks of credits before they are open, and each does after", () => {
+    for (const l of BLOG_LANGS) for (const slug of LEGAL_PAGES) {
+      const says = (f: string) => /\bcredits?\b(?! decisions)|点数|クレジット|ポイント/i.test(out[f]);
+      expect([slug, says(`${l}/${slug}.txt`), says(`${l}/${slug}-credits.txt`)]).toEqual([slug, false, true]);
+    }
+    expect([legalFile("/legal/zh/terms", false), legalFile("/legal/terms", true), legalFile("/legal/terms-credits", true)]).toEqual(["/legal/zh/terms.txt", "/legal/en/terms-credits.txt", null]);
   });
   test("the times named are the ones in the code", () => {
     for (const l of BLOG_LANGS) {

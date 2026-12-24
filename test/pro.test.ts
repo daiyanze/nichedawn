@@ -1,6 +1,8 @@
 // Pro from the order to the last day, through the Worker. Stripe is answered here: no network.
 import { describe, expect, test } from "bun:test";
-import { LIMITS, PRO } from "../src/config";
+import { LIMITS, MINE, PRO } from "../src/config";
+import { FEATURES } from "../src/features";
+import { FEATURE } from "../web/lib/features";
 import type { AdminHome, AdminLimits, AdminPro, AdminUserPage, DayOver, Me, ProPage, SponsorsNow, UsesToday } from "../src/me";
 import { landingPrices, pricingFiles, yearSaves } from "../src/pricing";
 import { llmsText } from "../src/llms";
@@ -534,6 +536,21 @@ describe("a subscription", () => {
     expect((await o.page()).offer).toEqual({ once: null, sub: { day: 1, month: 9, year: 79, open: true } });
     expect(await read("/pricing/zh")).toContain("$79<");
     expect((await o.mei.ask("/api/account/pro-buy", { body: { plan: "day" } })).status).toBe(404);
+  });
+  test("every limit on the page is the one of the admin page", async () => {
+    const o = await subscribed(), out = o.s.browser(), { rules } = await o.boss.json<AdminLimits>("/api/admin/limits");
+    const save = (holds: object | null | undefined, features = rules.features) => o.boss.ask("/api/admin/limits", { body: { on: true, features, holds } });
+    const n = (i: number) => ({ visitor: 0, member: 1000 + i, pro: 2000 + i }), all = Object.fromEntries(FEATURES.map((f, i) => [f, n(i)])) as typeof rules.features;
+    expect((await save({ member: 7, pro: 77 }, all)).status).toBe(200);
+    const rows = async (at: string) => [...(await (await out.ask(at)).text()).matchAll(/<tr><td>([^<]*)<\/td><td>([^<]*)<\/td><td>([^<]*)<\/td>/g)].map((m) => m.slice(1));
+    const seen = await rows("/pricing");
+    expect(seen.slice(0, FEATURES.length)).toEqual(FEATURES.map((f, i) => [FEATURE[f], (1000 + i).toLocaleString("en-US"), (2000 + i).toLocaleString("en-US")]));
+    expect(seen[FEATURES.length]).toEqual(["Extensions on My extensions", "7", "77"]);
+    // the same number for both is still a limit; what is closed for both is not offered
+    expect((await save(undefined, { ...all, check: { visitor: 0, member: 4, pro: 4 }, mcp: { visitor: 0, member: 0, pro: 0 } })).status).toBe(200);
+    const next = await rows("/pricing");
+    expect([next.find((r) => r[0] === FEATURE.check), next.some((r) => r[0] === FEATURE.mcp), next.at(-2)]).toEqual([[FEATURE.check, "4", "4"], false, ["Extensions on My extensions", "7", "77"]]);
+    for (const holds of [{ member: 0, pro: 5 }, { member: 6, pro: 5 }, { member: 1, pro: MINE.most + 1 }, null]) expect((await save(holds)).status).toBe(400);
   });
   test("a length that is taken off sale is not on the page and cannot be bought", async () => {
     const o = await subscribed(), out = o.s.browser(), set = (off: string[], subOff: string[]) => o.boss.ask("/api/admin/pro-sale", { body: { ...PRO.first, on: true, off, sub: { ...SUB, on: true, off: subOff } } });

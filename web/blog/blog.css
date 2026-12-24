@@ -51,9 +51,9 @@ html[lang="zh-CN"] .bgpost .md{line-height:1.85}
 .md-table small{display:inline-block;color:var(--text-secondary);font-size:12px;line-height:1.45}
 .bgpost .md-table th.n{min-width:4.5em}
 .bgpost .md-table td:nth-child(2){white-space:nowrap}
-/* what Pro costs (src/pricing.ts): the three columns are the landing page's (landing.css), wider than the text; then every limit and the terms of paying */
-.bg:has(.prcols){max-width:1120px}.bg:has(.prcols)>.bghead{margin-bottom:40px}.bg:has(.prcols)>.prmore{max-width:680px}
-.bg>.prmore{margin-top:72px}.bg .prmore h2{margin:0 0 8px;font-size:20px;line-height:28px;font-weight:500;letter-spacing:-.01em}.bg .prmore h2:not(:first-child){margin-top:56px}
+/* what Pro costs (src/pricing.ts): the columns are the landing page's (landing.css), wider than the text; then every limit and the terms of paying. All of it stands in the middle of the page */
+.bg:has(.prcols){max-width:1120px}.bg:has(.prcols)>.bghead{margin-bottom:40px;text-align:center}.bg>.prways{justify-content:center}
+.bg>.prmore{max-width:680px;margin:72px auto 0}.bg .prmore h2{margin:0 0 8px;font-size:20px;line-height:28px;font-weight:500;letter-spacing:-.01em}.bg .prmore h2:not(:first-child){margin-top:56px}
 .bg .prtable{width:100%}.bg .prtable :is(th,td){height:44px;padding:0 0 0 16px;border-bottom:1px solid var(--line);font-size:15px;font-weight:400;text-align:right;font-variant-numeric:tabular-nums;white-space:normal;color:var(--text-secondary)}.bg .prtable :is(th,td):first-child{padding:0;text-align:left}.bg .prtable td:first-child{color:var(--text-primary)}.bg .prtable :is(th,td):last-child{color:var(--text-primary);font-weight:500}.prtable th{position:static;box-shadow:none;background:none}
 .bg .prsame{display:flex;flex-wrap:wrap;gap:4px 16px;margin:16px 0 0;font-size:14px;color:var(--text-secondary)}.prsame span:first-child{color:var(--text-primary)}
 .prfacts{margin:0}.prfacts div{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 24px;padding:14px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.55}.prfacts dt{color:var(--text-secondary)}.prfacts dd{margin:0;text-wrap:pretty}

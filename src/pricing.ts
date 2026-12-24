@@ -9,14 +9,15 @@ import { html, raw } from "../lean/html";
 import { FEATURE } from "../web/lib/features";
 import { zh } from "../web/shell/zh";
 import { page, TAG, type BlogLang } from "./blog";
-import { APP, CONTACT, MINE, plansOf, PRO } from "./config";
+import { APP, CONTACT, plansOf, PRO } from "./config";
 import { FEATURES } from "./features";
+import { holdsOf } from "./rules";
 import type { Feature, Limit, ProOffer, ProPlan, Rules } from "./me";
 
 export const PRICING = "/pricing";
 export const pricingPath = (lang: BlogLang) => (lang === "en" ? PRICING : `${PRICING}/${lang}`);
 const STAND_IN = "<!--pricing-->";
-/** The limits the columns name, when Pro raises them. The page has them all. */
+/** The limits the columns name. The page has them all. */
 const NAMED: Feature[] = ["check", "search", "lists", "download", "mcp"];
 
 const WORDS = {
@@ -94,6 +95,8 @@ export const yearSaves = (s: { month: number; year: number }) => Math.max(0, Mat
 
 type Pay = "usd" | "yuan";
 const nameOf = (f: Feature, lang: BlogLang) => (lang === "zh" ? zh(FEATURE[f]) : null) ?? FEATURE[f];
+/** Whether there is a number to say: not when both have it without a limit, nor when it is closed for both. */
+const limits = (x: { member: Limit; pro: Limit }) => !(x.member === null && x.pro === null) && x.pro !== 0;
 const count = (l: Limit, lang: BlogLang) => (l === null ? WORDS[lang].none : l === 0 ? WORDS[lang].closed : l.toLocaleString("en-US"));
 /** The way to pay that is shown: the one asked for, or the language's own, when it is sold. */
 const wayOf = (offer: ProOffer, lang: BlogLang, pay: string | null): Pay => (offer.sub && (!offer.once || (pay ? pay === "usd" : lang === "en")) ? "usd" : "yuan");
@@ -103,11 +106,11 @@ function columns(lang: BlogLang, offer: ProOffer, rules: Rules, way: Pay, onPage
   const w = WORDS[lang], sale = way === "usd" ? offer.sub! : offer.once!, sign = way === "usd" ? "$" : "¥", other = way === "usd" ? "yuan" : "usd", plans = plansOf(sale);
   // a year is held against twelve single months only while those are sold
   const less = plans.includes("month") ? yearSaves(sale) : 0, twelve = 12 * sale.month;
-  const named = NAMED.filter((f) => rules.features[f].member !== rules.features[f].pro);
+  const named = NAMED.filter((f) => limits(rules.features[f]));
   const gives = (who: "member" | "pro") => html`<ul>${named.map((f) => {
     const l = rules.features[f][who];
     return html`<li><span>${nameOf(f, lang)}</span><b>${l ? w.times(count(l, lang)) : count(l, lang)}</b></li>`;
-  })}<li><span>${w.holds}</span><b>${MINE[who === "pro" ? "pro" : "free"]}</b></li><li><span>${w.ads}</span><b>${who === "pro" ? w.hidden : w.shown}</b></li></ul>`;
+  })}<li><span>${w.holds}</span><b>${holdsOf(rules)[who]}</b></li><li><span>${w.ads}</span><b>${who === "pro" ? w.hidden : w.shown}</b></li></ul>`;
   const H = raw(onPage ? "h2" : "h3");
   const column = (p: ProPlan, i: number) => {
     const saves = p === "year" && less > 0, main = i === plans.length - 1;
@@ -139,15 +142,15 @@ ${(lang === "zh" ? (["zh"] as const) : (["en", "zh"] as const)).map(part)}
 
 export function pricingPage(frame: string, lang: BlogLang, offer: ProOffer, rules: Rules, pay: string | null = null): string {
   const w = WORDS[lang], way = wayOf(offer, lang, pay), legal = `/legal/${lang === "zh" ? "zh/" : ""}`;
-  const of = FEATURES.map((f) => ({ f, ...rules.features[f] })), differ = of.filter((x) => x.member !== x.pro), same = of.filter((x) => x.member === null && x.pro === null);
+  const of = FEATURES.map((f) => ({ f, ...rules.features[f] })), same = of.filter((x) => x.member === null && x.pro === null), limited = of.filter(limits), holds = holdsOf(rules);
   const main = html`<header class="bghead"><h1>${w.title}</h1><p>${w.lede}</p></header>
 ${columns(lang, offer, rules, way, true)}
-<section class="md prmore"><h2>${w.what}</h2>
+<div class="prmore"><section class="md"><h2>${w.what}</h2>
 <table class="prtable"><thead><tr><th>${w.feature}</th><th>${w.free}</th><th>${w.pro}</th></tr></thead>
-<tbody>${differ.map((x) => html`<tr><td>${nameOf(x.f, lang)}</td><td>${count(x.member, lang)}</td><td>${count(x.pro, lang)}</td></tr>`)}<tr><td>${w.holds}</td><td>${MINE.free}</td><td>${MINE.pro}</td></tr><tr><td>${w.ads}</td><td>${w.shown}</td><td>${w.hidden}</td></tr></tbody></table>
+<tbody>${limited.map((x) => html`<tr><td>${nameOf(x.f, lang)}</td><td>${count(x.member, lang)}</td><td>${count(x.pro, lang)}</td></tr>`)}<tr><td>${w.holds}</td><td>${holds.member}</td><td>${holds.pro}</td></tr><tr><td>${w.ads}</td><td>${w.shown}</td><td>${w.hidden}</td></tr></tbody></table>
 ${same.length ? html`<p class="prsame"><span>${w.same}</span>${same.map((x) => html`<span>${nameOf(x.f, lang)}</span>`)}</p>` : null}
 <h2>${w.how}</h2>
 <dl class="prfacts">${[...(way === "usd" ? w.card : w.facts), ...w.both].filter(([k]) => k !== w.single || plansOf(way === "usd" ? offer.sub! : offer.once!).includes("day")).map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl></section>
-<p class="bgfacts"><a href="${legal}terms">${w.terms}</a><a href="${legal}privacy">${w.privacy}</a><a href="${legal}commerce">${w.seller}</a><a href="mailto:${CONTACT}">${CONTACT}</a></p>`.value;
+<p class="bgfacts"><a href="${legal}terms">${w.terms}</a><a href="${legal}privacy">${w.privacy}</a><a href="${legal}commerce">${w.seller}</a><a href="mailto:${CONTACT}">${CONTACT}</a></p></div>`.value;
   return frame.replace(STAND_IN, () => main);
 }

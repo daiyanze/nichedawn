@@ -9,7 +9,9 @@ export interface Followed { t: string[]; i: string[] }
 /** How often a day a feature may be used. 0: not at all, null: as often as they like. */
 export type Limit = number | null;
 /** Who may use what (rules.ts). on: false when nobody is stopped and uses are only counted. */
-export interface Rules { on: boolean; features: Record<Feature, Limits> }
+export interface Rules { on: boolean; features: Record<Feature, Limits>; holds?: Holds }
+/** How many extensions fit on a list of My extensions (mine.ts), with a login and with Pro. Not saved yet: MINE in config.ts. */
+export interface Holds { member: number; pro: number }
 /** For somebody without a login, with one, and with Pro. */
 export interface Limits { visitor: Limit; member: Limit; pro: Limit }
 /** The 429 of somebody who used up a day's uses. resets: when the next day begins, in ms. member: what a login gives, for somebody without one. pro: what Pro gives, for somebody with a login and without it. */
@@ -134,7 +136,7 @@ export interface AdminVisits extends Record<VisitList, { name: string; n: number
 }
 
 /** /api/admin/limits. at: when the settings were saved, null when they never were. days, used: of the last days, how many times somebody used a feature n times in one day, as [n, times]. seconds: how long until the settings hold everywhere. */
-export interface AdminLimits { rules: Rules; at: number | null; days: number; most: number; resets: number; seconds: number; used: Record<Feature, { visitor: [number, number][]; member: [number, number][] }> }
+export interface AdminLimits { rules: Rules; at: number | null; days: number; most: number; holds: Holds; mostHeld: number; resets: number; seconds: number; used: Record<Feature, { visitor: [number, number][]; member: [number, number][] }> }
 
 /** /api/admin/home. today: the runs since midnight in Tokyo. waiting: how many things each page has to look at. people.week, people.token: who used the site, or a token, in the last 7 days. */
 export interface AdminHome {

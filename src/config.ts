@@ -215,8 +215,8 @@ export const WINS = {
   keepDays: 90, // one that was not taken is deleted after this
 };
 
-/** My extensions (mine.ts). free, pro: how many somebody can have there. near: days between two launches that count as the same time. enough: fewer than this say nothing. */
-export const MINE = { free: 1, pro: 20, near: 3, enough: 100 };
+/** My extensions (mine.ts). free, pro: how many somebody can have there until the administrator saves others at /app/admin/limits, most: the highest number there. near: days between two launches that count as the same time. enough: fewer than this say nothing. */
+export const MINE = { free: 1, pro: 20, most: 100, near: 3, enough: 100 };
 
 /** The listing check (listing.ts). others: how many it compares with, out of `found` read. enough: of them, known in one part. nameMax, summaryMax: what Chrome takes (developer.chrome.com/docs/extensions/reference/manifest). */
 export const LISTING = { words: 6, term: 60, found: 60, others: 10, enough: 3, ratings: 5, staleDays: 180, nameMax: 75, summaryMax: 132 };

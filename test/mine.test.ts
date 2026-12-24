@@ -64,6 +64,16 @@ describe("the list", () => {
     expect((await t.ann.ask("/api/account/mine-drop", { body: { item: A } })).status).toBe(200);
     expect((await t.mine()).list).toEqual([]);
   });
+  test("holds as many as the admin page says", async () => {
+    const t = start();
+    await t.ann.byCode("ann@x.test");
+    t.s.rows("INSERT INTO settings (key, value, at) VALUES ('rules', ?, 1)", JSON.stringify({ on: true, features: LIMITS.first, holds: { member: 2, pro: 9 } }));
+    t.put(B, "The second", 1, 20);
+    expect([(await t.add(A)).status, (await t.add(B)).status]).toEqual([200, 200]);
+    t.put(id("c"), "One more", 1, 20);
+    const no = await t.add(id("c"));
+    expect([no.status, await no.json()]).toEqual([409, { error: "Your list holds 2. With Pro it holds 9." }]);
+  });
   test("compares with launches within three days, without the ones that left", async () => {
     const t = start();
     crowd(t, 100, 18);

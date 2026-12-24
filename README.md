@@ -518,10 +518,10 @@ The branch `develop` has a site of its own, the Worker `nichedawn-staging` ([`st
 What it shares with the real site is the code and the data repository, which it only reads. The rest is its own:
 
 - **Databases.** `nichedawn-staging` starts as a copy of the weekly backup, or of the data repository when there is none, and gets the days it lacks with each upload ([`scripts/staging.ts`](scripts/staging.ts)). Run the workflow by hand with `reseed` to fill it anew. `nichedawn-accounts-staging` starts empty, and new migrations run there first.
-- **Who gets in.** Everything needs the password in the secret `STAGING_PASSWORD`, or `VIEW_PASSWORD` when that is not set (any user name). Without either it stays closed.
+- **Who gets in.** Whoever the Cloudflare Access application in front of `staging.nichedawn.com` lets in; there is no password. The Worker checks the signature of Access itself, with `ACCESS_TEAM` and `ACCESS_AUD` in `staging.jsonc`, so its `workers.dev` address is closed, and so is everything while those two are empty. Only `/api/stripe` and `/api/health` answer there without it.
 - **What it cannot do** ([`src/staging.ts`](src/staging.ts)). Mail goes to `ADMIN_EMAILS` and `ALERT_EMAIL_TO` only, with "[staging]" before the subject. A Stripe key that is not a test key is ignored. There are no daily jobs, no usage counts, and no login with Google or GitHub: use a code by e-mail.
 
-It has no scan of its own, so between uploads its newest day stands still. An MCP client reaches it with the password as HTTP Basic and its token in the address (`/mcp?k=nd_…`).
+It has no scan of its own, so between uploads its newest day stands still. MCP clients, feed readers and the extension cannot pass Access: try those with `bun run dev`.
 
 ### Secrets
 
@@ -539,8 +539,7 @@ Set under repository **Settings → Secrets and variables → Actions** (needed 
 | `RUN_JOBS_TOKEN` (optional) | a fine-grained GitHub token for this repository with Actions read and write: the admin pages can then start a scan, the Firefox comparison, a site update or a backup |
 | `ANALYTICS_TOKEN` (optional) | a Cloudflare API token with Account Analytics Read and nothing else: the visitors page of the admin then shows the visits Cloudflare Web Analytics counted ([`src/visits.ts`](src/visits.ts)) |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (optional) | taking payments for Pro (see [Pro](#pro)); without them nobody can buy it |
-| `STAGING_PASSWORD` (optional) | the password of the [staging site](#staging); without it that is `VIEW_PASSWORD` |
-| `STAGING_STRIPE_SECRET_KEY`, `STAGING_STRIPE_WEBHOOK_SECRET` (optional) | Stripe's test keys, to try payments on the staging site |
+| `STAGING_STRIPE_SECRET_KEY`, `STAGING_STRIPE_WEBHOOK_SECRET` (optional) | the keys of a Stripe sandbox, to try payments on the staging site; its webhook goes to `/api/stripe` at the `workers.dev` address |
 | `CWS_KEY`, variables `CWS_ITEM` and `CWS_PUBLISHER` (optional) | sending new versions of the extension to the Chrome Web Store ([how](extension/README.md#publish-a-new-version)) |
 | `DATA_REPO` (variable, optional) | the data repository as `owner/name` (default `daiyanze/nichedawn-data`) |
 

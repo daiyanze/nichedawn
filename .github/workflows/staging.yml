@@ -55,32 +55,28 @@ jobs:
       - name: Give the Worker its keys
         # only what staging may have: no Google or GitHub login, no key that starts jobs, and Stripe's test keys
         env:
-          VIEW_PASSWORD: ${{ secrets.STAGING_PASSWORD || secrets.VIEW_PASSWORD }}
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
           ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
           STRIPE_SECRET_KEY: ${{ secrets.STAGING_STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STAGING_STRIPE_WEBHOOK_SECRET }}
         run: |
-          [ -n "$VIEW_PASSWORD" ] || echo "::warning::No STAGING_PASSWORD: the staging site stays closed to everybody."
-          for name in VIEW_PASSWORD ADMIN_EMAILS ALERT_EMAIL_TO STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
+          for name in ADMIN_EMAILS ALERT_EMAIL_TO STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
             value="${!name}"
             [ -n "$value" ] || continue
             printf '%s' "$value" | bunx wrangler secret put "$name" -c staging.jsonc
           done
           have=$(bunx wrangler secret list -c staging.jsonc)
           grep -q '"AUTH_SECRET"' <<< "$have" || openssl rand -hex 32 | tr -d '\n' | bunx wrangler secret put AUTH_SECRET -c staging.jsonc
-      - name: Check that it is closed without the password and works with it
-        # at its workers.dev address: it needs nothing set up in the dashboard, and Cloudflare turns these runners away at nichedawn.com
-        env:
-          VIEW_PASSWORD: ${{ secrets.STAGING_PASSWORD || secrets.VIEW_PASSWORD }}
+      - name: Check that it is up, and closed to whoever does not come through Cloudflare Access
+        # at its workers.dev address: Access does not stand in front of it, so this is the Worker's own check (src/staging.ts)
         run: |
           site=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
           code() { curl -s -m 20 -o /dev/null -w '%{http_code}' "$@"; }
-          for try in 1 2 3 4 5 6; do # new secrets take a moment to reach every machine
-            out="$(code "$site/") $(code "$site/data/index/days.json") $(code "$site/api/me")"
-            in="$(code -u "x:$VIEW_PASSWORD" "$site/") $(code -u "x:$VIEW_PASSWORD" "$site/app") $(code -u "x:$VIEW_PASSWORD" "$site/api/health")"
-            echo "without the password: $out; with it: $in"
-            [ "$out" = "401 401 401" ] && [ "$in" = "200 200 200" ] && { curl -s -u "x:$VIEW_PASSWORD" "$site/api/health"; exit 0; }
+          for try in 1 2 3 4 5 6; do # a new version takes a moment to reach every machine
+            up=$(code "$site/api/health")
+            shut="$(code "$site/") $(code "$site/data/index/days.json") $(code "$site/api/me") $(code -H 'Cf-Access-Jwt-Assertion: x.y.z' "$site/")"
+            echo "health: $up; without Access: $shut"
+            [ "$up" = 200 ] && [[ "$shut" =~ ^(403 403 403 403|503 503 503 503)$ ]] && { curl -s "$site/api/health"; exit 0; }
             sleep 5
           done
           echo "::error::The staging site does not answer as it should."; exit 1

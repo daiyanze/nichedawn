@@ -79,7 +79,8 @@ export function manifest(text: unknown): Record<string, unknown> | null {
 
 /**
  * The rest of a detail page (see Details): `o` is the page's wrapper ([record, …, version (13), updated (14),
- * size (15), languages (16), …, related (22), …, support (26), lowest Chrome (27), …, privacy policy (33)]), `r` its record,
+ * size (15), languages (16), …, related (22), …, support (26), lowest Chrome (27), …, privacy policy (33),
+ * 1 when it offers in-app purchases (34)]), `r` its record,
  * whose 18th field is the extension's manifest.
  */
 export function details(o: unknown[], r: unknown[]): Details {
@@ -100,6 +101,7 @@ export function details(o: unknown[], r: unknown[]): Details {
     minChrome: str(o[27]) && /^[\d.]{1,20}$/.test(o[27] as string) ? (o[27] as string) : null,
     support: link(o[26]),
     privacy: link(o[33]),
+    iap: o.length > 34 && (o[34] === null || typeof o[34] === "number") ? o[34] === 1 : null,
   };
 }
 

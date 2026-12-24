@@ -62,6 +62,8 @@ export interface ItemPage {
   terms: TermSeen[];
   /** the rest of its detail page, when the scan has read the page since it started keeping it */
   details: ItemDetails | null;
+  /** the store page says it offers in-app purchases, as its developer declares. false: it does not say so, which is not "free". null: not read since the scan keeps it */
+  iap: boolean | null;
   /** version, permission and site changes, newest first */
   changes: ItemChange[];
   /** the number of ratings each time it changed, oldest first */
@@ -250,10 +252,11 @@ const listOf = (v: string | null): string[] => {
 
 /** Its details, changes, ratings and the store's related extensions; all empty where the tables are not there yet. */
 async function moreOf(db: Db, id: string) {
-  const [[d], changes, ratings] = await Promise.all([
+  const [[d], changes, ratings, [paid]] = await Promise.all([
     maybe(all<DetailsRow>(db, "SELECT * FROM details WHERE id = ?1", id)),
     maybe(all<ItemChange>(db, `SELECT day, kind, before, after FROM changes WHERE id = ?1 ORDER BY day DESC, kind LIMIT ${CHANGES_MAX}`, id)),
     maybe(all<{ day: string; rating: number | null; ratings: number }>(db, "SELECT day, rating, ratings FROM ratings WHERE id = ?1 ORDER BY day", id)),
+    maybe(all<{ iap: number }>(db, "SELECT iap FROM iap WHERE id = ?1", id)),
   ]);
   const ids = d ? listOf(d.related).filter((x) => ID.test(x)).slice(0, 20) : [];
   const found = ids.length ? await all<ItemHit>(db, `SELECT ${HIT} FROM items WHERE id IN (${ids.map((_, i) => `?${i + 1}`).join(",")})`, ...ids) : [];
@@ -262,7 +265,7 @@ async function moreOf(db: Db, id: string) {
     version: d.version, size: d.size, langs: d.langs, mv: d.mv, perms: listOf(d.perms), hosts: listOf(d.hosts), optional: listOf(d.optional),
     minChrome: d.min_chrome, support: d.support, privacy: d.privacy, pubName: d.pub_name, read: d.read,
   } : null;
-  return { details, changes, ratings, related: ids.map((x) => by.get(x)).filter((x): x is ItemHit => !!x) };
+  return { details, iap: paid ? paid.iap === 1 : null, changes, ratings, related: ids.map((x) => by.get(x)).filter((x): x is ItemHit => !!x) };
 }
 
 /** Most keywords and similar extensions shown. */

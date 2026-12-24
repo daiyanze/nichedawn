@@ -46,6 +46,8 @@ export interface Details {
   minChrome: string | null;
   support: string | null;
   privacy: string | null;
+  /** the page says "Offers in-app purchases", which the developer declares: false is not "free". null: the page is not laid out as known */
+  iap: boolean | null;
 }
 
 /** One extension counted for a term, as the checks keep it. */

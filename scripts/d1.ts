@@ -134,7 +134,7 @@ const list = (a: unknown) => (Array.isArray(a) ? JSON.stringify(a) : null);
 /**
  * SQL that keeps the day's detail pages: details (the latest of each extension), changes (a row when the version, the
  * permissions, the sites or the publisher's name differ from the details kept from an earlier day) and ratings (a row when the number of
- * ratings differs from the last one kept). Running a day again changes nothing more: the comparisons are with earlier days.
+ * ratings differs from the last one kept), and iap (whether the page says it offers in-app purchases; no row: not read since that is kept). Running a day again changes nothing more: the comparisons are with earlier days.
  */
 export function detailsSql(day: string, lines: DetailLine[]): string[] {
   const d = lit(day);
@@ -152,6 +152,8 @@ export function detailsSql(day: string, lines: DetailLine[]): string[] {
   WHERE i.ratings IS NOT NULL AND i.ratings IS NOT (SELECT r.ratings FROM ratings r WHERE r.id = i.id AND r.day < ${d} ORDER BY r.day DESC LIMIT 1);`,
     `INSERT INTO details (${COLS.join(",")}, read) SELECT ${COLS.join(",")}, ${d} FROM details_in WHERE true
   ON CONFLICT (id) DO UPDATE SET ${kept}, read=excluded.read WHERE excluded.read >= details.read;`,
+    ...inserts("iap", ["id", "iap", "read"], lines.filter((x) => typeof x.iap === "boolean").map((x) => [x.id, x.iap ? 1 : 0, day]))
+      .map((s) => s.replace(/;$/, "\n  ON CONFLICT (id) DO UPDATE SET iap=excluded.iap, read=excluded.read WHERE excluded.read >= iap.read;")),
     "DELETE FROM details_in;",
   ];
 }

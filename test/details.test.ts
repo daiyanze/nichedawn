@@ -29,7 +29,7 @@ test("a detail page's rest: version, size, languages, what the manifest asks for
     optional_permissions: ["downloads"], content_scripts: [{ matches: ["https://b.com/*", "https://a.com/*"] }] });
   expect(details(o, o[0] as unknown[])).toEqual({
     version: "1.2.0", size: "8.98MiB", langs: 2, mv: 3, perms: ["storage", "tabs"], hosts: ["https://*.example.com/*", "https://a.com/*", "https://b.com/*"],
-    optional: ["downloads"], related: [id("b"), id("c")], minChrome: "116", support: "https://example.com/help", privacy: "https://example.com/privacy",
+    optional: ["downloads"], related: [id("b"), id("c")], minChrome: "116", support: "https://example.com/help", privacy: "https://example.com/privacy", iap: false,
   });
 });
 
@@ -51,6 +51,25 @@ test("odd values are left out, not kept", () => {
   expect(details(many, many[0] as unknown[]).hosts.length).toBe(HOSTS_MAX);
 });
 
+test("in-app purchases: the mark, no mark, and a page that ends before it", () => {
+  const read = (o: unknown[]) => details(o, o[0] as unknown[]).iap;
+  expect([read(wrapper({}, { 34: 1 })), read(wrapper({})), read(wrapper({}).slice(0, 30)), read(wrapper({}, { 34: "x" }))]).toEqual([true, false, null, null]);
+});
+
+test("D1 keeps the latest in-app purchase mark; a line from before there was one changes nothing", async () => {
+  const d = db(), iap = async () => (await itemPage(d, id("a")))!.iap;
+  for (const s of upsertSql([[id("a"), "Ad Blocker", 5000, 4.5, 10, "", "", "", "", "pub1", "", "2026-12-21"]])) d.run(s);
+  const { iap: _, ...old } = line({});
+  d.run(detailsSql("2026-12-22", [old as DetailLine]).join("\n"));
+  expect(await iap()).toBeNull();
+  d.run(detailsSql("2026-12-25", [line({ iap: true })]).join("\n"));
+  expect(await iap()).toBe(true);
+  d.run(detailsSql("2026-12-24", [line({ iap: false })]).join("\n")); // an older day run late
+  expect(await iap()).toBe(true);
+  d.run(detailsSql("2026-12-26", [line({ iap: false })]).join("\n"));
+  expect(await iap()).toBe(false);
+});
+
 test("a manifest with comments still reads", () => {
   expect(manifest(`{\n  // the name\n  "manifest_version": 3 /* three */\n}`)).toEqual({ manifest_version: 3 });
 });
@@ -67,7 +86,7 @@ function db(): Db & { run(sql: string): void } {
 
 const line = (x: Partial<DetailLine>): DetailLine => ({
   id: id("a"), version: "1.0", size: "1MiB", langs: 1, mv: 3, perms: ["storage"], hosts: [], optional: [], related: [id("b"), id("z")],
-  minChrome: null, support: null, privacy: null, rating: 4.5, ratings: 10, pubName: "Team", ...x,
+  minChrome: null, support: null, privacy: null, iap: null, rating: 4.5, ratings: 10, pubName: "Team", ...x,
 });
 
 test("D1 keeps the latest details, a change when the version, permissions or sites differ, and ratings when their number moves", async () => {

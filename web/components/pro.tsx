@@ -1,6 +1,6 @@
 /** Pro on the account page: until when somebody has it, buying it in yuan or by card in US dollars (a day, or a subscription), what they paid, cancelling, and asking for the money back. Not there while it cannot be bought and never was. */
 import type { ProCurrency, ProOrder, ProPage, ProPlan, ProSub, ProSubPlan } from "../../src/me";
-import { PRO } from "../../src/config";
+import { plansOf, PRO } from "../../src/config";
 import { action, onMount, setQuery, signal } from "../../lean";
 import { readUses } from "../lib/left";
 import { readMe } from "../lib/me";
@@ -104,7 +104,7 @@ export function ProPart() {
           {p.subs.map((s) => <Sub s={s} />)}
           {() => stop.error.value && <p class="ferr" role="alert">{stop.error.value}</p>}
           {offer && !runs && <>{() => {
-            const { once, sub } = offer, card = !!sub && (!once || way.value === "usd"), open = card ? sub!.open : once!.open, one = picked.value, shown = <P extends ProPlan>(all: P[]) => all.filter((x) => !one || x === one);
+            const { once, sub } = offer, card = !!sub && (!once || way.value === "usd"), open = card ? sub!.open : once!.open, sold = plansOf(card ? sub! : once!), one = picked.value && sold.includes(picked.value) ? picked.value : null, shown = <P extends ProPlan>(all: P[]) => all.filter((x) => sold.includes(x) && (!one || x === one));
             return <>
               {once && sub && !one && <div class="adseg prways" role="group" aria-label="How to pay">
                 <button type="button" aria-pressed={String(card)} onClick={() => { buy.clear(); way.value = "usd"; }}>US dollars, by card</button>

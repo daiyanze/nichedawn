@@ -203,10 +203,11 @@ export interface MailStep { mailing: AdminMailing; error: string | null }
 // ---------------------------------------------------------------- Pro (pro.ts)
 
 export type ProPlan = "day" | "month" | "year";
-/** What the administrator sets, for the payment in yuan and (sub) for the card in US dollars: a single day paid once, or a subscription. on: anybody with a login can buy it; until then only an administrator. The prices are whole yuan and dollars. */
-export interface ProSale { on: boolean; day: number; month: number; year: number; sub: { on: boolean; day: number; month: number; year: number } }
+/** What the administrator sets, for the payment in yuan and (sub) for the card in US dollars: a single day paid once, or a subscription. on: anybody with a login can buy it; until then only an administrator. The prices are whole yuan and dollars. off: the lengths that are not sold, to nobody; not there when all are. */
+export interface ProPrices { day: number; month: number; year: number; off?: ProPlan[] }
+export interface ProSale extends ProPrices { on: boolean; sub: ProPrices & { on: boolean } }
 /** What one person can buy now; null: not this way. open: everybody can. */
-export interface ProOffer { once: { day: number; month: number; year: number; open: boolean } | null; sub: { day: number; month: number; year: number; open: boolean } | null }
+export interface ProOffer { once: (ProPrices & { open: boolean }) | null; sub: (ProPrices & { open: boolean }) | null }
 export type ProSubPlan = "month" | "year";
 export type ProSubState = "open" | "active" | "late" | "ended" | "asked" | "refunded" | "lapsed";
 /** A subscription that was paid. price: US dollars. until: up to when it is paid, in ms. renews: it goes on after that. back: until when the money can be asked back, null when it cannot. used: it is not too late, but Pro was used past the free limits. */

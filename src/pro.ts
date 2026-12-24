@@ -12,9 +12,9 @@
  */
 import type { Caller } from "./account";
 import { loginMode, type AccountsDb } from "./auth";
-import { APP, PRO } from "./config";
+import { APP, plansOf, PRO } from "./config";
 import { HOME } from "./home";
-import type { AdminPro, AdminProOrder, ProCurrency, ProOffer, ProOrder, ProPage, ProPlan, ProSale, ProState } from "./me";
+import type { AdminPro, AdminProOrder, ProCurrency, ProOffer, ProOrder, ProPage, ProPlan, ProPrices, ProSale, ProState } from "./me";
 import { adminSubs, cancelSub, countSubsBack, forgetSubs, notSubscribed, subBack, subCheck, subDone, subHeard, subRefunded, subscribe, subscribers, subsOf, subUntil, sweepSubs, USED } from "./prosub";
 import { dayOf, pastFree } from "./rules";
 import { ProError, signedByStripe, stripe, type ProEnv } from "./stripe";
@@ -79,8 +79,10 @@ export async function saleOf(db: AccountsDb): Promise<ProSale> {
   // a price added after they were saved starts with its first one
   return saved ? { ...PRO.first, ...saved, sub: { ...PRO.first.sub, ...saved.sub } } : PRO.first;
 }
-const asOffer = ({ on, sub, ...once }: ProSale, all: boolean): ProOffer | null =>
-  on || sub.on || all ? { once: on || all ? { ...once, open: on } : null, sub: sub.on || all ? { day: sub.day, month: sub.month, year: sub.year, open: sub.on } : null } : null;
+/** What is sold one way, for the log of the administrators. */
+const sold = (s: ProPrices & { on: boolean }) => (s.on ? (s.off ? plansOf(s).join(" ") : "on") : "off");
+const asOffer = ({ on, sub: { on: subOn, ...sub }, ...once }: ProSale, all: boolean): ProOffer | null =>
+  on || subOn || all ? { once: on || all ? { ...once, open: on } : null, sub: subOn || all ? { ...sub, open: subOn } : null } : null;
 
 /**
  * What anybody can buy now, for the prices on the landing page and the links to them. Kept for a few seconds: every plain page asks.
@@ -114,7 +116,10 @@ export function readSale(v: unknown): ProSale | string {
   if (typeof r.on !== "boolean" || typeof sub.on !== "boolean") return "These settings are not complete.";
   if (!price(r.day) || !price(r.month) || !price(r.year)) return "Give each price in whole yuan.";
   if (!price(sub.day) || !price(sub.month) || !price(sub.year)) return "Give each price in whole dollars.";
-  return { on: r.on, day: r.day, month: r.month, year: r.year, sub: { on: sub.on, day: sub.day, month: sub.month, year: sub.year } };
+  const off = (x: unknown) => { const o = (["day", "month", "year"] as const).filter((p) => Array.isArray(x) && x.includes(p)); return o.length ? { off: o } : {}; };
+  const out: ProSale = { on: r.on, day: r.day, month: r.month, year: r.year, ...off(r.off), sub: { on: sub.on, day: sub.day, month: sub.month, year: sub.year, ...off(sub.off) } };
+  if ((out.on && !plansOf(out).length) || (out.sub.on && !plansOf(out.sub).length)) return "Sell at least one length of time, or leave this way to administrators.";
+  return out;
 }
 
 // ---------------------------------------------------------------- Stripe
@@ -208,6 +213,7 @@ export async function proApi(env: ProEnv, url: URL, c: Caller, what: string, b: 
       if (!sale) throw new ProError(404, "Pro cannot be bought at the moment.");
       if (!isPlan(plan)) throw new ProError(400, "Choose a day, 30 days or a year.");
       if (usd && plan !== "day") throw new ProError(400, "Choose a month or a year.");
+      if (!plansOf(sale).includes(plan)) throw new ProError(404, "Pro cannot be bought at the moment.");
       await notSubscribed(db, user);
       const [n] = await all<{ n: number }>(db, "SELECT count(*) AS n FROM pro_orders WHERE user_id = ? AND at > ?", user, now - DAY);
       if (n.n >= PRO.perDay) throw new ProError(429, "Too many orders today. Try again tomorrow.");
@@ -247,7 +253,7 @@ export async function proApi(env: ProEnv, url: URL, c: Caller, what: string, b: 
     }
     case "subscribe": {
       const sale = (await offerFor(env, c))?.sub;
-      if (!sale) throw new ProError(404, "Pro cannot be bought at the moment.");
+      if (!sale || sale.off?.includes(b.plan as ProPlan)) throw new ProError(404, "Pro cannot be bought at the moment.");
       return subscribe(env, url.origin, c, sale, b, Math.max(await paidUntil(db, user), ...(await subsOf(db, user, now)).filter((s) => s.state === "active" || s.state === "ended").map((s) => s.until ?? 0)), now).catch((e) => { throw e instanceof ProError ? e : notOpened(e, c); });
     }
     case "cancel":
@@ -323,7 +329,7 @@ export async function saveSale(env: ProEnv, v: unknown, admin: string, now: numb
   if ((sale.on || sale.sub.on) && !(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET)) throw new ProError(409, "Add the keys of Stripe first: nobody could pay.");
   await all(db, "INSERT INTO settings (key, value, at) VALUES ('pro', ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at", JSON.stringify(sale), now);
   open.delete(db);
-  await all(db, "INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, 'pro-sale', ?)", now, admin, `yuan ${sale.on ? "on" : "off"}, dollars ${sale.sub.on ? "on" : "off"}`);
+  await all(db, "INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, 'pro-sale', ?)", now, admin, `yuan ${sold(sale)}, dollars ${sold(sale.sub)}`);
   return adminPro(env, now);
 }
 

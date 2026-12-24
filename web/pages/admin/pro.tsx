@@ -1,5 +1,5 @@
 /** /admin/pro: is Pro sold and for how much, what is missing before it can be, and who bought it. */
-import type { AdminPro, ProPlan, ProSale, ProState, ProSubState } from "../../../src/me";
+import type { AdminPro, ProPlan, ProPrices, ProSale, ProState, ProSubState } from "../../../src/me";
 import { PRO } from "../../../src/config";
 import { action, computed, signal } from "../../../lean";
 import { data, fmt, load, send, show, title } from "../../lib/site";
@@ -33,19 +33,26 @@ export default async function proPage() {
     </span></div>
     <p class="adlimnote">{hint}</p>
   </>;
+  /** Whether one length is sold, beside its price: the pricing table has a column for each that is. */
+  const Sold = ({ plan, name, of, turn }: { plan: ProPlan; name: string; of: () => ProPrices; turn: (off: ProPlan[] | undefined) => void }) => (
+    <td><label class="mlpick"><input type="checkbox" aria-label={`Sell ${name}`} checked={() => !of().off?.includes(plan)} onChange={(e: Event) => {
+      const on = (e.target as HTMLInputElement).checked, off = (["day", "month", "year"] as const).filter((p) => (p === plan ? !on : !!of().off?.includes(p)));
+      turn(off.length ? off : undefined);
+    }} /></label></td>
+  );
   const Dollars = ({ plan }: { plan: ProPlan }) => (
-    <tr><td><b>{CARD[plan]}</b></td><td><span class="adlimset"><span translate="no">$</span><input type="number" min="1" step="1" inputmode="numeric" aria-label={`${CARD[plan]}, price`} value={String(draft.peek().sub[plan])} onInput={(e: Event) => setSub({ [plan]: Number((e.target as HTMLInputElement).value) })} /></span></td></tr>
+    <tr><td><b>{CARD[plan]}</b></td><td><span class="adlimset"><span translate="no">$</span><input type="number" min="1" step="1" inputmode="numeric" aria-label={`${CARD[plan]}, price`} value={String(draft.peek().sub[plan])} onInput={(e: Event) => setSub({ [plan]: Number((e.target as HTMLInputElement).value) })} /></span></td><Sold plan={plan} name={CARD[plan]} of={() => draft.value.sub} turn={(off) => setSub({ off })} /></tr>
   );
   const Price = ({ plan }: { plan: ProPlan }) => (
-    <tr><td><b>{PLAN[plan]}</b></td><td><span class="adlimset"><span translate="no">¥</span><input type="number" min="1" step="1" inputmode="numeric" aria-label={`${PLAN[plan]}, price`} value={String(draft.peek()[plan])} onInput={(e: Event) => set({ [plan]: Number((e.target as HTMLInputElement).value) })} /></span></td></tr>
+    <tr><td><b>{PLAN[plan]}</b></td><td><span class="adlimset"><span translate="no">¥</span><input type="number" min="1" step="1" inputmode="numeric" aria-label={`${PLAN[plan]}, price`} value={String(draft.peek()[plan])} onInput={(e: Event) => set({ [plan]: Number((e.target as HTMLInputElement).value) })} /></span></td><Sold plan={plan} name={PLAN[plan]} of={() => draft.value} turn={(off) => set({ off })} /></tr>
   );
   show(
     <div class="phead"><h1>Pro</h1><a class="btn" href="/pricing">See the pricing page</a></div>,
     <dl class="adfacts prready">{ready.map(([name, what]) => <div><dt>{name}</dt><dd>{what}</dd></div>)}<div><dt>People with Pro now</dt><dd>{fmt(active)}</dd></div></dl>,
     <Who name="US dollars, by card" on={() => draft.value.sub.on} turn={(on) => setSub({ on })} hint={() => (draft.value.sub.on ? "Everybody with a login can pay this way, except buyers in China" : "Nobody else can buy it this way. Whoever has it already keeps it")} />,
-    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th></tr></thead><tbody><Dollars plan="day" /><Dollars plan="month" /><Dollars plan="year" /></tbody></table></div>,
+    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th><th>Sold</th></tr></thead><tbody><Dollars plan="day" /><Dollars plan="month" /><Dollars plan="year" /></tbody></table></div>,
     <Who name="Yuan, Alipay or WeChat Pay" on={() => draft.value.on} turn={(on) => set({ on })} hint={() => (draft.value.on ? "Everybody with a login can buy it this way" : "Nobody else can buy it this way. Whoever has it already keeps it")} />,
-    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th></tr></thead><tbody><Price plan="day" /><Price plan="month" /><Price plan="year" /></tbody></table></div>,
+    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th><th>Sold</th></tr></thead><tbody><Price plan="day" /><Price plan="month" /><Price plan="year" /></tbody></table></div>,
     <div class="adlimbar">
       {() => (sure.value
         ? <><span>Everybody will be able to pay. Did a payment of your own go through, and one sent back?</span><button type="button" class="primary" disabled={() => save.busy.value} onClick={() => save.run()}>Yes, open it</button><button type="button" onClick={() => { sure.value = false; }}>Cancel</button></>

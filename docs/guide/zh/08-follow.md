@@ -1,7 +1,7 @@
 ---
 title: 提醒、数据和 Agent
 group: 使用页面
-description: 关注词和插件、订阅提醒、下载数据，以及接入 AI agent
+description: 关注词和插件、订阅提醒，以及接入 AI agent
 ---
 # 提醒、数据和 Agent
 
@@ -40,18 +40,7 @@ description: 关注词和插件、订阅提醒、下载数据，以及接入 AI 
 
 [提醒与数据](/export)列出最近的提醒。
 
-## 下载
-
-页面上显示的数据都能在[提醒与数据](/export)下载：
-
-| 文件 | 内容 |
-| --- | --- |
-| `terms.csv` | 每天检查过的每个关键词：插件数、它们的用户、领头者用户、判定、分数 |
-| `days.json`、`terms.json` | 扫描的索引和按天的关键词索引 |
-| `feed.json` | 提醒 |
-| `runs/<day>/…` | 单次扫描：`day.json`、`judged.csv`、`report.csv`、`new.csv`、`gaps.json`、`summary.md` |
-
-都是普通的 JSON、CSV 和 Markdown 文件。
+## 次数
 
 网站的有些功能可能要登录，或者每天有次数限制。遇到时页面会说明，也会写明什么时候恢复。
 

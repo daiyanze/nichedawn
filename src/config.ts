@@ -173,11 +173,12 @@ const DATA = { visitor: 0, member: 5, pro: 100 }, ONCE = { visitor: 0, member: 2
 export const LIMITS = {
   first: {
     today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: DATA, extension: READ, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: { visitor: 0, member: 15, pro: 300 }, publisher: DATA, ports: ONCE, signals: ONCE,
-    reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, download: { visitor: 0, member: 1, pro: 5 }, mcp: { visitor: 0, member: 5, pro: 150 },
+    reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, download: { visitor: 0, member: 0, pro: 0 }, mcp: { visitor: 0, member: 5, pro: 150 },
   } as Record<Feature, Limits>,
   // what nobody gets past in a day, whatever they pay (rules.ts). rows: extensions handed out by the lists, searches and pages;
-  // the store has about 420,000. network: the same for all free accounts behind one connection. check, download: uses. live: store pages read for everybody together
-  caps: { rows: { visitor: 500, member: 5000, pro: 20_000 }, network: 20_000, check: 100, download: 20, live: 5000 } as Caps,
+  // the store has about 420,000, of which 30,000 have 1,000 users or more. month: the same for one account in monthDays days. network: the same for all free accounts behind one connection. check, download: uses. live: store pages read for everybody together
+  caps: { rows: { visitor: 500, member: 500, pro: 2000 }, month: { member: 5000, pro: 15_000 }, network: 5000, check: 100, download: 20, live: 5000 } as Caps,
+  monthDays: 30,
   most: 100_000, // the highest number that can be set
   cacheMs: 20_000, // how long a Worker keeps the settings before it reads them again
   keepVisitorDays: 14, // counts of people without a login

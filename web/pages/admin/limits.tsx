@@ -84,12 +84,14 @@ export default async function limitsPage() {
     <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Who</th><th>Extensions</th></tr></thead>
       <tbody>{() => { page.value; return <><Held who="member" /><Held who="pro" /></>; }}</tbody>
     </table></div>,
-    <h2>The most in a day, whatever somebody pays</h2>,
-    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>What</th><th>A day</th></tr></thead>
+    <h2>The most, whatever somebody pays</h2>,
+    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>What</th><th>A day, where nothing else is said</th></tr></thead>
       <tbody>{() => { page.value; return <>
         <CapRow name="Extensions shown, without a login" what="Every row of a list, a search or a page counts. The store has about 420,000" seen={() => most(page.value.rows.visitor)} get={(c) => c.rows.visitor} put={(c, n) => { c.rows.visitor = n; }} />
         <CapRow name="Extensions shown, logged in" what="For one account" seen={() => most(page.value.rows.member)} get={(c) => c.rows.member} put={(c, n) => { c.rows.member = n; }} />
         <CapRow name="Extensions shown, with Pro" what="For one account" seen={() => null} get={(c) => c.rows.pro} put={(c, n) => { c.rows.pro = n; }} />
+        <CapRow name="Extensions shown in 30 days, logged in" what="For one account. Against a script that takes a day's share every day" seen={() => null} get={(c) => c.month.member} put={(c, n) => { c.month.member = n; }} />
+        <CapRow name="Extensions shown in 30 days, with Pro" what="For one account. Against a script that takes a day's share every day" seen={() => null} get={(c) => c.month.pro} put={(c, n) => { c.month.pro = n; }} />
         <CapRow name="Extensions shown, one connection" what="All free accounts behind one network address together" seen={() => most(page.value.rows.network)} get={(c) => c.network} put={(c, n) => { c.network = n; }} />
         <CapRow name="Instant checks by one person" what="The end also for uses that are paid for one by one" seen={() => null} get={(c) => c.check} put={(c, n) => { c.check = n; }} />
         <CapRow name="Files downloaded by one person" what="The end also for uses that are paid for one by one" seen={() => null} get={(c) => c.download} put={(c, n) => { c.download = n; }} />

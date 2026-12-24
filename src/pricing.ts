@@ -9,7 +9,7 @@ import { html, raw, type Raw } from "../lean/html";
 import { FEATURE } from "../web/lib/features";
 import { zh } from "../web/shell/zh";
 import { page, TAG, type BlogLang } from "./blog";
-import { APP, CONTACT, CREDITS, plansOf, PRO, sellsCredits } from "./config";
+import { APP, CONTACT, CREDITS, LIMITS, plansOf, PRO, sellsCredits } from "./config";
 import { FEATURES } from "./features";
 import { capsOf, holdsOf, setFor } from "./rules";
 import type { Feature, Limit, ProOffer, ProSubPlan, Rules } from "./me";
@@ -29,8 +29,8 @@ const WORDS = {
     trying: "For trying things out", renews: "Renews until you cancel", once: "Paid once, does not renew", start: "Create a free account", above: "The same limits as above", get: { usd: { month: "Subscribe monthly", year: "Subscribe yearly" }, yuan: { month: `Buy ${PRO.days.month} days`, year: "Buy 1 year" } },
     was: "12 single months:", now: "Yearly price:", less: "less than 12 single months", each: (price: string, saved: string) => `${price} a month, ${saved} saved a year`, times: (n: string) => `${n} a day`,
     what: "What you get", feature: "Uses a day", free: "Free account", pro: "Pro", none: "No limit", closed: "–",
-    same: "Without a limit in both", rows: "Extensions the lists and pages show, all together", holds: "Extensions on My extensions", ads: "Sponsors on the site", shown: "Shown", hidden: "Hidden",
-    credits: { title: CREDITS_EN, fact: CREDITS_EN, most: (checks: string, files: string) => `. A day ends at ${checks} instant checks and ${files} files, credits or not`, lede: "For days when the daily uses run out, with a free account or with Pro", unit: (n: string) => `${n} credits`, each: (price: string, n: string) => `${price} for ${n} credits`, choose: "How many credits", buy: "Buy credits", good: `Good for ${CREDITS.days} days, paid once`, takes: "One use takes", rest: "Everything else with a daily number", not: "Not covered" },
+    same: "Without a limit in both", rows: "Extensions the lists and pages show, all together", month: `The same in ${LIMITS.monthDays} days`, holds: "Extensions on My extensions", ads: "Sponsors on the site", shown: "Shown", hidden: "Hidden",
+    credits: { title: CREDITS_EN, fact: CREDITS_EN, most: (checks: string, files: string | null) => `. A day ends at ${checks} instant checks${files ? ` and ${files} files` : ""}, credits or not`, lede: "For days when the daily uses run out, with a free account or with Pro", unit: (n: string) => `${n} credits`, each: (price: string, n: string) => `${price} for ${n} credits`, choose: "How many credits", buy: "Buy credits", good: `Good for ${CREDITS.days} days, paid once`, takes: "One use takes", rest: "Everything else with a daily number", not: "Not covered" },
     how: "Good to know",
     card: [
       ["Payment", "You pay by card, Apple Pay, Google Pay or Link on a page of Stripe, which can show the price in your own currency. Taxes are included"],
@@ -57,8 +57,8 @@ const WORDS = {
     trying: "用来体验", renews: "自动续费，随时可取消", once: "一次性付款，不自动续费", start: "注册免费账号", above: "次数同上", get: { usd: { month: "按月订阅", year: "按年订阅" }, yuan: { month: `购买 ${PRO.days.month} 天`, year: "购买 1 年" } },
     was: "按月买 12 次：", now: "按年的价格：", less: "比按月买 12 次便宜", each: (price: string, saved: string) => `相当于每月 ${price}，一年省 ${saved}`, times: (n: string) => `每天 ${n} 次`,
     what: "包含什么", feature: "每天次数", free: "免费账号", pro: "Pro", none: "不限", closed: "–",
-    same: "两种都不限次数", rows: "列表和页面里看到的插件，合计", holds: "“我的插件”能放几个", ads: "网站上的赞助", shown: "显示", hidden: "不显示",
-    credits: { title: "点数充值", fact: CREDITS_ZH, most: (checks: string, files: string) => `。用点数也算在内，每天最多查词 ${checks} 次、下载 ${files} 次`, lede: "当天的次数用完后自动扣点，免费账号和 Pro 都能买", unit: (n: string) => `${n} 点`, each: (price: string, n: string) => `${n} 点 ${price}`, choose: "买多少点", buy: "购买点数", good: `一次性付款，${CREDITS.days} 天内有效`, takes: "每次扣几点", rest: "其他有每天次数的功能", not: "不能用点数" },
+    same: "两种都不限次数", rows: "列表和页面里看到的插件，合计", month: `同上，${LIMITS.monthDays} 天合计`, holds: "“我的插件”能放几个", ads: "网站上的赞助", shown: "显示", hidden: "不显示",
+    credits: { title: "点数充值", fact: CREDITS_ZH, most: (checks: string, files: string | null) => `。用点数也算在内，每天最多查词 ${checks} 次${files ? `、下载 ${files} 次` : ""}`, lede: "当天的次数用完后自动扣点，免费账号和 Pro 都能买", unit: (n: string) => `${n} 点`, each: (price: string, n: string) => `${n} 点 ${price}`, choose: "买多少点", buy: "购买点数", good: `一次性付款，${CREDITS.days} 天内有效`, takes: "每次扣几点", rest: "其他有每天次数的功能", not: "不能用点数" },
     how: "购买前请看",
     card: [
       ["付款", "在 Stripe 的页面上用信用卡、Apple Pay、Google Pay 或 Link 付款，页面可能换算成你当地的货币。价格已含税"],
@@ -167,10 +167,10 @@ export function pricingPage(frame: string, lang: BlogLang, offer: ProOffer, rule
 ${columns(lang, offer, rules, way, true)}
 <div class="prmore"><section class="md"><h2>${w.what}</h2>
 <table class="prtable"><thead><tr><th>${w.feature}</th><th>${w.free}</th><th>${w.pro}</th></tr></thead>
-<tbody>${limited.map((x) => html`<tr><td>${nameOf(x.f, lang)}</td><td>${count(x.member, lang)}</td><td>${count(x.pro, lang)}</td></tr>`)}<tr><td>${w.rows}</td><td>${count(caps.rows.member, lang)}</td><td>${count(caps.rows.pro, lang)}</td></tr><tr><td>${w.holds}</td><td>${holds.member}</td><td>${holds.pro}</td></tr><tr><td>${w.ads}</td><td>${w.shown}</td><td>${w.hidden}</td></tr></tbody></table>
+<tbody>${limited.map((x) => html`<tr><td>${nameOf(x.f, lang)}</td><td>${count(x.member, lang)}</td><td>${count(x.pro, lang)}</td></tr>`)}<tr><td>${w.rows}</td><td>${count(caps.rows.member, lang)}</td><td>${count(caps.rows.pro, lang)}</td></tr><tr><td>${w.month}</td><td>${count(caps.month.member, lang)}</td><td>${count(caps.month.pro, lang)}</td></tr><tr><td>${w.holds}</td><td>${holds.member}</td><td>${holds.pro}</td></tr><tr><td>${w.ads}</td><td>${w.shown}</td><td>${w.hidden}</td></tr></tbody></table>
 ${same.length ? html`<p class="prsame"><span>${w.same}</span>${same.map((x) => html`<span>${nameOf(x.f, lang)}</span>`)}</p>` : null}
 <h2>${w.how}</h2>
-<dl class="prfacts">${[...(way === "usd" ? w.card : w.facts), ...w.both].filter(([k]) => k !== CREDITS_EN && k !== CREDITS_ZH || sellsCredits(way === "usd" ? offer.sub! : offer.once!)).map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}${k === w.credits.fact ? w.credits.most(count(caps.check, lang), count(caps.download, lang)) : null}</dd></div>`)}</dl></section>
+<dl class="prfacts">${[...(way === "usd" ? w.card : w.facts), ...w.both].filter(([k]) => k !== CREDITS_EN && k !== CREDITS_ZH || sellsCredits(way === "usd" ? offer.sub! : offer.once!)).map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}${k === w.credits.fact ? w.credits.most(count(caps.check, lang), limited.some((x) => x.f === "download") ? count(caps.download, lang) : null) : null}</dd></div>`)}</dl></section>
 <p class="bgfacts"><a href="${legal}terms">${w.terms}</a><a href="${legal}privacy">${w.privacy}</a><a href="${legal}commerce">${w.seller}</a><a href="mailto:${CONTACT}">${CONTACT}</a></p></div>`.value;
   return frame.replace(STAND_IN, () => main);
 }

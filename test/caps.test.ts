@@ -61,7 +61,7 @@ describe("rows a day", () => {
     for (let i = 0; i < 5; i++) expect((await boss.ask(all(i))).status).toBe(200);
     await s.settle();
     const who = s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'ann@x.test'")[0].id, p = await boss.json<AdminUserPage>(`/api/admin/user?id=${who}`);
-    expect(p.rows).toEqual({ today: 200, limit: 120 });
+    expect(p.rows).toEqual({ today: 200, limit: 120, month: 200, monthLimit: 5000 });
     // set back to 0 by an administrator, it goes on
     await boss.ask("/api/admin/user-uses", { body: { id: who, feature: "all", n: 0 } });
     expect((await ann.ask(all(1))).status).toBe(200);
@@ -105,6 +105,20 @@ describe("rows a day", () => {
     expect(await spent()).toBe(200); // one counted so far: the big ones were not
     expect(await spent()).toBe(429);
   });
+  test("a script that takes a day's share every day is stopped by the 30 days, also through MCP, until enough of them have passed", async () => {
+    const { s, ann, mcp } = await start({ rows: { visitor: 10, member: 120, pro: 200 }, month: { member: 300, pro: 900 }, network: 1000 });
+    const who = s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'ann@x.test'")[0].id, DAY = 86400_000, day = (ago: number) => new Date(Date.now() - ago * DAY).toISOString().slice(0, 10);
+    // 31 days ago no longer counts
+    for (const [ago, n] of [[31, 5000], [29, 40], [20, 120], [1, 120]]) s.rows("INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, ?, 'rows', ?)", who, day(ago), n as never);
+    expect((await ann.ask(all(0))).status).toBe(200); // 280 of 300, then 330
+    const r = await ann.ask(all(1)), b = (await r.json()) as DayOver;
+    expect([r.status, b.cap, b.rows, b.month, b.limit, b.pro]).toEqual([429, true, true, true, 300, { limit: 900 }]);
+    // the 40 of 29 days ago leave tomorrow, and 290 are fewer than 300
+    expect(new Date(b.resets).toISOString().slice(0, 10)).toBe(day(-1));
+    expect((await mcp(ann, "find_extension", { query: "word9" })).content[0].text).toContain("300 extensions in 30 days");
+    s.rows("UPDATE feature_uses SET n = 0 WHERE feature = 'rows' AND day = ?", day(20));
+    expect((await ann.ask(all(1))).status).toBe(200);
+  });
   test("rows are the things with an extension's id, however deep", () => {
     expect(rowsIn({ item: { id: id(1) }, siblings: [{ id: id(2) }, { id: id(3), deep: { x: [{ id: id(4) }] } }], history: [{ day: "2026-12-01" }], id: "x" })).toBe(4);
   });
@@ -129,12 +143,26 @@ test("checks and downloads end somewhere even where no limit is set", () => {
   expect(capOf(r, "check", { ...ann, person: { ...ann.person, role: "admin" } })).toBeNull();
 });
 
+test("files are part of no account, and an administrator can open them again", async () => {
+  const s = site({ LOGIN: "try" }), boss = s.browser(), ann = s.browser();
+  await boss.byCode("boss@x.test");
+  await ann.byCode("ann@x.test");
+  const set = (member: number) => boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, download: { visitor: 0, member, pro: member } } } });
+  expect([LIMITS.first.download, (await set(0)).status]).toEqual([{ visitor: 0, member: 0, pro: 0 }, 200]);
+  for (const p of ["/data/export/terms.csv", "/data/runs/2026-12-23/new.csv", "/data/runs/2026-12-23/report.csv"]) expect([p, (await ann.ask(p)).status, (await boss.ask(p)).status]).toEqual([p, 403, 200]);
+  expect((await ann.ask("/data/index/terms.json", { headers: { "Sec-Fetch-Mode": "navigate" } })).status).toBe(403);
+  // what the pages read themselves stays
+  expect((await ann.ask("/data/index/terms.json")).status).toBe(200);
+  await set(1);
+  expect((await ann.ask("/data/export/terms.csv")).status).toBe(200);
+});
+
 test("the settings: kept when a page sends none, and what cannot be is refused", async () => {
   const { boss } = await start({ live: 77 });
   await boss.ask("/api/admin/limits", { body: rules() });
   const p = await boss.json<AdminLimits>("/api/admin/limits");
   expect([p.caps.live, p.rules.caps?.live]).toEqual([77, 77]);
-  for (const c of [{ live: 0 }, { check: 1.5 }, { rows: { visitor: 1, member: 9, pro: 5 } }, { rows: { visitor: 9, member: 5, pro: 9 } }, { network: 1 }]) expect(typeof readRules(rules(caps(c)))).toBe("string");
+  for (const c of [{ live: 0 }, { check: 1.5 }, { rows: { visitor: 1, member: 9, pro: 5 } }, { rows: { visitor: 9, member: 5, pro: 9 } }, { month: { member: 9, pro: 99_000 } }, { month: { member: 9000, pro: 8000 } }, { network: 1 }]) expect(typeof readRules(rules(caps(c)))).toBe("string");
 });
 
 describe("store pages for everybody", () => {

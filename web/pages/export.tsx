@@ -5,7 +5,7 @@ import type { PageCtx } from "../../lean";
 import { overNote } from "../components/login";
 import { readUses } from "../lib/left";
 import { creditsAt } from "../lib/uses";
-import { over } from "../lib/me";
+import { over, shut } from "../lib/me";
 import { Facts } from "../components/ui";
 import { feedKey, load, q, show, title } from "../lib/site";
 import { ALERT_CHIP, AlertChip } from "../components/alerts";
@@ -15,7 +15,7 @@ import { DAYS } from "../lib/files";
 /** Read with the page's code when a link to it is pointed at. */
 export const reads = () => ["/data/feed.json", DAYS];
 
-/** /export: how to follow the scan (feed, Slack, e-mail) and every file that can be downloaded. */
+/** /export: how to follow the scan (feed, Slack, e-mail) and every file that can be downloaded, while files are open. */
 export default async function exportPage(ctx: PageCtx) {
   // sent here by a file that was refused (src/index.ts)
   if (ctx.query.has("over")) {
@@ -42,15 +42,15 @@ export default async function exportPage(ctx: PageCtx) {
     </div>,
     <h2>Latest alerts</h2>,
     table,
-    <h2>Downloads</h2>,
-    <div class="card">
+    // nothing to take while files are closed to this person (/app/admin/limits)
+    ...(shut("download") ? [] : [<h2>Downloads</h2>, <div class="card">
       <p><a href="/data/export/terms.csv">terms.csv</a>: every checked term on every day (entrants, their users, leader users, verdict, score).</p>
       <p><Facts>{[<a href="/data/index/days.json">days.json</a>, <a href="/data/index/terms.json">terms.json</a>, <a href="/data/feed.json">feed.json</a>]}</Facts></p>
       <table>
         <thead><tr><th>day</th><th>files</th></tr></thead>
         <tbody>{ds.slice(0, 30).map((d) => <tr><td class="mono"><a href={`/day/${d}`}>{d}</a></td><td><Facts>{files(d)}</Facts></td></tr>)}</tbody>
       </table>
-    </div>,
+    </div>]),
   );
   if (!alerts.length) return void table.append(<p class="meta">Nothing yet.</p>);
   const alertDays = alerts.map((a) => a.day).sort();

@@ -53,14 +53,18 @@ jobs:
           set -o pipefail
           bun run staging:deploy | tee deploy.log
       - name: Give the Worker its keys
-        # only what staging may have: no Google or GitHub login, no key that starts jobs, and Stripe's test keys
+        # only what staging may have: OAuth apps of its own for Google and GitHub, Stripe's test keys, and no key that starts jobs
         env:
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
           ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+          LOGIN_GOOGLE_ID: ${{ secrets.STAGING_LOGIN_GOOGLE_ID }}
+          LOGIN_GOOGLE_SECRET: ${{ secrets.STAGING_LOGIN_GOOGLE_SECRET }}
+          LOGIN_GITHUB_ID: ${{ secrets.STAGING_LOGIN_GITHUB_ID }}
+          LOGIN_GITHUB_SECRET: ${{ secrets.STAGING_LOGIN_GITHUB_SECRET }}
           STRIPE_SECRET_KEY: ${{ secrets.STAGING_STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STAGING_STRIPE_WEBHOOK_SECRET }}
         run: |
-          for name in ADMIN_EMAILS ALERT_EMAIL_TO STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
+          for name in ADMIN_EMAILS ALERT_EMAIL_TO LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
             value="${!name}"
             [ -n "$value" ] || continue
             printf '%s' "$value" | bunx wrangler secret put "$name" -c staging.jsonc

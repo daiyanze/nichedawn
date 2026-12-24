@@ -92,7 +92,10 @@ export function trendDays(term: string, idx: TermIndex, hist: TermHistory, scanD
 
 /** Users of new entrants over the days a term was checked, as a small smooth area; at 2, of the biggest new entrant alone. */
 export function spark(byDay: TermIndex[string] | undefined, ds: string[], at: 1 | 2 = 1, W = 90, H = 22): string {
-  const vals = byDay ? ds.filter((d) => byDay[d]).map((d) => byDay[d][at]) : [];
+  return sparkOf(byDay ? ds.filter((d) => byDay[d]).map((d) => byDay[d][at]) : [], W, H);
+}
+/** The same from the numbers alone, oldest first. */
+export function sparkOf(vals: number[], W = 90, H = 22): string {
   if (!vals.length) return "";
   if (vals.length < 2) return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMid meet"><circle cx="${W - 3}" cy="${H / 2}" r="2" fill="var(--series-1)"/></svg>`;
   const mx = Math.max(...vals, 1), mn = Math.min(...vals);

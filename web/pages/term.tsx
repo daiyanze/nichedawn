@@ -8,12 +8,12 @@ import { effect, setParam, signal } from "../../lean";
 import { Help } from "../components/ui";
 import { app, bindTips, fmt, load, q, show, summaryOf, title } from "../lib/site";
 import { BriefView, loadBrief } from "../components/brief";
-import { PAYOFF, TERMS } from "../lib/files";
+import { PAYOFF } from "../lib/files";
 import { NotLoaded, underSummary } from "../components/summary";
 import { loadStores, OtherStores } from "../components/stores";
 
 /** Read with the page's code when a link to it is pointed at. */
-export const reads = () => [TERMS, PAYOFF];
+export const reads = () => [PAYOFF];
 
 /** The trend block: a measure picker, the chart with its status band, and the days the status changed. */
 function Trend({ term, idx, hist, scanDays }: { term: string; idx: TermIndex; hist: TermHistory; scanDays: string[] }) {
@@ -66,9 +66,8 @@ export default async function termPage() {
   // the Worker's title says more to a search engine than the term alone
   if (!first) title(term);
   if (!first) show(<h1>{term}</h1>, <p class="loading">Reading the store…</p>);
-  const [got, stores, payoff, idx, days] = await Promise.all([
+  const [got, stores, payoff, days] = await Promise.all([
     first ? loadBrief(term).catch((e) => ({ error: String(e) })) : loadBrief(term), loadStores(term), load<Payoff | null>("/data/index/payoff.json").catch(() => null),
-    load<TermIndex>("/data/index/terms.json").catch(() => ({} as TermIndex)),
     load<Record<string, DayMeta>>("/data/index/days.json").catch(() => ({} as Record<string, DayMeta>)),
   ]);
   if ("error" in got && first) return underSummary(first, <NotLoaded href={`/term?t=${q(term)}`} />);
@@ -77,6 +76,7 @@ export default async function termPage() {
   const from = got.day
     ? <>From the scan of <a href={`/day/${got.day}`}>{got.day}</a></>
     : `The daily scan has not written a brief for this term; this one was read from the store now${r?.partial ? ` and counts ${fmt(r.counted)} of ${fmt(r.matched)} matching extensions` : ""}.`;
+  const idx: TermIndex = got.readings && Object.keys(got.readings).length ? { [term]: got.readings } : {};
   const hist: TermHistory = got.history && Object.keys(got.history).length ? { [term]: got.history } : {};
   const trend = (idx[term] || hist[term]) && (
     <>

@@ -15,6 +15,7 @@ import { isBanned } from "./tokens";
 import { monitor, rangeOf } from "./traffic";
 import { countOpen, handle, listRequests, reread, RequestError } from "./requests";
 import { capsOf, limitsPage, nextDay, readRules, rulesOf, saveRules, setFor, setUses } from "./rules";
+import { clearSeen } from "./seen";
 import { creditsLeft } from "./credits";
 import { adminPro, countPro, proDone, ProError, proUntil, saveSale, type ProEnv } from "./pro";
 import { checkLink, countSponsors, handleSponsor, listSponsors, SponsorError } from "./sponsors";
@@ -245,6 +246,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     case "user-uses": {
       const r = await setUses(env, id, b?.feature, b?.n, now);
       if (typeof r === "string") return fail(400, r);
+      if (b?.feature === "all") await clearSeen(env, id, now);
       await log(r.log).all();
       return done((await one(env, id, now))!);
     }

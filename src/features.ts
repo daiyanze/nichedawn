@@ -11,12 +11,16 @@ const USES: Record<string, Feature> = {
   "/api/signals": "signals", "/api/follow": "following", "/api/mine": "mine", "/api/listing": "listing", "/feed.xml": "feed", "/follow.xml": "feed",
   // every opened term page asks this once; the rest of what it reads is shared with other pages
   "/api/stores": "term",
+  // a list of terms opened; its other pages and views say more=1 (index.ts) and end with the day's terms (seen.ts)
+  "/api/terms": "terms",
   "/data/today.json": "today", "/data/record.json": "record", "/data/index/replay.json": "replay", "/data/weekly.json": "reports",
 };
 const DAY_FILE = /^\/data\/runs\/[\d-]+\/([\w-]+\.\w+)$/;
 
+/** Every term with its readings: the pages ask for the part they show (index.ts). */
+const READINGS = "/data/index/terms.json";
 /** What the files page and a day's page only link to: taking one is a download, however it is asked for. */
-const TAKEN = ["report.csv", "new.csv", "new.txt", "gaps.json", "summary.md"];
+const TAKEN = ["judged.csv", "report.csv", "new.csv", "new.txt", "gaps.json", "summary.md"];
 
 /** In the order the admin's page lists them. */
 export const FEATURES: Feature[] = ["today", "check", "term", "terms", "extension", "mine", "listing", "search", "lists", "publisher", "ports", "signals", "reports", "record", "replay", "following", "feed", "download", "mcp"];
@@ -26,12 +30,9 @@ export function useAt(req: Request, url: URL): Feature | null {
   const path = url.pathname;
   // the pages read files of /data/ themselves; one opened from a link is somebody taking the file
   if (path.startsWith("/data/") && req.headers.get("Sec-Fetch-Mode") === "navigate") return "download";
-  // the lists of terms read the same files as Today, and say so
-  if (path.startsWith("/data/") && url.searchParams.get("for") === "terms") return "terms";
-  // every term with its latest numbers: only the lists of terms read it
-  if (path === "/data/index/latest.csv") return "terms";
+  if (path === "/api/terms" && url.searchParams.has("more")) return null;
   const file = DAY_FILE.exec(path)?.[1];
-  if (path.startsWith("/data/export/") || (file && TAKEN.includes(file))) return "download";
+  if (path === READINGS || path.startsWith("/data/export/") || (file && TAKEN.includes(file))) return "download";
   if (file === "day.json") return "reports";
   return Object.hasOwn(USES, path) ? USES[path] : null;
 }
@@ -40,17 +41,21 @@ export function useAt(req: Request, url: URL): Feature | null {
 const FILES: Record<string, Feature[]> = {
   // part of an extension's page, whose use /api/item already counts
   "/api/firefox": ["extension"],
-  // a term page's and the side panel's part of the files that nobody gets whole (index.ts)
+  // the parts the pages and the side panel show of the files that nobody gets whole (index.ts)
   "/api/term": ["term"],
-  "/api/left": ["term"],
+  "/api/new": ["term"],
+  "/api/marks": ["today"],
+  "/api/readings": ["following"],
+  "/api/suggest": ["following"],
+  // the terms alone, which the public pages list as well
+  "/api/names": ["today", "terms", "term", "following", "reports"],
   "/data/index/days.json": FEATURES,
-  "/data/index/terms.json": ["today", "terms", "term", "following", "reports", "download"],
-  "/data/index/latest.csv": ["terms"],
+  [READINGS]: ["download"],
   "/data/index/payoff.json": ["term", "record"],
   "/data/devs.json": ["publisher"],
   "/data/feed.json": ["feed", "download"],
 };
-const DAY_FILES: Record<string, Feature[]> = { "day.json": ["reports", "download"], "judged.csv": ["today", "terms", "term", "download"] };
+const DAY_FILES: Record<string, Feature[]> = { "day.json": ["reports", "download"] };
 
 /** The features an address belongs to. None: it stays closed to whoever is not logged in (gate.ts). */
 export function featuresOf(path: string): Feature[] {
@@ -74,7 +79,9 @@ export const internal = (path: string) => /%|\\|\/\//.test(path) || (path.starts
 /** The answers made of rows about extensions, picked by whoever asks: asked often enough they add up to the whole store, so their rows are counted (rules.ts). */
 const ROWS = new Set(["/api/board", "/api/items", "/api/item", "/api/dev", "/api/follow", "/api/firefox", "/api/stores", "/api/term", "/follow.xml"]);
 export const givesRows = (path: string) => ROWS.has(path);
-/** The same for the tools of the MCP server. */
+/** The tools of the MCP server that tell about one term, counted like a term on the site (seen.ts). */
+export const TERM_TOOLS = new Set(["get_term", "get_brief"]);
+/** The rows of the tools of the MCP server. */
 export const ROW_TOOLS = new Set(["find_extension", "get_store_activity", "list_extensions", "get_extension", "get_other_stores", "get_brief"]);
 /** The header an answer says its rows in, inside the Worker only. */
 export const ROWS_HEADER = "X-Rows";

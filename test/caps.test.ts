@@ -126,12 +126,12 @@ describe("rows a day", () => {
 
 test("the files nobody's page reads are closed, also under another spelling, and to an account; an administrator may look", async () => {
   const { ann, boss, out } = await start({});
-  for (const p of ["/data/names/0.txt", "/data/sitemap.xml", "/data/index/wins.json", "/data/index/history.json", "/data/runs/2026-12-23/briefs.json", "/data/runs/2026-12-23/refresh.csv", "/data/runs/2026-12-23/evidence.json", "/data/runs/2026-12-23/mine.json", "/%64ata/names/0.txt", "/data/%6eames/0.txt", "/data//names/0.txt"]) {
+  for (const p of ["/data/names/0.txt", "/data/sitemap.xml", "/data/index/wins.json", "/data/index/latest.csv", "/data/index/history.json", "/data/runs/2026-12-23/briefs.json", "/data/runs/2026-12-23/refresh.csv", "/data/runs/2026-12-23/evidence.json", "/data/runs/2026-12-23/mine.json", "/%64ata/names/0.txt", "/data/%6eames/0.txt", "/data//names/0.txt"]) {
     expect([p, internal(p), (await ann.ask(p)).status, (await out.ask(p)).ok]).toEqual([p, true, 404, false]);
   }
   expect((await boss.ask("/data/names/0.txt")).status).toBe(200);
   // what the pages and the browser extension read
-  for (const p of ["/data/index/terms.json", "/data/index/latest.csv", "/data/devs.json", "/data/listed.bin", "/data/runs/2026-12-23/judged.csv", "/data/runs/2026-12-23/new.csv", "/data/export/terms.csv"])
+  for (const p of ["/data/index/days.json", "/data/devs.json", "/data/listed.bin", "/data/runs/2026-12-23/new.csv", "/data/export/terms.csv"])
     expect([p, (await ann.ask(p)).status]).toEqual([p, 200]);
 });
 
@@ -149,10 +149,10 @@ test("files are part of no account, and an administrator can open them again", a
   await ann.byCode("ann@x.test");
   const set = (member: number) => boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, download: { visitor: 0, member, pro: member } } } });
   expect([LIMITS.first.download, (await set(0)).status]).toEqual([{ visitor: 0, member: 0, pro: 0 }, 200]);
-  for (const p of ["/data/export/terms.csv", "/data/runs/2026-12-23/new.csv", "/data/runs/2026-12-23/report.csv"]) expect([p, (await ann.ask(p)).status, (await boss.ask(p)).status]).toEqual([p, 403, 200]);
-  expect((await ann.ask("/data/index/terms.json", { headers: { "Sec-Fetch-Mode": "navigate" } })).status).toBe(403);
+  for (const p of ["/data/export/terms.csv", "/data/index/terms.json", "/data/runs/2026-12-23/judged.csv", "/data/runs/2026-12-23/new.csv", "/data/runs/2026-12-23/report.csv"]) expect([p, (await ann.ask(p)).status, (await boss.ask(p)).status]).toEqual([p, 403, 200]);
+  expect((await ann.ask("/data/index/payoff.json", { headers: { "Sec-Fetch-Mode": "navigate" } })).status).toBe(403);
   // what the pages read themselves stays
-  expect((await ann.ask("/data/index/terms.json")).status).toBe(200);
+  expect((await ann.ask("/data/index/payoff.json")).status).toBe(200);
   await set(1);
   expect((await ann.ask("/data/export/terms.csv")).status).toBe(200);
 });

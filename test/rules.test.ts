@@ -88,8 +88,8 @@ describe("in force", () => {
   });
   test("a file shared by features is open while one of them is; taking it away is a download", async () => {
     const { out } = await start(open({ ...Object.fromEntries(FEATURES.map((f) => [f, [0, null]])), term: [null, null] }));
-    expect(await status(out.ask("/data/index/terms.json"))).toBe(200);
-    expect(await status(out.ask("/data/index/terms.json", { headers: { "Sec-Fetch-Mode": "navigate" } }))).toBe(401);
+    expect(await status(out.ask("/data/index/payoff.json"))).toBe(200);
+    expect(await status(out.ask("/data/index/payoff.json", { headers: { "Sec-Fetch-Mode": "navigate" } }))).toBe(401);
     expect(await status(out.ask("/data/record.json"))).toBe(401);
   });
   test("MCP is counted by the tool call, and an instant check made there is a check too", async () => {

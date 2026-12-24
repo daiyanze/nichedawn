@@ -545,9 +545,10 @@ describe("a subscription", () => {
     const rows = async (at: string) => [...(await (await out.ask(at)).text()).matchAll(/<tr><td>([^<]*)<\/td><td>([^<]*)<\/td><td>([^<]*)<\/td>/g)].map((m) => m.slice(1));
     const seen = await rows("/pricing");
     expect(seen.slice(0, FEATURES.length)).toEqual(FEATURES.map((f, i) => [FEATURE[f], (1000 + i).toLocaleString("en-US"), (2000 + i).toLocaleString("en-US")]));
-    expect(seen[FEATURES.length].slice(1)).toEqual([LIMITS.caps.rows.member, LIMITS.caps.rows.pro].map((n) => n.toLocaleString("en-US")));
-    expect(seen[FEATURES.length + 1].slice(1)).toEqual([LIMITS.caps.month.member, LIMITS.caps.month.pro].map((n) => n.toLocaleString("en-US")));
-    expect(seen[FEATURES.length + 2]).toEqual(["Extensions on My extensions", "7", "77"]);
+    expect(seen[FEATURES.length].slice(1)).toEqual([LIMITS.caps.terms.member, LIMITS.caps.terms.pro].map((n) => n.toLocaleString("en-US")));
+    expect(seen[FEATURES.length + 1].slice(1)).toEqual([LIMITS.caps.rows.member, LIMITS.caps.rows.pro].map((n) => n.toLocaleString("en-US")));
+    expect(seen[FEATURES.length + 2].slice(1)).toEqual([LIMITS.caps.month.member, LIMITS.caps.month.pro].map((n) => n.toLocaleString("en-US")));
+    expect(seen[FEATURES.length + 3]).toEqual(["Extensions on My extensions", "7", "77"]);
     // the same number for both is still a limit; what is closed for both is not offered
     expect((await save(undefined, { ...all, check: { visitor: 0, member: 4, pro: 4 }, mcp: { visitor: 0, member: 0, pro: 0 } })).status).toBe(200);
     const next = await rows("/pricing");

@@ -1,4 +1,4 @@
-/** Which terms the Following page offers: the ones the scan has readings of, matched to what is typed, or the ones worth a look when nothing is. No DOM here, so it can be tested. */
+/** Which terms the Following page offers: the ones the scan has readings of, matched to what is typed, or the ones worth a look when nothing is. The Worker asks this (src/termlist.ts). No DOM here, so it can be tested. */
 import { toks } from "../../src/check";
 import { CHECK } from "../../src/config";
 import type { TermIndex } from "../../src/types";
@@ -31,9 +31,9 @@ export function worthFollowing(idx: TermIndex, followed: string[], n: number): S
 }
 
 /** The n terms on the cards after one of them is followed: the others stay where they were, and the next best takes the place that is free. */
-export function inPlace(best: Suggestion[], shown: string[], n: number): Suggestion[] {
+export function inPlace<T extends Suggestion>(best: T[], shown: string[], n: number): T[] {
   const by = new Map(best.map((x) => [x.term, x])), next = best.filter((x) => !shown.includes(x.term));
-  return Array.from({ length: n }, (_, i) => by.get(shown[i]) ?? next.shift()).filter((x) => !!x);
+  return Array.from({ length: n }, (_, i) => by.get(shown[i]) ?? next.shift()).filter((x): x is T => !!x);
 }
 
 /** The terms that have what is typed: at their start, then at the start of a word, then anywhere; of equals the one with more users first. */

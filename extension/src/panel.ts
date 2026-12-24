@@ -15,11 +15,12 @@ import { Data } from "./data";
 import { SampleData } from "./sample";
 import { compare, readInstalled, type Found, type Installed, type Report } from "./installed";
 import { days, langOf, mineRest, termCount, windowLeft, num, pct, siteText, statusLabel, users, verdictLabel, WORDS, type Lang } from "./i18n";
-import type { NewTerm, Reading } from "./model";
+import type { Reading } from "./model";
 import { tokenIn, TokenStore } from "./token";
 import { cleanWords, placeOf, type Place } from "./url";
 import { buildBrief, conclusion, itemUrl, termUrl } from "./words";
 import type { Status } from "../../src/score";
+import type { NewTerm } from "../../src/termlist";
 import type { VerdictKind } from "../../src/types";
 import { ic, type IconName } from "../../web/components/icons";
 import { statusCls, termChart } from "../../web/components/termchart";
@@ -273,9 +274,9 @@ function noneView(term: string, n: number, err?: ApiError): HTMLElement {
     err ? state(err.kind, undefined, detailOf(err)) : null);
 }
 
-function todayView(list: { day: string | null; terms: NewTerm[] }): HTMLElement {
+function todayView(list: { day: string | null; n: number; terms: NewTerm[] }): HTMLElement {
   return h("section", { class: "today" },
-    h("div", { class: "hrow" }, h("h2", {}, W.today), list.day ? h("span", { class: "facts sub" }, h("span", {}, list.day), h("span", {}, termCount(list.terms.length, L))) : null),
+    h("div", { class: "hrow" }, h("h2", {}, W.today), list.day ? h("span", { class: "facts sub" }, h("span", {}, list.day), h("span", {}, termCount(list.n, L))) : null),
     list.terms.length ? h("div", {},
       h("div", { class: "cols", "aria-hidden": "true" }, h("span", {}, W.colTerm), h("span", {}, W.colAge), h("span", {}, W.entrants), h("span", {}, W.colLeft)),
       h("ul", { class: "terms" }, ...list.terms.map((t) => {

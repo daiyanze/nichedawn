@@ -1,11 +1,10 @@
 /**
  * The service worker: opens the side panel from the toolbar icon, and once a day puts the number of
- * today's new terms on the icon's badge. It reads two small files of the site and nothing else.
+ * today's new terms on the icon's badge. It asks the site for that number and nothing else.
  */
 import * as api from "./api";
 import { nextRefresh } from "./cache";
 import { REFRESH_UTC } from "./config";
-import { latestDay, newTerms } from "./model";
 import { TokenStore } from "./token";
 
 const ALARM = "badge";
@@ -15,8 +14,7 @@ api.useToken(() => mine.get());
 async function refreshBadge(): Promise<void> {
   try {
     api.forget();
-    const day = latestDay(await api.days());
-    const n = day ? newTerms(await api.termIndex(), day).length : 0;
+    const { day, n } = await api.freshCount();
     await chrome.action.setBadgeBackgroundColor({ color: "#c2410c" });
     await chrome.action.setBadgeTextColor?.({ color: "#ffffff" });
     await chrome.action.setBadgeText({ text: n > 0 ? String(n) : "" });

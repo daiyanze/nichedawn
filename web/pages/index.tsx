@@ -13,19 +13,20 @@
  */
 import { computed, effect, signal } from "../../lean";
 import { PLATFORMS, TODAY, type OpenItem, type Platform, type Today, type TodayItem } from "../../src/today";
-import type { DayMeta, TermIndex } from "../../src/types";
-import { called, termTable, type TermSort } from "../components/termtable";
-import { change } from "../components/termchart";
+import { SHOWN, type MarksAnswer } from "../../src/termlist";
+import type { DayMeta } from "../../src/types";
+import { paged, pageQuery } from "../components/paged";
+import { termTable } from "../components/termtable";
 import { Chip, Help, Icon, plural } from "../components/ui";
-import { DAYS, TERMS } from "../lib/files";
-import { apply, noFilters, termsFromCsv, type DayTerms, type Term } from "../lib/model";
-import { kept, load, q, request, show, title } from "../lib/site";
+import { DAYS } from "../lib/files";
+import type { TermSort } from "../lib/model";
+import { kept, load, q, show, title } from "../lib/site";
 
 /** Read with the page's code when a link to it is pointed at. */
-export const reads = () => [DAYS, TERMS, "/data/today.json"];
+export const reads = () => [DAYS, "/data/today.json"];
 
 /** How many past scans the Marked tab looks back over. */
-const LOOK_BACK = 7;
+const LOOK_BACK = SHOWN.scans;
 /** Rows a list shows before "All". */
 const ROWS = 12;
 
@@ -34,13 +35,6 @@ const num = (n: number) => n.toLocaleString("en-US");
 const TODAY_HIT = TODAY.hitUsers;
 const pct = (k: number, n: number) => (n ? (Math.round((k / n) * 1000) / 10).toFixed(1) : "0.0");
 const ago = (d: number | null) => (d === null ? "" : `${num(d)} ${plural(d, "day")}`);
-
-/** Does a term name the platform? The platform's words, whole, in the term. */
-const termOn = (term: string, key: string) => {
-  const p = PLATFORMS.find((x) => x.key === key);
-  const s = ` ${term.toLowerCase().replace(/[^a-z0-9]+/g, " ")} `;
-  return !!p && p.words.some((w) => s.includes(` ${w} `));
-};
 
 const ItemName = ({ x }: { x: { id: string; name: string } }) => (
   <a class="nm" href={`/item?id=${q(x.id)}`}><Icon id={x.id} px={18} /><span translate="no">{x.name}</span></a>
@@ -68,12 +62,6 @@ export default async function homePage() {
   if (!ds.length || !t) return show(<h1>Today in the store</h1>, <p class="meta">No finished scan yet.</p>);
   const meta = days[ds[0]];
 
-  // the terms of the latest scans; a missing day is skipped
-  const loaded: DayTerms[] = (await Promise.all(ds.map(async (day) => {
-    const r = await request(`/data/runs/${day}/judged.csv`).catch(() => null);
-    return r?.ok ? { day, terms: termsFromCsv(await r.text()) } : null;
-  }))).filter((d): d is DayTerms => !!d);
-
   // the platform the visitor builds for, kept between visits; one that is no longer listed counts as none
   const saved = kept.get("platform") ?? "";
   const host = signal(t.platforms.some((p) => p.key === saved) ? saved : "");
@@ -82,34 +70,41 @@ export default async function homePage() {
   const plat = computed(() => t.platforms.find((p) => p.key === host.value) ?? null);
   const base = pct(t.hit, t.n90);
 
-  // ---- the users trend of each term, for the tables
-  const idx = await load<TermIndex>(TERMS).catch(() => ({} as TermIndex));
-  const trendDays = Object.keys(days).sort();
-  const withTrend = (x: Term): Term => { const ch = change(idx[x.term]); return { ...x, users: ch.users, du: ch.du, first: ch.first }; };
-  const mineOnly = (x: Term) => !host.value || termOn(x.term, host.value);
+  // ---- one view at a time: the lists are tabs, the last one opened is kept
+  type View = "rising" | "marked" | "terms" | "open" | "platforms";
+  const VIEWS: View[] = ["rising", "marked", "terms", "open", "platforms"];
+  const want = new URLSearchParams(location.search).get("view") ?? kept.get("homeview") ?? "";
+  const view = signal<View>((VIEWS as string[]).includes(want) ? (want as View) : "rising");
+  effect(() => kept.set("homeview", view.value));
+
+  // ---- Marked: every term a recent scan called Build now or Watch, the newest call of each, with the day it was made. New terms: the
+  // latest scan's terms by early score. The Worker gives a page of either (src/termlist.ts marksPage), and how many both have
   const sort = signal<TermSort>({ key: "score", dir: -1 });
   const marksSort = signal<TermSort>({ key: "verdict", dir: -1 });
-
-  // ---- Marked: every term a recent scan called Build now or Watch, the newest call of each, with the day it was made
-  const markedOn = new Map<string, string>();
-  const marks: Term[] = [];
-  for (const d of loaded) for (const x of d.terms) if (called(x) && !markedOn.has(x.term)) { markedOn.set(x.term, d.day); marks.push(withTrend(x)); }
-  const marked = () => marks.filter(mineOnly);
-  const Marked = () => {
-    const rows = marked();
-    if (!rows.length) return <p class="meta">{host.value ? `No marked term about ${plat.value?.label} in the last ${plural(LOOK_BACK, "scan")}` : `No marked term in the last ${LOOK_BACK} scans`}</p>;
-    return termTable(rows, { idx, ds: trendDays, sort: marksSort, call: true, extra: ["marked on", (x) => markedOn.get(x.term) ?? ""] });
+  const query = () => {
+    const p = new URLSearchParams(), v = view.value;
+    if (host.value) p.set("host", host.value);
+    if (v === "marked" || v === "terms") {
+      const s = v === "marked" ? marksSort.value : sort.value;
+      p.set("list", v); p.set("sort", s.key); p.set("dir", s.dir > 0 ? "asc" : "desc");
+    }
+    return p.toString();
   };
-
-  // ---- New terms: the latest scan's terms with the Terms page's default filters, by early score; a marked term
-  // stays even when its status is filtered out (a Dormant Watch), and the call column shows it
-  const latest = (loaded[0]?.day === ds[0] ? loaded[0].terms : []).map(withTrend);
-  const shown = new Set(apply(latest, noFilters()));
-  const ranked = () => latest.filter((x) => (called(x) || shown.has(x)) && mineOnly(x));
+  const none: MarksAnswer & { of: string } = { marked: 0, terms: 0, rows: [], page: 0, of: "" };
+  // which list the rows are of, and for which platform: until the next answer is in, the old list is not shown as the new one
+  const read = async (s: string) => ({ ...(await load<MarksAnswer>(`/api/marks?${s}`)), of: new URLSearchParams(s).get("list") ?? "" });
+  const terms = paged({ first: await read(pageQuery(query())).catch(() => none), query, ask: read });
+  const Marked = () => {
+    const a = terms.answer.value;
+    if (a.of !== "marked") return <p class="meta">Loading…</p>;
+    if (!a.rows.length) return <p class="meta">{host.peek() ? `No marked term about ${plat.peek()?.label} in the last ${plural(LOOK_BACK, "scan")}` : `No marked term in the last ${LOOK_BACK} scans`}</p>;
+    return termTable(a.rows, { total: a.marked, page: a.page, by: terms, sort: marksSort, call: true, extra: ["marked on", (x) => x.on ?? ""] });
+  };
   const Ranked = () => {
-    const rows = ranked();
-    if (!rows.length) return <p class="meta">{host.value ? `No term about ${plat.value?.label} in the latest scan` : "No term in the latest scan"}</p>;
-    return termTable(rows, { idx, ds: trendDays, sort, call: true });
+    const a = terms.answer.value;
+    if (a.of !== "terms") return <p class="meta">Loading…</p>;
+    if (!a.rows.length) return <p class="meta">{host.peek() ? `No term about ${plat.peek()?.label} in the latest scan` : "No term in the latest scan"}</p>;
+    return termTable(a.rows, { total: a.terms, page: a.page, by: terms, sort, call: true });
   };
 
   // ---- where new extensions take off: a row per platform, the chosen one lit; a click picks it
@@ -135,14 +130,8 @@ export default async function homePage() {
     </select>
   );
 
-  // ---- one view at a time: the four lists are tabs, the last one opened is kept
-  type View = "rising" | "marked" | "terms" | "open" | "platforms";
-  const VIEWS: View[] = ["rising", "marked", "terms", "open", "platforms"];
-  const want = new URLSearchParams(location.search).get("view") ?? kept.get("homeview") ?? "";
-  const view = signal<View>((VIEWS as string[]).includes(want) ? (want as View) : "rising");
-  effect(() => kept.set("homeview", view.value));
   const count: Record<View, () => number> = {
-    rising: () => on(t.rising).length, marked: () => marked().length, terms: () => ranked().length, open: () => on(t.open).length, platforms: () => t.platforms.length,
+    rising: () => on(t.rising).length, marked: () => terms.answer.value.marked, terms: () => terms.answer.value.terms, open: () => on(t.open).length, platforms: () => t.platforms.length,
   };
   const NAMES: Record<View, string> = { rising: "Taking off", marked: "Marked", terms: "New terms", open: "Left open", platforms: "Platforms" };
   const Tab = ({ v }: { v: View }) => (

@@ -5,6 +5,7 @@
 import { HOSTS, JUDGE as J } from "../../src/config";
 import { earlyParts, earlyScore, statusOf, STATUSES, type Status } from "../../src/score";
 import type { Brief } from "../../src/brief";
+import type { TermIndex } from "../../src/types";
 import { daysLeft as clock } from "../../src/record";
 
 export { STATUSES, NEW_DAYS, earlyScore, statusOf, type Status } from "../../src/score";
@@ -38,6 +39,8 @@ export interface Term {
   users?: number;
   du?: number;
   first?: string;
+  /** the same users on each day a scan checked it, oldest first */
+  trend?: number[];
 }
 
 /** RFC 4180 CSV -> rows of strings. */
@@ -103,7 +106,7 @@ export function termsFromCsv(text: string): Term[] {
 }
 
 /** Note on each term what changed since the previous scan: first time checked, or a different status. */
-export function markMoves(today: Term[], previous: Term[] | null): Term[] {
+export function markMoves<T extends Term>(today: T[], previous: Term[] | null): T[] {
   if (!previous) return today;
   const was = new Map(previous.map((t) => [t.term, t.status]));
   return today.map((t) => {
@@ -111,6 +114,18 @@ export function markMoves(today: Term[], previous: Term[] | null): Term[] {
     const moved = p === undefined ? "First checked today" : p !== t.status ? `Was ${p} yesterday` : undefined;
     return moved ? { ...t, moved } : t;
   });
+}
+
+/** Build now 2, Watch 1, anything else 0: the scan's marked terms sort above the rest. */
+export const called = (t: { verdict: string }) => (t.verdict === "GO" ? 2 : t.verdict === "WATCH" ? 1 : 0);
+
+/** The order of a table of terms: a column up (1) or down (-1); of equals the best score first. */
+export type TermSort = { key: keyof Term; dir: number };
+/** The columns a table of terms can be sorted by. */
+export const SORTS = ["term", "verdict", "status", "score", "users", "du", "age", "entrants", "leaderUsers", "pace"] as const satisfies readonly (keyof Term)[];
+export function sortTerms<T extends Term>(terms: T[], { key, dir }: TermSort): T[] {
+  const val = (t: Term) => (key === "verdict" ? called(t) : ((t[key] ?? 0) as string | number));
+  return [...terms].sort((a, b) => { const A = val(a), B = val(b); return (A < B ? -1 : A > B ? 1 : 0) * dir || b.score - a.score || (a.term < b.term ? -1 : 1); });
 }
 
 /** What each tag of the scan says, in words for a reader. Unknown tags are shown as they are. */
@@ -237,16 +252,16 @@ export const DEFAULT_STATUS: Status[] = ["New", "Heating", "Crowded", "Taken"];
 export const noFilters = (): Filters => ({ status: [...DEFAULT_STATUS], min: 0, q: "", theme: "", brush: null });
 export const SWEET_SPOT: Brush = { ageMin: 0, ageMax: J.lateDays, paceMin: J.followerPace, paceMax: Infinity };
 
-export const inBrush = (t: Term, b: Brush | null) =>
+export const inBrush = (t: Pick<Term, "age" | "pace">, b: Brush | null) =>
   !b || (t.age >= b.ageMin && t.age <= b.ageMax && t.pace >= b.paceMin && t.pace <= b.paceMax);
 
 /** Every filter except the map box: the dots the map draws. */
-export function applyBase(terms: Term[], f: Filters): Term[] {
+export function applyBase<T extends Term>(terms: T[], f: Filters): T[] {
   const q = f.q.trim().toLowerCase();
   return terms.filter((t) => f.status.includes(t.status) && t.score >= f.min && (!f.theme || t.theme === f.theme) && (!q || t.term.includes(q)));
 }
 
-export const apply = (terms: Term[], f: Filters) => applyBase(terms, f).filter((t) => inBrush(t, f.brush));
+export const apply = <T extends Term>(terms: T[], f: Filters) => applyBase(terms, f).filter((t) => inBrush(t, f.brush));
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
@@ -306,7 +321,7 @@ export function similarity(t: Term, ref: Term): number {
   return Math.max(0, Math.min(100, Math.round(100 - d)));
 }
 
-export function mostSimilar(terms: Term[], ref: Term, n = 20): (Term & { match: number })[] {
+export function mostSimilar<T extends Term>(terms: T[], ref: Term, n = 20): (T & { match: number })[] {
   return terms.filter((t) => t.term !== ref.term && t.entrants > 0).map((t) => ({ ...t, match: similarity(t, ref) }))
     .sort((a, b) => b.match - a.match || b.score - a.score).slice(0, n);
 }
@@ -314,8 +329,8 @@ export function mostSimilar(terms: Term[], ref: Term, n = 20): (Term & { match: 
 /** Each term's status and early score on every day a scan judged it: term → day → [status, early score]. */
 export type TermHistory = Record<string, Record<string, [Status, number]>>;
 
-/** The answer of /api/term: the latest brief with its day (null: no scan wrote one), and the term's part of the history. */
-export interface TermAnswer { day: string | null; brief: Brief | null; history: TermHistory[string] }
+/** The answer of /api/term: the latest brief with its day (null: no scan wrote one), and the term's part of the history, of the readings (index/terms.json) and of the latest list. */
+export interface TermAnswer { day: string | null; brief: Brief | null; history: TermHistory[string]; days: TermIndex[string]; row: Term | null }
 
 /** The history from the judged.csv of each day (written at build time as data/index/history.json). */
 export function historyIndex(days: { day: string; csv: string }[]): TermHistory {

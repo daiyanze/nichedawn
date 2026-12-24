@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import type { CheckResult } from "../../src/live";
 import { termsFromCsv } from "../../web/lib/model";
-import { fromCheck, fromScan, newTerms, todayList, weekGrowth } from "../src/model";
+import { newOnes } from "../../src/termlist";
+import { fromCheck, fromScan, weekGrowth } from "../src/model";
 import { brief, idx } from "./fixtures";
 
 const CSV = `verdict,score,term,reasons,wave_days,newest_days,entrants,leader,leader_pace,best_follower_pace,max_users_relevant,n_10k_plus,status,early,s_early,s_growth,s_followers,tags
@@ -10,23 +11,21 @@ WATCH,34.7,local ai privacy,"first entrant 2 days ago",2,0,4,"HushPrompt (2, 2d)
 `;
 const rows = new Map(termsFromCsv(CSV).map((t) => [t.term, t]));
 
-test("a scan reading takes judged.csv, the brief and terms.json together", () => {
-  const r = fromScan("chatgpt dots", "2026-12-20", rows.get("chatgpt dots")!, brief, idx);
+test("a scan reading takes the row, the brief and the readings together", () => {
+  const r = fromScan("chatgpt dots", "2026-12-20", rows.get("chatgpt dots")!, brief, idx["chatgpt dots"]);
   expect(r).toMatchObject({ status: "New", early: 37, verdict: "WATCH", daysLeft: 5, age: 9, firstSeen: "2026-12-11", entrants: 1, matched: 3,
     leader: { name: "ChatGPT Dots for Chrome", users: 64 }, growth: { pct: 220, days: 8 }, source: "scan" });
   expect(r.rivals.map((x) => x.launched)).toEqual(["2026-12-11", "2026-06-03"]);
 });
 
 test("the week's growth uses a reading a week back, else the earliest", () => {
-  expect(weekGrowth(idx, "chatgpt dots", "2026-12-20")).toEqual({ pct: 220, days: 8, users: 64 });
-  expect(weekGrowth(idx, "chatgpt dots", "2026-12-16")).toEqual({ pct: 100, days: 4, users: 40 });
-  expect(weekGrowth(idx, "local ai privacy", "2026-12-20")).toBeNull();
+  expect(weekGrowth(idx["chatgpt dots"], "2026-12-20")).toEqual({ pct: 220, days: 8, users: 64 });
+  expect(weekGrowth(idx["chatgpt dots"], "2026-12-16")).toEqual({ pct: 100, days: 4, users: 40 });
+  expect(weekGrowth(idx["local ai privacy"], "2026-12-20")).toBeNull();
 });
 
 test("today's new terms are the ones first checked on the newest day", () => {
-  expect(newTerms(idx, "2026-12-20")).toEqual(["local ai privacy"]);
-  const list = todayList(["local ai privacy", "missing"], rows, { "local ai privacy": 12 });
-  expect(list).toEqual([{ term: "local ai privacy", status: "New", early: 35, age: 2, entrants: 4, daysLeft: 12 }]);
+  expect(newOnes(idx, "2026-12-20", [...rows.values()])).toEqual([{ term: "local ai privacy", status: "New", early: 35, age: 2, entrants: 4, daysLeft: 12 }]);
 });
 
 test("an instant check reads the Worker's answer", () => {

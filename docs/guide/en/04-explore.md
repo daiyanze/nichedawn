@@ -31,11 +31,13 @@ The count on the right says how many terms pass. **Reset** clears every filter.
 | View | Use it to |
 | --- | --- |
 | Table | sort by any column; best score first |
-| Opportunity map | see age against growth. Up means the leader gains more users a day, right means the term appeared more recently. Drag a box to select terms; the selection filters the other views too |
+| Opportunity map | see age against growth. Up means the leader gains more users a day, right means the term appeared more recently. The best 25 say their name when you point at them. Drag a box to select terms and read the names in it; the selection filters the other views too |
 | Lanes | one lane per status. Terms move to the right as a niche fills up |
 | Theme map | terms grouped by the product they are about. Bigger means the leader is growing faster, darker means a higher score |
 | More like this | pick a term, and the others are ranked by how much they resemble it today |
 | Compare | tick up to three terms and follow them day by day, by users, entrants or leader users |
+
+Terms come a page at a time, and how many different ones you are shown in a day has a limit. A term counts once a day, so sorting and going back cost nothing.
 
 The filters and the view live in the address, so a link reopens the same screen.
 

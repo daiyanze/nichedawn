@@ -1,9 +1,8 @@
 /**
  * One reading of a term, as the panel shows it, from either of the site's two sources:
  *
- * - the daily scan (a term it has checked): /data/index/terms.json says on which days, that day's
- *   /data/runs/<day>/judged.csv gives status, early score, age, entrants and the leader's pace, and
- *   /api/term?t= the biggest extensions, days left and the openings;
+ * - the daily scan (a term it has checked): /api/term?t= says on which days, with status, early score, age,
+ *   entrants and the leader's pace of the latest, the biggest extensions, days left and the openings;
  * - the instant check (/api/check?term=), for a term no scan has checked: the same rules on the
  *   extensions whose name has the term, answered by the Worker (src/live.ts CheckResult).
  *
@@ -64,23 +63,17 @@ export const addDays = (day: string, n: number) => new Date(Date.parse(day) + n 
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
 
 /** The last day the scan checked a term, or null. */
-export const lastDay = (idx: TermIndex, term: string): string | null => Object.keys(idx[term] ?? {}).sort().pop() ?? null;
-
-/** Terms the scan checked for the first time on `day` (the newest scan day): "today's new terms". */
-export function newTerms(idx: TermIndex, day: string): string[] {
-  return Object.entries(idx).filter(([, byDay]) => Object.keys(byDay).sort()[0] === day).map(([t]) => t);
-}
+export const lastDay = (byDay: TermIndex[string]): string | null => Object.keys(byDay).sort().pop() ?? null;
 
 /** The newest scan day in days.json. */
 export const latestDay = (days: Record<string, unknown>): string | null => Object.keys(days).sort().pop() ?? null;
 
 /**
- * The change of the new entrants' leader over about a week, from terms.json: the reading on `day`
+ * The change of the new entrants' leader over about a week, from its readings: the one on `day`
  * against the last one at least 7 days earlier, else the earliest one before `day`.
  */
-export function weekGrowth(idx: TermIndex, term: string, day: string): { pct: number; days: number; users: number } | null {
-  const byDay = idx[term];
-  const now = byDay?.[day];
+export function weekGrowth(byDay: TermIndex[string], day: string): { pct: number; days: number; users: number } | null {
+  const now = byDay[day];
   if (!now || now[2] <= 0) return null;
   const before = Object.keys(byDay).filter((d) => d < day).sort();
   if (!before.length) return null;
@@ -94,11 +87,11 @@ export function weekGrowth(idx: TermIndex, term: string, day: string): { pct: nu
 const rivalsOf = (b: Brief | undefined, day: string): Rival[] =>
   (b?.rivals ?? []).slice(0, MAX_RIVALS).map((r) => ({ id: r.id, name: r.name, users: r.users, launched: r.age === null ? null : addDays(day, -r.age) }));
 
-/** A reading from the scan of `day`: the term's row of that day's judged.csv and its brief. */
-export function fromScan(term: string, day: string, row: Term, brief: Brief | undefined, idx: TermIndex): Reading {
+/** A reading from the scan of `day`: the term's row, its brief and its readings. */
+export function fromScan(term: string, day: string, row: Term, brief: Brief | undefined, byDay: TermIndex[string]): Reading {
   const rivals = rivalsOf(brief, day);
   const leader = rivals[0] ? { name: rivals[0].name, users: rivals[0].users } : null;
-  const g = weekGrowth(idx, term, day);
+  const g = weekGrowth(byDay, day);
   const hasEntrants = row.entrants > 0;
   return {
     term, source: "scan", day, status: row.status, early: Math.round(row.score), verdict: (row.verdict || "SKIP") as VerdictKind,
@@ -126,15 +119,4 @@ export function fromCheck(c: CheckResult): Reading {
     weak: b.weak, hints: b.hints, flags: b.flags, gap: c.gap ?? b.gap,
     partial: c.partial, busy: c.busy || c.capped,
   };
-}
-
-/** One line of today's list. */
-export interface NewTerm { term: string; status: Status; early: number; age: number | null; entrants: number; daysLeft: number | null }
-
-export function todayList(terms: string[], rows: Map<string, Term>, left: Record<string, number | null>): NewTerm[] {
-  return terms.flatMap((t) => {
-    const r = rows.get(t);
-    if (!r) return [];
-    return [{ term: t, status: r.status, early: Math.round(r.score), age: r.entrants > 0 ? r.age : null, entrants: r.entrants, daysLeft: left[t] ?? null }];
-  }).sort((a, b) => b.early - a.early || (a.term < b.term ? -1 : 1));
 }

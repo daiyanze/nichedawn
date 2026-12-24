@@ -51,16 +51,17 @@ export function readRules(v: unknown): Rules | string {
 
 function readCaps(v: unknown): Caps | string {
   const c = (v && typeof v === "object" ? v : {}) as Record<string, unknown>, r = (c.rows && typeof c.rows === "object" ? c.rows : {}) as Record<string, unknown>;
-  // a page from before there was a limit for the month sends none
+  // a page from before there was a limit for the month or for terms sends none
   const m = (c.month && typeof c.month === "object" ? c.month : LIMITS.caps.month) as Record<string, unknown>;
-  const caps = { rows: { visitor: r.visitor, member: r.member, pro: r.pro }, month: { member: m.member, pro: m.pro }, network: c.network, check: c.check, download: c.download, live: c.live } as Caps;
-  const { rows, month, network, check, download, live } = caps;
-  if (![rows.visitor, rows.member, rows.pro, month.member, month.pro, network, check, download, live].every((n) => isLimit(n) && n)) return `Give a whole number from 1 to ${LIMITS.most}.`;
-  if (rows.visitor > rows.member) return "Somebody with a login cannot get less than somebody without one.";
-  if (rows.member > rows.pro) return "Somebody with Pro cannot get less than somebody without it.";
+  const t = (c.terms && typeof c.terms === "object" ? c.terms : LIMITS.caps.terms) as Record<string, unknown>;
+  const caps = { rows: { visitor: r.visitor, member: r.member, pro: r.pro }, month: { member: m.member, pro: m.pro }, terms: { visitor: t.visitor, member: t.member, pro: t.pro, network: t.network }, network: c.network, check: c.check, download: c.download, live: c.live } as Caps;
+  const { rows, month, terms, network, check, download, live } = caps;
+  if (![rows.visitor, rows.member, rows.pro, month.member, month.pro, terms.visitor, terms.member, terms.pro, terms.network, network, check, download, live].every((n) => isLimit(n) && n)) return `Give a whole number from 1 to ${LIMITS.most}.`;
+  if (rows.visitor > rows.member || terms.visitor > terms.member) return "Somebody with a login cannot get less than somebody without one.";
+  if (rows.member > rows.pro || terms.member > terms.pro) return "Somebody with Pro cannot get less than somebody without it.";
   if (month.member > month.pro) return "Somebody with Pro cannot get less than somebody without it.";
   if (month.member < rows.member || month.pro < rows.pro) return `${LIMITS.monthDays} days cannot get less than one day.`;
-  if (network < rows.member) return "One connection cannot get less than one account.";
+  if (network < rows.member || terms.network < terms.member) return "One connection cannot get less than one account.";
   return caps;
 }
 
@@ -161,8 +162,8 @@ export class Use {
   async undo() { await all(this.db, `UPDATE ${this.table} SET n = n - 1 WHERE ${this.key} = ? AND day = ? AND feature = ? AND n > 0`, this.who, this.day, this.feature); }
 }
 
-/** Rows used up: how many there are, and until when. month: it is those of LIMITS.monthDays days. */
-export interface RowsOver { limit: number; resets: number; month?: true }
+/** Rows used up: how many there are, and until when. month: it is those of LIMITS.monthDays days. terms: it is the different terms (seen.ts). */
+export interface RowsOver { limit: number; resets: number; month?: true; terms?: true }
 
 /** Whether somebody's rows of the last LIMITS.monthDays days, today included, are used up; then until the first day on which enough of them are out of that time. */
 async function monthOver(db: AccountsDb, user: string, limit: number, now: number): Promise<RowsOver | null> {
@@ -199,7 +200,9 @@ export const nextDay = (now: number) => (Math.floor(now / DAY) + 1) * DAY;
 /** The words for somebody who has used up a day's uses. */
 export const overText = (limit: number) => `That was all for today: ${limit} a day. It starts again at 00:00 UTC.`;
 /** The same for the rows. */
-export const rowsText = ({ limit, resets, month }: RowsOver) => (month
+export const rowsText = ({ limit, resets, month, terms }: RowsOver) => (terms
+  ? `That was all for today: the lists and pages give ${limit} different terms a day. It starts again at 00:00 UTC.`
+  : month
   ? `That was all for now: the lists and pages give ${limit} extensions in ${LIMITS.monthDays} days. It goes on at 00:00 UTC on ${dayOf(resets)}.`
   : `That was all for today: the lists and pages give ${limit} extensions a day. It starts again at 00:00 UTC.`);
 export function dayOver(rules: Rules, feature: Feature, c: Caller | null, now = Date.now(), credits: OverCredits | null = null): Response {
@@ -210,10 +213,10 @@ export function dayOver(rules: Rules, feature: Feature, c: Caller | null, now = 
 export function capOver(rules: Rules, feature: Feature, c: Caller | null, limit: number, now = Date.now()): Response {
   return over({ error: overText(limit), feature, limit, resets: nextDay(now), member: null, pro: null, cap: true }, now);
 }
-/** The 429 for rows used up (takeRows). */
+/** The 429 for rows (takeRows) or terms (takeTerms) used up. */
 export function rowsOver(rules: Rules, feature: Feature, c: Caller | null, o: RowsOver, now = Date.now()): Response {
-  const { rows, month } = capsOf(rules), pro = o.month ? month.pro : rows.pro;
-  return over({ error: rowsText(o), feature, limit: o.limit, resets: o.resets, member: c ? null : { limit: rows.member }, pro: c && !c.pro && pro > o.limit ? { limit: pro } : null, cap: true, rows: true, ...(o.month && { month: true }) }, now);
+  const caps = capsOf(rules), rows = o.terms ? caps.terms : caps.rows, pro = o.month ? caps.month.pro : rows.pro;
+  return over({ error: rowsText(o), feature, limit: o.limit, resets: o.resets, member: c ? null : { limit: rows.member }, pro: c && !c.pro && pro > o.limit ? { limit: pro } : null, cap: true, ...(o.terms ? { terms: true } : { rows: true }), ...(o.month && { month: true }) }, now);
 }
 function over(body: DayOver, now: number): Response {
   const { resets } = body;

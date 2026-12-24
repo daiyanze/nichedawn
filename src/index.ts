@@ -4,7 +4,7 @@
  * The site is public. A copy that sets the secret VIEW_PASSWORD makes every request need it: HTTP Basic with any
  * user name, or "Authorization: Bearer <password>" for clients that cannot do Basic (MCP clients, scripts).
  *
- * Besides the files: /api/check?term= (the instant check, live.ts), /api/items?q=, /api/item?id= and /api/dev?id=
+ * Besides the files: /api/terms and its like (terms and what the scans say about them, a page at a time: termlist.ts), /api/check?term= (the instant check, live.ts), /api/items?q=, /api/item?id= and /api/dev?id=
  * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/stores?term= and /api/ports (what Firefox has under a term, and the terms open there, from D1: stores.ts), /api/firefox?id= (an extension's Firefox version and its low ratings: twin.ts), /feed.xml (alerts, alerts.ts), /api/signals (warning signs on big extensions, signals.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
  * /app/term and /app/item come with a public summary written in (summary.ts), and /sitemap.xml lists them.
  * /blog is plain HTML and an Atom feed the build made from Markdown (blog.ts).
@@ -33,7 +33,7 @@ import { allBoard, board, boardQuery } from "./boards";
 import { devItems, ensureTables, iconUrl, itemBrief, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
 import { authorized, needs, OPEN_FILE, PANEL_PAGE, refusal } from "./gate";
 import { checkTerm, CheckError, cleanTerm, type CheckDeps, type CheckResult } from "./live";
-import type { TermAnswer, TermHistory } from "../web/lib/model";
+import { termsFromCsv, type Term, type TermAnswer, type TermHistory } from "../web/lib/model";
 import { limited, SUMMARY_PAGE, type LimitEnv } from "./limit";
 import { itemSummary, ORIGIN, termSummary, withSummary, type Summary } from "./summary";
 import { agentMarkdown, TOKEN } from "./agent";
@@ -55,11 +55,13 @@ import { sweepWins, winsPage } from "./wins";
 import { checkListing, ListingError } from "./listing";
 import { minePage } from "./mine";
 import { overdue, requestApi, sweepRequests } from "./requests";
-import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
-import { featuresOf, givesRows, internal, ROW_TOOLS, ROWS_HEADER, rowsIn, useAt } from "./features";
+import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termDays, termEntries } from "./follow";
+import { featuresOf, givesRows, internal, ROW_TOOLS, ROWS_HEADER, rowsIn, TERM_TOOLS, useAt } from "./features";
 import type { Feature, OverCredits, Rules } from "./me";
 import { giveBack, takeCredits } from "./credits";
-import { capOf, capOver, dayOver, limitOf, liveSpent, mcpNeedsToken, overText, rowsOver, rowsText, rulesOf, sweepVisitors, takeRows, Use } from "./rules";
+import { capOf, capOver, dayOver, limitOf, liveSpent, mcpNeedsToken, overText, rowsOver, rowsText, rulesOf, sweepVisitors, takeRows, Use, type RowsOver } from "./rules";
+import { sweepSeen, takeTerms } from "./seen";
+import { handed, marksPage, newOnes, offers, SHOWN, termsPage, type NewAnswer } from "./termlist";
 import { health } from "./healthz";
 import { digest } from "./digest";
 import { HOME, moved, STATUS_PAGE } from "./home";
@@ -163,24 +165,79 @@ async function briefOf(env: Env, origin: string, term: string): Promise<{ brief:
   return Object.hasOwn(briefs, term) ? { brief: briefs[term], day } : null;
 }
 
-/**
- * /api/term?t=: what the scans say about one term: its latest brief with the day of it, and its status and early score day by day.
- * /api/left?day=: only how many days each term of a scan has left, for the side panel's list. The files behind them, every brief and
- * every history at once, go to nobody (features.ts).
- */
-async function termAnswer(url: URL, env: Env): Promise<Response> {
-  const { origin, pathname, searchParams } = url, headers = { "Cache-Control": "private, max-age=600" };
-  if (pathname === "/api/left") {
-    const day = searchParams.get("day") ?? "";
-    if (!/^\d{4}-\d\d-\d\d$/.test(day)) return Response.json({ error: "Give a day." }, { status: 400 });
-    const briefs = await json<Record<string, Brief>>(env, origin, `/data/runs/${day}/briefs.json`, {});
-    return Response.json({ left: Object.fromEntries(Object.entries(briefs).map(([t, b]) => [t, b.days_left])) }, { headers });
+const TERM_ANSWERS = new Set(["/api/term", "/api/terms", "/api/marks", "/api/new", "/api/readings", "/api/suggest", "/api/names"]);
+/** The lists of a deploy, read out of their files once while the Worker lives: a page of one is asked for again and again. */
+const readLists = new WeakMap<Fetcher, Map<string, Promise<unknown>>>();
+function kept<T>(env: Env, key: string, make: () => Promise<T>): Promise<T> {
+  const had = readLists.get(env.ASSETS) ?? new Map<string, Promise<unknown>>();
+  readLists.set(env.ASSETS, had);
+  let p = had.get(key) as Promise<T> | undefined;
+  if (!p) {
+    // a few days at most, or somebody paging through the past fills the memory
+    if (had.size >= 12) had.delete(had.keys().next().value!);
+    had.set(key, (p = make()));
+    // what could not be read is read again the next time
+    p.then((v) => { if (!v || (typeof v === "object" && !Object.keys(v).length)) had.delete(key); }, () => had.delete(key));
   }
-  const term = (searchParams.get("t") ?? "").trim().toLowerCase();
-  if (!term) return Response.json({ error: "Give a term." }, { status: 400 });
-  const [got, history] = await Promise.all([briefOf(env, origin, term), json<TermHistory>(env, origin, "/data/index/history.json", {})]);
-  const body: TermAnswer = { day: got?.day ?? null, brief: got?.brief ?? null, history: Object.hasOwn(history, term) ? history[term] : {} };
-  return Response.json(body, { headers: { ...headers, [ROWS_HEADER]: String(rowsIn(body)) } });
+  return p;
+}
+const readings = (env: Env, origin: string) => kept(env, "terms.json", () => json<TermIndex>(env, origin, "/data/index/terms.json", {}));
+/** The terms of one scan, or without a day every term as of its latest scan; null when there is no such list. */
+const listOf = (env: Env, origin: string, day?: string) => kept(env, day ?? "latest", async (): Promise<Term[] | null> => {
+  const f = await file(env, origin, day ? `/data/runs/${day}/judged.csv` : "/data/index/latest.csv");
+  return f && termsFromCsv(await f.text());
+});
+const scanDays = async (env: Env, origin: string) => Object.keys(await kept(env, "days.json", () => json<Record<string, DayMeta>>(env, origin, "/data/index/days.json", {}))).sort();
+
+/**
+ * What the scans say about terms, a part at a time (termlist.ts), since the files with all of it go to nobody (features.ts):
+ * /api/terms, a page of the Explore lists; /api/marks, of those on Today; /api/term?t=, one term: its brief, its days and its row;
+ * /api/new?day=, the terms first checked that day; /api/readings?t=a,b, the days of the terms somebody follows; /api/suggest?q=&t=a,b, terms to
+ * follow that are not among these; /api/names, only what the terms are. `show` counts the terms that go out.
+ */
+async function termAnswer(url: URL, env: Env, show: ShowTerms): Promise<Response | RowsOver> {
+  const { origin, pathname, searchParams: p } = url, headers = { "Cache-Control": "private, max-age=600" };
+  const bad = (error: string, status = 400) => Response.json({ error }, { status });
+  const idx = await readings(env, origin);
+  if (pathname === "/api/names") return Response.json(Object.keys(idx).sort(), { headers });
+  if (pathname === "/api/readings") {
+    const days = parseFollow(p).terms.map((t) => [t, termDays(idx, t)] as const).filter(([, d]) => Object.keys(d).length);
+    return (await show(days.map(([t]) => t), false)) ?? Response.json(Object.fromEntries(days), { headers });
+  }
+  if (pathname === "/api/suggest") {
+    const list = offers(idx, p.get("q") ?? "", parseFollow(p).terms);
+    // a box that offers nothing more is no reason to take the page away
+    return Response.json((await show(list.map((x) => x.term), false)) ? [] : list, { headers });
+  }
+  if (pathname === "/api/term") {
+    const term = (p.get("t") ?? "").trim().toLowerCase();
+    if (!term) return bad("Give a term.");
+    const [got, history, latest] = await Promise.all([briefOf(env, origin, term), json<TermHistory>(env, origin, "/data/index/history.json", {}), listOf(env, origin)]);
+    const body: TermAnswer = {
+      day: got?.day ?? null, brief: got?.brief ?? null, history: Object.hasOwn(history, term) ? history[term] : {},
+      days: Object.hasOwn(idx, term) ? idx[term] : {}, row: latest?.find((t) => t.term === term) ?? null,
+    };
+    const over = Object.keys(body.days).length ? await show([term], false) : null;
+    return over ?? Response.json(body, { headers: { ...headers, [ROWS_HEADER]: String(rowsIn(body)) } });
+  }
+  const days = await scanDays(env, origin), latest = days[days.length - 1];
+  if (pathname === "/api/marks") {
+    const scans = await Promise.all(days.slice(-SHOWN.scans).reverse().map(async (day) => ({ day, terms: (await listOf(env, origin, day)) ?? [] })));
+    const body = marksPage(p, scans, latest, idx);
+    return (await show(handed(body), false)) ?? Response.json(body, { headers });
+  }
+  const all = p.get("scope") === "all", day = p.get("day") || latest;
+  if (!day) return bad("No finished scan yet.", 404);
+  if (!all && !days.includes(day)) return bad("No scan that day.", 404);
+  if (pathname === "/api/new") {
+    const list = newOnes(idx, day, (await listOf(env, origin, day)) ?? []), body: NewAnswer = { day, n: list.length, terms: p.has("count") ? [] : list.slice(0, SHOWN.fresh) };
+    return (await show(body.terms.map((t) => t.term), false)) ?? Response.json(body, { headers });
+  }
+  const before = days[days.indexOf(day) - 1];
+  const [list, was] = await Promise.all([listOf(env, origin, all ? undefined : day), !all && before ? listOf(env, origin, before) : null]);
+  if (!list) return bad("The terms of that scan are not kept any more.", 404);
+  const body = termsPage(p, list, was, idx);
+  return (await show(handed(body), false)) ?? Response.json(body, { headers });
 }
 
 /**
@@ -376,7 +433,7 @@ export default {
     ctx.waitUntil(watch(env));
     ctx.waitUntil(digest(env, (path, fallback) => json(env, HOME, path, fallback)));
     if (!env.ACCOUNTS) return;
-    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS), sweepSponsors(env), sweepPro(env), sweepWins(env.ACCOUNTS)]));
+    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepSeen(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS), sweepSponsors(env), sweepPro(env), sweepWins(env.ACCOUNTS)]));
     ctx.waitUntil(sponsorOverdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(overdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(monitor(env, "24h").then((m) => alarm(m)).then((note) => note && send(env, note)));
@@ -491,7 +548,19 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   // a file opened from a link has no page to say it on: back to the page of the files, which does
   if (spent && !spent.ok && feature === "download") return withCookies(new Response(null, { status: 303, headers: { Location: `${APP}/export?over=1`, "Cache-Control": "no-store" } }), caller?.cookies ?? []);
   if (spent && !spent.ok) return withCookies(spent.cap ? capOver(rules!, feature!, caller, spent.cap, now) : dayOver(rules!, feature!, caller, now, spent.credits ?? null), caller?.cookies ?? []);
-  let res = await answer(req, url, env, ctx, caller, tool, read, spent);
+  /** Null: these terms may go out. For a tool of the MCP server the connection is not the person's own. */
+  const terms: ShowTerms = async (list, shared) => {
+    const cap = rules && (await takeTerms(req, env, rules, caller, list, shared, now));
+    if (!cap) return null;
+    if (caller) ctx.waitUntil(countLimited(env, caller, now).catch((e) => console.error("count:", e)));
+    return cap;
+  };
+  const answered = await answer(req, url, env, ctx, caller, tool, read, terms, spent);
+  if (!(answered instanceof Response)) {
+    spent?.undo();
+    return withCookies(rowsOver(rules!, feature ?? "terms", caller, answered, now), caller?.cookies ?? []);
+  }
+  let res = answered;
   if (data && givesRows(url.pathname) && res.ok) {
     const cap = rules && (await takeRows(req, env, rules, caller, Math.max(1, Number(res.headers.get(ROWS_HEADER))), need === "feed", now));
     if (cap !== null) {
@@ -520,6 +589,8 @@ async function listing(req: Request, url: URL, env: Env): Promise<Response> {
   }
 }
 
+/** Counts the terms of an answer; what it gives is why they may not go out. */
+type ShowTerms = (terms: string[], shared: boolean) => Promise<RowsOver | null>;
 /** Counts one use of a feature by an MCP call, or says why not. */
 type Spend = (feature: Feature, tool?: string) => Promise<Spent>;
 /** One use. undo: there was no answer, so it does not count and its credits come back. unpay: only the credits do. credits: when it is not ok, what they could do. cap: it is not ok because this many are the most of a day, credits or not. */
@@ -543,7 +614,7 @@ async function appShell(req: Request, url: URL, env: Env): Promise<Response> {
 }
 
 /** The answer to a request that was let in. */
-async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null, spend: Spend, read: (rows: number) => Promise<void>, spent: Spent | null): Promise<Response> {
+async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null, spend: Spend, read: (rows: number) => Promise<void>, terms: ShowTerms, spent: Spent | null): Promise<Response | RowsOver> {
   if (url.pathname === "/api/health") return health(env, async () => Object.keys(await json<Record<string, unknown>>(env, url.origin, "/data/index/days.json", {})).sort().pop());
   if (url.pathname === "/status") return Response.redirect(STATUS_PAGE, 302);
   if (url.pathname === "/api/live") return live(req, url, env);
@@ -565,7 +636,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
     }
   }
   if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
-  if (url.pathname === "/api/term" || url.pathname === "/api/left") return termAnswer(url, env);
+  if (TERM_ANSWERS.has(url.pathname)) return termAnswer(url, env, terms);
   if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
   if (url.pathname === "/api/listing") return listing(req, url, env);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
@@ -577,6 +648,8 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
       await count("mcp", t.name);
       const out = await tools(env, url.origin, ctx, count).find((x) => x.name === t.name)!.run(a);
       if (ROW_TOOLS.has(t.name)) await read(Math.max(1, rowsIn(out)));
+      const over = TERM_TOOLS.has(t.name) && (await terms([String(a.term).trim().toLowerCase()], true));
+      if (over) throw new Error(rowsText(over));
       return out;
     } catch (e) {
       for (const u of uses) u.undo();

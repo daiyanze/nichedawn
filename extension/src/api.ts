@@ -5,8 +5,9 @@
  */
 import { readListed } from "../../src/listed";
 import type { CheckResult } from "../../src/live";
-import type { DayMeta, TermIndex } from "../../src/types";
-import { termsFromCsv, type Term, type TermAnswer } from "../../web/lib/model";
+import type { NewAnswer } from "../../src/termlist";
+import type { DayMeta } from "../../src/types";
+import type { TermAnswer } from "../../web/lib/model";
 import { CHECKS_PER_MINUTE, INSTALLED, SITE } from "./config";
 
 export type Failure = "offline" | "login" | "busy" | "spent" | "error";
@@ -66,8 +67,7 @@ function once<T>(key: string, make: () => Promise<T>): Promise<T> {
 export const forget = () => memo.clear();
 
 export const days = () => once("days", () => json<Record<string, DayMeta>>("/data/index/days.json"));
-export const termIndex = () => once("terms", () => json<TermIndex>("/data/index/terms.json"));
-/** one term's latest brief, and its status and early score on each scan day (the band under the trend) */
+/** what the scans say about one term: its latest brief and row, and its readings, status and early score on each scan day */
 export const kept = (term: string) => once(`term:${term}`, () => json<TermAnswer>(`/api/term?t=${encodeURIComponent(term)}`));
 /** every extension in the store, to compare the installed ones with on this computer (installed.ts) */
 export const listed = () => once("listed", async () => {
@@ -78,10 +78,10 @@ export const listed = () => once("listed", async () => {
     throw new ApiError("error", r.status, String((e as Error)?.message ?? e));
   }
 });
-export const judged = (day: string) => once(`judged:${day}`, async () =>
-  new Map<string, Term>(termsFromCsv(await (await get(`/data/runs/${day}/judged.csv`)).text()).map((t) => [t.term, t])));
-/** how many days each term of a scan has left */
-export const left = (day: string) => once(`left:${day}`, async () => (await json<{ left: Record<string, number | null> }>(`/api/left?day=${day}`)).left);
+/** the terms the newest scan checked for the first time, and how many they are */
+export const fresh = () => once("new", () => json<NewAnswer>("/api/new"));
+/** only how many, for the badge */
+export const freshCount = async () => (await json<NewAnswer>("/api/new?count=1"));
 
 /** Times of the instant checks sent in this panel, to stay under the site's limit without asking it. */
 const sent: number[] = [];

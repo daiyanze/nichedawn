@@ -176,8 +176,9 @@ export const LIMITS = {
     reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, download: { visitor: 0, member: 0, pro: 0 }, mcp: { visitor: 0, member: 5, pro: 150 },
   } as Record<Feature, Limits>,
   // what nobody gets past in a day, whatever they pay (rules.ts). rows: extensions handed out by the lists, searches and pages;
-  // the store has about 420,000, of which 30,000 have 1,000 users or more. month: the same for one account in monthDays days. network: the same for all free accounts behind one connection. check, download: uses. live: store pages read for everybody together
-  caps: { rows: { visitor: 500, member: 500, pro: 2000 }, month: { member: 5000, pro: 15_000 }, network: 5000, check: 100, download: 20, live: 5000 } as Caps,
+  // terms: how many different terms the lists show (seen.ts), of the 1,000 or so of the last 30 days;
+  // the store has about 420,000 extensions, of which 30,000 have 1,000 users or more. month: the same for one account in monthDays days. network: the same for all free accounts behind one connection. check, download: uses. live: store pages read for everybody together
+  caps: { rows: { visitor: 500, member: 500, pro: 2000 }, month: { member: 5000, pro: 15_000 }, terms: { visitor: 60, member: 200, pro: 400, network: 800 }, network: 5000, check: 100, download: 20, live: 5000 } as Caps,
   monthDays: 30,
   most: 100_000, // the highest number that can be set
   cacheMs: 20_000, // how long a Worker keeps the settings before it reads them again

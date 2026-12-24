@@ -366,14 +366,14 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests (lean's 
 | `catalog/items.json` | every extension whose detail page has been read, with when it was first seen | rolling |
 | `runs/<day>/` | `evidence.json` (the extensions found for each term), `report.csv`, `judged.csv`, `new.csv` (every new extension with details), `summary.md`, `new.txt`, `gaps.json` (openings), `briefs.json`, `day.json`, `health.json`, `wins.json` (users of the extensions on the Wins page) | 30 days |
 | `extra/<day>.json` | optional extra evidence, `{ "<term>": [Item, ...] }` | 30 days |
-| `index/days.json`, `index/terms.json` | what the Scan log, Explore and term pages read | 100 days |
+| `index/days.json`, `index/terms.json` | the days of the Scan log, and each term's readings on them | 100 days |
 | `index/replay.json`, `index/payoff.json` | the past year replayed, and what launching late cost in it | rewritten daily |
 | `reports/` | the weekly reports | always |
 | `removed.json` | the extensions taken off the site on request | rewritten daily |
 | `runs/<day>/refresh.csv`, `gone.txt` | the extensions the rolling re-read got that day (the backfill's columns), and the ids that left the sitemap | 30 days |
 | `backfill/items-<a..p>.csv` | every extension read by `bun run backfill`: name, users, rating, category, created, updated, site, publisher id, the one-line summary, day read | until the next backfill |
 
-The build also writes `data/index/history.json` (term, then day, then status and early score) from each day's `judged.csv`; the term page's status band reads one term of it through `/api/term`; neither it nor `briefs.json` is handed out whole.
+The build also writes `data/index/history.json` (term, then day, then status and early score) from each day's `judged.csv`; the term page's status band reads one term of it through `/api/term`; it also writes `latest.csv` (every term as of its latest scan). None of these, nor `briefs.json`, `judged.csv` and `index/terms.json`, is handed out whole: the Worker filters and sorts them and gives a page at a time ([`src/termlist.ts`](src/termlist.ts)), and counts how many different terms one person is shown in a day ([`src/seen.ts`](src/seen.ts)).
 
 D1 tables: `days`, `judged`, `scores` (status, early score and tags of each term), `report`, `new_items`, `entrants`, `gaps`, `extra_items` for the extra data source, `items` (one row per extension: filled by the backfill, then kept current by each day's new extensions and re-reads), `items_gone` (ids that left the store, with the day), `users` (an extension's user count, one row each time it changed), `icons` (the address of an extension's icon on Google's image server; the picture itself is never stored), `details`, `changes` and `ratings` (the rest of an extension's page: permissions, version, publisher, and how they moved), `store_items` and `term_stores` (Firefox add-ons, and what Firefox has under each term), `removed` (see [Removal requests](#removal-requests)) and `runs` (each run of the workflows). Accounts have a database of their own (see [Accounts](#accounts)).
 

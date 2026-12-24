@@ -6,10 +6,13 @@ import type { SponsorsNow } from "../src/me";
 import { render, themeButton, watchExternal } from "../lean";
 import { countSeen, SponsorEnd } from "./components/sponsor";
 import { EXTERNAL_REL } from "./lib/links";
-import { bindLangButton, type Lang } from "./shell/i18n";
+import { bindLangButton, lang, startI18n, type Lang } from "./shell/i18n";
 import { zh } from "./shell/zh";
 
-const here: Lang = document.documentElement.lang === "zh-CN" ? "zh" : "en";
+// the page for an address that names nothing (src/lost.ts) is English at most addresses, so there the language chosen before counts
+const lost = !!document.querySelector(".lost");
+const here: Lang = document.documentElement.lang === "zh-CN" || (lost && lang === "zh") ? "zh" : "en";
+if (lost) startI18n();
 const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]'), theme = document.getElementById("theme")!;
 themeButton(theme, (t) => {
   if (bar) bar.content = t === "dark" ? "#0c0c0c" : "#ffffff";

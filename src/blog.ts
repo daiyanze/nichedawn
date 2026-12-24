@@ -70,7 +70,7 @@ export function frame(landing: string, lang: BlogLang): { header: string; footer
   return { header: cut(/<header class="lptop">[\s\S]*?<\/header>/, "header"), footer: cut(/<footer class="foot">[\s\S]*?<\/footer>/, "footer").replace("{{lookouts}}", lookoutsSvg) };
 }
 
-interface Page { lang: BlogLang; path: string; title: string; description: string; main: Raw; head: Raw; alternates: Partial<Record<BlogLang, string>>; /** room for columns beside the text (the manual) */ wide?: boolean; /** the picture a shared link shows, when it is not the site's own */ image?: { path: string; alt: string } }
+interface Page { lang: BlogLang; path: string; title: string; description: string; main: Raw; head: Raw; alternates: Partial<Record<BlogLang, string>>; /** room for columns beside the text (the manual) */ wide?: boolean; /** the picture a shared link shows, when it is not the site's own */ image?: { path: string; alt: string }; /** stands at addresses that name nothing (lost.ts): it has none of its own to give */ lost?: boolean }
 
 /** Facts about a page for search engines, as a script tag (schema.org). */
 export const jsonLd = (ld: object): Raw => raw(`<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`);
@@ -88,7 +88,9 @@ export function page(tpl: string, landing: string, p: Page): string {
     lang: TAG[p.lang], header: here(header, p.path), footer, main: p.main.value, cls: p.wide ? "bg wide" : "bg",
     // where the language menu leads: this page in the other language, or that language's list
     goto: JSON.stringify(Object.fromEntries(BLOG_LANGS.map((l) => [l, p.alternates[l] ?? blogPath(l)]))).replace(/"/g, "&quot;"),
-    head: html`<title>${p.title}</title>
+    head: p.lost ? html`<title>${p.title}</title>
+<meta name="description" content="${p.description}">
+${p.head}`.value : html`<title>${p.title}</title>
 <meta name="description" content="${p.description}">
 <meta property="og:title" content="${p.title}">
 <meta property="og:description" content="${p.description}">

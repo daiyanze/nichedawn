@@ -22,6 +22,7 @@ import { readDocs, writeDocs } from "../lean/docs";
 import { blogFiles, blogUrls, toPosts, type Posts } from "../src/blog";
 import { legalFiles, legalUrls, type Legal } from "../src/legal";
 import { llmsText } from "../src/llms";
+import { lostFiles } from "../src/lost";
 import { manualFiles, manualUrls, type Manual } from "../src/manual";
 import { pricingFiles } from "../src/pricing";
 import { recordFiles, recordUrls } from "../src/recordpage";
@@ -30,7 +31,7 @@ import type { Year } from "../src/year";
 import { shownYears, withYears, yearFiles, yearListed, yearUrls } from "../src/yearpage";
 import type { Payoff, TrackRecord } from "../src/record";
 import { readReports } from "./reports";
-import { writeRoutes } from "../lean/fsroutes";
+import { patterns, writeRoutes } from "../lean/fsroutes";
 import { docVars } from "../web/lib/docvars";
 import { withIcons } from "../web/components/icons";
 import { historyIndex, latestRows } from "../web/lib/model";
@@ -55,8 +56,9 @@ const web = await Bun.build({ entrypoints: ["web/app.ts", "web/landing.ts", "web
 const shell = withIcons(await Bun.file("web/index.html").text()), css = await Bun.file("web/app.css").text();
 const code = await Promise.all(web.outputs.filter((o) => !/\/(landing|blog)\.js$/.test(o.path)).map(async (o) => `${o.path.split("/").pop()} ${Bun.hash(await o.arrayBuffer())}`));
 const build = Bun.hash([...code.sort(), css, shell].join("\n")).toString(36);
+// __PAGES__: which addresses under /app are pages; any other is a 404 (src/lost.ts)
 // node:* is Cloudflare's own (nodejs_compat), not a stand-in from the bundler
-const worker = await Bun.build({ entrypoints: ["src/index.ts"], outdir: "dist", target: "browser", external: ["node:*"], conditions: ["workerd", "worker"], format: "esm", minify: true, define: { __BUILD__: JSON.stringify(build), ...(STAGING && { __HOME__: JSON.stringify("https://staging.nichedawn.com") }) }, sourcemap: "linked" });
+const worker = await Bun.build({ entrypoints: ["src/index.ts"], outdir: "dist", target: "browser", external: ["node:*"], conditions: ["workerd", "worker"], format: "esm", minify: true, define: { __BUILD__: JSON.stringify(build), __PAGES__: JSON.stringify((await patterns("web/pages")).filter((p) => !/^\/admin(\/|$)/.test(p))), ...(STAGING && { __HOME__: JSON.stringify("https://staging.nichedawn.com") }) }, sourcemap: "linked" });
 for (const r of [worker, web]) if (!r.success) { for (const l of r.logs) console.error(l); process.exit(1); }
 // the page shell names its icons; the drawings come from web/components/icons.ts
 await Bun.write("public/index.html", shell.replace('name="build" content=""', `name="build" content="${build}"`));
@@ -86,6 +88,8 @@ const legal: Legal = { en: await readDocs("docs/legal/en", docVars()), zh: await
 for (const [f, text] of Object.entries(legalFiles(plainTpl, landingTpl, legal))) await Bun.write(`public/legal/${f}`, text);
 // what Pro costs (src/pricing.ts): the frame, the Worker fills it in
 for (const [f, text] of Object.entries(pricingFiles(plainTpl, landingTpl))) await Bun.write(`public/pricing/${f}`, text);
+// the page for an address that names nothing (src/lost.ts)
+for (const [f, text] of Object.entries(lostFiles(plainTpl, landingTpl))) await Bun.write(`public/lost/${f}`, text);
 // the User Manual once more as plain pages (src/manual.ts)
 const manual: Manual = { en: await readDocs("docs/guide/en", docVars()), zh: await readDocs("docs/guide/zh", docVars()) };
 for (const [f, text] of Object.entries(manualFiles(plainTpl, landingTpl, manual))) await Bun.write(`public/manual/${f}`, text);

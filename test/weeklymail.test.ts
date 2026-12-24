@@ -4,7 +4,7 @@ import { rulesOf, saveRules } from "../src/rules";
 import { staged } from "../src/staging";
 import type { FollowItem } from "../src/follow";
 import type { AccountPage, AdminWeekly } from "../src/me";
-import { itemNews, newsOf, SAMPLE, sendWeekly, sweepWeekly, termNews, weeklyMail, weekOf, type WeeklyEnv } from "../src/weeklymail";
+import { itemNews, newsOf, SAMPLE, sendWeekly, sweepWeekly, termNews, weeklyApi, weeklyMail, weekOf, type WeeklyEnv } from "../src/weeklymail";
 import type { TermIndex } from "../src/types";
 import { site } from "./help/site";
 
@@ -162,6 +162,13 @@ describe("the pages", () => {
     s.mails.length = 0;
     expect(await boss.json("/api/admin/mail-weekly-sample", { body: {} })).toEqual({ to: "boss@x.test", own: false });
     expect(s.mails.map((m) => [m.to, m.subject.split(":")[0]])).toEqual([[["boss@x.test"], "Sample"], [["boss@x.test"], "样例"]]);
+    // with a key it takes the way of the real mail, and says what Resend has against it
+    const asked: string[] = [], who = { id: s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'boss@x.test'")[0].id, name: "", email: "boss@x.test" }, none = async <T>(_: string, other: T) => other;
+    const sample = (r: () => Response) => weeklyApi({ ...s.env, RESEND_KEY: "k" }, who, "mail-weekly-sample", {}, none as never, Date.now(), (async (_: string, i: RequestInit) => { asked.push(JSON.parse(String(i.body)).to[0]); return r(); }) as never);
+    s.mails.length = 0;
+    expect(await sample(() => Response.json({ id: "1" }))).toEqual({ to: "boss@x.test", own: false });
+    expect([asked, s.mails.length]).toEqual([["boss@x.test", "boss@x.test"], 0]);
+    await expect(sample(() => Response.json({ name: "validation_error", message: "The domain is not verified." }, { status: 403 }))).rejects.toThrow("The domain is not verified.");
   });
 });
 test("the migration adds the feature to the stopped ones and keeps the rest", async () => {

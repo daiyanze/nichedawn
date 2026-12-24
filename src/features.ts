@@ -8,7 +8,7 @@ import type { Feature } from "./me";
 /** The answers only one feature asks for: each is one use of it. */
 const USES: Record<string, Feature> = {
   "/api/check": "check", "/api/items": "search", "/api/item": "extension", "/api/board": "lists", "/api/dev": "publisher", "/api/devs": "publisher", "/api/ports": "ports",
-  "/api/signals": "signals", "/api/follow": "following", "/api/mine": "mine", "/api/links": "links", "/api/listing": "listing", "/api/compare": "compare", "/feed.xml": "feed", "/follow.xml": "feed",
+  "/api/signals": "signals", "/api/follow": "following", "/api/mine": "mine", "/api/listing": "listing", "/api/compare": "compare", "/feed.xml": "feed", "/follow.xml": "feed",
   // every opened term page asks this once; the rest of what it reads is shared with other pages
   "/api/stores": "term",
   // each page of a list is a use, in every list alike: opening it, turning a page, another order, another filter
@@ -23,7 +23,7 @@ const READINGS = "/data/index/terms.json";
 const TAKEN = ["judged.csv", "report.csv", "new.csv", "new.txt", "gaps.json", "summary.md"];
 
 /** In the order the admin's page lists them. */
-export const FEATURES: Feature[] = ["today", "check", "term", "terms", "extension", "compare", "mine", "links", "listing", "search", "lists", "publisher", "ports", "signals", "reports", "record", "replay", "following", "feed", "weekly", "download", "mcp"];
+export const FEATURES: Feature[] = ["today", "check", "term", "terms", "extension", "compare", "mine", "listing", "search", "lists", "publisher", "ports", "signals", "reports", "record", "replay", "following", "feed", "weekly", "download", "mcp"];
 
 /** The feature a request is one use of, if any. MCP is counted by the tool call instead (index.ts). */
 export function useAt(req: Request, url: URL): Feature | null {
@@ -107,6 +107,6 @@ export function rowsIn(v: unknown): number {
 const PAGES: Record<string, Feature[]> = {
   "/": ["today"], "/check": ["check"], "/term": ["term"], "/terms": ["terms"], "/trends": ["terms"], "/item": ["extension"], "/compare": ["compare"], "/items": ["lists", "search"], "/store": ["lists"],
   "/dev": ["publisher"], "/devs": ["publisher"], "/ports": ["ports"], "/signals": ["signals"], "/stats": ["reports"], "/week": ["reports"],
-  "/record": ["record"], "/replay": ["replay"], "/following": ["following"], "/mine": ["mine"], "/mine/links": ["links"], "/mine/check": ["listing"], "/export": ["download", "feed"], "/agent": ["mcp"],
+  "/record": ["record"], "/replay": ["replay"], "/following": ["following"], "/mine": ["mine"], "/mine/check": ["listing"], "/export": ["download", "feed"], "/agent": ["mcp"],
 };
 export const pageFeatures = (path: string): Feature[] => (Object.hasOwn(PAGES, path) ? PAGES[path] : path.startsWith("/day/") ? ["reports"] : []);

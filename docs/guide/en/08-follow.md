@@ -34,17 +34,6 @@ The box on Following offers terms the scan already has readings of: some worth a
 - The page says how many your list holds. With Pro it holds more. Being on a list does not say whose an extension is, and only you see yours.
 <!--/on-->
 
-<!--on links-->
-## Links and clicks
-
-For an extension on your list you can make one link for each place you post in, such as X, a newsletter or your website. The link leads to its page in the Chrome Web Store, and the page shows how many clicks each got, on which day and from which country.
-
-- **What counts.** A person who opens the link in a browser. Programs and link previews are left out where they can be told, and the same browser on the same link counts once in {{linkOnce}} minutes. Some programs pass as a browser, so take the number as close, not exact.
-- **What it cannot say.** Whether somebody installed the extension. Clicks and users stand under the same days, which shows that they were close in time and no more.
-- **Your own dashboard.** Each link carries a mark (utm), so your dashboard in the Chrome Web Store tells the views of your page by place too, for the three with the most.
-- **Straight to the store.** Some places, such as Product Hunt, turn down links that redirect. For these you get the store's own address with a mark. We cannot count those clicks; your dashboard shows them.
-<!--/on-->
-
 <!--on listing-->
 ## Check a listing
 

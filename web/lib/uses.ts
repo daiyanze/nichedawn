@@ -40,5 +40,5 @@ export const isLow = ({ left, limit }: Left) => left > 0 && left <= limit / 5;
 /** The page a feature is used on, from the app's root. Term and extension pages are opened from the others. */
 export const PAGE: Partial<Record<Feature, string>> = {
   today: "/", check: "/check", terms: "/terms", search: "/items", compare: "/compare", lists: "/items", publisher: "/devs", ports: "/ports", signals: "/signals",
-  reports: "/week", record: "/record", replay: "/replay", following: "/following", mine: "/mine", links: "/mine", listing: "/mine/check", feed: "/export", download: "/export", mcp: "/agent",
+  reports: "/week", record: "/record", replay: "/replay", following: "/following", mine: "/mine", listing: "/mine/check", feed: "/export", download: "/export", mcp: "/agent",
 };

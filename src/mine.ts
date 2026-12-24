@@ -8,7 +8,6 @@
 import type { Caller } from "./account";
 import type { AccountsDb, AuthEnv } from "./auth";
 import { MINE, SCAN } from "./config";
-import { clicksOf } from "./links";
 import { change, goneOf, idIn, latestOf, missingTable, type Db, type ItemRow, type Reading } from "./items";
 import { cleanWords, ListingError } from "./listing";
 import type { Cohort, MineItem, MinePage } from "./me";
@@ -53,13 +52,12 @@ type Row = { item: string; term: string; name: string };
 
 export async function minePage(env: AuthEnv & { DB?: Db }, c: Caller, now = Date.now()): Promise<MinePage> {
   const db = env.DB, { most, pro } = await mostOf(env, c, now);
-  const [rows, wins, clicks] = await Promise.all([
+  const [rows, wins] = await Promise.all([
     all<Row>(env.ACCOUNTS!, "SELECT item, term, name FROM mine WHERE user_id = ? ORDER BY at, item", c.person.id),
     all<{ item: string; state: "open" | "shown" }>(env.ACCOUNTS!, "SELECT item, state FROM wins WHERE user_id = ? AND state IN ('open', 'shown')", c.person.id),
-    clicksOf(env.ACCOUNTS!, c.person.id, now),
   ]);
   const one = async (r: Row, i: number): Promise<MineItem> => {
-    const base: MineItem = { id: r.item, name: r.name, term: r.term, over: i >= most, win: wins.find((w) => w.item === r.item)?.state ?? null, clicks: clicks.get(r.item) ?? null, facts: null };
+    const base: MineItem = { id: r.item, name: r.name, term: r.term, over: i >= most, win: wins.find((w) => w.item === r.item)?.state ?? null, facts: null };
     if (base.over || !db) return base;
     const [[x], history, [gone]] = await Promise.all([
       all<ItemRow>(db, "SELECT * FROM items WHERE id = ?", r.item),

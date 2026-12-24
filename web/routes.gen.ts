@@ -37,7 +37,6 @@ export const routes: [string, RouteEntry][] = [
   ["/method/:page", pageRoute(() => import("./pages/method/[page]"))],
   ["/mine", pageRoute(() => import("./pages/mine/index"))],
   ["/mine/check", pageRoute(() => import("./pages/mine/check"))],
-  ["/mine/links", pageRoute(() => import("./pages/mine/links"))],
   ["/ports", pageRoute(() => import("./pages/ports"))],
   ["/record", pageRoute(() => import("./pages/record"))],
   ["/removal", pageRoute(() => import("./pages/removal"))],

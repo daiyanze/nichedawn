@@ -439,9 +439,9 @@ An alert is a term that became Build now or Watch (or went from Watch to Build n
 
 The Worker sends both once a day at 09:30 JST ([`src/digest.ts`](src/digest.ts)). A button on the admin's monitoring page sends a test mail and says what is missing when it cannot.
 
-### Weekly mail
+### Scheduled mail
 
-Somebody with an account can turn on a mail that tells, on Mondays, what changed in the week for the terms and extensions they follow ([`src/weeklymail.ts`](src/weeklymail.ts)). In a week without a change there is none. It is the feature `weekly` of the main switches and begins stopped. Three things have to be there before any goes out, and `/app/admin/mail?tab=weekly` says which are missing:
+Somebody with an account can turn on a mail that tells every few days what changed since the last one for the terms and extensions they follow ([`src/weeklymail.ts`](src/weeklymail.ts)). Without a change there is none. Every how many days (7 until changed), on which day and at what hour is set at `/app/admin/mail?tab=weekly`; each person is told from where their last mail ended, so a change of plan leaves no day out, and who turned it on at a longer interval keeps that. It is the feature `weekly` of the main switches and begins stopped. Three things have to be there before any goes out, and the same page says which are missing:
 
 - the feature is started at `/app/admin/limits`;
 - the sender's name and postal address, typed in on that page: Japanese law wants them in each mail, and they are kept in the settings, not in this repository;
@@ -561,7 +561,7 @@ Never set one of these for the whole repository as well: a name the environment 
 | Name | Needed for |
 | --- | --- |
 | `RUN_JOBS_TOKEN` (optional) | a fine-grained GitHub token for this repository with Actions read and write: the admin pages can then start a scan, the Firefox comparison, a site update or a backup |
-| `RESEND_KEY` (optional) | sending the weekly mail (see [Weekly mail](#weekly-mail)) |
+| `RESEND_KEY` (optional) | sending the scheduled mail (see [Scheduled mail](#scheduled-mail)) |
 | `SLACK_WEBHOOK_URL` (optional) | daily alerts to Slack |
 | `VIEW_PASSWORD` + variable `KEEP_PASSWORD=true` (optional) | keeps a copy private: every page and answer then needs the password (HTTP Basic with any user name, or `Authorization: Bearer <password>`). Without `KEEP_PASSWORD` the deploy removes any password and anybody can open the site |
 

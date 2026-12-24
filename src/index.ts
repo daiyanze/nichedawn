@@ -94,7 +94,7 @@ export interface Env extends WatchEnv, LimitEnv, AuthEnv, AdminEnv, ProEnv, Upda
   VIEW_PASSWORD?: string;
   /** "off": the instant check reads no store pages and answers from the catalog only */
   LIVE_CHECK?: string;
-  /** Resend's key, for the weekly mail (weeklymail.ts); without it none goes out */
+  /** Resend's key, for the scheduled mail (weeklymail.ts); without it none goes out */
   RESEND_KEY?: string;
   /** the scan's D1 database; without it the extension lookups answer 503 */
   DB?: Db;
@@ -478,6 +478,9 @@ function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext,
   return all.filter((t) => !off.includes(TOOL_OF[t.name]));
 }
 
+/** The other cron trigger of wrangler.jsonc, for what is sent at an hour that can be set. */
+const HOURLY = "0 * * * *";
+
 /** The Durable Object behind /api/live (wrangler.jsonc). */
 export { Updates } from "./updates";
 
@@ -487,13 +490,14 @@ export default {
     if (env.UPDATES) ctx.waitUntil(announce(env));
     return mark(req, env, await counted(req, env, ctx, async (e) => orLostPage(req, e, await respond(req, e, ctx))));
   },
-  /** The cron trigger (wrangler.jsonc): is today's scan in the database (watch.ts), and did the site do well since yesterday (traffic.ts)? */
-  async scheduled(_event: ScheduledController, given: Env, ctx: ExecutionContext): Promise<void> {
+  /** The cron triggers (wrangler.jsonc). Once a day: is today's scan in the database (watch.ts), and did the site do well since yesterday (traffic.ts)? */
+  async scheduled(event: ScheduledController, given: Env, ctx: ExecutionContext): Promise<void> {
     const env = staged(given);
+    // each hour: the mail whose hour the administrator sets
+    if (event.cron === HOURLY) { if (env.ACCOUNTS) ctx.waitUntil(sendWeekly(env, (path, fallback) => json(env, HOME, path, fallback), event.scheduledTime)); return; }
     ctx.waitUntil(watch(env));
     ctx.waitUntil(digest(env, (path, fallback) => json(env, HOME, path, fallback)));
     if (!env.ACCOUNTS) return;
-    ctx.waitUntil(sendWeekly(env, (path, fallback) => json(env, HOME, path, fallback)));
     ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepSeen(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS), sweepWeekly(env.ACCOUNTS), sweepSponsors(env), sweepPro(env), sweepWins(env.ACCOUNTS)]));
     ctx.waitUntil(sponsorOverdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(overdue(env.ACCOUNTS).then((note) => note && send(env, note)));

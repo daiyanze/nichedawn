@@ -220,13 +220,15 @@ export const MAILING = {
   templates: 50,
   keepDays: 180, // who got what is deleted after this
 };
-/** The weekly mail (weeklymail.ts). */
+/** The scheduled mail (weeklymail.ts). It began as a weekly one and keeps that name in the code, the switches and the links in mails. */
 export const WEEKLY = {
   // a name of its own under the domain, set up at Resend: what happens to this mail does not touch the login codes
-  from: { name: "Nichedawn", address: "weekly@news.nichedawn.com" },
-  days: 3, // Monday to Wednesday: later than that a week is old news
+  from: { name: "Nichedawn", address: "updates@news.nichedawn.com" },
+  plan: { every: 7, first: "2026-12-28", hour: 9 }, // until the administrator sets it: days between two, the day of one, and the hour in Tokyo
+  most: 30, // days between two at the longest: follow.ts reads back 40
+  days: 3, // how many days in a row one of them may take to reach everybody
   perRun: 100, // people a day. Resend's free plan sends 100 a day, and one run of a Worker may ask D1 1,000 times (about 8 for each person)
-  share: 0.05, // a user count that moved by this share in the week is news
+  share: 0.05, // a user count that moved by this share since the last one is news
   leastUsers: 10, // and by this many users at least
   keepOffDays: 40, // that somebody had asked for it is kept this long after they turned it off
 };

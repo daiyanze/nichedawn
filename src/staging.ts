@@ -21,7 +21,7 @@ export function staged<E extends StageEnv>(env: E): E {
   };
   // a test key says so (sk_test_, rk_test_); anything else is not used
   const STRIPE_SECRET_KEY = /^[a-z]+_test_/.test(env.STRIPE_SECRET_KEY ?? "") ? env.STRIPE_SECRET_KEY : undefined;
-  // the weekly mail is for real people
+  // the scheduled mail is for real people
   return { ...env, EMAIL, STRIPE_SECRET_KEY, RESEND_KEY: undefined, VIEW_PASSWORD: undefined };
 }
 

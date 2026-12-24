@@ -1,24 +1,27 @@
-// The weekly mail (src/weeklymail.ts): what counts as news, who gets it and how often, and turning it off.
+// The scheduled mail (src/weeklymail.ts): what counts as news, who gets it and how often, and turning it off.
 import { describe, expect, test } from "bun:test";
 import { rulesOf, saveRules } from "../src/rules";
 import { staged } from "../src/staging";
 import type { FollowItem } from "../src/follow";
-import type { AccountPage, AdminWeekly } from "../src/me";
-import { itemNews, newsOf, SAMPLE, sendWeekly, sweepWeekly, termNews, weeklyApi, weeklyMail, weekOf, type WeeklyEnv } from "../src/weeklymail";
+import type { AccountPage, AdminWeekly, MailPlan } from "../src/me";
+import { itemNews, newsOf, SAMPLE, sendWeekly, sweepWeekly, termNews, weeklyApi, weeklyMail, issueOf, nextIssue, type WeeklyEnv } from "../src/weeklymail";
 import type { TermIndex } from "../src/types";
+import { tokyoDay } from "../src/watch";
+import worker from "../src/index";
 import { site } from "./help/site";
 
-const MONDAY = Date.parse("2026-12-21T00:30:00Z"), DAY = 86400_000, W = weekOf(MONDAY);
+// 09:00 in Tokyo
+const MONDAY = Date.parse("2026-12-21T00:00:00Z"), DAY = 86400_000, HOUR = 3600_000, W = { from: "2026-12-14", to: "2026-12-20" }, PLAN: MailPlan = { every: 7, first: "2026-12-14", hour: 9 };
 const ID = "a".repeat(32), OTHER = "b".repeat(32);
 const item = (more: Partial<FollowItem> = {}): FollowItem => ({ id: ID, name: "Tab Saver", users: 1000, rating: null, ratings: null, category: null, created: null, updated: null, read: "2026-12-20", gone: null, readings: [{ day: "2026-12-10", users: 1000 }, { day: "2026-12-20", users: 1020 }], changes: [], ...more });
 const idx = { quiet: { "2026-12-12": [3, 9, 100, 0, "W", 1], "2026-12-18": [3, 9, 102, 0, "W", 1] }, loud: { "2026-12-12": [3, 9, 100, 0, "W", 1], "2026-12-18": [4, 9, 900, 0, "G", 1], "2026-12-21": [9, 9, 9000, 0, "S", 1] }, fresh: { "2026-12-16": [1, 9, 20, 0, "S", 1] } } as unknown as TermIndex;
 
 describe("what is news", () => {
-  test("the week is the Monday to Sunday before, in Tokyo's days", () => {
-    expect(W).toEqual({ key: "2026-12-21", from: "2026-12-14", to: "2026-12-20", weekday: 0 });
-    // 23:00 UTC on Sunday is Monday morning in Tokyo
-    expect(weekOf(Date.parse("2026-12-20T23:00:00Z")).key).toBe("2026-12-21");
-    expect(weekOf(Date.parse("2026-12-20T14:00:00Z"))).toMatchObject({ key: "2026-12-14", weekday: 6 });
+  test("a mail is due on its day and every so many days after, in Tokyo's days", () => {
+    const at = (t: string) => Date.parse(t);
+    expect([issueOf(PLAN, at("2026-12-13T14:59:00Z")), issueOf(PLAN, at("2026-12-13T15:00:00Z")), issueOf(PLAN, at("2026-12-27T14:00:00Z"))]).toEqual([null, "2026-12-14", "2026-12-21"]);
+    expect([nextIssue(PLAN, at("2026-12-01T00:00:00Z")), nextIssue(PLAN, MONDAY - 1), nextIssue(PLAN, MONDAY)]).toEqual(["2026-12-14", "2026-12-21", "2026-12-28"]);
+    expect(nextIssue({ ...PLAN, every: 1 }, MONDAY)).toBe("2026-12-22");
   });
   test("a term: its call, its new extensions or a leader that moved, and nothing from after the week", () => {
     expect(termNews(idx, "quiet", W)).toBeNull();
@@ -53,7 +56,7 @@ describe("what is news", () => {
   });
 });
 
-/** A site where the weekly mail can go out, one follower of "loud" and one of "quiet". */
+/** A site where the scheduled mail can go out, one follower of "loud" and one of "quiet". */
 async function ready() {
   const s = site({ RESEND_KEY: "k", DB: { prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }) }) }) } as never });
   const loud = s.browser(), quiet = s.browser();
@@ -62,9 +65,11 @@ async function ready() {
   await quiet.ask("/api/account/follow", { body: { add: { t: ["quiet"], i: [] } } });
   for (const b of [loud, quiet]) expect((await b.ask("/api/account/weekly", { body: { on: true } })).status).toBe(200);
   s.raw.exec("UPDATE weekly SET week = '2026-12-14'");
+  const plan = (p: MailPlan) => s.raw.exec(`INSERT OR REPLACE INTO settings (key, value, at) VALUES ('weekly-plan', '${JSON.stringify(p)}', 0)`);
+  plan(PLAN);
   s.raw.exec(`INSERT INTO settings (key, value, at) VALUES ('weekly', '{"name":"Dana Works","address":"1-2-3 Sample"}', 0)`);
   s.mails.length = 0;
-  const out: { to: string[]; subject: string; headers: Record<string, string>; once: string }[] = [];
+  const out: { to: string[]; subject: string; text: string; headers: Record<string, string>; once: string }[] = [];
   let status = 200;
   const post = (async (_: string, init: RequestInit) => {
     if (status !== 200) return Response.json({ name: "daily_quota_exceeded" }, { status });
@@ -72,12 +77,13 @@ async function ready() {
     return Response.json({ id: "1" });
   }) as unknown as typeof fetch;
   const read = async <T>() => idx as T;
-  return { ...s, loud, quiet, out, answer: (n: number) => { status = n; }, run: (now = MONDAY, env: WeeklyEnv = s.env) => sendWeekly(env, read, now, post) };
+  return { ...s, loud, quiet, out, plan, answer: (n: number) => { status = n; }, run: (now = MONDAY, env: WeeklyEnv = s.env) => sendWeekly(env, read, now, post) };
 }
 
 describe("sending", () => {
-  test("only to who has news, once a week, and not after Wednesday", async () => {
+  test("only to who has news, once, at the hour that is set, and not after the third day", async () => {
     const s = await ready();
+    for (const at of [MONDAY - DAY, MONDAY - HOUR, MONDAY + HOUR]) expect(await s.run(at)).toBe(0);
     expect(await s.run(MONDAY + 3 * DAY)).toBe(0);
     expect(await s.run()).toBe(1);
     expect(s.out.map((m) => m.to)).toEqual([["loud@x.test"]]);
@@ -112,6 +118,45 @@ describe("sending", () => {
     t.answer(200);
     expect(await t.run(MONDAY + DAY)).toBe(0);
   });
+  test("each mail begins where the last one ended, also when the plan changes or one was missed", async () => {
+    const s = await ready(), told = () => s.rows<{ week: string }>("SELECT week FROM weekly").map((r) => r.week);
+    await s.run();
+    s.raw.exec("UPDATE weekly SET every = 3");
+    // from 7 days to 3, the next one on Wednesday: it tells about Monday and Tuesday
+    s.plan({ every: 3, first: "2026-12-23", hour: 18 });
+    expect(await s.run(MONDAY + 2 * DAY)).toBe(0);
+    expect(await s.run(MONDAY + 2 * DAY + 9 * HOUR)).toBe(1);
+    expect(told()).toEqual(["2026-12-23", "2026-12-23"]);
+    expect(s.out[1].text).toContain("21 December to 22 December");
+    expect(new Set(s.out.map((m) => m.once)).size).toBe(2);
+    // the first mail told about the week, and none of it is in the second
+    expect(s.out[0].text).toContain("14 December to 20 December");
+    expect(s.out[1].subject).not.toContain("Watch to Build now");
+  });
+  test("who turned it on at every 7 days never gets it more often", async () => {
+    const s = await ready();
+    await s.run();
+    s.plan({ every: 2, first: "2026-12-23", hour: 9 });
+    for (const d of [2, 4, 6]) expect(await s.run(MONDAY + d * DAY)).toBe(0);
+    expect(s.rows<{ week: string }>("SELECT week FROM weekly").map((r) => r.week)).toEqual(["2026-12-21", "2026-12-21"]);
+    // asking again while it is on changes nothing
+    await s.loud.ask("/api/account/weekly", { body: { on: true } });
+    expect(s.rows("SELECT 1 FROM weekly WHERE week = '2026-12-21' AND every = 7")).toHaveLength(2);
+    await s.run(MONDAY + 8 * DAY);
+    expect(s.rows<{ week: string }>("SELECT week FROM weekly").map((r) => r.week)).toEqual(["2026-12-29", "2026-12-29"]);
+  });
+  test("the hourly cron trigger sends it, the daily one does not", async () => {
+    const s = await ready(), waits: Promise<unknown>[] = [], ctx = { waitUntil: (p: Promise<unknown>) => { waits.push(p); } } as unknown as ExecutionContext;
+    const { triggers } = Bun.JSONC.parse(await Bun.file("wrangler.jsonc").text()) as { triggers: { crons: string[] } };
+    expect(triggers.crons).toHaveLength(2);
+    const asked: string[] = [], real = globalThis.fetch;
+    s.env.ASSETS = { fetch: async () => Response.json(idx) } as unknown as Fetcher;
+    globalThis.fetch = (async (u: RequestInfo | URL) => { asked.push(String(u)); return Response.json({ id: "1" }); }) as typeof fetch;
+    await worker.scheduled({ cron: triggers.crons[1], scheduledTime: MONDAY } as ScheduledController, s.env, ctx);
+    await Promise.all(waits);
+    globalThis.fetch = real;
+    expect(asked).toEqual(["https://api.resend.com/emails"]);
+  });
   test("the link in the mail turns off this mail alone, and the record goes later", async () => {
     const s = await ready();
     await s.run();
@@ -139,8 +184,10 @@ describe("the pages", () => {
     await b.byCode("dana@x.test");
     expect((await b.json<AccountPage>("/api/account")).weekly).toBe(false);
     await b.ask("/api/account/weekly", { body: { on: true } });
-    // the first one is next Monday's
-    expect(s.rows("SELECT week FROM weekly")).toEqual([{ week: weekOf(Date.now()).key }]);
+    // the first one looks back as far as the ones after it, or only to today when the plan starts later than that
+    const today = tokyoDay(Date.now()), { weekly, plan } = await b.json<AccountPage>("/api/account"), back = tokyoDay(Date.parse(plan.next) - plan.every * DAY);
+    expect([weekly, plan.every]).toEqual([true, 7]);
+    expect(s.rows("SELECT week, every FROM weekly")).toEqual([{ week: back < today ? back : today, every: 7 }]);
     await b.ask("/api/account/weekly", { body: { on: false } });
     const { rules } = await rulesOf(s.env);
     await saveRules(s.env, "x", { ...rules, off: ["weekly"] });
@@ -154,11 +201,15 @@ describe("the pages", () => {
     await boss.byCode("boss@x.test");
     const { rules } = await rulesOf(s.env);
     await saveRules(s.env, "x", { ...rules, off: ["weekly"] });
-    expect(await boss.json<AdminWeekly>("/api/admin/mail-weekly")).toEqual({ running: false, key: false, sender: null, on: 0, sent: 0, failed: 0, email: "boss@x.test" });
+    expect(await boss.json<AdminWeekly>("/api/admin/mail-weekly")).toMatchObject({ running: false, key: false, sender: null, on: 0, sent: 0, failed: 0, email: "boss@x.test" });
     expect((await boss.ask("/api/admin/mail-weekly-sender", { body: { name: "Dana Works", address: "" } })).status).toBe(400);
     expect((await boss.json<AdminWeekly>("/api/admin/mail-weekly-sender", { body: { name: "Dana Works", address: "1-2-3 Sample" } })).sender).toEqual({ name: "Dana Works", address: "1-2-3 Sample" });
     // who it is stays out of the log
     expect(JSON.stringify(s.rows("SELECT * FROM admin_log"))).not.toContain("Sample");
+    // when it goes out
+    const today = tokyoDay(Date.now()), soon = tokyoDay(Date.now() + 2 * DAY), set = (b: object) => boss.ask("/api/admin/mail-weekly-plan", { body: { every: 7, first: soon, hour: 9, ...b } });
+    for (const bad of [{ every: 0 }, { every: 1.5 }, { every: 31 }, { hour: 24 }, { first: tokyoDay(Date.now() - DAY) }, { first: "soon" }, { first: today, hour: 0 }]) expect((await set(bad)).status).toBe(400);
+    expect(await (await set({ every: 3, hour: 18 })).json()).toMatchObject({ plan: { every: 3, first: soon, hour: 18 }, room: 300, wait: 0, slower: 0 });
     s.mails.length = 0;
     expect(await boss.json("/api/admin/mail-weekly-sample", { body: {} })).toEqual({ to: "boss@x.test", own: false });
     expect(s.mails.map((m) => [m.to, m.subject.split(":")[0]])).toEqual([[["boss@x.test"], "Sample"], [["boss@x.test"], "样例"]]);

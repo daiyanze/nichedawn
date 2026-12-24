@@ -113,7 +113,7 @@ export default async function applyPage(ctx: PageCtx) {
           {kind !== "words" && <fieldset><legend>Where</legend>
             {PLACES.map((p) => { const { price, open } = form.prices.places[p]; return <Row name={PLACE[p].name} where={open ? PLACE[p].where : "Not open at the moment"} price={open ? `$${price}` : ""} on={places.peek().includes(p)} off={!open} change={(on) => tick(p, on)} />; })}
             <Row name="Chrome extension" where="Not open yet. It opens once the extension is in the Chrome Web Store" price="" on={false} off />
-            {kind === "new" && <Row name="Weekly mail" where="Not open yet. Tick it and we write to you when it is" price="No cost" on={mail.peek()} change={(on) => { mail.value = on; if (on) tab.value = "mail"; ship.clear(); keep(); }} />}
+            {kind === "new" && <Row name="Scheduled mail" where="Not open yet. Tick it and we write to you when it is" price="No cost" on={mail.peek()} change={(on) => { mail.value = on; if (on) tab.value = "mail"; ship.clear(); keep(); }} />}
           </fieldset>}
           {() => (kind !== "words" && places.value.length > 0 ? <Days /> : null)}
           <section class={() => (kind === "words" || places.value.length ? "spowords" : "spowords off")}><h2>What it says</h2>
@@ -135,9 +135,9 @@ export default async function applyPage(ctx: PageCtx) {
     const by = dayWords(dayOf(answerBy(Date.now())), "en", form.today), booked = kind === "words" || places.peek().length > 0, id = kind === "words" || kind === "edit" ? old!.id : sent.peek()!.list.reduce((a, b) => (b.at > a.at ? b : a), sent.peek()!.list[0])?.id;
     return (
       <div class="spodone" role="status">
-        <h1>{booked ? `We have it, and answer by ${by}` : "We write to you when the weekly mail opens"}</h1>
+        <h1>{booked ? `We have it, and answer by ${by}` : "We write to you when the scheduled mail opens"}</h1>
         <p>{kind === "words" ? "The text that is up now stays until then" : booked ? "Your place is kept from now on. Our answer comes by mail, with the link to pay. There is nothing to pay yet" : "One mail, and nothing else"}</p>
-        {booked && mail.peek() && <p>We also write to you when the weekly mail opens</p>}
+        {booked && mail.peek() && <p>We also write to you when the scheduled mail opens</p>}
         <p class="acts">{booked ? <><a class="btn primary" href={`${BASE}/sponsor/mine?id=${id}`}>See how it stands</a>{kind !== "words" && <a class="btn" href={`${HERE}?edit=${id}`}>Change something</a>}</> : <a class="btn primary" href={`${BASE}/sponsor`}>Back to the places</a>}</p>
       </div>
     );

@@ -1,4 +1,4 @@
-/** /admin/mail: the mails, those being written first, the templates (?tab=templates) and the weekly mail (?tab=weekly). */
+/** /admin/mail: the mails, those being written first, the templates (?tab=templates) and the scheduled mail (?tab=weekly). */
 import type { AdminMail, AdminMailing, AdminWeekly, MailTemplate } from "../../../../src/me";
 import { Html, setQuery, signal, type PageCtx } from "../../../../lean";
 import { subjectOf, TONGUES, written } from "../../../components/compose";
@@ -50,7 +50,7 @@ export default async function mailPage(ctx: PageCtx) {
     <div class="adfind"><span class="adseg" role="group" aria-label="Show">
       <button type="button" aria-pressed={() => String(tab.value === "mails")} onClick={() => pick("mails")}>Mails</button>
       <button type="button" aria-pressed={() => String(tab.value === "templates")} onClick={() => pick("templates")}>Templates</button>
-      <button type="button" aria-pressed={() => String(tab.value === "weekly")} onClick={() => pick("weekly")}>Weekly mail</button>
+      <button type="button" aria-pressed={() => String(tab.value === "weekly")} onClick={() => pick("weekly")}>Scheduled mail</button>
     </span></div>,
     <div>{() => (tab.value === "weekly" ? <WeeklyPart page={week} /> : <div class="adlist">{tab.value === "mails" ? <Mails /> : <Templates />}</div>)}</div>,
   );

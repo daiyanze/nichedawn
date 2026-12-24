@@ -86,6 +86,11 @@ const rel = (from: string, to: string) => {
   return r.startsWith(".") ? r : `./${r}`;
 };
 
+/** The patterns of the pages in pagesDir, for a server that has to know which addresses are pages. */
+export async function patterns(pagesDir: string): Promise<string[]> {
+  return sortRoutes((await walk(pagesDir)).flatMap((f) => { const route = routeOf(f); return route === null ? [] : [{ route }]; })).map((r) => r.route);
+}
+
 /** The module text for pagesDir as it is now, for outFile. leanDir: where lean/ is. */
 export async function buildRoutes(pagesDir: string, outFile: string, leanDir = join(dirname(new URL(import.meta.url).pathname))) {
   return routesModule(await walk(pagesDir), rel(dirname(outFile), pagesDir), rel(dirname(outFile), leanDir));

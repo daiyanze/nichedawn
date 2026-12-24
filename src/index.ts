@@ -41,6 +41,7 @@ import { legalFile } from "./legal";
 import { landingPrices, pricingFile, pricingLang, pricingPage } from "./pricing";
 import { isSelling, offerFor, openOffer, stripeHook, sweepPro, type ProEnv } from "./pro";
 import { withSelling } from "./selling";
+import { isAppPage, lostFile, wantsLostPage } from "./lost";
 import { manualFile, MANUAL } from "./manual";
 import { recordFile, RECORD_PAGE } from "./recordpage";
 import { movedReport, weeklyFile } from "./report";
@@ -192,6 +193,13 @@ async function summaryPage(url: URL, env: Env, ctx: ExecutionContext): Promise<R
   }
 }
 
+const nothing = () => new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+/** A file as a browser asked for it. The asset store answers a missing one with the app shell: that is a 404. */
+async function asset(req: Request, env: Env): Promise<Response> {
+  const r = await env.ASSETS.fetch(req);
+  return (r.headers.get("Content-Type") ?? "").startsWith("text/html") ? nothing() : r;
+}
+
 /** A data file the build wrote, or null when it is not there (the assets answer a missing file with the app shell). */
 async function file(env: Env, origin: string, path: string): Promise<Response | null> {
   const r = await env.ASSETS.fetch(new Request(origin + path));
@@ -331,7 +339,7 @@ export default {
   fetch: (req: Request, given: Env, ctx: ExecutionContext): Promise<Response> => {
     const env = staged(given);
     if (env.UPDATES) ctx.waitUntil(announce(env));
-    return counted(req, env, ctx, (e) => respond(req, e, ctx));
+    return counted(req, env, ctx, async (e) => orLostPage(req, e, await respond(req, e, ctx)));
   },
   /** The cron trigger (wrangler.jsonc): is today's scan in the database (watch.ts), and did the site do well since yesterday (traffic.ts)? */
   async scheduled(_event: ScheduledController, given: Env, ctx: ExecutionContext): Promise<void> {
@@ -345,6 +353,18 @@ export default {
     ctx.waitUntil(monitor(env, "24h").then((m) => alarm(m)).then((note) => note && send(env, note)));
   },
 } satisfies ExportedHandler<Env>;
+
+/** The answer as it is, or for a person in a browser the page that says so in place of a bare "Not found" (lost.ts). */
+async function orLostPage(req: Request, env: Env, res: Response): Promise<Response> {
+  if (!wantsLostPage(req, res)) return res;
+  const { origin, pathname } = new URL(req.url), page = await file(env, origin, lostFile(pathname)).catch(() => null);
+  if (!page) return res;
+  const headers = new Headers(res.headers);
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set("Cache-Control", "no-store");
+  headers.append("Vary", "Accept");
+  return new Response(withSelling(await page.text(), await isSelling(env)).replaceAll(ORIGIN, origin), { status: 404, headers });
+}
 
 /** Counts a request the limit per minute stopped, when it says who sent it. */
 async function whoWasLimited(req: Request, url: URL, env: Env) {
@@ -362,7 +382,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   // fetches them without the password when it installs the site as an app, so they are served before it is asked for.
   if (req.method === "GET" && OPEN_FILE.test(new URL(req.url).pathname)) {
     const { origin, pathname } = new URL(req.url);
-    if (pathname !== "/robots.txt" || env.VIEW_PASSWORD) return env.ASSETS.fetch(req);
+    if (pathname !== "/robots.txt" || env.VIEW_PASSWORD) return asset(req, env);
     // a sitemap is named by its full address, which only the request knows
     const rules = await (await env.ASSETS.fetch(new Request(origin + pathname))).text();
     return new Response(`${rules.trimEnd()}\n\nSitemap: ${origin}/sitemap.xml\n`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
@@ -448,6 +468,8 @@ function publicTwin(path: string): string | null {
 
 /** The app shell. It holds no words until its script has run, and the same nothing at every address: search engines are led to the plain page, or told to leave it. */
 async function appShell(req: Request, url: URL, env: Env): Promise<Response> {
+  // no page there: the same shell, which draws the page that says so. Asked for afresh, or a browser that has it would be told 304
+  if (!isAppPage(url.pathname)) return new Response((await env.ASSETS.fetch(new Request(url.origin + APP))).body, { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
   const r = await env.ASSETS.fetch(req), res = new Response(r.body, r), twin = publicTwin(url.pathname.replace(/\/$/, ""));
   if (twin) res.headers.set("Link", `<${url.origin + twin}>; rel="canonical"`);
   else res.headers.set("X-Robots-Tag", "noindex");
@@ -526,6 +548,6 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   // an HTML file under its name without ".html" and answers the full name with a redirect, which would land on nothing
   if (url.pathname === PANEL_PAGE) return env.ASSETS.fetch(new Request(url.origin + PANEL_PAGE.replace(/\.html$/, ""), { headers: req.headers }));
   // a file (app.js, an icon, a guide page's Markdown) is itself; any other address is nothing, not the app shell
-  if (/\.[a-z0-9]+$/i.test(url.pathname)) return env.ASSETS.fetch(req);
-  return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  if (/\.[a-z0-9]+$/i.test(url.pathname)) return asset(req, env);
+  return nothing();
 }

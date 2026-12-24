@@ -4,7 +4,7 @@
  * lean/fsroutes.ts); its code is downloaded the first time it is opened. Pages are drawn in the browser from small JSON files the scan wrote in advance, so the
  * server only hands out files. Moving between pages, reading files and the shared widgets come from lean/.
  */
-import { ChunkError, hideTip, notFound, setQuery, startRouter, stripBase, type RouteDef, startSelectMenus, themeButton, watchExternal } from "../lean";
+import { ChunkError, hideTip, matchRoute, notFound, setQuery, startRouter, stripBase, startSelectMenus, themeButton, watchExternal } from "../lean";
 import type { DayMeta } from "../src/types";
 import { routes } from "./routes.gen";
 import { app, BASE, data, esc, kept, load, q, useRouter, send } from "./lib/site";
@@ -16,6 +16,7 @@ import { startInstall } from "./shell/install";
 import { startAccount } from "./shell/account";
 import { readWaiting, startAdmin } from "./shell/admin";
 import { closedNote, loginInstead, overNote } from "./components/login";
+import { lostPage } from "./components/lost";
 import { useAt } from "../src/features";
 import { closedPage, me, over, ready, whenOver } from "./lib/me";
 import { startSponsor } from "./shell/sponsor";
@@ -30,8 +31,8 @@ type Days = Record<string, DayMeta>;
 const rail = document.querySelector<HTMLElement>(".rail")!, menu = document.getElementById("menu")!;
 // ---------------------------------------------------------------- pages by address
 
-/** Drawn for an address no page claims: Today. */
-const home = routes.find(([p]) => p === "/")![1] as RouteDef;
+/** Is there a page at this address, for whoever is asking? To anyone but an administrator the admin pages are not there. */
+const isPage = (path: string, admin: boolean) => (admin || !inAdmin()) && !!matchRoute(routes.map(([pattern, page]) => ({ pattern, page })), path);
 /** The pages for sponsors. */
 const BARE = /^\/sponsor(\/|$)/;
 /** The admin pages: another list in the rail, and nobody but an administrator. */
@@ -47,7 +48,7 @@ function startPages() {
     // a new version of the site is up: the next page brings it (lib/update.ts)
     whole,
     startAt: scrolledTo(),
-    notFound: (ctx) => { document.documentElement.removeAttribute("data-bare"); return home.page(ctx); },
+    notFound: () => { document.documentElement.removeAttribute("data-bare"); lostPage(); },
     // the message where the page would be, with a way to try again; a page file can export its own error()
     onError: async (e, ctx) => {
       // a read refused because the day's uses are used up: the note that says so is on screen and stays
@@ -85,11 +86,11 @@ function startPages() {
       document.documentElement.toggleAttribute("data-admin", inAdmin() && !!user?.admin);
       // for the next load, whose first paint comes before the answer (index.html); on nobody else's device
       kept.set("admin", user?.admin ? "1" : null);
-      const closed = inAdmin() && user ? null : closedPage(stripBase(location.pathname, BASE));
+      // before a login is asked for: an address of nothing has nothing to log in to. The admin pages are like any that does not exist: nothing says that there is an admin
+      if (!isPage(stripBase(location.pathname, BASE), !!user?.admin)) return () => notFound();
+      const closed = inAdmin() ? null : closedPage(stripBase(location.pathname, BASE));
       if (closed) return closed === "login" ? loginInstead(ctx) : closedNote;
-      if (inAdmin() && user?.admin) void readWaiting();
-      // to anyone else these addresses are like any that does not exist: nothing says that there is an admin
-      return inAdmin() && !user?.admin ? () => notFound() : undefined;
+      if (inAdmin()) void readWaiting();
     },
   }));
 }

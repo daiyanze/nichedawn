@@ -10,6 +10,9 @@
  */
 
 const PHRASES: Record<string, string> = {
+  // the page for an address that names nothing
+  "Page not found": "找不到页面", "This page does not exist": "这个页面不存在", "The address may be mistyped, or the page was moved or removed": "地址可能输错了，也可能页面已经移走或删除",
+  "Back to the home page": "回到首页", "Open today's data": "打开今天的数据", "Go to Today": "回到今日",
   // landing: the examples to try
   "Try it: check an idea": "试一试：查一个想法",
   "Pick a keyword and see the answer you would get: the call, the reason, and who is already there": "选一个关键词，看你会得到的回答：判定、理由，以及谁已经在做",

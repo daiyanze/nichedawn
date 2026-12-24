@@ -890,3 +890,10 @@ span.spologo:empty{background:var(--pill)}
  .spohero,.spoform,.spotwo,.spostats{grid-template-columns:minmax(0,1fr)}.spohero{padding:32px 0 56px}.sposteps ol{grid-template-columns:minmax(0,1fr)}.sposide{position:static}.spolist li{grid-template-columns:72px minmax(0,1fr);gap:8px 16px;align-items:start}.spolist li>.spocost{grid-column:2}.spowhere{width:72px;height:47px}.spocost a{min-height:44px}:root[data-bare] .pagescroll{padding-inline:20px}
  .spobar{padding:10px 0;gap:8px 16px}.spobar>.btn{display:none}.spobar nav{gap:16px}.spopic{grid-template-columns:minmax(0,1fr)}.spopic .sporail{display:none}.adspo.on .adlist{display:none}.adspan{grid-template-columns:minmax(0,1fr)}.adspan>span:empty{display:none}.adspan .hours span:nth-child(even){display:none}.spotabs button{min-height:44px}
 }
+/* an address that names nothing, in the app and outside it (src/lostart.ts) */
+.lost{display:flex;flex-direction:column;align-items:center;padding:clamp(40px,12vh,120px) 0 64px;text-align:center}
+.lostart{width:min(400px,78%);height:auto;margin-bottom:40px}
+.lost h1{margin:0;font-size:28px;line-height:1.3;font-weight:500;letter-spacing:-.02em;text-wrap:balance}html[lang="zh-CN"] .lost h1{font-weight:600;letter-spacing:0}
+.lost p{margin:8px 0 0;font-size:15px;line-height:1.6;color:var(--text-secondary);text-wrap:balance}
+.lost .lostgo{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:24px}.lostgo :is(a,button){cursor:pointer}#app .lostgo :is(a,button){min-height:36px;padding:0 16px}
+@media (max-width:860px){#app .lostgo :is(a,button){min-height:44px}}

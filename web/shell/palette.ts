@@ -11,9 +11,9 @@ import { createPalette, filterRanked, modLabel, rowWalker, startKeys, type Palet
 import { chooseLang, lang } from "./i18n";
 import { zh } from "./zh";
 
-type Deps = { go: (href: string) => void; load: <T>(url: string) => Promise<T>; palette?: (query: string) => PaletteItem[] };
+type Deps = { go: (href: string) => void; load: <T>(url: string) => Promise<T>; palette?: (query: string) => PaletteItem[]; /** may a term be opened now */ terms: () => boolean };
 
-export function startKeyboard({ go, load, palette: extra }: Deps) {
+export function startKeyboard({ go, load, palette: extra, terms: open }: Deps) {
   const app = document.getElementById("app")!, rail = document.querySelector<HTMLElement>(".rail")!;
   const pages = [...document.querySelectorAll<HTMLAnchorElement>(".nav a")].map((a) => ({
     label: (a.dataset.name ?? "").trim(), href: a.getAttribute("href")!, key: a.dataset.k ?? "",
@@ -43,7 +43,7 @@ export function startKeyboard({ go, load, palette: extra }: Deps) {
     home: app,
     items: (raw) => {
       if (!raw) return base();
-      const t = filterRanked(terms.map((term) => ({ group: "Terms", label: term, data: true, run: () => go(`/term?t=${encodeURIComponent(term)}`) })), raw, names);
+      const t = filterRanked((open() ? terms : []).map((term) => ({ group: "Terms", label: term, data: true, run: () => go(`/term?t=${encodeURIComponent(term)}`) })), raw, names);
       return [
         ...filterRanked(base(), raw, names), ...t.slice(0, 12),
         // what the app offers for any text: check it, search the extensions (app.ts)
@@ -52,7 +52,7 @@ export function startKeyboard({ go, load, palette: extra }: Deps) {
     },
     // the terms are asked for on first use and kept: the palette opens at once and gains them a moment later
     onOpen: () => {
-      if (!terms.length) load<string[]>("/api/names").then((names) => { terms = names; if (palette.query()) palette.redraw(); }).catch(() => { /* pages and actions still work */ });
+      if (!terms.length && open()) load<string[]>("/api/names").then((names) => { terms = names; if (palette.query()) palette.redraw(); }).catch(() => { /* pages and actions still work */ });
     },
   });
 

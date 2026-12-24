@@ -3,6 +3,8 @@
  * name holds ?q=. New listings, Left the store and Rising (?b=new|gone|rising): the store's changes over a window
  * (?d=) or by an order (?s=), each a table. The old /store address comes here (pages/store.tsx).
  */
+import { On } from "../components/on";
+import { stopped } from "../lib/stopped";
 import { BOARD, type AllRow, type Board, type BoardKind, type GoneRow, type NewRow, type RisingRow } from "../../src/boards";
 import type { ItemHit } from "../../src/items";
 import { onCleanup, setQuery, signal } from "../../lean";
@@ -92,7 +94,8 @@ export function itemsView(p: URLSearchParams) {
 
 export default async function itemsPage() {
   const p = new URLSearchParams(location.search);
-  const { kind, days, sort } = itemsView(p);
+  // the tabs and their tables are one feature, the box that finds by name another
+  const lists = !stopped("lists"), search = !stopped("search"), { days, sort, ...at } = itemsView(p), kind = lists ? at.kind : "all";
   title("Extensions");
   // another window or order of the same tab keeps the table's sorting and filters; another tab starts afresh
   const href = (o: { b?: Tab; d?: number; s?: string }) => {
@@ -127,13 +130,13 @@ export default async function itemsPage() {
   const head = (
     <h1>
       Extensions
-      <Help>
+      {lists && search && <Help>
         <b>All</b>: every extension the scan has read, the biggest first; the box finds one by the words of its name, its id or its store address. One launched in the last 90 days is read again about once a week, any other about once a month, so a number can be that old: <b>read on</b> says when.
         {" "}<b>New listings</b>: extensions that joined the store's public list; some were made earlier and only now listed, so the launch date is shown. The 90-day window goes by launch date and leaves out ones that have left.
         {" "}<b>Left the store</b>: extensions missing from the list; only ones the scan had read have a name to show.
         {" "}<b>Rising</b>: the latest user count against the one before it, for extensions read in the last {BOARD.risingDays} days; compare the gain a day, not the gain. Fastest growth counts extensions that had {BOARD.rateFloor}+ users.
         {" "}Click a column to sort by it; the boxes under the heads filter the rows: words, a smallest and a largest number, or days (2026, 2026-12 or 2026-12-05).
-      </Help>
+      </Help>}
     </h1>
   );
 
@@ -153,10 +156,10 @@ export default async function itemsPage() {
   };
   show(
     head,
-    <div class="frow">{pills}</div>,
-    <form class="fbar" id="xf" onSubmit={submit} style="margin-top:12px">
+    lists && <div class="frow">{pills}</div>,
+    search ? <form class="fbar" id="xf" onSubmit={submit} style="margin-top:12px">
       <label for="xq">Name, id or store address</label>{input}<button type="submit">Search</button>{count}
-    </form>,
+    </form> : <div class="frow">{count}</div>,
     out,
   );
 
@@ -168,13 +171,14 @@ export default async function itemsPage() {
       if (input.value.trim() !== text) return; // a newer search is on its way
       out.replaceChildren(
         items.length ? <HitTable hits={items} /> : <p class="meta">No extension the scan has read has these words in its name.</p>,
-        <p class="meta"><a href="/items">Every extension, to sort and filter</a></p>,
+        <On f="lists"><p class="meta"><a href="/items">Every extension, to sort and filter</a></p></On>,
       );
     } catch (e) {
       out.replaceChildren(<p class="err">{(e as Error).message}</p>);
     }
   }
-  if (q0.trim()) await run(q0.trim());
+  if (search && q0.trim()) await run(q0.trim());
+  else if (!lists) out.replaceChildren();
   else await allTable(out, count);
 }
 

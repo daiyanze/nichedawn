@@ -1,10 +1,11 @@
 ---
-title: Today and This week
+title: <!--on today-->Today<!--/on--><!--on today--><!--on reports--> and <!--/on--><!--/on--><!--on reports-->This week<!--/on-->
 group: Use the site
-description: The five lists on the home page, picking your platform, and the weekly summary
+description: <!--on today-->The five lists on the home page and picking your platform<!--/on--><!--on today--><!--on reports-->, and <!--/on--><!--/on--><!--on reports-->the weekly summary<!--/on-->
 ---
-# Today and This week
+# <!--on today-->Today<!--/on--><!--on today--><!--on reports--> and <!--/on--><!--/on--><!--on reports-->This week<!--/on-->
 
+<!--on today-->
 ## Today
 
 [Today](/) shows what is moving in the store, for the platform you build for. It has five lists, one tab each:
@@ -25,8 +26,10 @@ Choose yours in the menu above the list, or click a row under **Platforms**. The
 
 ### The full lists
 
-Some tabs show the first rows only. **Extensions** beside Taking off opens the full list, and **All terms** beside New terms opens [Explore](./04-explore.md).
+Some tabs show the first rows only. <!--on lists-->**Extensions** beside Taking off opens the full list.<!--/on--><!--on terms--> **All terms** beside New terms opens [Explore](./04-explore.md).<!--/on-->
+<!--/on-->
 
+<!--on reports-->
 ## This week
 
 [This week](/week) is the week in one page, in three lists:
@@ -35,4 +38,5 @@ Some tabs show the first rows only. **Extensions** beside Taking off opens the f
 - **Heating up**: terms whose leader started gaining users fast.
 - **Openings**: niches where the leader was delisted or has not been updated in a long time.
 
-Read it once a week if you do not want to look every day. The same events come as [alerts](./08-follow.md).
+Read it once a week if you do not want to look every day. <!--on feed-->The same events come as [alerts](./08-follow.md).<!--/on-->
+<!--/on-->

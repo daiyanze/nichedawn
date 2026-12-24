@@ -10,7 +10,7 @@ import type { DayMeta } from "../../src/types";
 import type { TermAnswer } from "../../web/lib/model";
 import { CHECKS_PER_MINUTE, INSTALLED, SITE } from "./config";
 
-export type Failure = "offline" | "login" | "busy" | "spent" | "error";
+export type Failure = "offline" | "login" | "busy" | "spent" | "stopped" | "error";
 
 /** Where the token comes from: the panel and the service worker each say once (token.ts). */
 let token: () => Promise<string | null> = async () => null;
@@ -37,8 +37,12 @@ async function get(path: string): Promise<Response> {
   if (!r.ok) {
     let msg = "";
     try {
-      msg = String(((await r.json()) as { error?: unknown }).error ?? "");
-    } catch { /* not JSON */ }
+      const said = (await r.json()) as { error?: unknown; stopped?: boolean };
+      if (said.stopped) throw new ApiError("stopped", r.status);
+      msg = String(said.error ?? "");
+    } catch (e) {
+      if (e instanceof ApiError) throw e; // anything else is no JSON
+    }
     throw new ApiError("error", r.status, msg);
   }
   return r;
@@ -82,6 +86,9 @@ export const listed = () => once("listed", async () => {
 export const fresh = () => once("new", () => json<NewAnswer>("/api/new"));
 /** only how many, for the badge */
 export const freshCount = async () => (await json<NewAnswer>("/api/new?count=1"));
+
+/** Does the site offer the instant check now? Asked once; when the site does not say, the button is there and the check itself answers. */
+export const checks = () => once("me", () => json<{ off?: string[] }>("/api/me")).then((m) => !m.off?.includes("check"), () => true);
 
 /** Times of the instant checks sent in this panel, to stay under the site's limit without asking it. */
 const sent: number[] = [];

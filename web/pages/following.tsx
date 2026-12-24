@@ -1,4 +1,6 @@
 /** /following: the terms and extensions this visitor follows, what changed for them, and the feed of it. The list is kept in this browser, and with the account of who is logged in. */
+import { On } from "../components/on";
+import { stopped } from "../lib/stopped";
 import type { TermIndex } from "../../src/types";
 import { itemEntries, sortEntries, termDays, termEntries, type FollowEntry, type FollowItem } from "../../src/follow";
 import { toast } from "../../lean";
@@ -58,8 +60,8 @@ export default async function followingPage() {
     <div class="phead">
       <div>
         <h1>Following{mine
-          ? <Help>The terms and extensions you follow, kept with your account: the same on every device where you log in. Follow one with the Follow button on its page. The daily scan checks the terms you follow, from the next scan on; one that no extension uses yet has no reading until the first appears. The feed below gives the same changes to a feed reader; its address holds the list as it is now, so copy it again when you change the list.</Help>
-          : <Help>The terms and extensions you follow, kept in this browser only: no account, nothing stored on the site. Follow one with the Follow button on its page. The feed below gives the same changes to a feed reader; its address holds your list, so it keeps working in any reader.</Help>}</h1>
+          ? <Help>The terms and extensions you follow, kept with your account: the same on every device where you log in. Follow one with the Follow button on its page. The daily scan checks the terms you follow, from the next scan on; one that no extension uses yet has no reading until the first appears.{stopped("feed") ? "" : " The feed below gives the same changes to a feed reader; its address holds the list as it is now, so copy it again when you change the list."}</Help>
+          : <Help>The terms and extensions you follow, kept in this browser only: no account, nothing stored on the site. Follow one with the Follow button on its page.{stopped("feed") ? "" : " The feed below gives the same changes to a feed reader; its address holds your list, so it keeps working in any reader."}</Help>}</h1>
       </div>
       <TermBox offers={offers} onPick={add} />
     </div>
@@ -112,8 +114,8 @@ export default async function followingPage() {
     cards,
     <div class="fbar">
       <span class="meta">{() => `${fmt(following.value.t.length)} terms, ${fmt(following.value.i.length)} extensions`}</span>
-      <CopyButton text={feed} label="Copy feed address" said="Feed address copied" />
-      <a class="btn" href={feed}>Open the feed</a>
+      <On f="feed"><CopyButton text={feed} label="Copy feed address" said="Feed address copied" />
+      <a class="btn" href={feed}>Open the feed</a></On>
     </div>,
     <h2>Changes in 30 days</h2>,
     changes.length ? <div class="card"><ul class="changes">{changes.map((e) => <Change e={e} />)}</ul></div> : <p class="meta">Nothing changed in 30 days.</p>,

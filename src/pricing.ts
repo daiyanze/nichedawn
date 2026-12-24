@@ -11,7 +11,7 @@ import { zh } from "../web/shell/zh";
 import { page, TAG, type BlogLang } from "./blog";
 import { APP, CONTACT, CREDITS, LIMITS, plansOf, PRO, sellsCredits } from "./config";
 import { FEATURES } from "./features";
-import { capsOf, holdsOf, setFor } from "./rules";
+import { capsOf, holdsOf, isOff, setFor } from "./rules";
 import type { Feature, Limit, ProOffer, ProPlan, Rules } from "./me";
 
 export const PRICING = "/pricing";
@@ -30,7 +30,7 @@ const WORDS = {
     was: "12 single months:", now: "Yearly price:", less: "less than 12 single months", each: (price: string, saved: string) => `${price} a month, ${saved} saved a year`, times: (n: string) => `${n} a day`,
     what: "What you get", feature: "Uses a day", free: "Free account", pro: "Pro", none: "No limit", closed: "–",
     same: "Without a limit in both", termsShown: "Different terms the lists and pages show", rows: "Extensions the lists and pages show, all together", month: `The same in ${LIMITS.monthDays} days`, holds: "Extensions on My extensions", ads: "Sponsors on the site", shown: "Shown", hidden: "Hidden",
-    credits: { title: CREDITS_EN, fact: CREDITS_EN, back: `. Credits can be sent back within ${CREDITS.refundDays} days as long as none of that purchase was spent`, most: (checks: string, files: string | null) => `. A day ends at ${checks} instant checks${files ? ` and ${files} files` : ""}, credits or not`, lede: "For days when the daily uses run out, with a free account or with Pro", unit: (n: string) => `${n} credits`, each: (price: string, n: string) => `${price} for ${n} credits`, choose: "How many credits", buy: "Buy credits", good: `Good for ${CREDITS.days} days, paid once`, takes: "One use takes", rest: "Everything else with a daily number", not: "Not covered" },
+    credits: { title: CREDITS_EN, fact: CREDITS_EN, back: `. Credits can be sent back within ${CREDITS.refundDays} days as long as none of that purchase was spent`, most: (checks: string | null, files: string | null) => (checks || files ? `. A day ends at ${[checks && `${checks} instant checks`, files && `${files} files`].filter(Boolean).join(" and ")}, credits or not` : ""), lede: "For days when the daily uses run out, with a free account or with Pro", unit: (n: string) => `${n} credits`, each: (price: string, n: string) => `${price} for ${n} credits`, choose: "How many credits", buy: "Buy credits", good: `Good for ${CREDITS.days} days, paid once`, takes: "One use takes", rest: "Everything else with a daily number", not: "Not covered" },
     single: { fact: "A single day", back: ". A single day can be sent back until you start it" }, money: "Money back",
     how: "Good to know",
     card: [
@@ -50,7 +50,7 @@ const WORDS = {
       ["Renewal", "It does not renew itself. Buy again whenever you like, and the days are added to the end"],
       ["Money back", `If you are not happy with it, ask for your money back on the account page within ${PRO.refundDays} days. You get all of it as long as no day went past the numbers of a free account`],
     ],
-    both: [["Counting", "The counts start again every day at 00:00 UTC. A check made by an AI app counts as an instant check too"]],
+    both: [["Counting", "The counts start again every day at 00:00 UTC"]], alike: ". A check made by an AI app counts as an instant check too",
     terms: "Terms of use", privacy: "Privacy policy", seller: "特定商取引法に基づく表記",
   },
   zh: {
@@ -61,7 +61,7 @@ const WORDS = {
     was: "按月买 12 次：", now: "按年的价格：", less: "比按月买 12 次便宜", each: (price: string, saved: string) => `相当于每月 ${price}，一年省 ${saved}`, times: (n: string) => `每天 ${n} 次`,
     what: "包含什么", feature: "每天次数", free: "免费账号", pro: "Pro", none: "不限", closed: "–",
     same: "两种都不限次数", termsShown: "列表和页面里看到的不同关键词", rows: "列表和页面里看到的插件，合计", month: `同上，${LIMITS.monthDays} 天合计`, holds: "“我的插件”能放几个", ads: "网站上的赞助", shown: "显示", hidden: "不显示",
-    credits: { title: "点数充值", fact: CREDITS_ZH, back: `。点数在付款后 ${CREDITS.refundDays} 天内、这一笔一点都没用过时可以全额退款`, most: (checks: string, files: string | null) => `。用点数也算在内，每天最多查词 ${checks} 次${files ? `、下载 ${files} 次` : ""}`, lede: "当天的次数用完后自动扣点，免费账号和 Pro 都能买", unit: (n: string) => `${n} 点`, each: (price: string, n: string) => `${n} 点 ${price}`, choose: "买多少点", buy: "购买点数", good: `一次性付款，${CREDITS.days} 天内有效`, takes: "每次扣几点", rest: "其他有每天次数的功能", not: "不能用点数" },
+    credits: { title: "点数充值", fact: CREDITS_ZH, back: `。点数在付款后 ${CREDITS.refundDays} 天内、这一笔一点都没用过时可以全额退款`, most: (checks: string | null, files: string | null) => (checks || files ? `。用点数也算在内，每天最多${[checks && `查词 ${checks} 次`, files && `下载 ${files} 次`].filter(Boolean).join("、")}` : ""), lede: "当天的次数用完后自动扣点，免费账号和 Pro 都能买", unit: (n: string) => `${n} 点`, each: (price: string, n: string) => `${n} 点 ${price}`, choose: "买多少点", buy: "购买点数", good: `一次性付款，${CREDITS.days} 天内有效`, takes: "每次扣几点", rest: "其他有每天次数的功能", not: "不能用点数" },
     single: { fact: "买 1 天", back: "。1 天的启用后不能退" }, money: "退款",
     how: "购买前请看",
     card: [
@@ -81,7 +81,7 @@ const WORDS = {
       ["续费", "到期不会自动续费。随时可以再买，天数接在后面"],
       ["退款", `不满意的话，付款后 ${PRO.refundDays} 天内在账号页申请，只要每天都没超过免费账号的次数，就全额退款`],
     ],
-    both: [["次数", "每天的次数在 UTC 0 点（北京时间早上 8 点）重新开始。AI 应用里的查词也算一次即时查词"]],
+    both: [["次数", "每天的次数在 UTC 0 点（北京时间早上 8 点）重新开始"]], alike: "。AI 应用里的查词也算一次即时查词",
     terms: "使用条款", privacy: "隐私政策", seller: "特定商取引法に基づく表記",
   },
 };
@@ -115,7 +115,7 @@ const wayOf = (offer: ProOffer, lang: BlogLang, pay: string | null): Pay => (off
 /** Credits, bought with a slider (web/lib/topup.ts makes it say what is chosen). A plain form: without a script it still leads to the account page. */
 function topUp(lang: BlogLang, offer: ProOffer, rules: Rules, way: Pay, H: Raw, onPage: boolean) {
   const w = WORDS[lang].credits, { size, most, costs } = offer.pack, sign = way === "usd" ? "$" : "¥", price = (way === "usd" ? offer.sub! : offer.once!).credits, first = Math.min(most, 3 * size), n = (x: number) => x.toLocaleString("en-US");
-  const of = FEATURES.filter((f) => limits(rules.features[f])), paid = of.filter((f) => costs[f]), times = (c: number) => paid.filter((f) => costs[f] === c).length;
+  const of = FEATURES.filter((f) => limits(real(rules, f))), paid = of.filter((f) => costs[f]), times = (c: number) => paid.filter((f) => costs[f] === c).length;
   // what most features take is said once, at the end
   const usual = paid.length ? paid.map((f) => costs[f]).reduce((a, b) => (times(b) > times(a) ? b : a)) : 0, not = of.filter((f) => !costs[f]);
   return html`<div class="prtop"${onPage ? raw(` id="credits"`) : null}><div class="prtopby"><${H}>${w.title}</${H}><p>${w.lede}</p>
@@ -135,7 +135,7 @@ function columns(lang: BlogLang, offer: ProOffer, rules: Rules, way: Pay, onPage
   const gives = (who: "member" | "pro") => html`<ul>${named.map((f) => {
     const l = real(rules, f)[who];
     return html`<li><span>${nameOf(f, lang)}</span><b>${l ? w.times(count(l, lang)) : count(l, lang)}</b></li>`;
-  })}<li><span>${w.holds}</span><b>${holdsOf(rules)[who]}</b></li><li><span>${w.ads}</span><b>${who === "pro" ? w.hidden : w.shown}</b></li></ul>`;
+  })}${isOff(rules, "mine") ? null : html`<li><span>${w.holds}</span><b>${holdsOf(rules)[who]}</b></li>`}<li><span>${w.ads}</span><b>${who === "pro" ? w.hidden : w.shown}</b></li></ul>`;
   const H = raw(onPage ? "h2" : "h3");
   const column = (p: ProPlan, i: number) => {
     const saves = p === "year" && less > 0, main = i === plans.length - 1;
@@ -172,12 +172,12 @@ export function pricingPage(frame: string, lang: BlogLang, offer: ProOffer, rule
   const sale = way === "usd" ? offer.sub! : offer.once!, day = plansOf(sale).includes("day"), credits = sellsCredits(sale);
   // what is not sold is not spoken of
   const facts = [...(way === "usd" ? w.card : w.facts), ...w.both].filter(([k]) => (k !== w.single.fact || day) && (k !== w.credits.fact || credits)).map(([k, v]) => [k, v
-    + (k === w.credits.fact ? w.credits.most(count(caps.check, lang), limited.some((x) => x.f === "download") ? count(caps.download, lang) : null) : k === w.money ? (day ? w.single.back : "") + (credits ? w.credits.back : "") : "")]);
+    + (k === w.credits.fact ? w.credits.most(limited.some((x) => x.f === "check") ? count(caps.check, lang) : null, limited.some((x) => x.f === "download") ? count(caps.download, lang) : null) : k === w.money ? (day ? w.single.back : "") + (credits ? w.credits.back : "") : k === w.both[0]![0] && !isOff(rules, "check") && !isOff(rules, "mcp") ? w.alike : "")]);
   const main = html`<header class="bghead"><h1>${w.title}</h1><p>${w.lede}</p></header>
 ${columns(lang, offer, rules, way, true)}
 <div class="prmore"><section class="md"><h2>${w.what}</h2>
 <table class="prtable"><thead><tr><th>${w.feature}</th><th>${w.free}</th><th>${w.pro}</th></tr></thead>
-<tbody>${limited.map((x) => html`<tr><td>${nameOf(x.f, lang)}</td><td>${count(x.member, lang)}</td><td>${count(x.pro, lang)}</td></tr>`)}<tr><td>${w.termsShown}</td><td>${count(caps.terms.member, lang)}</td><td>${count(caps.terms.pro, lang)}</td></tr><tr><td>${w.rows}</td><td>${count(caps.rows.member, lang)}</td><td>${count(caps.rows.pro, lang)}</td></tr><tr><td>${w.month}</td><td>${count(caps.month.member, lang)}</td><td>${count(caps.month.pro, lang)}</td></tr><tr><td>${w.holds}</td><td>${holds.member}</td><td>${holds.pro}</td></tr><tr><td>${w.ads}</td><td>${w.shown}</td><td>${w.hidden}</td></tr></tbody></table>
+<tbody>${limited.map((x) => html`<tr><td>${nameOf(x.f, lang)}</td><td>${count(x.member, lang)}</td><td>${count(x.pro, lang)}</td></tr>`)}<tr><td>${w.termsShown}</td><td>${count(caps.terms.member, lang)}</td><td>${count(caps.terms.pro, lang)}</td></tr><tr><td>${w.rows}</td><td>${count(caps.rows.member, lang)}</td><td>${count(caps.rows.pro, lang)}</td></tr><tr><td>${w.month}</td><td>${count(caps.month.member, lang)}</td><td>${count(caps.month.pro, lang)}</td></tr>${isOff(rules, "mine") ? null : html`<tr><td>${w.holds}</td><td>${holds.member}</td><td>${holds.pro}</td></tr>`}<tr><td>${w.ads}</td><td>${w.shown}</td><td>${w.hidden}</td></tr></tbody></table>
 ${same.length ? html`<p class="prsame"><span>${w.same}</span>${same.map((x) => html`<span>${nameOf(x.f, lang)}</span>`)}</p>` : null}
 <h2>${w.how}</h2>
 <dl class="prfacts">${facts.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl></section>

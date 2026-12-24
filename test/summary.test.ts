@@ -9,6 +9,7 @@ import worker, { type Env } from "../src/index";
 import type { Db, ItemRow } from "../src/items";
 import { limitFor } from "../src/limit";
 import { itemListed, itemSummary, ORIGIN, sitemap, termSummary, withSummary } from "../src/summary";
+import { bySwitch } from "../src/switches";
 import { zh } from "../web/shell/zh";
 
 const O = "https://x.test", ID = "a".repeat(32), DAY = "2026-12-22";
@@ -132,7 +133,7 @@ describe("the Worker", () => {
   });
   test("a database that fails leaves the shell as it is, without noindex", async () => {
     const page = await (await get(`/app/item?id=${ID}`, { DB: { prepare() { throw new Error("down"); } } })).text();
-    expect(page).toBe(shell);
+    expect(page).toBe(bySwitch(shell, []));
   });
   test("the pages have their own limit", async () => {
     expect(["/app/term", "/app/item", "/app/items", "/app/terms"].map(limitFor)).toEqual(["LIMIT_PAGE", "LIMIT_PAGE", null, null]);

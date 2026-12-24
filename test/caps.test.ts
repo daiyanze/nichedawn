@@ -29,7 +29,7 @@ beforeEach(() => {
 });
 
 const caps = (over: Partial<Caps> = {}): Caps => ({ ...structuredClone(LIMITS.caps), ...over });
-const rules = (c?: Caps, on = true): Rules => ({ on, features: Object.fromEntries(FEATURES.map((f) => [f, { visitor: null, member: null, pro: null } as Limits])) as Rules["features"], ...(c && { caps: c }) });
+const rules = (c?: Caps, on = true): Rules => ({ on, features: Object.fromEntries(FEATURES.map((f) => [f, { visitor: null, member: null, pro: null } as Limits])) as Rules["features"], ...(c && { caps: c }), off: [] });
 const ip = (a: string) => ({ headers: { "CF-Connecting-IP": a } });
 
 async function start(c: Partial<Caps>, on = true) {
@@ -143,14 +143,14 @@ test("checks and downloads end somewhere even where no limit is set", () => {
   expect(capOf(r, "check", { ...ann, person: { ...ann.person, role: "admin" } })).toBeNull();
 });
 
-test("files are part of no account, and an administrator can open them again", async () => {
+test("files are part of no account until an administrator starts them", async () => {
   const s = site({ LOGIN: "try" }), boss = s.browser(), ann = s.browser();
   await boss.byCode("boss@x.test");
   await ann.byCode("ann@x.test");
-  const set = (member: number) => boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, download: { visitor: 0, member, pro: member } } } });
-  expect([LIMITS.first.download, (await set(0)).status]).toEqual([{ visitor: 0, member: 0, pro: 0 }, 200]);
-  for (const p of ["/data/export/terms.csv", "/data/index/terms.json", "/data/runs/2026-12-23/judged.csv", "/data/runs/2026-12-23/new.csv", "/data/runs/2026-12-23/report.csv"]) expect([p, (await ann.ask(p)).status, (await boss.ask(p)).status]).toEqual([p, 403, 200]);
-  expect((await ann.ask("/data/index/payoff.json", { headers: { "Sec-Fetch-Mode": "navigate" } })).status).toBe(403);
+  const set = (member: number) => boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, download: { visitor: 0, member, pro: member } }, ...(member && { off: [] }) } });
+  expect([LIMITS.first.download, (await set(0)).status]).toEqual([{ visitor: 0, member: 0, pro: 1 }, 200]);
+  for (const p of ["/data/export/terms.csv", "/data/index/terms.json", "/data/runs/2026-12-23/judged.csv", "/data/runs/2026-12-23/new.csv", "/data/runs/2026-12-23/report.csv"]) expect([p, (await ann.ask(p)).status, (await boss.ask(p)).status]).toEqual([p, 403, 403]);
+  expect((await ann.ask("/data/index/payoff.json", { headers: { "Sec-Fetch-Mode": "navigate" } })).status).toBe(404);
   // what the pages read themselves stays
   expect((await ann.ask("/data/index/payoff.json")).status).toBe(200);
   await set(1);

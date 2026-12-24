@@ -1,4 +1,6 @@
 /** /export: how to follow the scan (feed, Slack, e-mail) and every file that can be downloaded. */
+import { On } from "../components/on";
+import { stopped } from "../lib/stopped";
 import type { Alert } from "../../src/alerts";
 import type { DayMeta } from "../../src/types";
 import type { PageCtx } from "../../lean";
@@ -17,11 +19,12 @@ export const reads = () => ["/data/feed.json", DAYS];
 
 /** /export: how to follow the scan (feed, Slack, e-mail) and every file that can be downloaded, while files are open. */
 export default async function exportPage(ctx: PageCtx) {
+  const name = stopped("download") ? "Alerts" : "Alerts and data";
   // sent here by a file that was refused (src/index.ts)
   if (ctx.query.has("over")) {
     const u = await readUses(), f = u?.features.find((x) => x.id === "download");
     if (u && f?.limit && f.used >= f.limit) {
-      title("Alerts and data");
+      title(name);
       over.value = { error: "", feature: "download", limit: f.most !== null && f.used >= f.most ? f.most : f.limit, resets: u.resets, member: null, pro: null, credits: creditsAt(u, "download") };
       return overNote();
     }
@@ -29,15 +32,15 @@ export default async function exportPage(ctx: PageCtx) {
   const [alerts, days] = await Promise.all([load<Alert[]>("/data/feed.json"), load<Record<string, DayMeta>>("/data/index/days.json")]);
   const key = await feedKey(), feed = `${location.origin}/feed.xml${key ? `?k=${key}` : ""}`;
   const ds = Object.keys(days).sort().reverse();
-  title("Alerts and data");
+  title(name);
   const files = (d: string) => ["day.json", "judged.csv", "report.csv", "new.csv", "gaps.json", "summary.md"].map((f) => <a href={`/data/runs/${d}/${f}`}>{f}</a>);
   const table = <div id="alerts"></div> as HTMLElement;
   show(
-    <h1>Alerts and data</h1>,
+    <h1>{name}</h1>,
     <h2>Alerts</h2>,
     <div class="card">
       <p>An alert is a term the scan newly called Build now or Watch, or a new opening (a leader delisted or gone stale), compared with the day before.</p>
-      <p><b>Feed</b>: <a href={feed} target="_blank">{feed}</a> (Atom, last 30 days).</p>
+      <On f="feed"><p><b>Feed</b>: <a href={feed} target="_blank">{feed}</a> (Atom, last 30 days).</p></On>
       <p><b>Slack and e-mail</b>: sent once a day after the scan when the repository has the secrets <code>SLACK_WEBHOOK_URL</code> or <code>ALERT_EMAIL_TO</code>.</p>
     </div>,
     <h2>Latest alerts</h2>,

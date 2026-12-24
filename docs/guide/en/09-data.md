@@ -11,19 +11,19 @@ Once a day the scan reads the Chrome Web Store's public sitemap, which lists eve
 
 Requests carry the scan's own name, `{{userAgent}}`, run at most {{connections}} at a time, and wait when the store asks them to. Nothing is read that needs an account.
 
-The [Scan log](/stats) shows every run: when it started, how many extensions were new, and anything that went wrong.
+<!--on reports-->The [Scan log](/stats) shows every run: when it started, how many extensions were new, and anything that went wrong.<!--/on-->
 
 ## What a term is {#terms}
 
 A phrase that keeps turning up in the names of new extensions, and rarely in the names of older ones, becomes a candidate term. For each term the scan finds the extensions across the store whose name has it (at most {{matchCap}} are read per term, newest first). Those extensions are the evidence for the term.
 
-Terms that people with an account [follow](/following) are checked too, when at least one extension uses them. Nothing in the results says which these are or who follows them.
+<!--on following-->Terms that people with an account [follow](/following) are checked too, when at least one extension uses them. Nothing in the results says which these are or who follows them.<!--/on-->
 
 - The **first entrant** is the oldest of them that is still new; the term's age counts from its launch.
 - The **leader** is the one with the most users.
 - **Followers** are the others that came after the first.
 
-Whoever runs the scan can connect a second source that adds extensions to a term. Days that used it are marked in the scan log.
+Whoever runs the scan can connect a second source that adds extensions to a term.<!--on reports--> Days that used it are marked in the scan log.<!--/on-->
 
 ## Re-reading the store
 

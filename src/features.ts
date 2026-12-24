@@ -81,6 +81,11 @@ const ROWS = new Set(["/api/board", "/api/items", "/api/item", "/api/dev", "/api
 export const givesRows = (path: string) => ROWS.has(path);
 /** The tools of the MCP server that tell about one term, counted like a term on the site (seen.ts). */
 export const TERM_TOOLS = new Set(["get_term", "get_brief"]);
+/** What each tool of the MCP server belongs to. One that is not here only says which days there are. */
+export const TOOL_OF: Record<string, Feature> = {
+  get_day: "reports", get_week: "reports", get_term: "term", get_brief: "term", get_record: "record", get_alerts: "feed", find_extension: "search",
+  get_store_activity: "lists", list_extensions: "lists", get_extension: "extension", get_other_stores: "ports", check_term: "check",
+};
 /** The rows of the tools of the MCP server. */
 export const ROW_TOOLS = new Set(["find_extension", "get_store_activity", "list_extensions", "get_extension", "get_other_stores", "get_brief"]);
 /** The header an answer says its rows in, inside the Worker only. */

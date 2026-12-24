@@ -1,4 +1,6 @@
 /** /account: the person's name, their logins, personal tokens, the feed address and the devices logged in. One answer of /api/account draws it all. */
+import { On } from "../components/on";
+import { stopped } from "../lib/stopped";
 import type { AccountPage, Way } from "../../src/me";
 import { action, For, handleSubmit, Html, onMount, signal, toast, type Action } from "../../lean";
 import { CopyButton } from "../components/copy";
@@ -113,7 +115,7 @@ export default async function accountPage() {
       </section>
 
       <section class="set">
-        <div class="setname"><h2>Personal tokens</h2><p>The Chrome extension and AI clients read the data with one</p></div>
+        <div class="setname"><h2>Personal tokens</h2><p>{stopped("mcp") ? "The Chrome extension reads the data with one" : "The Chrome extension and AI clients read the data with one"}</p></div>
         <div>
           {() => made.value && (
             <div class="setnew">
@@ -135,13 +137,13 @@ export default async function accountPage() {
         </div>
       </section>
 
-      <section class="set">
+      <On f="feed"><section class="set">
         <div class="setname"><h2>Feed</h2><p>For a feed reader. The address reads the alerts and nothing else. Reset it if it gets out</p></div>
         <div>
           <div class="setcode"><code translate="no">{() => feedUrl().replace(/^https?:\/\//, "")}</code><CopyButton text={feedUrl} label="Copy" said="Feed address copied" /><button type="button" disabled={() => reset.busy.value} onClick={() => reset.run()}>Reset</button></div>
           <Failed of={reset} />
         </div>
-      </section>
+      </section></On>
 
       <section class="set">
         <div class="setname"><h2>Mails</h2></div>

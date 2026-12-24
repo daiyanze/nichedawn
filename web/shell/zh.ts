@@ -12,7 +12,7 @@
 const PHRASES: Record<string, string> = {
   // the page for an address that names nothing
   "Page not found": "找不到页面", "This page does not exist": "这个页面不存在", "The address may be mistyped, or the page was moved or removed": "地址可能输错了，也可能页面已经移走或删除",
-  "Back to the home page": "回到首页", "Open today's data": "打开今天的数据", "Go to Today": "回到今日",
+  "Back to the home page": "回到首页", "Open today's data": "打开今天的数据", "Go to Today": "回到今日", "Go to the first page": "回到第一页",
   // landing: the examples to try
   "Try it: check an idea": "试一试：查一个想法",
   "Pick a keyword and see the answer you would get: the call, the reason, and who is already there": "选一个关键词，看你会得到的回答：判定、理由，以及谁已经在做",
@@ -199,9 +199,14 @@ const PHRASES: Record<string, string> = {
   "The scan has not read it yet, and the store does not answer at the moment. Try again in half an hour.": "扫描还没读到它，商店现在也没有响应，请半小时后再试。",
   // following (web/pages/following.tsx, components/follow.tsx)
   "Following": "关注", "Follow": "关注", "Stop following": "取消关注", "Unfollow": "取消关注", "No longer following": "已取消关注",
+  "Follow it on the Following page": "在“关注”页里跟踪它",
   "Follow it on the Following page and in your feed": "在“关注”页和你的订阅源里跟踪它",
   "Following. See it under Following.": "已关注，可在“关注”页查看。", "You follow 50 already. Stop following one first.": "已关注 50 个，请先取消一个。",
   "Follow a term, e.g. chatgpt dots": "关注一个词，例如 chatgpt dots", "A term to follow": "要关注的词",
+  "The terms and extensions you follow, kept with your account: the same on every device where you log in. Follow one with the Follow button on its page. The daily scan checks the terms you follow, from the next scan on; one that no extension uses yet has no reading until the first appears.":
+    "你关注的词和插件，存在你的账号里，在任何登录的设备上都一样。在词或插件的页面点“关注”就能加上。从下一次扫描开始，每天都会检查你关注的词。还没有插件使用的词，要等第一个插件出现才有数据。",
+  "The terms and extensions you follow, kept in this browser only: no account, nothing stored on the site. Follow one with the Follow button on its page.":
+    "你关注的词和插件，只存在这个浏览器里，不用账号，网站上也不存。在词或插件的页面点“关注”就能加上。",
   "The terms and extensions you follow, kept in this browser only: no account, nothing stored on the site. Follow one with the Follow button on its page. The feed below gives the same changes to a feed reader; its address holds your list, so it keeps working in any reader.":
     "你关注的词和插件，只存在这个浏览器里，不用账号，网站上也不存。在词或插件的页面点“关注”就能加上。在阅读器里订阅下面的地址，也能看到这些变化。你的列表就写在地址里，所以任何阅读器都能用。",
   "The terms and extensions you follow, kept with your account: the same on every device where you log in. Follow one with the Follow button on its page. The daily scan checks the terms you follow, from the next scan on; one that no extension uses yet has no reading until the first appears. The feed below gives the same changes to a feed reader; its address holds the list as it is now, so copy it again when you change the list.":
@@ -473,6 +478,7 @@ const PHRASES: Record<string, string> = {
     "<b>已下架的插件不在其中。</b>失败的插件大多已经下架，所以这里达到 1,000 的比例比实际偏高。",
   "<b>Base rates:</b> when the two lines are close, a new term on its own says little about how a launch will do.":
     "<b>基准率：</b>两行越接近，说明只看词新不新，越难判断插件能做多大。",
+  "Calls made by the daily scan and read again later.": "每日扫描做出的判定，过一段时间再核对。",
   "Calls made by the daily scan and read again later. For the past year before the scan began, see the <a href=\"/replay\">Replay</a>.":
     "每天扫描做出的判定，事后再回看。扫描开始之前的过去一年，见<a href=\"/replay\">回放</a>。",
   "of extensions launched after the term was found reached 1,000": "找到该词之后才上线的插件里，达到 1,000 用户的比例", "of all extensions of those months did": "同期全部插件达到 1,000 用户的比例",
@@ -595,6 +601,7 @@ const PHRASES: Record<string, string> = {
   "A code by e-mail": "邮箱验证码",
   "Always works": "始终可用",
   "Personal tokens": "个人令牌",
+  "The Chrome extension reads the data with one": "Chrome 插件用它读取数据",
   "The Chrome extension and AI clients read the data with one": "Chrome 插件和 AI 客户端用它读取数据",
   "This token is shown once. Copy it now": "令牌只显示这一次，请现在复制",
   "Done": "完成",
@@ -850,12 +857,26 @@ const PHRASES: Record<string, string> = {
   "Everything is open to everybody and nobody is stopped. Uses are counted, to help you choose the numbers": "现在所有功能对所有人开放，不拦任何人，只统计次数，帮你定数字",
   "Feature": "功能", "Without a login": "不登录", "No limit": "不限次数", "Times a day": "每天限次", "Needs a login": "要登录", "Closed": "关闭", "Logged in": "登录",
   "Yes, save": "确认保存", "Yes, turn it on": "确认生效", "Undo the changes": "撤销修改", "This holds for everybody at once. Save it?": "保存后马上影响所有人。确定吗？",
-  "Administrators are never stopped. To see what others see, open the site in a private window": "管理员不受限制。想看别人看到什么，用无痕窗口打开网站",
+  "The numbers never stop an administrator. To see what others see, open the site in a private window": "管理员不受次数限制。想看别人看到什么，用无痕窗口打开网站",
+  "Running": "启用中", "Stopped": "已停用", "Closed to everybody, so it counts as stopped": "对所有人都关闭，等于停用", "Will be stopped": "将停用", "Will be started": "将启用",
+  "Pages that close": "会关闭的页面", "Also": "还会影响", "Tools of AI apps": "AI 应用里的工具",
+  "A stopped feature is gone for everybody, administrators too, also while uses are only counted. Its numbers are kept for when it runs again": "停用的功能对所有人都消失，管理员也一样，选“只记数”时也算。原来设的次数会保留，重新启用就恢复",
+  "The menu, the search, the home page, the manual, the price page and the site map leave a stopped feature out. Elsewhere its links become plain words": "菜单、搜索、首页、说明书、价格页和站点地图都不再提到停用的功能，其他地方指向它的链接变成普通文字",
+  "The page of every term": "每个关键词的页面", "The page of every extension": "每个插件的页面", "The page of every scan day": "每个扫描日的页面",
+  "The app opens on the next page of the list at the left": "打开应用时，会进到左侧菜单里的下一个页面",
+  "The check for new terms in the Chrome extension": "Chrome 插件里对新词的即时查词", "Check the idea, in the search": "搜索框里的“查这个想法”",
+  "The public summary of every term, which search engines show": "每个关键词的公开摘要，搜索引擎里能搜到的那页", "What the Chrome extension says about a term": "Chrome 插件里对关键词的判定",
+  "The public summary of every extension, which search engines show": "每个插件的公开摘要，搜索引擎里能搜到的那页", "The lists people made are kept": "用户建好的列表会保留",
+  "Two buttons on My extensions": "“我的插件”页上的两个按钮", "The search box on Extensions": "“插件”页的搜索框", "Search extensions for, in the search": "搜索框里的“搜索插件”",
+  "The tabs and tables on Extensions": "“插件”页的标签和表格", "The public page of the record, without a login": "不用登录就能看的战绩页",
+  "The Follow button on terms and extensions": "关键词页和插件页上的“关注”按钮", "The feed of a person’s own list": "关注列表的订阅源",
+  "Feed addresses people put in a reader stop answering": "用户放进阅读器的订阅地址会失效", "The feed on the account page, on Following and on Alerts": "账号页、关注页和提醒页里的订阅源",
+  "The Downloads part of Alerts and data, which is then called Alerts": "“提醒与数据”页的下载部分，页名会变成“提醒”", "AI apps people connected stop getting answers": "用户已接上的 AI 应用不再有回答",
   "People without a login are told apart by their network address, so an office or a school shares one count": "不登录的人按网络地址区分，所以同一间办公室或学校会共用次数",
   "The limits per minute against scripts stay on, whatever is set here": "防脚本的每分钟限制一直有效，不受这里影响",
   "Keyword lists": "关键词列表", "Scan reports": "扫描报告",
-  "The first page": "打开网站的第一页", "Judging one term now, also from the extension and MCP": "现场判定一个词，插件和 MCP 里查也算", "The full page of a term. The summary is always open": "关键词的完整页面，摘要始终开放",
-  "Explore and Compare": "探索和对比", "The full page of an extension. The summary is always open": "插件的完整页面，摘要始终开放", "All extensions, new, gone and rising": "全部、新上架、下架和上升",
+  "The first page": "打开网站的第一页", "Judging one term now, also from the extension and MCP": "现场判定一个词，插件和 MCP 里查也算", "The full page of a term. The summary needs no login": "关键词的完整页面，摘要不用登录",
+  "Explore and Compare": "探索和对比", "The full page of an extension. The summary needs no login": "插件的完整页面，摘要不用登录", "All extensions, new, gone and rising": "全部、新上架、下架和上升",
   "Days, this week and scan log": "每日、本周和扫描记录", "A data file opened from a link": "从链接打开的数据文件", "Calls by AI apps": "AI 应用的调用",
   "These settings are not complete.": "设置不完整。", "Somebody with a login cannot get less than somebody without one.": "登录的人不能比不登录的人更受限。",
   "That was all for today": "今天的次数用完了", "Log in to go on without a limit": "登录后不限次数", "This page is closed at the moment": "这个页面暂时关闭", "It may open again later": "之后可能会重新开放", "This part of the site is closed at the moment.": "网站的这一部分暂时关闭。",
@@ -1384,6 +1405,8 @@ const RULES: Rule[] = [
   [/^(\d+)–(\d+) of (\d+)$/, (m) => `${m[1]}–${m[2]} / 共 ${m[3]}`],
   [/^median ([\d,.k]+) users?$/, (m) => `中位数 ${m[1]} 用户`],
   [/^([\d.]+%) at 10,000\+$/, (m) => `${m[1]} 达到 10,000+`],
+  [/^The term finder rerun weekly from <span class="mono">(\S+)<\/span> to <span class="mono">(\S+)<\/span> with today’s users$/,
+    (m) => `把找词放回 <span class="mono">${m[1]}</span> 到 <span class="mono">${m[2]}</span> 每周重跑，用的是今天的用户数`],
   [/^The term finder rerun weekly from <span class="mono">(\S+)<\/span> to <span class="mono">(\S+)<\/span> with today’s users, not the <a href="\/record">Track record<\/a>$/,
     (m) => `把找词放回 <span class="mono">${m[1]}</span> 到 <span class="mono">${m[2]}</span> 每周重跑，用的是今天的用户数，不是<a href="/record">战绩</a>`],
   [/^([\d,.k]+) of ([\d,.k]+)$/, (m) => `${m[1]} / ${m[2]}`],
@@ -1391,6 +1414,8 @@ const RULES: Rule[] = [
   [/^launches (.+) after the first in the past year have 1,000 users today$/, (m) => `过去一年里在首个插件之后 ${D(m[1])}上线的插件，今天有 1,000 用户`],
   [/^([\d,.k]+) extensions? in the store, (\d+) launched in the last 30 days\.(?: The newest ([\d,.k]+) are shown: the database did not answer\.)?$/,
     (m) => `店内 ${m[1]} 个插件，${m[2]} 个在最近 30 天内上线。${m[3] ? `数据库没有回应，只显示最新的 ${m[3]} 个。` : ""}`],
+  [/^From ([\d,.k]+) waves? of the past year, with today’s user counts\. Extensions younger than 30 days are left out\.$/,
+    (m) => `来自过去一年的 ${m[1]} 波新词，用的是今天的用户数。上线不到 30 天的插件不计入。`],
   [/^From ([\d,.k]+) waves? of the past year in the <a href="\/replay">Replay<\/a>, with today’s user counts\. Extensions younger than 30 days are left out\.$/,
     (m) => `来自<a href="/replay">回放</a>里过去一年的 ${m[1]} 波新词，用的是今天的用户数。上线不到 30 天的插件不计入。`],
   [/^\+([\d,]+) users a day$/, (m) => `每天 +${m[1]} 用户`],

@@ -66,8 +66,8 @@ describe("the list", () => {
   });
   test("holds as many as the admin page says", async () => {
     const t = start();
-    await t.ann.byCode("ann@x.test");
     t.s.rows("INSERT INTO settings (key, value, at) VALUES ('rules', ?, 1)", JSON.stringify({ on: true, features: LIMITS.first, holds: { member: 2, pro: 9 } }));
+    await t.ann.byCode("ann@x.test");
     t.put(B, "The second", 1, 20);
     expect([(await t.add(A)).status, (await t.add(B)).status]).toEqual([200, 200]);
     t.put(id("c"), "One more", 1, 20);

@@ -174,8 +174,8 @@ function connectedLine(): HTMLElement {
 
 function state(kind: "loading" | ApiError["kind"], retry?: () => void, detail = ""): HTMLElement {
   if (kind === "loading") return h("div", { class: "state", role: "status" }, h("div", { class: "skel" }, h("i"), h("i"), h("i")), h("p", { class: "sub" }, `${W.loading}…`));
-  const msg = kind === "offline" ? W.offline : kind === "busy" ? W.busyApi : kind === "spent" ? W.spent : `${W.error}${detail ? ` (${detail})` : ""}`;
-  return h("div", { class: `state ${kind}`, role: "alert" }, h("p", {}, msg), retry && kind !== "busy" && kind !== "spent" && h("button", { class: "ghost", type: "button", click: retry }, W.retry));
+  const msg = kind === "offline" ? W.offline : kind === "busy" ? W.busyApi : kind === "spent" ? W.spent : kind === "stopped" ? W.stopped : `${W.error}${detail ? ` (${detail})` : ""}`;
+  return h("div", { class: `state ${kind}`, role: "alert" }, h("p", {}, msg), retry && kind !== "busy" && kind !== "spent" && kind !== "stopped" && h("button", { class: "ghost", type: "button", click: retry }, W.retry));
 }
 const failure = (e: unknown) => (e instanceof ApiError ? e : new ApiError("error", 0, String((e as Error)?.message ?? e)));
 const detailOf = (e: ApiError) => [e.status ? `HTTP ${e.status}` : "", e.message !== e.kind ? e.message : ""].filter(Boolean).join(": ");
@@ -257,6 +257,7 @@ function readingView(r: Reading): HTMLElement {
 
 function noneView(term: string, n: number, err?: ApiError): HTMLElement {
   const btn = h("button", { class: "btn", type: "button" }, W.liveCheck);
+  if (!SAMPLE) void api.checks().then((yes) => { if (!yes) btn.remove(); });
   btn.addEventListener("click", async () => {
     btn.setAttribute("disabled", "");
     btn.textContent = `${W.loading}…`;

@@ -1,4 +1,6 @@
 /** /item?id=: one extension, with the user counts kept for it. Read from the Worker (src/items.ts). */
+import { On } from "../components/on";
+import { stopped } from "../lib/stopped";
 import { REFRESH } from "../../src/config";
 import { Complaints } from "../components/complaints";
 import { FollowButton } from "../components/follow";
@@ -50,7 +52,7 @@ export default async function itemPage() {
     return show(
       <h1>Extension</h1>,
       <p class="err">{(e as Error).message}</p>,
-      <p class="meta"><Facts>{[<a href="/items">Search extensions</a>, /^[a-p]{32}$/.test(id) && <a href={storePage(id)}>Store page</a>]}</Facts></p>,
+      <p class="meta"><Facts>{[!stopped("search") && <a href="/items">Search extensions</a>, /^[a-p]{32}$/.test(id) && <a href={storePage(id)}>Store page</a>]}</Facts></p>,
     );
   }
   // an answer cached before a field was added (an hour at most) lacks it: those parts are then left out
@@ -100,10 +102,10 @@ export default async function itemPage() {
         </h1>
       </div>
       <div class="right">
-        <FollowButton kind="i" id={x.id} />
+        <On f="following"><FollowButton kind="i" id={x.id} /></On>
         {p.gone ? "" : <a class="btn" href={storePage(x.id)}>Store page</a>}
         {x.site ? <a class="btn" href={`https://${x.site}`} translate="no">{x.site}</a> : ""}
-        <a class="btn" href={`/items?q=${q(x.name.split(/\s+/).slice(0, 2).join(" "))}`}>Similar names</a>
+        {!stopped("search") && <a class="btn" href={`/items?q=${q(x.name.split(/\s+/).slice(0, 2).join(" "))}`}>Similar names</a>}
       </div>
     </div>,
     <p class="sub"><Facts>{[x.summary && <span translate="no">{x.summary}</span>, x.category && <span translate="no">{x.category}</span>]}</Facts></p>,
@@ -143,7 +145,7 @@ export default async function itemPage() {
           <tr><th>Last read</th><td class="mono">{x.read}</td></tr>
           <tr><th>ID</th><td class="mono" translate="no">{x.id}</td></tr>
           {p.gone ? null : <tr><th>Store page</th><td><a href={storePage(x.id)} translate="no">{storePage(x.id)}</a></td></tr>}
-          <tr><th>Is it yours?</th><td><Facts>{[<a href={`/mine?add=${x.id}`}>Add to My extensions</a>, <a href={`/removal?id=${x.id}`}>Correct or remove this entry</a>]}</Facts></td></tr>
+          <tr><th>Is it yours?</th><td><Facts>{[!stopped("mine") && <a href={`/mine?add=${x.id}`}>Add to My extensions</a>, <a href={`/removal?id=${x.id}`}>Correct or remove this entry</a>]}</Facts></td></tr>
         </tbody>
       </table>
     </div>,

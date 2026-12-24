@@ -2,11 +2,13 @@
 import { effect, Html, render } from "../../lean";
 import { ic } from "../components/icons";
 import { RailLeft } from "../components/uses";
-import { me, whenEnded } from "../lib/me";
+import { me, whenEnded, whenStopped } from "../lib/me";
 import { BASE, data, redraw } from "../lib/site";
 
 export function startAccount(at: HTMLElement, footer: HTMLElement) {
   whenEnded(() => { data.clear(); redraw(); });
+  // the rail comes from the Worker without what is stopped
+  whenStopped(() => location.reload());
   // added only for an administrator: nobody else is to learn from the page that there is an admin
   const admin = (<a href={`${BASE}/admin`}>Admin</a>) as HTMLElement;
   const prices = (<a href="/pricing">Pricing</a>) as HTMLElement;

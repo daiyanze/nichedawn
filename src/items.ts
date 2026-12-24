@@ -294,12 +294,28 @@ export async function similarOf(db: Db, x: ItemRow): Promise<ItemHit[]> {
   const words = [...grams(x.name)].filter((t) => !t.includes(" ")).slice(0, 6);
   if (!words.length) return [];
   const any = words.map((_, i) => `instr(lower(name), ?${i + 4}) > 0`).join(" OR ");
-  return all<ItemHit>(db, `SELECT ${HIT} FROM items WHERE id <> ?1 AND (?2 IS NULL OR category = ?2) AND (?3 IS NULL OR publisher IS NOT ?3) AND (${any})
+  // written out, not "?2 IS NULL OR": so it walks the category's own extensions from the biggest down, not the whole store's
+  return all<ItemHit>(db, `SELECT ${HIT} FROM items WHERE id <> ?1 AND ${x.category ? "category = ?2" : "?2 IS NULL"} AND (?3 IS NULL OR publisher IS NOT ?3) AND (${any})
     ORDER BY users DESC LIMIT ${SIMILAR_MAX}`, x.id, x.category, x.publisher, ...words);
+}
+
+/** What the scan counted over the whole store (TALLY_SQL), as tallies[what][value]; null before the first scan that counts. */
+export async function talliesOf(db: Db): Promise<Record<string, Record<string, number>> | null> {
+  const rows = await maybe(all<{ what: string; value: string; n: number }>(db, "SELECT what, value, n FROM tallies"));
+  if (!rows.length) return null;
+  const out: Record<string, Record<string, number>> = {};
+  for (const r of rows) (out[r.what] ??= {})[r.value] = r.n;
+  return out;
 }
 
 async function rankOf(db: Db, x: ItemRow, users: number | null): Promise<Rank | null> {
   if (users === null) return null;
+  const counted = (await talliesOf(db))?.counted;
+  if (counted) {
+    const ahead = async (category: string) => (await all<{ n: number }>(db, "SELECT coalesce(sum(n), 0) AS n FROM places WHERE category = ?1 AND users > ?2", category, users))[0].n;
+    const [store, cat] = await Promise.all([ahead(""), x.category ? ahead(x.category) : null]);
+    return { store: store + 1, storeOf: counted[""] ?? 0, cat: cat === null ? null : cat + 1, catOf: cat === null ? null : counted[x.category!] ?? 0 };
+  }
   const [[s], [c]] = await Promise.all([
     all<{ above: number; n: number }>(db, "SELECT (SELECT count(*) FROM items WHERE users > ?1) AS above, (SELECT count(*) FROM items WHERE users IS NOT NULL) AS n", users),
     x.category

@@ -536,8 +536,9 @@ What it shares with the real site is the code and the data repository, which it 
 
 - **Databases.** `nichedawn-staging` starts as a copy of the weekly backup, or of the data repository when there is none, and gets the days it lacks with each upload ([`scripts/staging.ts`](scripts/staging.ts)). Run the workflow by hand with `reseed` to fill it anew. `nichedawn-accounts-staging` starts without anybody's account, and new migrations run there first. What is set on the admin pages (limits, prices) is copied from the real site once and can then be changed there; `reseed` copies it again.
 - **Logging in.** A code by e-mail works at once. Google and GitHub need OAuth apps of their own (in the environment `staging`, see [Secrets](#secrets)), so the real site's keys stay off it.
+- **Its counts.** The usage page counts in a dataset of its own, `nichedawn_usage_staging`, and the visitors page shows the visits to `staging.nichedawn.com` only, as the real site's shows only its own.
 - **Who gets in.** Whoever the Cloudflare Access application in front of `staging.nichedawn.com` lets in; there is no password. The Worker checks the signature of Access itself, with `ACCESS_TEAM` and `ACCESS_AUD` in `staging.jsonc`, so its `workers.dev` address is closed, and so is everything while those two are empty. Only `/api/stripe` and `/api/health` answer there without it.
-- **What it cannot do** ([`src/staging.ts`](src/staging.ts)). Mail goes to `ADMIN_EMAILS` and `ALERT_EMAIL_TO` only, with "[staging]" before the subject. A Stripe key that is not a test key is ignored. There are no daily jobs and no usage counts.
+- **What it cannot do** ([`src/staging.ts`](src/staging.ts)). Mail goes to `ADMIN_EMAILS` and `ALERT_EMAIL_TO` only, with "[staging]" before the subject. A Stripe key that is not a test key is ignored. There are no daily jobs.
 
 It has no scan of its own, so between uploads its newest day stands still. MCP clients, feed readers and the extension cannot pass Access: try those with `bun run dev`.
 
@@ -551,6 +552,7 @@ They are needed only to run the scheduled scan and deploy in your own fork. The 
 | --- | --- |
 | `LOGIN_GOOGLE_ID`, `LOGIN_GOOGLE_SECRET`, `LOGIN_GITHUB_ID`, `LOGIN_GITHUB_SECRET` (optional) | logging in with Google and GitHub (see [Accounts](#accounts)): an OAuth app for each site, staging's with the callback addresses `https://staging.nichedawn.com/api/auth/callback/google` and `…/callback/github` |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (optional) | taking payments for Pro (see [Pro](#pro)); without them nobody can buy it. On staging the test keys of a Stripe sandbox, whose webhook goes to `/api/stripe` at the `workers.dev` address |
+| `ANALYTICS_TOKEN` (optional) | a Cloudflare API token with Account Analytics Read and nothing else: the visitors page of the admin then shows the visits Cloudflare Web Analytics counted for that site's own address ([`src/visits.ts`](src/visits.ts)) |
 
 Never set one of these for the whole repository as well: a name the environment `staging` lacks would come from there, with the real site's value. [`staging.yml`](.github/workflows/staging.yml) then leaves it out and warns.
 
@@ -558,7 +560,6 @@ Never set one of these for the whole repository as well: a name the environment 
 
 | Name | Needed for |
 | --- | --- |
-| `ANALYTICS_TOKEN` (optional) | a Cloudflare API token with Account Analytics Read and nothing else: the visitors page of the admin then shows the visits Cloudflare Web Analytics counted ([`src/visits.ts`](src/visits.ts)) |
 | `RUN_JOBS_TOKEN` (optional) | a fine-grained GitHub token for this repository with Actions read and write: the admin pages can then start a scan, the Firefox comparison, a site update or a backup |
 | `RESEND_KEY` (optional) | sending the weekly mail (see [Weekly mail](#weekly-mail)) |
 | `SLACK_WEBHOOK_URL` (optional) | daily alerts to Slack |

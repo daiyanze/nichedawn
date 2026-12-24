@@ -4,6 +4,7 @@
  */
 import { HOSTS, JUDGE as J } from "../../src/config";
 import { earlyParts, earlyScore, statusOf, STATUSES, type Status } from "../../src/score";
+import type { Brief } from "../../src/brief";
 import { daysLeft as clock } from "../../src/record";
 
 export { STATUSES, NEW_DAYS, earlyScore, statusOf, type Status } from "../../src/score";
@@ -312,6 +313,9 @@ export function mostSimilar(terms: Term[], ref: Term, n = 20): (Term & { match: 
 
 /** Each term's status and early score on every day a scan judged it: term → day → [status, early score]. */
 export type TermHistory = Record<string, Record<string, [Status, number]>>;
+
+/** The answer of /api/term: the latest brief with its day (null: no scan wrote one), and the term's part of the history. */
+export interface TermAnswer { day: string | null; brief: Brief | null; history: TermHistory[string] }
 
 /** The history from the judged.csv of each day (written at build time as data/index/history.json). */
 export function historyIndex(days: { day: string; csv: string }[]): TermHistory {

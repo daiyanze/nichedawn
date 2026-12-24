@@ -373,7 +373,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests (lean's 
 | `runs/<day>/refresh.csv`, `gone.txt` | the extensions the rolling re-read got that day (the backfill's columns), and the ids that left the sitemap | 30 days |
 | `backfill/items-<a..p>.csv` | every extension read by `bun run backfill`: name, users, rating, category, created, updated, site, publisher id, the one-line summary, day read | until the next backfill |
 
-The build also writes `data/index/history.json` (term, then day, then status and early score) from each day's `judged.csv`; the term page's status band reads it.
+The build also writes `data/index/history.json` (term, then day, then status and early score) from each day's `judged.csv`; the term page's status band reads one term of it through `/api/term`; neither it nor `briefs.json` is handed out whole.
 
 D1 tables: `days`, `judged`, `scores` (status, early score and tags of each term), `report`, `new_items`, `entrants`, `gaps`, `extra_items` for the extra data source, `items` (one row per extension: filled by the backfill, then kept current by each day's new extensions and re-reads), `items_gone` (ids that left the store, with the day), `users` (an extension's user count, one row each time it changed), `icons` (the address of an extension's icon on Google's image server; the picture itself is never stored), `details`, `changes` and `ratings` (the rest of an extension's page: permissions, version, publisher, and how they moved), `store_items` and `term_stores` (Firefox add-ons, and what Firefox has under each term), `removed` (see [Removal requests](#removal-requests)) and `runs` (each run of the workflows). Accounts have a database of their own (see [Accounts](#accounts)).
 

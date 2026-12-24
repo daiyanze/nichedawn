@@ -43,7 +43,7 @@ All from the public site in `src/config.ts` (`SITE`), the same files and answers
 | newest scan day | `/data/index/days.json` |
 | days a term was checked, the leader's users each day (week change) | `/data/index/terms.json` |
 | status, early score, age, entrants, leader pace | `/data/runs/<day>/judged.csv` |
-| biggest extensions, days left, openings | `/data/runs/<day>/briefs.json` |
+| biggest extensions, days left, openings | `/api/term?t=` |
 | every extension in the store with the day of its last update, 2.8 MB (`src/listed.ts` at the root) | `/data/listed.bin` |
 | a term no scan checked | `/api/check?term=` (limited to 10 a minute; a 429 shows "Try again later") |
 

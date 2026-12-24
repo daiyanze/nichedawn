@@ -25,7 +25,7 @@ test("the week's growth uses a reading a week back, else the earliest", () => {
 
 test("today's new terms are the ones first checked on the newest day", () => {
   expect(newTerms(idx, "2026-12-20")).toEqual(["local ai privacy"]);
-  const list = todayList(["local ai privacy", "missing"], rows, { "local ai privacy": { ...brief, days_left: 12 } });
+  const list = todayList(["local ai privacy", "missing"], rows, { "local ai privacy": 12 });
   expect(list).toEqual([{ term: "local ai privacy", status: "New", early: 35, age: 2, entrants: 4, daysLeft: 12 }]);
 });
 

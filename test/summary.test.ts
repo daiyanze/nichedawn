@@ -1,4 +1,5 @@
 // The public summary of a term and an extension page, and the sitemap. No network.
+import { internal } from "../src/features";
 import { Database } from "bun:sqlite";
 import { beforeEach, describe, expect, test } from "bun:test";
 import { ITEMS_SCHEMA } from "../src/backfill";
@@ -102,6 +103,18 @@ describe("the Worker", () => {
     return res;
   };
 
+  test("a term's brief and history come one term at a time, and the panel's list gets only the days left", async () => {
+    files["/data/index/history.json"] = { "pdf tool": { [DAY]: ["New", 40] }, other: { [DAY]: ["Taken", 1] } };
+    const at = async (p: string) => (await worker.fetch!(new Request(O + p) as never, { ASSETS, DB } as unknown as Env, { waitUntil() {}, passThroughOnException() {} } as never)) as Response;
+    const one = await at("/api/term?t=PDF%20tool");
+    expect([one.status, one.headers.get("X-Rows")]).toEqual([200, null]);
+    expect(await one.json()).toEqual({ day: DAY, brief: JSON.parse(JSON.stringify(brief({ term: "pdf tool" }))), history: { [DAY]: ["New", 40] } } as never);
+    for (const t of ["nothing", "constructor"]) expect(await (await at(`/api/term?t=${t}`)).json()).toEqual({ day: null, brief: null, history: {} } as never);
+    expect((await at("/api/term")).status).toBe(400);
+    expect(await (await at(`/api/left?day=${DAY}`)).json()).toEqual({ left: { "pdf tool": brief({}).days_left } } as never);
+    expect((await at("/api/left?day=../x")).status).toBe(400);
+    for (const p of ["/data/index/history.json", `/data/runs/${DAY}/briefs.json`]) expect([p, internal(p)]).toEqual([p, true]);
+  });
   test("writes the summary, and answers the second visitor from the cache", async () => {
     for (let i = 0; i < 2; i++) expect(await (await get("/app/term?t=PDF%20tool")).text()).toContain("<title>pdf tool: Chrome extension keyword, demand and competition | Nichedawn</title>");
     expect(kept.size).toBe(1);

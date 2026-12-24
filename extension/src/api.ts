@@ -1,13 +1,12 @@
 /**
  * Requests to the site, with the ways they can fail told apart: no network, no token where the site asks for one (401),
  * the instant check's limits (429, one a minute and one a day, shown as "try again later" and never retried by itself), and any other error answer.
- * The data files (/data/...) are static and not rate limited; /api/check is limited to 10 a minute.
+ * The data files (/data/...) are static and not rate limited; /api/check is limited to 10 a minute, the other answers to 60.
  */
-import type { Brief } from "../../src/brief";
 import { readListed } from "../../src/listed";
 import type { CheckResult } from "../../src/live";
 import type { DayMeta, TermIndex } from "../../src/types";
-import { termsFromCsv, type Term, type TermHistory } from "../../web/lib/model";
+import { termsFromCsv, type Term, type TermAnswer } from "../../web/lib/model";
 import { CHECKS_PER_MINUTE, INSTALLED, SITE } from "./config";
 
 export type Failure = "offline" | "login" | "busy" | "spent" | "error";
@@ -68,8 +67,8 @@ export const forget = () => memo.clear();
 
 export const days = () => once("days", () => json<Record<string, DayMeta>>("/data/index/days.json"));
 export const termIndex = () => once("terms", () => json<TermIndex>("/data/index/terms.json"));
-/** each term's status and early score on each scan day (the band under the trend) */
-export const history = () => once("history", () => json<TermHistory>("/data/index/history.json"));
+/** one term's latest brief, and its status and early score on each scan day (the band under the trend) */
+export const kept = (term: string) => once(`term:${term}`, () => json<TermAnswer>(`/api/term?t=${encodeURIComponent(term)}`));
 /** every extension in the store, to compare the installed ones with on this computer (installed.ts) */
 export const listed = () => once("listed", async () => {
   const r = await get("/data/listed.bin");
@@ -81,7 +80,8 @@ export const listed = () => once("listed", async () => {
 });
 export const judged = (day: string) => once(`judged:${day}`, async () =>
   new Map<string, Term>(termsFromCsv(await (await get(`/data/runs/${day}/judged.csv`)).text()).map((t) => [t.term, t])));
-export const briefs = (day: string) => once(`briefs:${day}`, () => json<Record<string, Brief>>(`/data/runs/${day}/briefs.json`));
+/** how many days each term of a scan has left */
+export const left = (day: string) => once(`left:${day}`, async () => (await json<{ left: Record<string, number | null> }>(`/api/left?day=${day}`)).left);
 
 /** Times of the instant checks sent in this panel, to stay under the site's limit without asking it. */
 const sent: number[] = [];

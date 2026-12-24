@@ -3,7 +3,7 @@
  *
  * - the daily scan (a term it has checked): /data/index/terms.json says on which days, that day's
  *   /data/runs/<day>/judged.csv gives status, early score, age, entrants and the leader's pace, and
- *   /data/runs/<day>/briefs.json the biggest extensions, days left and the openings;
+ *   /api/term?t= the biggest extensions, days left and the openings;
  * - the instant check (/api/check?term=), for a term no scan has checked: the same rules on the
  *   extensions whose name has the term, answered by the Worker (src/live.ts CheckResult).
  *
@@ -131,10 +131,10 @@ export function fromCheck(c: CheckResult): Reading {
 /** One line of today's list. */
 export interface NewTerm { term: string; status: Status; early: number; age: number | null; entrants: number; daysLeft: number | null }
 
-export function todayList(terms: string[], rows: Map<string, Term>, briefs: Record<string, Brief>): NewTerm[] {
+export function todayList(terms: string[], rows: Map<string, Term>, left: Record<string, number | null>): NewTerm[] {
   return terms.flatMap((t) => {
     const r = rows.get(t);
     if (!r) return [];
-    return [{ term: t, status: r.status, early: Math.round(r.score), age: r.entrants > 0 ? r.age : null, entrants: r.entrants, daysLeft: briefs[t]?.days_left ?? null }];
+    return [{ term: t, status: r.status, early: Math.round(r.score), age: r.entrants > 0 ? r.age : null, entrants: r.entrants, daysLeft: left[t] ?? null }];
   }).sort((a, b) => b.early - a.early || (a.term < b.term ? -1 : 1));
 }

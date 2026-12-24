@@ -2,49 +2,45 @@
  * The Terms page (/terms, "Explore"): every term of one scan, or every term of the last 30 days (scope=all),
  * with one set of filters and six ways to look at it: a table, the opportunity map (drag a box to select),
  * lifecycle lanes, the theme map, "more like this" and Compare (up to three terms day by day; the old /trends page).
- * The filters and the view live in the address, so a link reopens the same screen.
+ * The filters and the view live in the address, so a link reopens the same screen. The Worker filters, sorts and gives what the screen
+ * shows (src/termlist.ts, /api/terms): the whole list never comes to the browser.
  */
 import { ic } from "../components/icons";
+import type { TermsAnswer, View } from "../../src/termlist";
 import type { DayMeta, TermIndex } from "../../src/types";
 import {
-  apply, applyBase, brushText, plain, fromQuery, inBrush, markMoves, mostSimilar, noFilters, partsText, STATUSES, SWEET_SPOT, tagLabel, termsFromCsv, toQuery,
-  type Brush, type Filters, type Status, type Term,
+  brushText, fromQuery, inBrush, noFilters, STATUSES, SWEET_SPOT, toQuery,
+  type Brush, type Filters, type Status, type Term, type TermSort,
 } from "../lib/model";
-import { computed, effect, Html, setQuery, signal, type Child } from "../../lean";
+import { batch, effect, Html, setQuery, signal, type Child } from "../../lean";
 import { Facts, Help, plural } from "../components/ui";
-import { pager } from "../components/pager";
-import { cls, DuCell, LANE_RULE, Meter, Spark, StatusChip, TermLink, termTable, type TermSort } from "../components/termtable";
+import { paged, pageQuery } from "../components/paged";
+import { drawBar } from "../components/pager";
+import { cls, DuCell, LANE_RULE, Meter, Spark, StatusChip, TermLink, termTable } from "../components/termtable";
 import { dayPicker } from "../components/datepick";
 import { drawCompare, METRIC, type Metric } from "../components/compare";
-import { change, spark } from "../components/termchart";
-import { app, bindTips, esc, fmt, load, request, show, title } from "../lib/site";
-import { DAYS, TERMS } from "../lib/files";
+import { bindTips, esc, fmt, load, show, title } from "../lib/site";
+import { DAYS } from "../lib/files";
 
 /** Read with the page's code when a link to it is pointed at. */
-export const reads = () => [DAYS, TERMS];
+export const reads = () => [DAYS];
 
-
-type View = "table" | "map" | "lanes" | "themes" | "similar" | "compare";
 const VIEWS: [View, string, string][] = [
   ["table", "Table", "Every term that passes the filters, best score first. Click a column to sort."],
-  ["map", "Opportunity map", "Up = the leader gains more users a day. Right = appeared more recently. Drag a box to select."],
+  ["map", "Opportunity map", "Up = the leader gains more users a day. Right = appeared more recently. Drag a box to select terms and read their names."],
   ["lanes", "Lanes", "One lane per status. Terms move to the right as a niche fills up."],
   ["themes", "Theme map", "Terms grouped by the product they are about. Bigger = leader growing faster, darker = higher score."],
   ["similar", "More like this", "Pick a term and rank the others by how much they resemble it today."],
   ["compare", "Compare", "Tick up to 3 terms and follow them day by day."],
 ];
-/** Each list read in the last hour: every read counts as a use, and coming back from a term's page is not a new one. */
-const lists = new Map<string, { at: number; csv: string }>();
-const text = async (url: string) => {
-  const had = lists.get(url);
-  if (had && Date.now() - had.at < 3600_000) return had.csv;
-  const r = await request(url);
-  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  const csv = await r.text();
-  lists.set(url, { at: Date.now(), csv });
-  return csv;
-};
-
+/** The lists opened in the last hour: opening one counts as a use; its other pages and views, and coming back from a term's page, are the same one. */
+const opened = new Map<string, number>();
+async function ask(list: string, query: string): Promise<TermsAnswer> {
+  const more = Date.now() - (opened.get(list) ?? 0) < 3600_000;
+  const got = await load<TermsAnswer>(`/api/terms?${list}&${query}${more ? "&more=1" : ""}`);
+  if (!more) opened.set(list, Date.now());
+  return got;
+}
 
 export default async function termsPage() {
   const days = await load<Record<string, DayMeta>>("/data/index/days.json");
@@ -54,40 +50,51 @@ export default async function termsPage() {
   const params = new URLSearchParams(location.search);
   const scopeAll = params.get("scope") === "all";
   const day = ds.includes(params.get("day") ?? "") ? params.get("day")! : ds[ds.length - 1];
-  const before = ds[ds.indexOf(day) - 1];
-  const [csv, prevCsv, idx] = await Promise.all([
-    text(`${scopeAll ? "/data/index/latest.csv" : `/data/runs/${day}/judged.csv`}?for=terms`),
-    !scopeAll && before ? text(`/data/runs/${before}/judged.csv`).catch(() => null) : null,
-    load<TermIndex>("/data/index/terms.json").catch(() => ({} as TermIndex)),
-  ]);
-  const all = (scopeAll ? termsFromCsv(csv) : markMoves(termsFromCsv(csv), prevCsv ? termsFromCsv(prevCsv) : null))
-    .map((t) => { const ch = change(idx[t.term]); return { ...t, users: ch.users, du: ch.du, first: ch.first }; });
-  const latest = ds[ds.length - 1];
+  const latest = ds[ds.length - 1], list = scopeAll ? "scope=all" : `day=${day}`;
 
-  // what the screen shows, as signals: a change redraws the parts that read it, and the address follows
+  // what the screen shows, as signals: a change asks for what it shows now, and the address follows
   const f = signal<Filters>(fromQuery(params));
   const set = (part: Partial<Filters>) => (f.value = { ...f.value, ...part });
-  const view = signal<View>(VIEWS.some((v) => v[0] === params.get("view")) ? (params.get("view") as View) : "table");
+  const view = signal<View>(VIEWS.find((v) => v[0] === params.get("view"))?.[0] ?? "table");
   const ref = signal(params.get("ref") ?? "");
   const sort = signal<TermSort>({ key: "score", dir: -1 });
   const metric = signal<Metric>(params.get("m") === "n" || params.get("m") === "lu" ? (params.get("m") as Metric) : "u");
-  const sel = signal(params.getAll("t").filter((t) => idx[t]).slice(0, 3));
-  const rows = computed(() => apply(all, f.value).sort((a, b) => b.score - a.score));
-  const base = computed(() => applyBase(all, { ...f.value, status: [...STATUSES] }));
+  const asked = params.getAll("t").slice(0, 3);
+  const query = () => {
+    const p = toQuery(f.value), v = view.value;
+    p.set("view", v);
+    if (v === "table") { p.set("sort", sort.value.key); p.set("dir", sort.value.dir > 0 ? "asc" : "desc"); }
+    if (v === "similar" && ref.value) p.set("ref", ref.value);
+    if (v === "compare") for (const t of asked) p.append("t", t);
+    return p.toString();
+  };
+  const first = await ask(list, pageQuery(query()));
+  let typed = f.peek().q;
+  const pages = paged<TermsAnswer>({ first, query, ask: (q) => ask(list, q), typing: () => { const was = typed; typed = f.peek().q; return typed !== was; } });
+  const { answer } = pages;
+  // Compare: the days of every term seen so far, so that a tick draws at once. It opens with the two best ticked when none are
+  const idx: TermIndex = {}, sel = signal<string[]>([]);
+  let opens = true;
+  const learn = (a: TermsAnswer) => {
+    if (a.view !== "compare") return;
+    for (const t of a.rows) if (t.days) idx[t.term] = t.days;
+    Object.assign(idx, a.picked);
+    if (opens) sel.value = Object.keys(a.picked ?? {});
+    opens = false;
+  };
   const seenText = (t: Term) => (t.seen === latest ? "latest" : t.seen ?? "");
 
   title("Terms");
-  const themeNames = [...new Set(all.map((t) => t.theme))].sort((x, y) => Number(x === "Other") - Number(y === "Other") || x.localeCompare(y));
+  const themeNames = [...first.themes];
   // a theme from a link that this scan does not have still shows as the choice
   if (f.value.theme && !themeNames.includes(f.value.theme)) themeNames.push(f.value.theme);
 
   // ------------------------------------------------------------ views
 
-  const table = (rows: Term[]) => termTable(rows, { idx, ds, sort, extra: scopeAll ? ["last checked", seenText] : undefined });
+  const table = (a: TermsAnswer) => termTable(a.rows, { total: a.match, page: a.page, by: pages, sort, extra: scopeAll ? ["last checked", seenText] : undefined });
 
-  function map(rows: Term[]) {
-    const fv = f.value;
-    const dots = applyBase(all, fv).filter((t) => t.entrants > 0);
+  function map({ rows, match, dots = [] }: TermsAnswer) {
+    const fv = f.peek();
     const W = 760, H = 400, L = 54, R = 16, T = 16, B = 40;
     const ageMax = Math.max(14, Math.min(120, Math.max(0, ...dots.map((t) => t.age)) + 2));
     const lmax = Math.max(2, Math.ceil(Math.log10(Math.max(1, ...dots.map((t) => t.pace)) + 1)));
@@ -105,7 +112,7 @@ export default async function termsPage() {
     s += `<rect id="brush" class="brush" rx="6" x="${b0?.x ?? 0}" y="${b0?.y ?? 0}" width="${b0?.w ?? 0}" height="${b0?.h ?? 0}"${b0 ? "" : ' visibility="hidden"'}/>`;
     for (const t of [...dots].sort((a, b) => Number(inBrush(a, fv.brush)) - Number(inBrush(b, fv.brush)))) {
       const on = inBrush(t, fv.brush);
-      s += `<circle class="mdot ${on ? cls(t.status) : "off"}" cx="${x(t.age).toFixed(1)}" cy="${y(t.pace).toFixed(1)}" r="${(4 + Math.min(t.entrants, 12) * 0.8).toFixed(1)}" data-v="${esc(t.term)}" data-l="${t.status}, score ${t.score}, ${t.age} d, +${fmt(t.pace)}/day, ${t.entrants} ${plural(t.entrants, "entrant")}"/>`;
+      s += `<circle class="mdot ${on ? cls(t.status) : "off"}" cx="${x(t.age).toFixed(1)}" cy="${y(t.pace).toFixed(1)}" r="${(4 + Math.min(t.entrants, 12) * 0.8).toFixed(1)}" data-v="${esc(t.term ?? "Draw a box here to see its name")}" data-l="${t.status}, score ${t.score}, ${t.age} d, +${fmt(t.pace)}/day, ${t.entrants} ${plural(t.entrants, "entrant")}"/>`;
     }
     rows.filter((t) => t.entrants > 0).slice(0, 4).forEach((t, i) => {
       const right = x(t.age) > W * 0.7;
@@ -124,8 +131,8 @@ export default async function termsPage() {
           </div>
         </div>
         <div class="card side">
-          <div class="sidehead"><span class="lab">{fv.brush ? "In your selection" : "All matching terms"}</span><b class="mono">{rows.length}</b></div>
-          {rows.slice(0, 12).map((t) => (
+          <div class="sidehead"><span class="lab">{fv.brush ? "In your selection" : "All matching terms"}</span><b class="mono">{match}</b></div>
+          {rows.map((t) => (
             <div class="srow">
               <div>
                 <div class="tname"><TermLink t={t} /></div>
@@ -134,7 +141,7 @@ export default async function termsPage() {
               <b class="mono">{t.score}</b>
             </div>
           ))}
-          {rows.length > 12 ? <p class="meta small">and {rows.length - 12} more in the table view.</p> : ""}
+          {match > rows.length ? <p class="meta small">and {match - rows.length} more in the table view.</p> : ""}
           {rows.length ? "" : <p class="meta">Nothing here.</p>}
         </div>
       </div>
@@ -163,47 +170,40 @@ export default async function termsPage() {
     return out;
   }
 
-  function lanes(rows: Term[]) {
-    const shown = STATUSES.filter((s) => f.value.status.includes(s));
-    const only = (s: Status) => { view.value = "table"; set({ status: [s] }); };
+  function lanes({ lanes = [] }: TermsAnswer) {
+    const only = (s: Status) => batch(() => { view.value = "table"; set({ status: [s] }); });
     return (
       <div class="lanes">
-        {shown.length ? shown.map((s) => {
-          const cards = rows.filter((t) => t.status === s).sort((a, b) => Number(!!b.moved) - Number(!!a.moved) || b.score - a.score);
-          return (
+        {lanes.length ? lanes.map(({ status: s, n, rows }) => (
             <section class="lane">
-              <h2 class={cls(s)} title={LANE_RULE[s]}><i></i>{s}<span class="mono meta">{cards.length}</span></h2>
-              {cards.slice(0, 8).map((t) => (
+              <h2 class={cls(s)} title={LANE_RULE[s]}><i></i>{s}<span class="mono meta">{n}</span></h2>
+              {rows.map((t) => (
                 <div class="lcard">
                   {t.moved ? <span class="moved" title="Changed since the previous scan">{t.moved}</span> : ""}
                   <div class="lrow"><span class="tname"><TermLink t={t} /></span><b class="mono">{t.score}</b></div>
                   <div class="meta small">{t.entrants ? <Facts>{[`${t.age} d`, `${t.entrants} ${plural(t.entrants, "entrant")}`, `+${fmt(t.pace)}/day`]}</Facts> : "no entrants"}</div>
                 </div>
               ))}
-              {cards.length > 8 ? <button type="button" class="linkbtn" onClick={() => only(s)}>Show all {cards.length}</button> : ""}
-              {cards.length ? "" : <p class="meta small">–</p>}
+              {n > rows.length ? <button type="button" class="linkbtn" onClick={() => only(s)}>Show all {n}</button> : ""}
+              {n ? "" : <p class="meta small">–</p>}
             </section>
-          );
-        }) : <p class="meta">Switch at least one status on.</p>}
+        )) : <p class="meta">Switch at least one status on.</p>}
       </div>
     );
   }
 
-  function themes(rows: Term[]) {
-    const groups = new Map<string, Term[]>();
-    for (const t of rows) groups.set(t.theme, [...(groups.get(t.theme) ?? []), t]);
-    const order = [...groups.entries()].sort((a, b) => Number(a[0] === "Other") - Number(b[0] === "Other") || Math.max(...b[1].map((t) => t.score)) - Math.max(...a[1].map((t) => t.score)));
+  function themes({ groups = [] }: TermsAnswer) {
     const shade = (v: number) => (v >= 80 ? 4 : v >= 60 ? 3 : v >= 40 ? 2 : v >= 20 ? 1 : 0);
     const out = (
       <>
         <div class="card tmap">
-          {order.length ? order.map(([name, ts]) => {
-            const w = Math.min(6, Math.max(2, ts.length));
+          {groups.length ? groups.map(({ name, n, rows }) => {
+            const w = Math.min(6, Math.max(2, rows.length));
             return (
               <section style={`flex:${w} 1 ${w * 90}px`}>
-                <button type="button" class="thead2" onClick={() => set({ theme: f.value.theme === name ? "" : name })}><span>{name}</span><span class="mono meta">{ts.length}</span></button>
+                <button type="button" class="thead2" onClick={() => set({ theme: f.peek().theme === name ? "" : name })}><span>{name}</span><span class="mono meta">{n}</span></button>
                 <div class="tiles2">
-                  {[...ts].sort((a, b) => b.pace - a.pace || b.score - a.score).slice(0, 14).map((t) => {
+                  {rows.map((t) => {
                     const g = 1 + Math.round(Math.log10(t.pace + 1) * 2);
                     return (
                       <a class={`tile2 sh${shade(t.score)}`} style={`flex:${g} 1 ${70 + g * 16}px`} href={`/term?t=${encodeURIComponent(t.term)}`} data-v={t.term} data-l={`${t.status}, score ${t.score}, +${fmt(t.pace)}/day`}>
@@ -211,7 +211,7 @@ export default async function termsPage() {
                       </a>
                     );
                   })}
-                  {ts.length > 14 ? <span class="meta small">+{ts.length - 14} more</span> : ""}
+                  {n > rows.length ? <span class="meta small">+{n - rows.length} more</span> : ""}
                 </div>
               </section>
             );
@@ -228,18 +228,14 @@ export default async function termsPage() {
     return out;
   }
 
-  function similar(rows: Term[]) {
-    const pool = all.filter((t) => t.entrants > 0).sort((a, b) => b.score - a.score);
-    const r = pool.find((t) => t.term === ref.value) ?? pool[0];
+  function similar({ ref: r, rows: list, pool = [] }: TermsAnswer) {
     if (!r) return <div class="card"><p class="meta">No term with entrants in this scan.</p></div>;
-    if (ref.peek() !== r.term) ref.value = r.term;
-    const list = mostSimilar(rows, r);
     return (
       <>
         <div class="fbar">
           <label for="tref">Like</label>
           <select id="tref" translate="no" onChange={(e) => (ref.value = (e.target as HTMLSelectElement).value)}>
-            {pool.slice(0, 200).map((t) => <option selected={t.term === r.term}>{t.term}</option>)}
+            {(pool.includes(r.term) ? pool : [r.term, ...pool]).map((t) => <option selected={t === r.term}>{t}</option>)}
           </select>
           <span class="meta mono right"><Facts>{[`${r.age} d`, `${r.entrants} ${plural(r.entrants, "entrant")}`, `+${fmt(r.pace)}/day`, `score ${r.score}`]}</Facts></span>
         </div>
@@ -250,7 +246,7 @@ export default async function termsPage() {
               {list.map((t) => (
                 <tr>
                   <td><div class="tname"><TermLink t={t} /></div><div class="meta small"><StatusChip s={t.status} /></div></td>
-                  <td><Meter v={t.match} wide /><b class="mono">{t.match}%</b></td>
+                  <td><Meter v={t.match ?? 0} wide /><b class="mono">{t.match}%</b></td>
                   <td class="n mono">{t.age} d</td><td class="n mono">{t.entrants}</td><td class="n mono up">+{fmt(t.pace)}</td><td class="n mono">{t.score}</td>
                 </tr>
               ))}
@@ -262,10 +258,10 @@ export default async function termsPage() {
     );
   }
 
-  function compare(rows: Term[]) {
-    const sorted = [...rows].sort((a, b) => (b.du ?? 0) - (a.du ?? 0) || b.score - a.score);
+  function compare({ rows, match, page }: TermsAnswer) {
     const box = <div class="card" id="tcmp"></div> as HTMLElement, leg = <span class="legend right" id="tleg"></span> as HTMLElement;
-    const tbody = <tbody id="ttb"></tbody> as HTMLElement, bar = <div id="ttp"></div> as HTMLElement;
+    const bar = <div id="ttp"></div> as HTMLElement;
+    drawBar(bar, match, page, pages.turn, pages.resize);
     // the chart follows the ticked terms and the measure; the table stays on its page
     effect(() => {
       const picked = sel.value, m = metric.value, draw = () => drawCompare(box, leg, picked, idx, ds, m, fmt, esc);
@@ -273,7 +269,7 @@ export default async function termsPage() {
       if (box.isConnected) draw(); else queueMicrotask(draw);
     });
     const tick = (t: string, on: boolean) => (sel.value = on ? [...sel.value, t].slice(-3) : sel.value.filter((x) => x !== t));
-    const out = (
+    return (
       <>
         <div class="fbar">
           <label for="tmetric">Measure</label>
@@ -286,34 +282,33 @@ export default async function termsPage() {
         <div class="card scroll">
           <table class="terms">
             <thead><tr><th>compare</th><th>term</th><th>status</th><th class="n">users trend</th><th class="n">3-check change</th><th class="n">entrants</th><th class="n">leader users</th><th class="n">first seen</th>{scopeAll ? <th class="n">last checked</th> : null}</tr></thead>
-            {tbody}
+            <tbody id="ttb">{rows.map((t) => (
+              <tr class={() => (sel.value.includes(t.term) ? "sel" : "")}>
+                <td><input type="checkbox" aria-label={`compare ${t.term}`} checked={() => sel.value.includes(t.term)} disabled={!idx[t.term]} onChange={(e) => tick(t.term, (e.target as HTMLInputElement).checked)} /></td>
+                <td><div class="tname"><TermLink t={t} /></div></td><td><StatusChip s={t.status} /></td>
+                <td class="n nw"><Spark t={t} /></td>
+                <DuCell t={t} />
+                <td class="n mono">{t.entrants}</td><td class="n mono">{fmt(t.leaderUsers)}</td><td class="n mono nw">{t.first ?? ""}</td>
+                {scopeAll ? <td class="n mono nw">{seenText(t)}</td> : null}
+              </tr>
+            ))}</tbody>
           </table>
           {bar}
-          {sorted.length ? "" : <p class="meta">No term passes these filters.</p>}
+          {rows.length ? "" : <p class="meta">No term passes these filters.</p>}
         </div>
       </>
     );
-    pager(tbody, bar).set(sorted.map((t) => (
-      <tr class={() => (sel.value.includes(t.term) ? "sel" : "")}>
-        <td><input type="checkbox" aria-label={`compare ${t.term}`} checked={() => sel.value.includes(t.term)} disabled={!idx[t.term]} onChange={(e) => tick(t.term, (e.target as HTMLInputElement).checked)} /></td>
-        <td><div class="tname"><TermLink t={t} /></div></td><td><StatusChip s={t.status} /></td>
-        <td class="n nw"><Spark t={t} idx={idx} ds={ds} /></td>
-        <DuCell t={t} />
-        <td class="n mono">{t.entrants}</td><td class="n mono">{fmt(t.leaderUsers)}</td><td class="n mono nw">{t.first ?? ""}</td>
-        {scopeAll ? <td class="n mono nw">{seenText(t)}</td> : null}
-      </tr>
-    )));
-    return out;
   }
 
-  const VIEW: Record<View, (rows: Term[]) => Child> = { table, map, lanes, themes, similar, compare };
+  const VIEW: Record<View, (a: TermsAnswer) => Child> = { table, map, lanes, themes, similar, compare };
 
   // ------------------------------------------------------------ the address
 
   effect(() => {
     const p = toQuery(f.value);
     if (view.value !== "table") p.set("view", view.value);
-    if (view.value === "similar" && ref.value) p.set("ref", ref.value);
+    // the term the answer is about, also when none was chosen
+    if (view.value === "similar") { const r = ref.value || answer.value.ref?.term; if (r) p.set("ref", r); }
     if (view.value === "compare") { sel.value.forEach((t) => p.append("t", t)); if (metric.value !== "u") p.set("m", metric.value); }
     if (scopeAll) p.set("scope", "all");
     else if (day !== latest) p.set("day", day);
@@ -358,7 +353,7 @@ export default async function termsPage() {
         <span class="fgroup">
           {STATUSES.map((s) => (
             <button type="button" class={`pill st ${cls(s)}`} title={LANE_RULE[s]} aria-pressed={() => String(f.value.status.includes(s))} onClick={() => toggle(s)}>
-              <i></i>{s}<b>{() => base.value.filter((t) => t.status === s && inBrush(t, f.value.brush)).length}</b>
+              <i></i>{s}<b>{() => answer.value.status[s]}</b>
             </button>
           ))}
         </span>
@@ -378,16 +373,17 @@ export default async function termsPage() {
           Map selection<span class="x"><Html html={ic("close")} /></span>
         </button>
         <span class="right">
-          <span class="meta mono" id="tcount" aria-live="polite">{() => `${rows.value.length} of ${all.length} terms`}</span>
+          <span class="meta mono" id="tcount" aria-live="polite">{() => `${answer.value.match} of ${answer.value.total} terms`}</span>
           <button type="button" id="treset" onClick={() => (f.value = noFilters())}>Reset</button>
         </span>
       </div>
     </div>,
-    <div id="tview">
+    <p class="err" hidden={() => !pages.failed.value}>{() => pages.failed.value}</p>,
+    <div id="tview" aria-busy={() => pages.busy.value}>
       {() => {
-        // Compare opens with the two best terms ticked when none are
-        if (view.value === "compare" && !sel.peek().length) sel.value = rows.value.slice(0, 2).map((t) => t.term).filter((t) => idx[t]);
-        return VIEW[view.value](rows.value);
+        const a = answer.value;
+        learn(a);
+        return VIEW[a.view](a);
       }}
     </div>,
   );

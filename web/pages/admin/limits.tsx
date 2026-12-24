@@ -87,6 +87,10 @@ export default async function limitsPage() {
     <h2>The most, whatever somebody pays</h2>,
     <div class="adlist"><table class="adlimits adprices"><thead><tr><th>What</th><th>A day, where nothing else is said</th></tr></thead>
       <tbody>{() => { page.value; return <>
+        <CapRow name="Different terms shown, without a login" what="Of the 1,000 or so of the last 30 days. One seen twice counts once" seen={() => null} get={(c) => c.terms.visitor} put={(c, n) => { c.terms.visitor = n; }} />
+        <CapRow name="Different terms shown, logged in" what="For one account" seen={() => null} get={(c) => c.terms.member} put={(c, n) => { c.terms.member = n; }} />
+        <CapRow name="Different terms shown, with Pro" what="For one account" seen={() => null} get={(c) => c.terms.pro} put={(c, n) => { c.terms.pro = n; }} />
+        <CapRow name="Different terms shown, one connection" what="All free accounts behind one network address together" seen={() => null} get={(c) => c.terms.network} put={(c, n) => { c.terms.network = n; }} />
         <CapRow name="Extensions shown, without a login" what="Every row of a list, a search or a page counts. The store has about 420,000" seen={() => most(page.value.rows.visitor)} get={(c) => c.rows.visitor} put={(c, n) => { c.rows.visitor = n; }} />
         <CapRow name="Extensions shown, logged in" what="For one account" seen={() => most(page.value.rows.member)} get={(c) => c.rows.member} put={(c, n) => { c.rows.member = n; }} />
         <CapRow name="Extensions shown, with Pro" what="For one account" seen={() => null} get={(c) => c.rows.pro} put={(c, n) => { c.rows.pro = n; }} />

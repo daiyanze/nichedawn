@@ -18,7 +18,7 @@ describe("counting", () => {
   });
   test("a data file counts when a person opens it, not when a page reads it; one that no page reads always does", async () => {
     const { points, USAGE } = book(), b = site({ LOGIN: "off", USAGE }).browser();
-    for (const f of ["index/terms.json", "export/terms.csv"]) for (const mode of ["cors", "navigate"]) await b.ask(`/data/${f}`, { headers: { "Sec-Fetch-Mode": mode } });
+    for (const f of ["index/payoff.json", "index/terms.json"]) for (const mode of ["cors", "navigate"]) await b.ask(`/data/${f}`, { headers: { "Sec-Fetch-Mode": mode } });
     expect(points).toEqual([["download", ""], ["download", ""], ["download", ""]]);
   });
   test("an MCP call counts by its tool; asking for the list does not", async () => {

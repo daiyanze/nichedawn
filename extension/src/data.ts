@@ -2,7 +2,8 @@
 import * as api from "./api";
 import { DayCache } from "./cache";
 import { trendDays, type TrendDay } from "../../web/components/termchart";
-import { fromCheck, fromScan, lastDay, latestDay, newTerms, todayList, type NewTerm, type Reading } from "./model";
+import type { NewTerm } from "../../src/termlist";
+import { fromCheck, fromScan, lastDay, latestDay, type Reading } from "./model";
 
 export type Lookup = { kind: "reading"; reading: Reading } | { kind: "none"; term: string };
 
@@ -13,13 +14,9 @@ export class Data {
   async lookup(term: string): Promise<Lookup> {
     const hit = await this.cache.get<Reading>(`t:${term}`);
     if (hit) return { kind: "reading", reading: hit };
-    const idx = await api.termIndex();
-    const day = lastDay(idx, term);
-    if (!day) return { kind: "none", term };
-    const [rows, kept] = await Promise.all([api.judged(day), api.kept(term).catch(() => null)]);
-    const row = rows.get(term);
-    if (!row) return { kind: "none", term };
-    const reading = fromScan(term, day, row, (kept?.day === day && kept.brief) || undefined, idx);
+    const kept = await api.kept(term), day = lastDay(kept.days);
+    if (!day || !kept.row) return { kind: "none", term };
+    const reading = fromScan(term, day, kept.row, (kept.day === day && kept.brief) || undefined, kept.days);
     await this.cache.set(`t:${term}`, reading);
     return { kind: "reading", reading };
   }
@@ -33,21 +30,18 @@ export class Data {
 
   /** The term day by day, as the site's term page draws it: users of the new entrants, and the status of each scan day. */
   async trend(term: string): Promise<TrendDay[]> {
-    const [idx, kept, days] = await Promise.all([api.termIndex(), api.kept(term), api.days()]);
-    return trendDays(term, idx, { [term]: kept.history }, Object.keys(days).sort(), "u");
+    const [kept, days] = await Promise.all([api.kept(term), api.days()]);
+    return trendDays(term, { [term]: kept.days }, { [term]: kept.history }, Object.keys(days).sort(), "u");
   }
 
   /** The terms the newest scan checked for the first time. */
-  async today(): Promise<{ day: string | null; terms: NewTerm[] }> {
-    const hit = await this.cache.get<{ day: string | null; terms: NewTerm[] }>("today");
+  async today(): Promise<{ day: string | null; n: number; terms: NewTerm[] }> {
+    // "new": what an older version of the panel kept under "today" has no n
+    const hit = await this.cache.get<{ day: string | null; n: number; terms: NewTerm[] }>("new");
     if (hit) return hit;
-    const day = latestDay(await api.days());
-    if (!day) return { day: null, terms: [] };
-    const idx = await api.termIndex();
-    const fresh = newTerms(idx, day);
-    const [rows, left] = fresh.length ? await Promise.all([api.judged(day), api.left(day).catch(() => ({}))]) : [new Map(), {}];
-    const out = { day, terms: todayList(fresh, rows, left) };
-    await this.cache.set("today", out);
+    if (!latestDay(await api.days())) return { day: null, n: 0, terms: [] };
+    const out = await api.fresh();
+    await this.cache.set("new", out);
     return out;
   }
 }

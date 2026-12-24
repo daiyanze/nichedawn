@@ -22,8 +22,10 @@ export function drawBar(bar: HTMLElement, total: number, page: number, go: (page
   bar.hidden = total <= PAGE_SIZES[0];
   if (bar.hidden) { bar.replaceChildren(); return p; }
   /** The button at place `at` (0 to 3) asks for page n. */
-  const to = (n: number, at: number) => () => {
+  const to = (n: number, at: number) => (e: Event) => {
     go(n);
+    // still here: the page comes later (paged.ts, which sees to the keyboard then)
+    if ((e.currentTarget as HTMLElement | null)?.isConnected) return;
     // The bar was drawn again: put the keyboard back on the same button, or on one that still works.
     const again = [...bar.querySelectorAll("button")];
     (again[at]?.disabled ? again.find((x) => !x.disabled) : again[at])?.focus();

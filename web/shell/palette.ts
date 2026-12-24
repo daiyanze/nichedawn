@@ -7,7 +7,6 @@
  *   g then a letter  a page (the letters show beside the rail's rows while g is held in mind)
  *   j / k       down and up the rows of the page's first table; Enter or o opens the row
  */
-import type { TermIndex } from "../../src/types";
 import { createPalette, filterRanked, modLabel, rowWalker, startKeys, type PaletteItem } from "../../lean";
 import { chooseLang, lang } from "./i18n";
 import { zh } from "./zh";
@@ -53,7 +52,7 @@ export function startKeyboard({ go, load, palette: extra }: Deps) {
     },
     // the terms are asked for on first use and kept: the palette opens at once and gains them a moment later
     onOpen: () => {
-      if (!terms.length) load<TermIndex>("/data/index/terms.json").then((idx) => { terms = Object.keys(idx).sort(); if (palette.query()) palette.redraw(); }).catch(() => { /* pages and actions still work */ });
+      if (!terms.length) load<string[]>("/api/names").then((names) => { terms = names; if (palette.query()) palette.redraw(); }).catch(() => { /* pages and actions still work */ });
     },
   });
 

@@ -136,12 +136,12 @@ export async function copyWhenReady(text: Promise<string>): Promise<void> {
  * The brief of a term: from the latest scan that checked it, else read from the store now (which can
  * take up to a minute). `day` is set in the first case, `live` in the second.
  */
-export async function loadBrief(term: string): Promise<{ brief: Brief; day?: string; history?: TermAnswer["history"]; live?: CheckResult } | { error: string }> {
-  const kept = await load<TermAnswer>(`/api/term?t=${q(term)}`), { history } = kept;
-  if (kept.brief && kept.day) return { brief: kept.brief, day: kept.day, history };
+export async function loadBrief(term: string): Promise<{ brief: Brief; day?: string; history?: TermAnswer["history"]; readings?: TermAnswer["days"]; live?: CheckResult } | { error: string }> {
+  const kept = await load<TermAnswer>(`/api/term?t=${q(term)}`), { history, days: readings } = kept;
+  if (kept.brief && kept.day) return { brief: kept.brief, day: kept.day, history, readings };
   try {
     const r = (await (await request(`/api/check?term=${q(term)}`)).json()) as CheckResult & { error?: string };
-    return r.error ? { error: r.error } : { brief: r.brief, history, live: r };
+    return r.error ? { error: r.error } : { brief: r.brief, history, readings, live: r };
   } catch (e) {
     return { error: String(e) };
   }

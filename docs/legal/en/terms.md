@@ -67,7 +67,7 @@ Pro gives your account higher daily limits and hides sponsors on the site. This 
 <!--credits-->- Single days are no longer sold. One you have starts when you start it on the account page, and lasts 24 hours. Start it within {{proStartDays}} days of paying: after that it is gone. You can have its price back within those days as long as you have not started it.
 - If you are not happy with 30 days, a year or a new subscription, ask for your money back on the account page within {{proRefundDays}} days of your first payment for it. You get the whole price as long as you have not used Pro: on no day since it started did you use a feature more often than a free account may, by the numbers on the pricing page. Pro then ends at once.
 - If we stop Pro, or close your account although you kept to these terms, you get back the price of the days that are left. When you delete the account yourself, or it is closed because it broke these terms, Pro ends with it.
-- The lists and pages of extensions also have an end for each day and for {{rowsDays}} days, all together, which is on the pricing page. It is there against copying the whole data, and holds with Pro too.
+- The lists and pages of extensions also have an end for each day and for {{rowsDays}} days, all together, and so does the number of different terms you are shown in a day. They are on the pricing page. They are there against copying the whole data, and hold with Pro too.
 - A daily limit may change while you have Pro. If one goes down and you no longer want it, write to {{contact}} for the price of the days that are left.
 - Who sells it for yuan is on the page [特定商取引法に基づく表記](/legal/commerce).
 <!--credits-->

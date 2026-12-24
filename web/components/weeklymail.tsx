@@ -9,6 +9,7 @@ export const WeeklyPart = ({ page }: { page: AdminWeekly }) => {
   const p = signal(page), clears = [AT];
   const save = action((v: { name: string; address: string }) => send<AdminWeekly>(`${AT}-sender`, v, { clears }), { done: (x) => { p.value = x; toast("Saved"); } });
   const sample = action(() => send<{ to: string; own: boolean }>(`${AT}-sample`), { done: (r) => toast(r.own ? "Sent, with what changed on your own list" : "Sent, with made-up changes: nothing changed on your own list") });
+  const now = action(() => send<{ due: number; sent: number; page: AdminWeekly }>(`${AT}-now`, {}, { clears }), { done: (r) => { p.value = r.page; toast(`Sent to ${r.sent} of ${r.due} people`); } });
   const plan = action((v: { every: number; first: string; hour: number }) => send<AdminWeekly>(`${AT}-plan`, v, { clears }), { done: (x) => { p.value = x; toast("Saved"); } });
   const Needs = ({ ok, name, how }: { ok: () => boolean; name: string; how: string }) => (
     <div class="setrow"><span><span>{name}</span>{() => !ok() && <small>{how}</small>}</span>{() => (ok() ? <span class="meta">Ready</span> : <span class="chipst u-odd"><i></i>Missing</span>)}</div>
@@ -53,6 +54,8 @@ export const WeeklyPart = ({ page }: { page: AdminWeekly }) => {
         <div class="setname"><h2>Sample</h2><p>{() => (p.value.key ? "Goes through Resend, like the real mail: when it arrives, the key and the domain work" : "Goes through Cloudflare until the key of Resend is there")}</p></div>
         <div>
           <div class="setrow"><span><span translate="no">{page.email}</span><small>Two mails, in English and in Chinese. Nobody else gets them</small></span><button type="button" class="primary" disabled={() => sample.busy.value} onClick={() => sample.run()}>Send me a sample</button></div>
+          {page.trial && <div class="setrow"><span><span>The scheduled mail itself, now</span><small>On staging only. As if the day and the hour had come and the last mail were one interval ago. Who follows nothing that changed gets none, and only administrators can get one</small></span><button type="button" disabled={() => now.busy.value} onClick={() => now.run()}>Send it now</button></div>}
+          {() => now.error.value && <p class="ferr" role="alert">{now.error.value}</p>}
           {() => sample.error.value && <p class="ferr" role="alert">{sample.error.value}</p>}
         </div>
       </section>

@@ -145,6 +145,23 @@ describe("sending", () => {
     await s.run(MONDAY + 8 * DAY);
     expect(s.rows<{ week: string }>("SELECT week FROM weekly").map((r) => r.week)).toEqual(["2026-12-29", "2026-12-29"]);
   });
+  test("staging: a button runs the same sending at once, as often as pressed, and only administrators get it", async () => {
+    const s = await ready(), boss = s.browser(), now = (b = boss) => b.ask("/api/admin/mail-weekly-now", { body: {} });
+    await boss.byCode("boss@x.test");
+    expect((await now()).status).toBe(404); // the real site has no such thing
+    await boss.ask("/api/account/follow", { body: { add: { t: ["loud"], i: [] } } });
+    await boss.ask("/api/account/weekly", { body: { on: true } });
+    const read = async <T>() => ({ loud: { [tokyoDay(Date.now() - 9 * DAY)]: idx.loud["2026-12-12"], [tokyoDay(Date.now() - DAY)]: idx.loud["2026-12-18"] } }) as T;
+    const env = staged({ ...s.env, STAGE: "staging" }), id = s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'boss@x.test'")[0].id;
+    const press = () => weeklyApi(env, { id, name: "", email: "boss@x.test" }, "mail-weekly-now", {}, read, Date.now(), (async () => { throw new Error("not through Resend"); }) as never);
+    for (let i = 0; i < 2; i++) {
+      s.mails.length = 0;
+      // loud@ has news too, but is no administrator; quiet@ has none
+      expect(await press()).toMatchObject({ due: 3, sent: 1, page: { failed: 1, trial: true } });
+      expect(s.mails.map((m) => m.to)).toEqual([["boss@x.test"]]);
+      expect(s.mails[0].subject).toStartWith("[staging] loud: Watch to Build now");
+    }
+  });
   test("the hourly cron trigger sends it, the daily one does not", async () => {
     const s = await ready(), waits: Promise<unknown>[] = [], ctx = { waitUntil: (p: Promise<unknown>) => { waits.push(p); } } as unknown as ExecutionContext;
     const { triggers } = Bun.JSONC.parse(await Bun.file("wrangler.jsonc").text()) as { triggers: { crons: string[] } };

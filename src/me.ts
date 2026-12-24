@@ -229,8 +229,8 @@ export interface MailTimes { every: number; next: string }
 export interface MailPlan { every: number; first: string; hour: number }
 /** Who a scheduled mail says it is from: a name and a postal address, as the law asks. */
 export interface WeeklySender { name: string; address: string }
-/** /api/admin/mail-weekly. running: the feature is not stopped. key: Resend's key is there. on: people who have it. sent: of them, in the last 7 days. failed: whose last one did not go out. plan.first: the day of the next one. today: in Tokyo. wait: who the latest one has not reached yet. slower: who turned it on when it came less often and keeps that. perDay, room: how many people it can reach in a day, and one of them in all its days. email: where a sample goes. */
-export interface AdminWeekly { running: boolean; key: boolean; sender: WeeklySender | null; on: number; sent: number; failed: number; plan: MailPlan; today: string; most: number; wait: number; slower: number; perDay: number; room: number; email: string }
+/** /api/admin/mail-weekly. running: the feature is not stopped. key: Resend's key is there. on: people who have it. sent: of them, in the last 7 days. failed: whose last one did not go out. plan.first: the day of the next one. today: in Tokyo. wait: who the latest one has not reached yet. slower: who turned it on when it came less often and keeps that. perDay, room: how many people it can reach in a day, and one of them in all its days. trial: this is staging, where a button sends it at once. email: where a sample goes. */
+export interface AdminWeekly { running: boolean; key: boolean; sender: WeeklySender | null; on: number; sent: number; failed: number; plan: MailPlan; today: string; most: number; wait: number; slower: number; perDay: number; room: number; trial: boolean; email: string }
 /** /api/admin/mail-one: with whoever it did not reach, and why; people: whom a draft is for. */
 export interface AdminMailingPage extends AdminMailing { missed: { email: string; state: "failed" | "unsure" | "off"; error: string | null }[]; people: MailPerson[] }
 /** The answer to one step of the sending. error: why it stopped for now. */

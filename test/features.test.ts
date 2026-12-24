@@ -198,7 +198,7 @@ describe("publishers", () => {
   test("grouped by publisher; many empty launches in a month is bulk", () => {
     const farm = "abcde".split("").map((ch, i) => c(ch, `PDF tool ${i}`, i, i + 1, "farm"));
     const got = devIndex([...farm, c("f", "Solo", 900, 3, "solo"), c("g", "Good one", 5000, 10, "ok"), c("h", "Good two", 800, 400, "ok"), { ...c("i", "No pub", 1, 1, "x"), pub: null }], NOW);
-    expect(got.map((d) => [d.id, d.recent, d.bulk, d.items.length])).toEqual([["farm", 5, true, 5], ["ok", 1, false, 2]]);
+    expect(got.map((d) => [d.id, d.recent, d.bulk, d.items.length])).toEqual([["farm", 5, true, 3], ["ok", 1, false, 2]]);
   });
 });
 

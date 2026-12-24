@@ -37,7 +37,7 @@ The count on the right says how many terms pass. **Reset** clears every filter.
 | More like this | pick a term, and the others are ranked by how much they resemble it today |
 | Compare | tick up to three terms and follow them day by day, by users, entrants or leader users |
 
-Terms come a page at a time, and how many different ones you are shown in a day has a limit. A term counts once a day, so sorting and going back cost nothing.
+Terms come {{pageRows}} to a page. A page is one use of the day: opening the list, turning the page, another order, another filter or another view. Going back to a page you saw within the hour takes none. How many different terms you are shown in a day has a limit too, and a term counts once a day for that.
 
 The filters and the view live in the address, so a link reopens the same screen.
 

@@ -9,9 +9,9 @@ import { BOARD, type AllRow, type Board, type BoardKind, type GoneRow, type NewR
 import { COMPARE_MAX } from "../../src/compare";
 import type { ItemHit } from "../../src/items";
 import { onCleanup, setQuery, signal } from "../../lean";
-import { dataTable, type Col } from "../components/datatable";
+import { askRows, dataTable, type Col } from "../components/datatable";
 import { Help, Stars } from "../components/ui";
-import { fmt, q, request, show, title } from "../lib/site";
+import { fmt, q, show, title } from "../lib/site";
 import { IAP, Iap, IAP_NOTE, type IapWord } from "../components/iap";
 import { HitTable, ItemName, Mono, ask } from "../components/extension";
 import { countSeen, SponsorLine } from "../components/sponsor";
@@ -70,13 +70,7 @@ async function allTable(out: HTMLElement, count: HTMLElement) {
       dir: "desc",
       ...(at && rank > 0 ? { startAt: rank - 1, mark: (x: AllRow) => x.id === at } : {}),
       empty: "No extension passes these filters.",
-      async load(v, size) {
-        const p = new URLSearchParams({ kind: "all", order: v.order, dir: v.dir, page: String(v.page), size: String(size) });
-        for (const [k, x] of Object.entries(v.filter)) p.set(`f.${k}`, x);
-        const b = await ask<Board<AllRow>>(`/api/board?${p}`);
-        first ??= b;
-        return { rows: b.rows, matched: b.matched, page: b.page, facets: b.facets };
-      },
+      load: askRows<AllRow, Board<AllRow>>("/api/board?kind=all", (b) => { first ??= b; }),
       loaded(pg, filtered) {
         count.textContent = filtered ? `${fmt(pg.matched)} of ${fmt(first!.total)} match` : `${fmt(first!.total)} in all`;
       },
@@ -219,15 +213,7 @@ async function board(kind: BoardKind, days: number, sort: string, out: HTMLEleme
       order: kind === "rising" ? (sort === "rate" ? "growth" : "gain") : "users",
       dir: "desc",
       empty: "No extension passes these filters.",
-      async load(v, size) {
-        const q = new URLSearchParams({ order: v.order, dir: v.dir, page: String(v.page), size: String(size) });
-        for (const [k, x] of Object.entries(v.filter)) q.set(`f.${k}`, x);
-        const r = await request(`${base}&${q}`);
-        const b = (await r.json().catch(() => ({}))) as Board<Row> & { error?: string };
-        if (!r.ok) throw new Error(b.error ?? `HTTP ${r.status}`);
-        first ??= b;
-        return { rows: b.rows, matched: b.matched, page: b.page, facets: b.facets };
-      },
+      load: askRows<Row, Board<Row>>(base, (b) => { first ??= b; }),
       loaded(pg, filtered) {
         pills.replaceChildren(<Pills />);
         const total = first!.total;

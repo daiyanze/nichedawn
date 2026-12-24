@@ -57,7 +57,7 @@ describe("what the buttons do", () => {
   test("banning ends every login and every token at once, and lifting it lets the person in again", async () => {
     const { s, boss, ann, id } = await start();
     const { token } = await ann.json<{ token: string }>("/api/account/token", { body: { name: "t" } });
-    const read = () => s.browser().ask("/data/today.json", { headers: { Authorization: `Bearer ${token}` } });
+    const read = () => s.browser().ask("/api/today", { headers: { Authorization: `Bearer ${token}` } });
     expect((await read()).status).toBe(200);
     const after = await boss.json<AdminUserPage>("/api/admin/user-ban", { body: { id: id("ann@x.test") } });
     expect([after.state, after.sessions, after.log[0].what, after.log[0].admin]).toEqual(["banned", 0, "user-ban", "boss@x.test"]);

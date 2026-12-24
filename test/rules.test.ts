@@ -26,11 +26,11 @@ const NONE = { sold: false, left: 0, next: 0, ends: null, costs: PRO.first.pack.
 describe("before anything is in force", () => {
   test("nobody is stopped, and uses are counted without who it was", async () => {
     const { s, out, boss } = await start();
-    for (let i = 0; i < 5; i++) expect(await status(out.ask("/data/today.json?secret", ip("9.9.9.9")))).toBe(200);
+    for (let i = 0; i < 5; i++) expect(await status(out.ask("/api/today?secret", ip("9.9.9.9")))).toBe(200);
     expect(await status(out.ask("/feed.xml", { headers: { "User-Agent": "Googlebot/2.1" } }))).toBe(200);
     await s.settle();
     const rows = s.rows<{ visitor: string; feature: string; n: number }>("SELECT * FROM visitor_uses");
-    expect(rows.map((r) => [r.feature, r.n])).toEqual([["today", 5]]);
+    expect(rows.map((r) => [r.feature, r.n])).toEqual([["rows", 5], ["today", 5]]);
     expect(JSON.stringify(rows)).not.toMatch(/9\.9\.9\.9|secret/);
     const p = await boss.json<AdminLimits>(LIST);
     expect([p.rules.on, p.at, p.used.today.visitor]).toEqual([false, null, [[5, 1]]]);
@@ -38,7 +38,7 @@ describe("before anything is in force", () => {
   });
   test("saved numbers that are not in force stop nobody either", async () => {
     const { out } = await start(open({ today: [1, 1], feed: [0, 0] }, false));
-    for (let i = 0; i < 3; i++) expect(await status(out.ask("/data/today.json"))).toBe(200);
+    for (let i = 0; i < 3; i++) expect(await status(out.ask("/api/today"))).toBe(200);
     expect(await status(out.ask("/feed.xml"))).toBe(200);
   });
 });
@@ -46,7 +46,7 @@ describe("before anything is in force", () => {
 describe("in force", () => {
   test("a day's uses: counted by connection without a login and by person with one, and told what comes next", async () => {
     const { s, out, ann, boss } = await start(open({ today: [2, 3] }));
-    const read = (who: typeof out, a: string) => who.ask("/data/today.json", ip(a));
+    const read = (who: typeof out, a: string) => who.ask("/api/today", ip(a));
     expect([await status(read(out, "1.1.1.1")), await status(read(out, "1.1.1.1"))]).toEqual([200, 200]);
     const r = await read(s.browser(), "1.1.1.1"), b = (await r.json()) as DayOver;
     expect([r.status, b.feature, b.limit, b.member]).toEqual([429, "today", 2, { limit: 3 }]);
@@ -61,7 +61,7 @@ describe("in force", () => {
   });
   test("many requests at once cannot pass the limit, and a robot's name does not either", async () => {
     const { out } = await start(open({ today: [3, null] }));
-    const got = await Promise.all(Array.from({ length: 10 }, () => status(out.ask("/data/today.json", { headers: { "User-Agent": "Googlebot/2.1" } }))));
+    const got = await Promise.all(Array.from({ length: 10 }, () => status(out.ask("/api/today", { headers: { "User-Agent": "Googlebot/2.1" } }))));
     expect(got.filter((x) => x === 200)).toHaveLength(3);
   });
   test("a use without an answer is given back", async () => {
@@ -73,7 +73,7 @@ describe("in force", () => {
     const { token } = await ann.json<{ token: string }>("/api/account/token", { body: { name: "t" } });
     const by = { headers: { Authorization: `Bearer ${token}` } };
     expect([await status(out.ask("/feed.xml")), await status(ann.ask("/feed.xml")), await status(s.browser().ask("/feed.xml", by))]).toEqual([401, 200, 200]);
-    expect([await status(out.ask("/data/today.json")), await status(ann.ask("/data/today.json")), await status(s.browser().ask("/data/today.json", by))]).toEqual([401, 403, 403]);
+    expect([await status(out.ask("/api/today")), await status(ann.ask("/api/today")), await status(s.browser().ask("/api/today", by))]).toEqual([401, 403, 403]);
     expect((await out.json<Me>("/api/me")).closed).toEqual(["today", "feed"]);
     expect((await ann.json<Me>("/api/me")).closed).toEqual(["today"]);
     expect(await status(out.ask("/app/"))).toBe(200);
@@ -147,7 +147,7 @@ describe("the settings", () => {
     for (const f of FEATURES) delete (saved.features[f] as Partial<Limits>).pro;
     delete saved.off;
     s.rows("UPDATE settings SET value = ? WHERE key = 'rules'", JSON.stringify(saved));
-    for (const f of ["0013_limits_set", "0014_limits_lower", "0015_limits_lower_again", "0022_pro_lower", "0025_downloads_closed", "0027_download_switch", "0029_weekly_switch"]) for (const x of (await Bun.file(`migrations/accounts/${f}.sql`).text()).replace(/^--.*$/gm, "").split(";")) if (x.trim()) s.rows(x);
+    for (const f of ["0013_limits_set", "0014_limits_lower", "0015_limits_lower_again", "0022_pro_lower", "0025_downloads_closed", "0027_download_switch", "0029_weekly_switch", "0031_pages_count"]) for (const x of (await Bun.file(`migrations/accounts/${f}.sql`).text()).replace(/^--.*$/gm, "").split(";")) if (x.trim()) s.rows(x);
     expect((await boss.json<AdminLimits>(LIST)).rules).toEqual({ on: true, features: LIMITS.first, off: LIMITS.off });
   });
   test("every feature has a first setting, and every page of the app's rail belongs to one", async () => {
@@ -189,7 +189,7 @@ test("the page of a person: today and two weeks of every feature, next to what t
 describe("what is left today", () => {
   test("each person reads their own counts next to what a login gives; an administrator is told so", async () => {
     const { ann, boss, out } = await start(open({ today: [0, 3], check: [0, 0] }));
-    for (let i = 0; i < 4; i++) await ann.ask("/data/today.json");
+    for (let i = 0; i < 4; i++) await ann.ask("/api/today");
     const u = await ann.json<UsesToday>("/api/account/uses"), of = (f: Feature) => u.features.find((x) => x.id === f);
     expect([u.inForce, u.admin, u.resets, u.features.length]).toEqual([true, false, nextDay(Date.now()), FEATURES.length]);
     expect([of("today"), of("check"), of("term")]).toEqual([{ id: "today", used: 3, limit: 3, most: null }, { id: "check", used: 0, limit: 0, most: LIMITS.caps.check }, { id: "term", used: 0, limit: null, most: null }]);
@@ -211,14 +211,14 @@ describe("what is left today", () => {
   });
   test("a count set back lets a person who was stopped go on, up to the same limit", async () => {
     const { s, ann, boss } = await start(open({ today: [0, 2] })), id = s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'ann@x.test'")[0].id;
-    const read = () => status(ann.ask("/data/today.json"));
+    const read = () => status(ann.ask("/api/today"));
     expect([await read(), await read(), await read()]).toEqual([200, 200, 429]);
     await boss.ask("/api/admin/user-uses", { body: { id, feature: "today", n: 1 } });
     expect([await read(), await read()]).toEqual([200, 429]);
   });
   test("looking at it is no use of anything, and it says while nobody is stopped", async () => {
     const { ann } = await start(open({ today: [1, 1] }, false));
-    for (let i = 0; i < 3; i++) await ann.ask("/data/today.json");
+    for (let i = 0; i < 3; i++) await ann.ask("/api/today");
     for (let i = 0; i < 2; i++) await ann.json("/api/account/uses");
     const u = await ann.json<UsesToday>("/api/account/uses");
     expect([u.inForce, u.features.filter((f) => f.used)]).toEqual([false, [{ id: "today", used: 3, limit: 1, most: null }]]);

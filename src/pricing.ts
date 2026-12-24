@@ -9,7 +9,7 @@ import { html, raw, type Raw } from "../lean/html";
 import { FEATURE } from "../web/lib/features";
 import { zh } from "../web/shell/zh";
 import { page, TAG, type BlogLang } from "./blog";
-import { APP, CONTACT, CREDITS, LIMITS, plansOf, PRO, sellsCredits } from "./config";
+import { APP, CONTACT, CREDITS, LIMITS, LIST, plansOf, PRO, sellsCredits } from "./config";
 import { FEATURES } from "./features";
 import { capsOf, holdsOf, isOff, setFor } from "./rules";
 import type { Feature, Limit, ProOffer, ProPlan, Rules } from "./me";
@@ -38,7 +38,7 @@ const WORDS = {
       ["Seller", "The seller on your receipt is Link, a company of Stripe. Your card statement says LINK.COM"],
       ["Renewal", "A subscription starts as soon as the payment is through, and renews itself. Cancel on the account page whenever you like: it then runs to the end of what you paid"],
       ["A single day", `A single day is paid once. You start it yourself on the account page, within ${PRO.startDays} days of paying, and it lasts 24 hours. After those ${PRO.startDays} days it is gone`],
-      [CREDITS_EN, `Paid once, and used on their own when a day's uses of a feature are used up. They are good for ${CREDITS.days} days after you pay, and what is left then is gone. What gets no answer takes none`],
+      [CREDITS_EN, `Paid once, and used on their own when a day's uses of a feature are used up. They are good for ${CREDITS.days} days after you pay, and what is left then is gone. What gets no answer takes none. In the lists a free account can also use them to read past its own numbers of the day, up to those of Pro`],
       ["Money back", `If you are not happy with a subscription, ask for your money back on the account page within ${PRO.refundDays} days of subscribing. You get all of it as long as no day went past the numbers of a free account, and Pro ends at once`],
       ["In China", "This way is not open to buyers in China. They can pay in yuan with Alipay or WeChat Pay"],
     ],
@@ -46,11 +46,11 @@ const WORDS = {
       ["Payment", "You pay in yuan with Alipay or WeChat Pay, on a page of Stripe. WeChat Pay shows a code to scan, so open it on a computer"],
       ["Start", `${PRO.days.month} days and a year start as soon as the payment is through. Nothing is sent to you: the higher limits are on your account`],
       ["A single day", `A single day is paid once. You start it yourself on the account page, within ${PRO.startDays} days of paying, and it lasts 24 hours. After those ${PRO.startDays} days it is gone`],
-      [CREDITS_EN, `Paid once, and used on their own when a day's uses of a feature are used up. They are good for ${CREDITS.days} days after you pay, and what is left then is gone. What gets no answer takes none`],
+      [CREDITS_EN, `Paid once, and used on their own when a day's uses of a feature are used up. They are good for ${CREDITS.days} days after you pay, and what is left then is gone. What gets no answer takes none. In the lists a free account can also use them to read past its own numbers of the day, up to those of Pro`],
       ["Renewal", "It does not renew itself. Buy again whenever you like, and the days are added to the end"],
       ["Money back", `If you are not happy with it, ask for your money back on the account page within ${PRO.refundDays} days. You get all of it as long as no day went past the numbers of a free account`],
     ],
-    both: [["Counting", "The counts start again every day at 00:00 UTC"]], alike: ". A check made by an AI app counts as an instant check too",
+    both: [["One use", `In every list a page of ${LIST.rows} rows is one use: opening the list, turning the page, another order, another filter. Going back to a page you saw within the hour takes none`], ["Counting", "The counts start again every day at 00:00 UTC"]], alike: ". A check made by an AI app counts as an instant check too",
     terms: "Terms of use", privacy: "Privacy policy", seller: "特定商取引法に基づく表記",
   },
   zh: {
@@ -69,7 +69,7 @@ const WORDS = {
       ["卖家", "收据上的卖家是 Stripe 旗下的 Link，信用卡账单上显示 LINK.COM"],
       ["续费", "订阅在付款成功后马上生效，到期自动续费。随时可以在账号页取消，取消后用到已付的这一期结束"],
       ["买 1 天", `1 天的只付一次，由你在账号页自己启用，启用后 24 小时有效。付款后 ${PRO.startDays} 天内没有启用就作废`],
-      [CREDITS_ZH, `一次性付款，当天的次数用完后自动使用。付款后 ${CREDITS.days} 天内有效，过期作废。没有得到结果的请求不扣点`],
+      [CREDITS_ZH, `一次性付款，当天的次数用完后自动使用。付款后 ${CREDITS.days} 天内有效，过期作废。没有得到结果的请求不扣点。在列表里，免费账号用点数还能看超过自己当天的条数，最多到 Pro 的量`],
       ["退款", `订阅不满意的话，${PRO.refundDays} 天内在账号页申请，只要每天都没超过免费账号的次数，就全额退款，Pro 随即结束`],
       ["中国买家", "这种方式不向中国的买家开放，请用人民币付款"],
     ],
@@ -77,11 +77,11 @@ const WORDS = {
       ["付款", "以人民币标价，在 Stripe 的页面上用支付宝或微信支付付款。微信支付要扫码，请在电脑上打开"],
       ["生效", `${PRO.days.month} 天和 1 年在付款成功后马上生效，直接加在你的账号上，不寄送任何东西`],
       ["买 1 天", `1 天的只付一次，由你在账号页自己启用，启用后 24 小时有效。付款后 ${PRO.startDays} 天内没有启用就作废`],
-      [CREDITS_ZH, `一次性付款，当天的次数用完后自动使用。付款后 ${CREDITS.days} 天内有效，过期作废。没有得到结果的请求不扣点`],
+      [CREDITS_ZH, `一次性付款，当天的次数用完后自动使用。付款后 ${CREDITS.days} 天内有效，过期作废。没有得到结果的请求不扣点。在列表里，免费账号用点数还能看超过自己当天的条数，最多到 Pro 的量`],
       ["续费", "到期不会自动续费。随时可以再买，天数接在后面"],
       ["退款", `不满意的话，付款后 ${PRO.refundDays} 天内在账号页申请，只要每天都没超过免费账号的次数，就全额退款`],
     ],
-    both: [["次数", "每天的次数在 UTC 0 点（北京时间早上 8 点）重新开始"]], alike: "。AI 应用里的查词也算一次即时查词",
+    both: [["怎么算一次", `所有列表都按页算：每页 ${LIST.rows} 条，打开列表、翻一页、换排序、改筛选各算一次。一小时内回到看过的那一页不再算`], ["次数", "每天的次数在 UTC 0 点（北京时间早上 8 点）重新开始"]], alike: "。AI 应用里的查词也算一次即时查词",
     terms: "使用条款", privacy: "隐私政策", seller: "特定商取引法に基づく表記",
   },
 };
@@ -172,7 +172,7 @@ export function pricingPage(frame: string, lang: BlogLang, offer: ProOffer, rule
   const sale = way === "usd" ? offer.sub! : offer.once!, day = plansOf(sale).includes("day"), credits = sellsCredits(sale);
   // what is not sold is not spoken of
   const facts = [...(way === "usd" ? w.card : w.facts), ...w.both].filter(([k]) => (k !== w.single.fact || day) && (k !== w.credits.fact || credits)).map(([k, v]) => [k, v
-    + (k === w.credits.fact ? w.credits.most(limited.some((x) => x.f === "check") ? count(caps.check, lang) : null, limited.some((x) => x.f === "download") ? count(caps.download, lang) : null) : k === w.money ? (day ? w.single.back : "") + (credits ? w.credits.back : "") : k === w.both[0]![0] && !isOff(rules, "check") && !isOff(rules, "mcp") ? w.alike : "")]);
+    + (k === w.credits.fact ? w.credits.most(limited.some((x) => x.f === "check") ? count(caps.check, lang) : null, limited.some((x) => x.f === "download") ? count(caps.download, lang) : null) : k === w.money ? (day ? w.single.back : "") + (credits ? w.credits.back : "") : k === w.both[1]![0] && !isOff(rules, "check") && !isOff(rules, "mcp") ? w.alike : "")]);
   const main = html`<header class="bghead"><h1>${w.title}</h1><p>${w.lede}</p></header>
 ${columns(lang, offer, rules, way, true)}
 <div class="prmore"><section class="md"><h2>${w.what}</h2>

@@ -33,14 +33,7 @@ const VIEWS: [View, string, string][] = [
   ["similar", "More like this", "Pick a term and rank the others by how much they resemble it today."],
   ["compare", "Compare", "Tick up to 3 terms and follow them day by day."],
 ];
-/** The lists opened in the last hour: opening one counts as a use; its other pages and views, and coming back from a term's page, are the same one. */
-const opened = new Map<string, number>();
-async function ask(list: string, query: string): Promise<TermsAnswer> {
-  const more = Date.now() - (opened.get(list) ?? 0) < 3600_000;
-  const got = await load<TermsAnswer>(`/api/terms?${list}&${query}${more ? "&more=1" : ""}`);
-  if (!more) opened.set(list, Date.now());
-  return got;
-}
+const ask = (list: string, query: string) => load<TermsAnswer>(`/api/terms?${list}&${query}`);
 
 export default async function termsPage() {
   const days = await load<Record<string, DayMeta>>("/data/index/days.json");
@@ -261,7 +254,7 @@ export default async function termsPage() {
   function compare({ rows, match, page }: TermsAnswer) {
     const box = <div class="card" id="tcmp"></div> as HTMLElement, leg = <span class="legend right" id="tleg"></span> as HTMLElement;
     const bar = <div id="ttp"></div> as HTMLElement;
-    drawBar(bar, match, page, pages.turn, pages.resize);
+    drawBar(bar, match, page, pages.turn);
     // the chart follows the ticked terms and the measure; the table stays on its page
     effect(() => {
       const picked = sel.value, m = metric.value, draw = () => drawCompare(box, leg, picked, idx, ds, m, fmt, esc);

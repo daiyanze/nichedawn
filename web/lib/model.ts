@@ -301,8 +301,6 @@ export function brushText(b: Brush): string {
 
 // ---------------------------------------------------------------- paging
 
-export const PAGE_SIZES = [25, 50, 100] as const;
-
 /** Which rows page `page` (from 0) holds: rows [from, to). A page past the end becomes the last page. */
 export function pageOf(total: number, page: number, size: number) {
   const pages = Math.max(1, Math.ceil(total / size));

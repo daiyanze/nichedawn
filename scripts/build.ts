@@ -27,7 +27,7 @@ import { pricingFiles } from "../src/pricing";
 import { recordFiles, recordUrls } from "../src/recordpage";
 import { weeklyFiles, weeklyUrls, type Report } from "../src/report";
 import type { Year } from "../src/year";
-import { yearFiles, yearUrls } from "../src/yearpage";
+import { shownYears, withYears, yearFiles, yearUrls } from "../src/yearpage";
 import type { Payoff, TrackRecord } from "../src/record";
 import { readReports } from "./reports";
 import { writeRoutes } from "../lean/fsroutes";
@@ -71,7 +71,11 @@ await cp("web/icons", "public/icons", { recursive: true });
 const docs = await writeDocs({ src: "docs/guide", out: "public/docs", vars: docVars() });
 console.log(`docs: ${Object.entries(docs).map(([l, d]) => `${d.length} ${l}`).join(", ")}`);
 // the blog: docs/blog/<lang>/*.md made into HTML (src/blog.ts), in the landing page's bar and footer
-const landingTpl = withIcons(await Bun.file("web/landing/index.html").text());
+// the yearly reports' figures, newest first; one that is not public yet is left out of the real site (config.YEARS_OPEN)
+const allYears = await Promise.all([...new Bun.Glob("*.json").scanSync("docs/report")].sort().reverse().map(async (f) => JSON.parse(await Bun.file(`docs/report/${f}`).text()) as Year));
+const years = shownYears(allYears, STAGING);
+for (const y of allYears) if (!years.includes(y)) for (const l of ["", "-zh"]) await rm(`public/icons/share-${y.year}${l}.png`, { force: true });
+const landingTpl = withYears(withIcons(await Bun.file("web/landing/index.html").text()), years);
 const posts: Posts = { en: toPosts(await readDocs("docs/blog/en", docVars())), zh: toPosts(await readDocs("docs/blog/zh", docVars())) };
 const plainTpl = await Bun.file("web/blog/index.html").text();
 for (const [f, text] of Object.entries(blogFiles(plainTpl, landingTpl, posts))) await Bun.write(`public/blog/${f}`, text);
@@ -85,8 +89,7 @@ for (const [f, text] of Object.entries(pricingFiles(plainTpl, landingTpl))) awai
 // the User Manual once more as plain pages (src/manual.ts)
 const manual: Manual = { en: await readDocs("docs/guide/en", docVars()), zh: await readDocs("docs/guide/zh", docVars()) };
 for (const [f, text] of Object.entries(manualFiles(plainTpl, landingTpl, manual))) await Bun.write(`public/manual/${f}`, text);
-// the yearly report (src/yearpage.ts) from the figures kept in docs/report/, newest first
-const years = await Promise.all([...new Bun.Glob("*.json").scanSync("docs/report")].sort().reverse().map(async (f) => JSON.parse(await Bun.file(`docs/report/${f}`).text()) as Year));
+// the yearly report (src/yearpage.ts)
 for (const [f, text] of Object.entries(yearFiles(plainTpl, landingTpl, years))) await Bun.write(`public/report/${f}`, text);
 // the plain pages made from the scan's data, filled in below: the track record and the weekly reports, linking the keywords that have a page
 let reports: Report[] = [];

@@ -448,9 +448,9 @@ Somebody with an account can turn on a mail that tells, on Mondays, what changed
 
 - the feature is started at `/app/admin/limits`;
 - the sender's name and postal address, typed in on that page: Japanese law wants them in each mail, and they are kept in the settings, not in this repository;
-- the secret `RESEND_KEY`: this mail goes through [Resend](https://resend.com), from the domain of `WEEKLY.from` in [`src/config.ts`](src/config.ts), because Cloudflare Email Service takes transactional mail only.
+- the secret `RESEND_KEY` in the environment `production`: this mail goes through [Resend](https://resend.com), from the domain of `WEEKLY.from` in [`src/config.ts`](src/config.ts), because Cloudflare Email Service takes transactional mail only.
 
-The same page sends a sample to the administrator who presses the button. It goes through Cloudflare, so it works on staging too, where the real mail never goes out.
+The same page sends a sample to the administrator who presses the button. With the key it goes through Resend, which tries the key and the domain before anybody else gets a mail; without one, as always on staging, it goes through Cloudflare.
 
 ### MCP
 

@@ -4,7 +4,8 @@
  *
  * It is sent by Resend and not by Cloudflare like the other mail: Cloudflare Email Service is for transactional mail only
  * (developers.cloudflare.com/email-service/reference/faq/), and a problem with this mail must not stop the login codes. The administrator's
- * sample does go through Cloudflare, so that staging can show it without a key.
+ * sample takes the same way once the key is there, to try the key and the domain before anybody else gets a mail. Without a key, as on staging,
+ * it goes through Cloudflare.
  *
  * Japan's act on specified e-mail asks for consent given beforehand, a record of it, and in each mail the sender's name and address and a way
  * to turn it off. The name and address are typed in on /app/admin/mail and kept in the settings: this repository is public. Nothing goes out without them.
@@ -173,8 +174,8 @@ export async function senderOf(db: AccountsDb): Promise<WeeklySender | null> {
 
 // ---------------------------------------------------------------- the sending
 
-/** What became of one mail. again: it can go out tomorrow. stop: so can all that are left, there is no use in trying them now. */
-interface Sent { error: string | null; again?: boolean; stop?: boolean }
+/** What became of one mail. again: it can go out tomorrow. stop: so can all that are left, there is no use in trying them now. why: in Resend's words, for the administrator's own sample only. */
+interface Sent { error: string | null; again?: boolean; stop?: boolean; why?: string }
 async function resend(key: string, to: string, m: Mail, once: string, post: typeof fetch): Promise<Sent> {
   const init = {
     method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": once },
@@ -185,10 +186,10 @@ async function resend(key: string, to: string, m: Mail, once: string, post: type
   const r = (await ask()) ?? (await ask());
   if (!r) return { error: "no answer" };
   if (r.ok) return { error: null };
-  const error = `${r.status} ${((await r.json().catch(() => null)) as { name?: string } | null)?.name ?? ""}`.trim();
+  const said = (await r.json().catch(() => null)) as { name?: string; message?: string } | null, error = `${r.status} ${said?.name ?? ""}`.trim();
   // the key, the domain or the plan: the same for everybody
   const stop = r.status === 401 || r.status === 403 || r.status === 429;
-  return { error, again: stop || r.status >= 500, stop };
+  return { error, again: stop || r.status >= 500, stop, why: said?.message };
 }
 
 /** What the daily run waits for before anything goes out. */
@@ -269,7 +270,7 @@ export const SAMPLE: News = {
 };
 
 /** /api/admin/mail-weekly*. b: what was sent. */
-export async function weeklyApi(env: WeeklyEnv, me: Person, what: string, b: Record<string, unknown>, read: Read, now: number): Promise<object> {
+export async function weeklyApi(env: WeeklyEnv, me: Person, what: string, b: Record<string, unknown>, read: Read, now: number, post: typeof fetch = fetch): Promise<object> {
   const db = env.ACCOUNTS!, str = (v: unknown) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "");
   const page = async (): Promise<AdminWeekly> => {
     const [r, [c]] = await Promise.all([ready(env, now), all<{ on: number; sent: number; failed: number }>(db, `SELECT count(*) AS "on", coalesce(sum(sent > ?), 0) AS sent, coalesce(sum(error IS NOT NULL), 0) AS failed FROM weekly WHERE off_at IS NULL`, now - 7 * 86400_000)]);
@@ -287,11 +288,17 @@ export async function weeklyApi(env: WeeklyEnv, me: Person, what: string, b: Rec
       return page();
     }
     case "mail-weekly-sample": {
-      if (!env.EMAIL) throw new MailError(503, "This copy of the site cannot send mail.");
+      if (!env.RESEND_KEY && !env.EMAIL) throw new MailError(503, "This copy of the site cannot send mail.");
       const w = weekOf(now), list = await listOf(db, me.id), idx = await read<TermIndex>("/data/index/terms.json", {});
       const own = newsOf(list, idx, env.DB ? await followed(env.DB, list.i, now) : [], w), sender = await senderOf(db), off = await offLinks(env.AUTH_SECRET!, me.id, FEATURE);
       for (const lang of ["en", "zh"] as const) {
-        const error = await sendMail(env.EMAIL, [me.email], weeklyMail(lang, w, some(own) ? own : SAMPLE, sender, off, tokyoDay(now), true));
+        const m = weeklyMail(lang, w, some(own) ? own : SAMPLE, sender, off, tokyoDay(now), true);
+        if (env.RESEND_KEY) {
+          const r = await resend(env.RESEND_KEY, me.email, m, crypto.randomUUID(), post);
+          if (r.error) throw new MailError(502, `Resend did not take the mail: ${r.why ?? r.error}`);
+          continue;
+        }
+        const error = await sendMail(env.EMAIL!, [me.email], m);
         if (error) throw new MailError(502, `Cloudflare did not take the mail: ${error}`);
       }
       return { to: me.email, own: some(own) };

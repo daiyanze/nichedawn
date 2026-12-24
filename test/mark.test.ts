@@ -8,7 +8,7 @@ const page = async (f: string) => new Response(await Bun.file(f).text(), { heade
 const PAGES = ["web/index.html", "web/landing/index.html", "web/blog/index.html"];
 
 describe("on staging", () => {
-  test("every frame gets the tag, the tab's title and the icon", async () => {
+  test("every frame gets the corner, the tab's title and the icon", async () => {
     for (const f of PAGES) {
       const r = mark(at("/"), STG, await page(f)), text = await r.text();
       expect(text.match(/<div id="stg"/g)).toHaveLength(1);

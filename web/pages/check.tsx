@@ -39,7 +39,7 @@ export default async function checkPage() {
     if (r.busy) notes.push("The store is limiting how fast we can read it, so these numbers are from the scan's last reading of each extension.");
     if (r.capped) notes.push("All the store pages we read in a day are read, so these numbers are from the scan's last reading of each extension.");
     notes.push(`Name list of ${r.day || "n/a"}; ${fmt(r.read)} store ${plural(r.read, "page")} read now.`);
-    out.replaceChildren(Fragment({ children: [notes.map((n) => <p class="meta">{n}</p>), <BriefView b={r.brief} />] }));
+    out.replaceChildren(Fragment({ children: [notes.map((n) => <p class="meta">{n}</p>), <BriefView b={r.brief} fate={r.fate} store={r.store} />] }));
   }
 
   if (t0) void run(t0);

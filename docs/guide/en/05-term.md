@@ -16,7 +16,7 @@ Click any term to open its page. Everything on it is about one term.
   - **Must have**: words rivals put next to the term in their names, the features people expect to find.
   - **Beat the leader on**: weak points of the biggest extension, read off its store page.
   - **Careful**: what can get an extension for this term rejected, broken or stuck.
-- **Who is there**: the extensions that have the term in their name, biggest first, with users, rating and launch date.
+- **Who is there**: the extensions that have the term in their name or summary, biggest first, with users, rating and launch date.
 
 > [!NOTE]
 > Store reviews are not read. Weak points come from what the store page itself shows: the rating and how many people gave one, the last update, and whether the leader has a website.
@@ -26,6 +26,14 @@ Click any term to open its page. Everything on it is about one term.
 ## The trend
 
 Under the brief, a chart shows each day the scan checked the term. Switch what it measures above the chart. The band under the chart is the term's status on each day; hover it for that day's early score. The days the status changed are listed beside it.
+<!--/on-->
+
+<!--on term-->
+## How earlier ones did
+
+What became of every extension that already has the term in its name: how many have fewer than {{fateFew}} users today, how many have more, and how many left the store. The line above the bars counts only the ones that have been out for a year or more, and sets them against the whole store, where most extensions stay small too. With fewer than {{fateEnough}} such extensions it says that it is too early or too few to tell.
+
+Extensions that left the store before {{fateFrom}} are not known, so the real record is probably worse than what you see.
 <!--/on-->
 
 <!--on term-->

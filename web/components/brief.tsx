@@ -8,6 +8,9 @@ import { checks, evidenceOfBrief, lateBand, reading } from "../lib/reading";
 import { Call, Checks, Facts, Help, Icon, Odds, plural, Signs } from "./ui";
 import type { TermAnswer } from "../lib/model";
 import { esc, fmt, load, q, request } from "../lib/site";
+import type { Fate, StoreFate } from "../../src/fate";
+import { SCAN } from "../../src/config";
+import { FateView } from "./fate";
 
 export type H = { esc: typeof esc; fmt: typeof fmt };
 
@@ -46,9 +49,9 @@ function downloadKit(b: Brief) {
 
 /**
  * The brief, verdict first: the call and why, the three signs, the odds of launching this late, then how to
- * build it and who is there. `afterLead` goes right under the lead card (the trend on /term).
+ * build it and who is there. `afterLead` goes right under the lead card (the trend on /term), and after it how the extensions with the term did.
  */
-export function BriefView({ b, payoff, afterLead }: { b: Brief; payoff?: Payoff | null; afterLead?: Child }) {
+export function BriefView({ b, payoff, afterLead, fate, store }: { b: Brief; payoff?: Payoff | null; afterLead?: Child; fate?: Fate | null; store?: StoreFate | null }) {
   const ev = evidenceOfBrief(b), r = reading(ev);
   const when = b.entrants ? [`First launch ${fmt(b.wave_days)} ${plural(b.wave_days ?? 0, "day")} ago`, `${fmt(b.entrants)} in the last 120 days`] : ["No new extension uses this term yet"];
   const note = signal("");
@@ -83,6 +86,7 @@ export function BriefView({ b, payoff, afterLead }: { b: Brief; payoff?: Payoff 
         <p class="meta small"><Facts>{[...when, b.host && `about ${b.host}`, b.category && <span translate="no">{b.category}</span>]}</Facts></p>
       </div>
       {afterLead}
+      <FateView f={fate} store={store} />
       <h2>
         Start checklist
         <Help>
@@ -111,7 +115,7 @@ export function BriefView({ b, payoff, afterLead }: { b: Brief; payoff?: Payoff 
               })}
             </tbody>
           </table>
-          <p class="meta">{fmt(b.matched)} {plural(b.matched, "extension has the term in its name", "extensions have the term in their name")}; the biggest {shown} {plural(shown, "is", "are")} shown.</p>
+          <p class="meta">{fmt(b.matched)}{b.matched >= SCAN.matchCap ? " or more" : ""} {plural(b.matched, "extension has the term in its name or summary", "extensions have the term in their name or summary")}; the biggest {shown} {plural(shown, "is", "are")} shown.</p>
         </div>
       ) : <div class="card"><p class="meta">Nobody yet.</p></div>}
       {prompt}
@@ -136,12 +140,12 @@ export async function copyWhenReady(text: Promise<string>): Promise<void> {
  * The brief of a term: from the latest scan that checked it, else read from the store now (which can
  * take up to a minute). `day` is set in the first case, `live` in the second.
  */
-export async function loadBrief(term: string): Promise<{ brief: Brief; day?: string; history?: TermAnswer["history"]; readings?: TermAnswer["days"]; live?: CheckResult } | { error: string }> {
+export async function loadBrief(term: string): Promise<{ brief: Brief; day?: string; history?: TermAnswer["history"]; readings?: TermAnswer["days"]; live?: CheckResult; fate?: Fate | null; store?: StoreFate | null } | { error: string }> {
   const kept = await load<TermAnswer>(`/api/term?t=${q(term)}`), { history, days: readings } = kept;
-  if (kept.brief && kept.day) return { brief: kept.brief, day: kept.day, history, readings };
+  if (kept.brief && kept.day) return { brief: kept.brief, day: kept.day, history, readings, fate: kept.fate, store: kept.store };
   try {
     const r = (await (await request(`/api/check?term=${q(term)}`)).json()) as CheckResult & { error?: string };
-    return r.error ? { error: r.error } : { brief: r.brief, history, readings, live: r };
+    return r.error ? { error: r.error } : { brief: r.brief, history, readings, live: r, fate: r.fate, store: r.store };
   } catch (e) {
     return { error: String(e) };
   }

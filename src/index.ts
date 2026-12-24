@@ -372,8 +372,8 @@ const detail = async (id: string): Promise<Item | null> => { const x = await sto
 async function check(raw: string, env: Env, origin: string, ctx?: ExecutionContext): Promise<CheckResult> {
   const term = cleanTerm(raw);
   const index = await json<{ day: string; shards: number; store?: StoreFate }>(env, origin, "/data/names/index.json", { day: "", shards: 0 });
-  // one answer per term and name list: the store is asked once a day at most
-  const key = new Request(`${origin}/api/check?term=${encodeURIComponent(term)}&day=${index.day}&live=${env.LIVE_CHECK ?? "on"}`);
+  // one answer per term and name list: the store is asked once a day at most. `v` goes up when the answer has new parts
+  const key = new Request(`${origin}/api/check?term=${encodeURIComponent(term)}&day=${index.day}&live=${env.LIVE_CHECK ?? "on"}&v=2`);
   const hit = await caches.default.match(key);
   if (hit) return hit.json();
   const cooling = !!(await caches.default.match(busyKey(origin))), spent = !cooling && env.LIVE_CHECK !== "off" && (await liveSpent(env));
@@ -439,7 +439,7 @@ function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext,
         if (!day && !checks) throw new Error("The scan has not checked this term.");
         const [kept, tried] = await Promise.all([day ? json<Record<string, Brief>>(env, origin, `/data/runs/${day}/briefs.json`, {}) : null, fatesOf(env, origin)]);
         const now = kept?.[t] ? null : await judge(t), brief = kept?.[t] ?? now!.brief, fate = now ? now.fate : fateIn(tried, t);
-        return { day: day ?? null, brief, earlier: fate ? { ...fate, says: fateSays(fate, tried?.store).join(" ") } : null, prompt: prototypePrompt(brief) };
+        return { day: day ?? null, brief, earlier: fate ? { ...fate, says: fateSays(fate, tried?.store) } : null, prompt: prototypePrompt(brief) };
       } },
     { name: "get_week", description: `The last 7 days in one answer: terms that became GO or WATCH, the terms whose leader gained most users, and the first openings${off.includes("feed") ? "" : " (get_alerts has the rest)"}.`,
       inputSchema: { type: "object", properties: {} }, async run() { const w = await json<Weekly | null>(env, origin, "/data/weekly.json", null); return w?.openings ? { ...w, openings: w.openings.slice(0, LIST.rows), openings_total: w.openings.length } : w; } },

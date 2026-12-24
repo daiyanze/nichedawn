@@ -5,7 +5,8 @@
  *
  * One line per extension: id, words, then for extensions the catalog knows: users, created, updated, last read day, name.
  * One that only the read of the whole store knows has users and created: old readings, too old to judge a term with, but
- * good enough to tell how the extensions with it did (fate.ts). Extensions that left the store are in a file of their own.
+ * good enough to tell how the extensions with it did (fate.ts). It may end with the words of its full name that the
+ * shortened address leaves out, so that fate.ts counts the same extensions here as in the build. Extensions that left the store are in a file of their own.
  */
 import { toks } from "./check";
 import { slugName } from "./cws";
@@ -21,6 +22,8 @@ export interface NameRow {
   item?: Item & { read: string };
   /** what is known of its users and launch, from whichever read */
   tried?: Tried;
+  /** words of its full name that `words` lacks; only counted with, not judged with */
+  more?: string;
 }
 
 const clean = (s: string) => s.replace(/[\t\n\r]+/g, " ");
@@ -29,8 +32,10 @@ export function nameShards(snap: Map<string, string>, catalog: Map<string, Catal
   const lines = [...snap].map(([id, slug]) => {
     const x = catalog.get(id);
     if (!x) {
-      const k = known?.get(id), words = toks(slugName(slug)).join(" ");
-      return k ? [id, words, k.users ?? "", k.created ?? ""].join("\t") : `${id}\t${words}`;
+      const k = known?.get(id), words: string[] = toks(slugName(slug));
+      if (!k) return `${id}\t${words.join(" ")}`;
+      const more = [...new Set(toks(k.name))].filter((w) => !words.includes(w)).join(" ");
+      return [id, words.join(" "), k.users ?? "", k.created ?? "", ...(more ? [more] : [])].join("\t");
     }
     return [id, toks(x.name).join(" "), x.users ?? "", x.created ?? "", x.updated ?? "", x.read, clean(x.name)].join("\t");
   });
@@ -51,6 +56,7 @@ export function parseNames(text: string): NameRow[] {
     const f = line.split("\t");
     const row: NameRow = { id: f[0], words: f[1] ?? "" };
     if (f.length >= 4) row.tried = { users: n(f[2]), created: n(f[3]) };
+    if (f.length === 5) row.more = f[4];
     if (f.length >= 7) row.item = { id: f[0], name: f[6], users: n(f[2]), created: n(f[3]), updated: n(f[4]), read: f[5], rating: null, nr: null, site: null, cat: null };
     out.push(row);
   }

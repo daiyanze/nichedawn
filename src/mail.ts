@@ -32,6 +32,10 @@ export const small = (s: string) => `<p class="muted" style="margin:0 0 16px;fon
 const anchor = (label: string, href: string) => `<a class="ink" href="${esc(href)}" style="color:${INK};text-decoration:underline;text-decoration-color:#a3a3a3;text-underline-offset:3px">${esc(label)}</a>`;
 export const link = (label: string, href: string) => `<p style="margin:0;padding:12px 0;font-size:16px;line-height:24px">${anchor(label, href)}</p>`;
 
+/** The last lines of a mail that people can turn off: text and links in one small paragraph. */
+export const footer = (parts: (string | { label: string; href: string })[]) =>
+  `<p class="muted" style="margin:32px 0 0;font-size:14px;line-height:20px;color:${MUTED}">${parts.map((p) => (typeof p === "string" ? esc(p) : anchor(p.label, p.href))).join(" ")}</p>`;
+
 export interface Row { name: string; href?: string; note?: string; figure: string }
 /**
  * Rows with one figure each, so a name keeps its room on a phone; everything else about a row goes into its note.
@@ -152,7 +156,7 @@ export function letter(l: Letter, to: { name: string; email: string }, off: { pa
     return out.join("");
   }).join("");
   const t = l.lang === "zh" ? { reply: "这个地址收不到回信。", off: "不再接收这类邮件" } : { reply: "This address cannot receive mail.", off: "Stop mails like this" };
-  const foot = `<p class="muted" style="margin:32px 0 0;font-size:14px;line-height:20px;color:${MUTED}">${esc(t.reply)}${off ? ` ${anchor(t.off, off.page)}` : ""}</p>`;
+  const foot = footer([t.reply, ...(off ? [{ label: t.off, href: off.page }] : [])]);
   return {
     subject,
     html: frame({ lang: l.lang, title: subject, preview: bare(body).replace(/\s+/g, " ").slice(0, 150), body: html + foot }),

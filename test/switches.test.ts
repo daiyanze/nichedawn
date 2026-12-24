@@ -57,7 +57,7 @@ describe("a stopped feature", () => {
     expect([now.off, now.features.check]).toEqual([["check"], { visitor: 1, member: 3, pro: 30 }]);
     await save({ ...now, off: [] });
     expect((await boss.json<AdminLimits>(LIST)).rules.features.check).toEqual({ visitor: 1, member: 3, pro: 30 });
-    expect(s.rows("SELECT target FROM admin_log WHERE what = 'switch' ORDER BY rowid")).toEqual([{ target: "check:stopped" }, { target: "download:started" }, { target: "check:started" }]);
+    expect(s.rows("SELECT target FROM admin_log WHERE what = 'switch' ORDER BY rowid")).toEqual([{ target: "check:stopped" }, { target: "weekly:started" }, { target: "download:started" }, { target: "check:started" }]);
   });
   test("takes its tools from the AI apps, and the others do not name them", async () => {
     const all = (await (await start([], true, {} as Db)).tools()).map((t) => t.name);

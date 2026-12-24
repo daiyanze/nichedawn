@@ -116,6 +116,7 @@ export default async function followingPage() {
       <span class="meta">{() => `${fmt(following.value.t.length)} terms, ${fmt(following.value.i.length)} extensions`}</span>
       <On f="feed"><CopyButton text={feed} label="Copy feed address" said="Feed address copied" />
       <a class="btn" href={feed}>Open the feed</a></On>
+      {mine && !me.peek().closed?.includes("weekly") && <On f="weekly"><a class="btn" href="/account#mails">Get it by mail once a week</a></On>}
     </div>,
     <h2>Changes in 30 days</h2>,
     changes.length ? <div class="card"><ul class="changes">{changes.map((e) => <Change e={e} />)}</ul></div> : <p class="meta">Nothing changed in 30 days.</p>,

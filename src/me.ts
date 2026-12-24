@@ -40,6 +40,8 @@ export interface AccountPage {
   feed: string;
   /** false: they turned off the mails an administrator writes to people with an account */
   mails: boolean;
+  /** the weekly mail (weeklymail.ts); null when it is not for them and they do not have it */
+  weekly: boolean | null;
   /** the language mails to them are in */
   lang: Tongue | null;
   sessions: { id: string; agent: string; seen: string; here: boolean }[];
@@ -134,7 +136,7 @@ export interface AdminMonitor {
   quotas: { id: "size" | "mail" | "rows" | "requests"; used: number; of: number }[];
 }
 
-export type Feature = "today" | "terms" | "reports" | "record" | "replay" | "check" | "term" | "extension" | "compare" | "mine" | "listing" | "search" | "lists" | "publisher" | "ports" | "signals" | "following" | "feed" | "download" | "mcp";
+export type Feature = "today" | "terms" | "reports" | "record" | "replay" | "check" | "term" | "extension" | "compare" | "mine" | "listing" | "search" | "lists" | "publisher" | "ports" | "signals" | "following" | "feed" | "weekly" | "download" | "mcp";
 /** /api/admin/usage (usage.ts): how often each feature was used, and each MCP tool. step: ms between two points. ready: false when the counts could not be read. */
 export interface AdminUsage { now: number; range: MonitorRange; step: number; from: number; ready: boolean; features: { id: Feature; n: number; points: number[] }[]; tools: { name: string; n: number }[] }
 
@@ -210,6 +212,10 @@ export interface MailPerson { id: string; email: string; name: string; off: bool
 export interface AdminMailing extends MailDraft { id: string; at: number; draft: boolean; to: number; sent: number; failed: number; unsure: number; off: number; wait: number }
 /** /api/admin/mail: the drafts first, then the sent ones. testTo: where a test goes; empty when no address is set. perDay: how many may go out in 24 hours, room: how many of them are left. */
 export interface AdminMail { templates: MailTemplate[]; mailings: AdminMailing[]; testTo: string[]; most: number; perDay: number; room: number }
+/** Who a weekly mail says it is from: a name and a postal address, as the law asks. */
+export interface WeeklySender { name: string; address: string }
+/** /api/admin/mail-weekly. running: the feature is not stopped. key: Resend's key is there. on: people who have it. sent: of them, in the last 7 days. failed: whose last one did not go out. email: where a sample goes. */
+export interface AdminWeekly { running: boolean; key: boolean; sender: WeeklySender | null; on: number; sent: number; failed: number; email: string }
 /** /api/admin/mail-one: with whoever it did not reach, and why; people: whom a draft is for. */
 export interface AdminMailingPage extends AdminMailing { missed: { email: string; state: "failed" | "unsure" | "off"; error: string | null }[]; people: MailPerson[] }
 /** The answer to one step of the sending. error: why it stopped for now. */

@@ -6,7 +6,7 @@ import { TOOL_OF } from "../../src/features";
 const PAGES: Record<Feature, string[]> = {
   today: ["Today"], check: ["Check an idea"], term: ["The page of every term"], terms: ["Explore", "Compare"], extension: ["The page of every extension"], compare: ["Compare extensions"],
   mine: ["My extensions"], listing: ["Check a listing"], search: [], lists: [], publisher: ["Publishers"], ports: ["Port gaps"], signals: ["Warning signs"],
-  reports: ["The page of every scan day", "This week", "Scan log"], record: ["Track record"], replay: ["Replay"], following: ["Following"], feed: [], download: [], mcp: ["Agent"],
+  reports: ["The page of every scan day", "This week", "Scan log"], record: ["Track record"], replay: ["Replay"], following: ["Following"], feed: [], weekly: [], download: [], mcp: ["Agent"],
 };
 /** Parts of other pages, and what else ends. */
 const ALSO: Record<Feature, string[]> = {
@@ -25,6 +25,7 @@ const ALSO: Record<Feature, string[]> = {
   replay: [],
   following: ["The Follow button on terms and extensions", "The feed of a person’s own list", "The lists people made are kept"],
   feed: ["Feed addresses people put in a reader stop answering", "The feed on the account page, on Following and on Alerts"],
+  weekly: ["The weekly mail to everybody who turned it on, and its place on the account page", "Who turned it on is kept"],
   download: ["The Downloads part of Alerts and data, which is then called Alerts"],
   mcp: ["AI apps people connected stop getting answers", "agent.md"],
 };

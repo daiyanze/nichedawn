@@ -1,7 +1,8 @@
-/** /admin/mail: the mails, those being written first, and the templates (?tab=templates). */
-import type { AdminMail, AdminMailing, MailTemplate } from "../../../../src/me";
+/** /admin/mail: the mails, those being written first, the templates (?tab=templates) and the weekly mail (?tab=weekly). */
+import type { AdminMail, AdminMailing, AdminWeekly, MailTemplate } from "../../../../src/me";
 import { Html, setQuery, signal, type PageCtx } from "../../../../lean";
 import { subjectOf, TONGUES, written } from "../../../components/compose";
+import { WeeklyPart } from "../../../components/weeklymail";
 import { ic } from "../../../components/icons";
 import { ago } from "../../../lib/when";
 import { saved } from "../../../lib/mailing";
@@ -18,7 +19,9 @@ export default async function mailPage(ctx: PageCtx) {
   title("Mail");
   await saved();
   data.clear(AT);
-  const page = await load<AdminMail>(AT), tab = signal(ctx.query.get("tab") === "templates" ? "templates" : "mails");
+  data.clear(`${AT}-weekly`);
+  const [page, week] = await Promise.all([load<AdminMail>(AT), load<AdminWeekly>(`${AT}-weekly`)]), asked = ctx.query.get("tab") ?? "";
+  const tab = signal(asked === "templates" || asked === "weekly" ? asked : "mails");
   const pick = (t: string) => { tab.value = t; setQuery({ tab: t === "mails" ? "" : t }); };
   const open = (href: string) => (e: Event) => { if (!(e.target as Element).closest("a")) go(href); };
 
@@ -43,11 +46,12 @@ export default async function mailPage(ctx: PageCtx) {
   ) : <p class="meta">No template yet</p>);
 
   show(
-    <div class="phead"><h1>Mail</h1>{() => (tab.value === "mails" ? <a class="btn primary" href="/admin/mail/edit"><Html html={ic("plus")} />New mail</a> : <a class="btn primary" href="/admin/mail/template"><Html html={ic("plus")} />New template</a>)}</div>,
+    <div class="phead"><h1>Mail</h1>{() => (tab.value === "mails" ? <a class="btn primary" href="/admin/mail/edit"><Html html={ic("plus")} />New mail</a> : tab.value === "weekly" ? null : <a class="btn primary" href="/admin/mail/template"><Html html={ic("plus")} />New template</a>)}</div>,
     <div class="adfind"><span class="adseg" role="group" aria-label="Show">
       <button type="button" aria-pressed={() => String(tab.value === "mails")} onClick={() => pick("mails")}>Mails</button>
       <button type="button" aria-pressed={() => String(tab.value === "templates")} onClick={() => pick("templates")}>Templates</button>
+      <button type="button" aria-pressed={() => String(tab.value === "weekly")} onClick={() => pick("weekly")}>Weekly mail</button>
     </span></div>,
-    <div class="adlist">{() => (tab.value === "mails" ? <Mails /> : <Templates />)}</div>,
+    <div>{() => (tab.value === "weekly" ? <WeeklyPart page={week} /> : <div class="adlist">{tab.value === "mails" ? <Mails /> : <Templates />}</div>)}</div>,
   );
 }

@@ -661,7 +661,7 @@ ul.changes .mono{margin-right:.5rem}
 .set{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 40px;margin-top:26px;padding-top:22px;border-top:1px solid var(--grid)}
 .setname h2{margin:0;font-size:14px;font-weight:600;line-height:22px}.setname p{margin:4px 0 0;font-size:12px;line-height:1.6;color:var(--text-secondary)}
 .setrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;min-height:48px;box-sizing:border-box;padding:6px 0}.setrow+.setrow{border-top:1px solid var(--grid)}
-.set>div:last-child>:first-child{margin-top:-13px}.setrow small{display:block;font-size:12px;color:var(--text-secondary)}
+.set>div:last-child>:first-child{margin-top:-13px}.wksend{display:grid;gap:12px;justify-items:start}.wksend label{display:grid;gap:4px;width:100%;font-size:13px}.wksend input{width:100%;box-sizing:border-box;min-height:36px}.setrow small{display:block;font-size:12px;color:var(--text-secondary)}
 /* what is left of each feature today: a bar that empties */
 .setpage .lefts{width:100%;border-collapse:collapse}.lefts :is(th,td){height:36px;padding:0 0 0 16px;border:0;border-bottom:1px solid var(--grid);font-weight:400;text-align:left;color:var(--text-primary);background:none;white-space:nowrap}.lefts tr:last-child :is(th,td){border-bottom:0}
 .setpage .lefts th{position:static;box-shadow:none;padding-left:0;font-size:13px}.lefts td.n{text-align:right}.lefts td.meta{width:1%;color:var(--text-secondary)}.lefts .bar{width:45%}.lefts .meter{display:block;width:100%;margin:0}

@@ -19,8 +19,9 @@ import { clearSeen } from "./seen";
 import { creditsLeft } from "./credits";
 import { adminPro, countPro, proDone, ProError, proUntil, saveSale, type ProEnv } from "./pro";
 import { checkLink, countSponsors, handleSponsor, listSponsors, SponsorError } from "./sponsors";
-import { testMail } from "./digest";
+import { testMail, type Read } from "./digest";
 import { mailApi, MailError } from "./mailing";
+import { weeklyApi } from "./weeklymail";
 import { tokyoDay, type WatchEnv } from "./watch";
 import { countWins, handleWin, listWins, WinError } from "./wins";
 import { usage, type UsageEnv } from "./usage";
@@ -155,9 +156,9 @@ const cell = (v: unknown) => {
 };
 const iso = (ms: number | null) => (ms ? new Date(ms).toISOString() : "");
 
-async function mailed(env: AdminEnv, c: Caller, what: string, b: Record<string, unknown>, now: number) {
+async function mailed(env: AdminEnv, c: Caller, what: string, b: Record<string, unknown>, read: Read, now: number) {
   try {
-    return done(await mailApi(env, c.person, what, b, now));
+    return done(await (what.startsWith("mail-weekly") ? weeklyApi(env, c.person, what, b, read, now) : mailApi(env, c.person, what, b, now)));
   } catch (e) {
     if (e instanceof MailError) return fail(e.status, e.message);
     throw e;
@@ -174,7 +175,7 @@ async function stepped(run: () => Promise<object>) {
   }
 }
 
-export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller, now = Date.now()): Promise<Response> {
+export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller, read: Read, now = Date.now()): Promise<Response> {
   const db = env.ACCOUNTS!, what = url.pathname.slice("/api/admin/".length);
   if (req.method === "GET") {
     if (what === "home") return done(await home(env, now));
@@ -193,7 +194,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
       const { where, args } = await matching(db, url, now);
       return done({ ids: (await all<{ id: string }>(db, `SELECT u.id FROM user u WHERE ${where} ORDER BY u."createdAt" DESC, u.id`, ...args)).map((r) => r.id) });
     }
-    if (what === "mail" || what === "mail-one") return mailed(env, c, what, Object.fromEntries(url.searchParams), now);
+    if (what === "mail" || what === "mail-one" || what === "mail-weekly") return mailed(env, c, what, Object.fromEntries(url.searchParams), read, now);
     if (what === "user") {
       const u = await one(env, url.searchParams.get("id") ?? "", now);
       return u ? done(u) : fail(404, "No such user.");
@@ -213,7 +214,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     const r = await testMail(env);
     return "error" in r ? fail(502, r.error) : done(r);
   }
-  if (what.startsWith("mail-")) return mailed(env, c, what, (b ?? {}) as Record<string, unknown>, now);
+  if (what.startsWith("mail-")) return mailed(env, c, what, (b ?? {}) as Record<string, unknown>, read, now);
   if (what === "limits") {
     const rules = readRules(b);
     if (typeof rules === "string") return fail(400, rules);

@@ -123,7 +123,7 @@ export default async function usersPage(ctx: PageCtx) {
     const rows: [string, string][] = [
       ["Last used", u.last ? ago(u.last) : "Not yet"], ["Requests today", fmt(u.today)], ["Stopped by the limit", fmt(stopped)],
       ["Extensions shown today", u.rows.limit === null ? fmt(u.rows.today) : `${fmt(u.rows.today)} / ${fmt(u.rows.limit)}`],
-      ["Tokens", String(u.tokens)], ["Devices logged in", String(u.sessions)], ...(u.pro ? [["Pro until", new Date(u.pro).toISOString().slice(0, 10)] as [string, string]] : []),
+      ["Tokens", String(u.tokens)], ["Devices logged in", String(u.sessions)], ...(u.credits ? [["Credits left", fmt(u.credits)] as [string, string]] : []), ...(u.pro ? [["Pro until", new Date(u.pro).toISOString().slice(0, 10)] as [string, string]] : []),
     ];
     return (
       <>

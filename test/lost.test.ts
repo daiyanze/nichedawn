@@ -28,7 +28,7 @@ describe("outside the app", () => {
   });
   test("a script gets two words, and data stays data", async () => {
     expect(await get("/nope", "*/*")).toMatchObject({ status: 404, body: "Not found" });
-    expect((await get("/data/nope.json")).body).toBe("Not found");
+    expect(await get("/data/nope.json")).toMatchObject({ status: 404, body: JSON.stringify({ error: "Not found" }) });
   });
   test("the page is whole, and gives no address as its own", () => {
     for (const text of Object.values(built)) {

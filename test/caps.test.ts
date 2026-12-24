@@ -79,6 +79,18 @@ describe("rows a day", () => {
     expect((await mcp(bob, "find_extension", { query: "word9" })).isError).toBeUndefined();
     expect((await bob.ask(all(3), ip("8.8.8.8"))).status).toBe(200);
   });
+  test("a list paid with credits gives them back when the rows are used up", async () => {
+    const { s, ann, boss } = await start({ rows: { visitor: 10, member: 60, pro: 200 }, network: 1000 });
+    const r = rules(caps({ rows: { visitor: 10, member: 60, pro: 200 }, network: 1000 }));
+    r.features.lists = { visitor: 1, member: 1, pro: 1 };
+    expect((await boss.ask("/api/admin/limits", { body: r })).status).toBe(200);
+    s.rows("INSERT INTO credit_orders (id, user_id, at, credits, price, currency, state, paid, ends) SELECT 'a', id, 0, 9, 500, 'usd', 'paid', 1, 9999999999999 FROM user WHERE email = 'ann@x.test'");
+    const spent = async () => { await s.settle(); return s.rows("SELECT 1 FROM credit_spends").length; };
+    expect([(await ann.ask(all(0))).status, await spent()]).toEqual([200, 0]);
+    expect([(await ann.ask(all(1))).status, await spent()]).toEqual([200, 1]);
+    const over = await ann.ask(all(2)), b = (await over.json()) as DayOver;
+    expect([over.status, b.rows, b.credits, await spent()]).toEqual([429, true, undefined, 1]);
+  });
   test("nobody is stopped while uses are only counted", async () => {
     const { ann } = await start({ rows: { visitor: 1, member: 1, pro: 1 }, network: 1 }, false);
     for (let i = 0; i < 4; i++) expect((await ann.ask(all(i))).status).toBe(200);

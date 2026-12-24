@@ -15,6 +15,7 @@ import { isBanned } from "./tokens";
 import { monitor, rangeOf } from "./traffic";
 import { countOpen, handle, listRequests, reread, RequestError } from "./requests";
 import { capsOf, limitsPage, nextDay, readRules, rulesOf, saveRules, setFor, setUses } from "./rules";
+import { creditsLeft } from "./credits";
 import { adminPro, countPro, proDone, ProError, proUntil, saveSale, type ProEnv } from "./pro";
 import { checkLink, countSponsors, handleSponsor, listSponsors, SponsorError } from "./sponsors";
 import { testMail } from "./digest";
@@ -80,7 +81,7 @@ async function users(db: AccountsDb, url: URL, now: number, limit: number): Prom
 
 async function one(env: AuthEnv, id: string, now: number): Promise<AdminUserPage | null> {
   const db = env.ACCOUNTS!, day = dayOf(now), { usual, odd } = await measure(db, now);
-  const [{ rules }, [r], tokens, sessions, days, used, log, pro] = await Promise.all([
+  const [{ rules }, [r], tokens, sessions, days, used, log, pro, credits] = await Promise.all([
     rulesOf(env, now, true),
     all<Row>(db, `SELECT ${COLS} FROM user u WHERE u.id = ?`, day, id),
     all<AdminUserPage["tokenList"][number]>(db, "SELECT name, tail, used FROM token WHERE user_id = ? AND kind = 'full' ORDER BY created DESC", id),
@@ -88,11 +89,11 @@ async function one(env: AuthEnv, id: string, now: number): Promise<AdminUserPage
     all<AdminUserPage["days"][number]>(db, "SELECT day, web, token, limited FROM uses WHERE user_id = ? AND day > ? ORDER BY day", id, dayOf(now - ADMIN.userDays * 86400_000)),
     all<{ id: string; n: number; today: number }>(db, "SELECT feature AS id, sum(n) AS n, sum(CASE WHEN day = ? THEN n ELSE 0 END) AS today FROM feature_uses WHERE user_id = ? AND day > ? GROUP BY feature", day, id, dayOf(now - ADMIN.userDays * 86400_000)),
     all<AdminUserPage["log"][number]>(db, "SELECT l.at, l.what, u.email AS admin FROM admin_log l LEFT JOIN user u ON u.id = l.admin WHERE l.target = ? ORDER BY l.at DESC LIMIT 5", id),
-    proUntil(db, id, now),
+    proUntil(db, id, now), creditsLeft(db, id, now),
   ]);
   if (!r) return null;
   const features = FEATURES.map((f) => { const x = used.find((u) => u.id === f); return { id: f, n: x?.n ?? 0, today: x?.today ?? 0, limit: setFor(rules, f, r.role === "admin" ? "admin" : pro ? "pro" : "member") }; }).sort((a, b) => b.today - a.today || b.n - a.n);
-  return { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, features, inForce: rules.on, rows: { today: used.find((u) => u.id === "rows")?.today ?? 0, limit: r.role === "admin" ? null : capsOf(rules).rows[pro ? "pro" : "member"] }, pro, resets: nextDay(now), log };
+  return { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, features, inForce: rules.on, rows: { today: used.find((u) => u.id === "rows")?.today ?? 0, limit: r.role === "admin" ? null : capsOf(rules).rows[pro ? "pro" : "member"] }, pro, credits: credits.left, resets: nextDay(now), log };
 }
 
 /** What the scan's database says; a table that is not there yet is empty. */

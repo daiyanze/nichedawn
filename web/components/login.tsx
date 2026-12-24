@@ -8,7 +8,7 @@ import { action, handleSubmit, Html, HttpError, onCleanup, onMount, signal, stri
 import { me, over } from "../lib/me";
 import { FEATURE } from "../lib/features";
 import { hour, uses } from "../lib/left";
-import { byLeft } from "../lib/uses";
+import { byLeft, inCredits } from "../lib/uses";
 import { Name } from "./uses";
 import { greeting, skyArt } from "../lib/sky";
 import { app, BASE, fmt, send, show, summaryOf, title } from "../lib/site";
@@ -173,6 +173,8 @@ export function overNote() {
         return still.length > 0 && <div class="lgstill"><h2>You can still use</h2><p>{still.map((id) => <Name id={id} />)}</p></div>;
       }}
       {pro && <p class="acts"><a class="btn primary" href="/pricing">{pro.limit === null ? "Go on without a limit with Pro" : `${fmt(pro.limit)} a day with Pro`}</a></p>}
+      {o.credits && <p class="meta">{o.credits.left ? `One more takes ${inCredits(o.credits.cost)}, and you have ${fmt(o.credits.left)}` : `One more takes ${inCredits(o.credits.cost)}`}</p>}
+      {o.credits?.sold && <p class="acts"><a class={pro ? "btn" : "btn primary"} href={`${BASE}/account#credits`}>Buy credits and go on now</a></p>}
       {/* nothing higher to buy: whoever needs more says how much, which tells whether a larger plan is worth making */}
       {me.peek().user?.pro && <p class="lgmore"><span>Not enough?</span> <a href={`mailto:${CONTACT}?subject=${encodeURIComponent(`Nichedawn Pro: ${o.rows ? "Extensions a day" : FEATURE[o.feature]}`)}`}>Tell us how many you need</a> <span class="meta" translate="no">{CONTACT}</span></p>}
       {!o.member && !o.rows && <p class="lgsmall"><a href={`${BASE}/account#uses`}>See what you have left today</a></p>}

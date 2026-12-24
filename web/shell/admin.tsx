@@ -6,7 +6,7 @@ import { BASE, load } from "../lib/site";
 
 const PAGES: [path: string, name: string, icon: IconName, waits?: keyof AdminHome["waiting"]][] = [
   ["/admin", "Overview", "today"], ["/admin/pipeline", "Data pipeline", "refresh", "pipeline"], ["/admin/monitor", "Monitoring", "activity", "monitor"], ["/admin/visitors", "Visitors", "globe"], ["/admin/usage", "Usage", "eye"], ["/admin/users", "People", "publishers", "users"], ["/admin/mail", "Mail", "mail"], ["/admin/limits", "Access and limits", "sliders"],
-  ["/admin/requests", "Corrections and removal", "info", "requests"], ["/admin/wins", "Wins", "wins", "wins"], ["/admin/sponsors", "Sponsors", "flame", "sponsors"], ["/admin/pro", "Pro", "star", "pro"],
+  ["/admin/requests", "Corrections and removal", "info", "requests"], ["/admin/wins", "Wins", "wins", "wins"], ["/admin/sponsors", "Sponsors", "flame", "sponsors"], ["/admin/pro", "Pro and credits", "star", "pro"],
 ];
 
 /** How many things each page has to look at. A rail without its numbers is fine: a read that fails shows none. */

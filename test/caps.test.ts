@@ -165,6 +165,20 @@ test("the settings: kept when a page sends none, and what cannot be is refused",
   for (const c of [{ live: 0 }, { check: 1.5 }, { rows: { visitor: 1, member: 9, pro: 5 } }, { rows: { visitor: 9, member: 5, pro: 9 } }, { month: { member: 9, pro: 99_000 } }, { month: { member: 9000, pro: 8000 } }, { network: 1 }]) expect(typeof readRules(rules(caps(c)))).toBe("string");
 });
 
+test("login codes for everybody stop at the number that is set, also while uses are only counted", async () => {
+  const { s, boss } = await start({});
+  const sent = (await boss.json<AdminLimits>("/api/admin/limits")).codes, set = (codes: number) => boss.ask("/api/admin/limits", { body: { ...rules(caps({ codes })), on: false } });
+  const code = async (email: string) => (await s.browser().ask("/api/auth/code", { body: { email } })).status;
+  expect((await set(sent + 1)).status).toBe(200);
+  expect([await code("new1@x.test"), await code("new2@x.test")]).toEqual([200, 429]);
+  await set(sent + 2);
+  expect(await code("new2@x.test")).toBe(200);
+  expect((await boss.json<AdminLimits>("/api/admin/limits")).codes).toBe(sent + 2);
+  // a page from before there was this setting
+  const { codes: _, ...old } = LIMITS.caps;
+  expect(readRules({ ...rules(), caps: old })).toMatchObject({ caps: { codes: LIMITS.caps.codes } });
+});
+
 describe("store pages for everybody", () => {
   const item = (i: number): Item => ({ id: id(i), name: "tab sorter", users: 5, created: 1_790_000_000, updated: 1_790_000_000 }) as Item;
   test("once they are read, a check answers from the scan and says so; one that wanted none does not", async () => {

@@ -23,6 +23,7 @@ import { blogFiles, blogUrls, toPosts, type Posts } from "../src/blog";
 import { legalFiles, legalUrls, type Legal } from "../src/legal";
 import { llmsText } from "../src/llms";
 import { lostFiles } from "../src/lost";
+import { markedManifest } from "../src/mark";
 import { manualFiles, manualUrls, type Manual } from "../src/manual";
 import { pricingFiles } from "../src/pricing";
 import { recordFiles, recordUrls } from "../src/recordpage";
@@ -66,9 +67,11 @@ await Bun.write("public/app.css", css);
 await cp("web/landing/landing.css", "public/landing.css");
 await cp("web/blog/blog.css", "public/blog.css");
 // what a browser needs to install the site as an app: the manifest and the icons, and robots.txt (always served, src/index.ts)
-await cp("web/manifest.webmanifest", "public/manifest.webmanifest");
+const manifest = await Bun.file("web/manifest.webmanifest").text();
+await Bun.write("public/manifest.webmanifest", STAGING ? markedManifest(manifest) : manifest);
 await cp("web/robots.txt", "public/robots.txt");
 await cp("web/icons", "public/icons", { recursive: true });
+if (STAGING) await cp("web/icons-staging", "public/icons", { recursive: true }); // the same names on violet (src/mark.ts)
 // the Method pages: docs/guide/<lang>/*.md with the numbers of the code filled in, served as /docs/<lang>/<page>.md
 const docs = await writeDocs({ src: "docs/guide", out: "public/docs", vars: docVars() });
 console.log(`docs: ${Object.entries(docs).map(([l, d]) => `${d.length} ${l}`).join(", ")}`);

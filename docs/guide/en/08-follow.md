@@ -8,13 +8,13 @@ description: Follow the scan without opening the site<!--on mcp-->, or hand it t
 <!--on following-->
 ## Following
 
-Press **Follow** on a term's page or an extension's page, or type a term on [Following](/following). That page shows what changed for each of them in the last 30 days: a new call, more or fewer new extensions, a leader that grows, an extension that gains users or leaves the store.
+Press **Follow** on a term's page or an extension's page, or type a term on [Following](/following). That page shows what changed for each of them in the last 30 days: a new call, more or fewer new extensions, a leader that grows, an extension that gains users, changes its name, summary, version or permissions, or leaves the store.
 
 The box on Following offers terms the scan already has readings of: some worth a look when it is empty, and the ones that match as you type. While you follow fewer than five terms, the page also shows four worth a look, each with the users of its biggest new extension; the star follows one. Any other term can be followed too, in letters and digits, up to six words.
 
 - **Without an account** the list is kept in this browser only. Another browser or device starts empty.
 - **With an account** the list is kept there and is the same on every device where you log in. What you followed in a browser before joins it the first time you log in there. When you log out, the list leaves that browser and stays in your account.
-- **Checked every day.** The scan checks the terms on people's accounts every day, from the scan after you follow one: up to {{followedTerms}} besides the ones it finds itself, and past that they take turns. A term no extension uses yet has no reading until the first one appears.
+- **Checked every day.** The scan checks the terms on people's accounts every day, from the scan after you follow one: up to {{followedTerms}} besides the ones it finds itself, and past that they take turns. A term no extension uses yet has no reading until the first one appears. The extensions on people's accounts are read every day as well, up to {{followedItems}}, the most followed first.
 <!--on feed-->
 - **Feed of your list.** **Copy feed address** on [Following](/following) gives a feed address that holds your list (`/follow.xml?t=…&i=…`). Add it to any feed reader; it keeps working without this browser. The address holds the list as it was when you copied it.
 <!--/on-->

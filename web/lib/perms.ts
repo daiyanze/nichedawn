@@ -74,21 +74,3 @@ export function permRows(perms: string[]): { name: string; text: string; wide: b
   const rank = (p: string) => (PERMS[p]?.wide ? 0 : PERMS[p] ? 1 : 2);
   return [...perms].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).map((name) => ({ name, text: PERMS[name]?.text ?? "", wide: !!PERMS[name]?.wide }));
 }
-
-/** What one change says: a new version, or the permissions or sites added and removed. */
-export function changeText(kind: string, before: string, after: string): string {
-  if (kind === "version") return `Version ${before} to ${after}`;
-  if (kind === "publisher") return `Publisher name ${before} to ${after}`;
-  const parse = (s: string) => {
-    try {
-      const a = JSON.parse(s);
-      return Array.isArray(a) ? (a as string[]) : [];
-    } catch {
-      return [];
-    }
-  };
-  const b = new Set(parse(before)), a = new Set(parse(after));
-  const added = [...a].filter((x) => !b.has(x)), removed = [...b].filter((x) => !a.has(x));
-  const what = kind === "perms" ? "permissions" : "sites";
-  return [added.length && `Added ${what}: ${added.join(", ")}`, removed.length && `Removed ${what}: ${removed.join(", ")}`].filter(Boolean).join(". ") || `Same ${what}, in another order`;
-}

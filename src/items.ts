@@ -36,8 +36,8 @@ export interface ItemRow {
 
 export type ItemHit = Pick<ItemRow, "id" | "name" | "users" | "rating" | "ratings" | "category" | "created" | "updated" | "read">;
 
-import type { Change, Reading } from "./change";
-export type { Change, Reading };
+import type { Change, ItemChange, Reading } from "./change";
+export type { Change, ItemChange, Reading };
 
 
 export interface ItemPage {
@@ -64,7 +64,7 @@ export interface ItemPage {
   details: ItemDetails | null;
   /** the store page says it offers in-app purchases, as its developer declares. false: it does not say so, which is not "free". null: not read since the scan keeps it */
   iap: boolean | null;
-  /** version, permission and site changes, newest first */
+  /** what changed on its page (name, summary, version, permissions, sites, publisher), newest first */
   changes: ItemChange[];
   /** the number of ratings each time it changed, oldest first */
   ratings: { day: string; rating: number | null; ratings: number }[];
@@ -100,14 +100,6 @@ export interface ItemDetails {
   pubName: string | null;
   /** the day the page was read */
   read: string;
-}
-
-export interface ItemChange {
-  day: string;
-  kind: "version" | "perms" | "hosts";
-  /** a version, or for perms and hosts a JSON list */
-  before: string;
-  after: string;
 }
 
 export interface Rank {

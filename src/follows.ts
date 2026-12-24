@@ -1,11 +1,12 @@
 /**
  * The list a person follows, kept with their account (table `follows` of the accounts database), so that it is the same on
  * every device. The pages send what was added and what was dropped, never the whole list: two devices cannot undo each other.
- * The scan checks the followed terms every day (followedTerms, pipeline.ts). It is given the terms alone: nothing the scan
- * writes says that a term is followed, or by whom.
+ * The scan checks the followed terms (followedTerms, pipeline.ts) and reads the followed extensions every day. It is given the
+ * terms and ids alone: nothing the scan writes says that one is followed, or by whom.
  */
 import type { AccountsDb } from "./auth";
 import { toks } from "./check";
+import { SCAN } from "./config";
 import { FOLLOW_MAX, ITEM_ID } from "./follow";
 import { CheckError, cleanTerm } from "./live";
 import type { Followed } from "./me";
@@ -42,6 +43,9 @@ export async function changeList(db: AccountsDb, user: string, add: Followed, dr
 
 /** The terms people follow, each once, the most followed first. Not those of a banned account. */
 export const FOLLOWED_SQL = `SELECT f.key AS term FROM follows f JOIN user u ON u.id = f.user_id WHERE f.kind = 't' AND coalesce(u.banned, 0) = 0 GROUP BY f.key ORDER BY count(*) DESC, f.key`;
+
+/** The extensions people follow, for the scan to read every day: each once, the most followed first. Not those of a banned account. */
+export const FOLLOWED_ITEMS_SQL = `SELECT f.key AS item FROM follows f JOIN user u ON u.id = f.user_id WHERE f.kind = 'i' AND coalesce(u.banned, 0) = 0 GROUP BY f.key ORDER BY count(*) DESC, f.key LIMIT ${SCAN.maxFollowedItems}`;
 
 /**
  * The followed terms today's scan checks besides its own: at most `cap`. When there are more they take turns, the ones never read

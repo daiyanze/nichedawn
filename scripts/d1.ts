@@ -44,8 +44,9 @@ CREATE TABLE IF NOT EXISTS scores (day TEXT, term TEXT, status TEXT, early INTEG
   s_followers INTEGER, tags TEXT, PRIMARY KEY (day, term));
 CREATE TABLE IF NOT EXISTS users (id TEXT, day TEXT, users INTEGER, PRIMARY KEY (id, day));
 CREATE TABLE IF NOT EXISTS users_in (id TEXT PRIMARY KEY, users INTEGER);
-CREATE TABLE IF NOT EXISTS details_in (id TEXT PRIMARY KEY, version TEXT, size TEXT, langs INTEGER, mv INTEGER, perms TEXT, hosts TEXT, optional TEXT,
-  related TEXT, min_chrome TEXT, support TEXT, privacy TEXT, pub_name TEXT, rating REAL, ratings INTEGER);
+DROP TABLE IF EXISTS details_in;
+CREATE TABLE details_in (id TEXT PRIMARY KEY, version TEXT, size TEXT, langs INTEGER, mv INTEGER, perms TEXT, hosts TEXT, optional TEXT,
+  related TEXT, min_chrome TEXT, support TEXT, privacy TEXT, pub_name TEXT, rating REAL, ratings INTEGER, name TEXT, summary TEXT);
 CREATE INDEX IF NOT EXISTS scores_term ON scores (term, day);
 CREATE INDEX IF NOT EXISTS judged_term ON judged (term, day);
 CREATE INDEX IF NOT EXISTS new_items_id ON new_items (id);
@@ -98,14 +99,15 @@ export async function daySql(dataDir: string, day: string) {
   sql.push(...usersSql(day, await readUsers(dataDir, day)));
   // the store-wide tables: new extensions (new.csv has no update date, publisher or summary), then the re-read ones; icons: their addresses only
   sql.push(ITEMS_SCHEMA);
+  // the details before the items below: a name or a summary is compared with the one kept in items, which those rows replace
+  const detailsFile = Bun.file(join(R, "details.jsonl"));
+  if (await detailsFile.exists()) sql.push(...detailsSql(day, parseDetails(await detailsFile.text())));
   const blank = (r: string[]) => [r[0], r[1], num(r[2]), num(r[3]), num(r[4]), r[5], r[6], "", r[7], "", "", day, r[8] ?? ""];
   sql.push(...upsertSql((await csvRows("new.csv")).map(blank)));
   sql.push(...upsertSql((await csvRows("refresh.csv")).filter((r) => r.length >= MIN_COLS).map((r) => r.map((v, i) => (i >= 2 && i <= 4 ? num(v) : v)))));
   const goneFile = Bun.file(join(R, "gone.txt"));
   const gone = (await goneFile.exists()) ? (await goneFile.text()).split("\n").filter((i) => /^[a-p]{32}$/.test(i)) : [];
   for (let i = 0; i < gone.length; i += 200) sql.push(`INSERT OR REPLACE INTO items_gone (id, day) VALUES ${gone.slice(i, i + 200).map((g) => `('${g}',${lit(day)})`).join(",")};`);
-  const detailsFile = Bun.file(join(R, "details.jsonl"));
-  if (await detailsFile.exists()) sql.push(...detailsSql(day, parseDetails(await detailsFile.text())));
   // the table is asked here, not the list the scan began with: one may have been taken out since
   sql.push(REMOVED_SCHEMA, ...REMOVED_FROM.map((t) => `DELETE FROM ${t} WHERE id IN (SELECT id FROM removed);`), ...removedSql(REMOVED),
     // the tables that name an extension without its id: by its name, as the scan cuts it
@@ -133,7 +135,8 @@ const list = (a: unknown) => (Array.isArray(a) ? JSON.stringify(a) : null);
 
 /**
  * SQL that keeps the day's detail pages: details (the latest of each extension), changes (a row when the version, the
- * permissions, the sites or the publisher's name differ from the details kept from an earlier day) and ratings (a row when the number of
+ * permissions, the sites or the publisher's name differ from the details kept from an earlier day, or the name or the summary from the one
+ * in items) and ratings (a row when the number of
  * ratings differs from the last one kept), and iap (whether the page says it offers in-app purchases; no row: not read since that is kept). Running a day again changes nothing more: the comparisons are with earlier days.
  */
 export function detailsSql(day: string, lines: DetailLine[]): string[] {
@@ -143,13 +146,21 @@ export function detailsSql(day: string, lines: DetailLine[]): string[] {
   const changed = (kind: string, col: string) =>
     `INSERT OR REPLACE INTO changes (id, day, kind, before, after) SELECT i.id, ${d}, '${kind}', k.${col}, i.${col} FROM details_in i JOIN details k ON k.id = i.id
   WHERE k.read < ${d} AND i.${col} IS NOT NULL AND k.${col} IS NOT NULL AND i.${col} <> k.${col};`;
+  // items has had the name and the summary of the whole store since the backfill, so the first day already has something to compare with
+  const renamed = (col: "name" | "summary") =>
+    `INSERT OR REPLACE INTO changes (id, day, kind, before, after) SELECT i.id, ${d}, '${col}', k.${col}, i.${col} FROM details_in i JOIN items k ON k.id = i.id
+  WHERE k.read <= ${d} AND trim(i.${col}) <> trim(k.${col}) AND NOT EXISTS (SELECT 1 FROM changes c WHERE c.id = i.id AND c.kind = '${col}' AND c.day > ${d});`;
   return [
     "DELETE FROM details_in;",
-    ...inserts("details_in", [...COLS, "rating", "ratings"], lines.map((x) => [x.id, x.version, x.size, x.langs, x.mv, list(x.perms), list(x.hosts), list(x.optional),
-      list(x.related), x.minChrome, x.support, x.privacy, x.pubName, x.rating, x.ratings])),
+    ...inserts("details_in", [...COLS, "rating", "ratings", "name", "summary"], lines.map((x) => [x.id, x.version, x.size, x.langs, x.mv, list(x.perms), list(x.hosts), list(x.optional),
+      list(x.related), x.minChrome, x.support, x.privacy, x.pubName, x.rating, x.ratings, x.name, x.summary])),
     changed("version", "version"), changed("perms", "perms"), changed("hosts", "hosts"), changed("publisher", "pub_name"),
     `INSERT OR REPLACE INTO ratings (id, day, rating, ratings) SELECT i.id, ${d}, i.rating, i.ratings FROM details_in i
   WHERE i.ratings IS NOT NULL AND i.ratings IS NOT (SELECT r.ratings FROM ratings r WHERE r.id = i.id AND r.day < ${d} ORDER BY r.day DESC LIMIT 1);`,
+    renamed("name"), renamed("summary"),
+    // kept at once: one read for a term or a list gets no other row in items, and would be found changed again every day
+    `UPDATE items SET name = coalesce(i.name, items.name), summary = coalesce(i.summary, items.summary) FROM details_in i
+  WHERE i.id = items.id AND items.read <= ${d} AND (i.name <> items.name OR i.summary IS NOT items.summary);`,
     `INSERT INTO details (${COLS.join(",")}, read) SELECT ${COLS.join(",")}, ${d} FROM details_in WHERE true
   ON CONFLICT (id) DO UPDATE SET ${kept}, read=excluded.read WHERE excluded.read >= details.read;`,
     ...inserts("iap", ["id", "iap", "read"], lines.filter((x) => typeof x.iap === "boolean").map((x) => [x.id, x.iap ? 1 : 0, day]))

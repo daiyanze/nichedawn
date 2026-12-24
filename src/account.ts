@@ -14,7 +14,7 @@ import { setMails } from "./mailing";
 import { hasWeekly, setWeekly } from "./weeklymail";
 import { creditsFor, proApi, ProError, proUntil, offerFor, type ProEnv } from "./pro";
 import { FEATURES } from "./features";
-import { closedTo, isOff, limitOf, rulesOf, usesToday } from "./rules";
+import { capsOf, closedTo, isOff, limitOf, rulesOf, usesToday } from "./rules";
 import type { AccountPage, Me, Tongue } from "./me";
 import { ListingError } from "./listing";
 import { addMine, dropMine } from "./mine";
@@ -146,7 +146,7 @@ async function sendCode(req: Request, url: URL, env: AuthEnv, now = Date.now()):
   const [n] = (await db.prepare("SELECT count(*) AS day, coalesce(sum(address = ? AND at > ?), 0) AS address, coalesce(sum(visitor = ?), 0) AS visitor FROM codes WHERE at > ?")
     .bind(address, now - 3600_000, from, now - 86400_000).all<{ day: number; address: number; visitor: number }>()).results;
   if (n.address >= LOGIN.codesPerHour) return fail(429, "Too many codes to this address. Try again in an hour.");
-  if (n.visitor >= LOGIN.codesPerDayPerVisitor || n.day >= LOGIN.codesPerDay) return fail(429, "Too many codes today. Log in another way, or try tomorrow.");
+  if (n.visitor >= LOGIN.codesPerDayPerVisitor || n.day >= capsOf((await rulesOf(env, now)).rules).codes) return fail(429, "Too many codes today. Log in another way, or try tomorrow.");
   const code = await auth(env, url.origin).api.createVerificationOTP({ body: { email, type: "sign-in" } });
   const error = await sendMail(env.EMAIL!, [email], loginCode(lang, code, url.host));
   await db.prepare("INSERT INTO codes (at, address, visitor, ok, error) VALUES (?, ?, ?, ?, ?)").bind(now, address, from, error ? 0 : 1, error).all();

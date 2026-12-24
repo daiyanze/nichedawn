@@ -128,6 +128,7 @@ export default async function limitsPage() {
         <CapRow name="Instant checks by one person" what="The end also for uses that are paid for one by one" seen={() => null} get={(c) => c.check} put={(c, n) => { c.check = n; }} />
         <CapRow name="Files downloaded by one person" what="The end also for uses that are paid for one by one" seen={() => null} get={(c) => c.download} put={(c, n) => { c.download = n; }} />
         <CapRow name="Store pages read for everybody" what="After that, instant checks answer from the last scan. Holds also while uses are only counted" seen={() => `Read today: ${fmt(page.value.live)}`} get={(c) => c.live} put={(c, n) => { c.live = n; }} />
+        <CapRow name="Login codes mailed to everybody" what="In any 24 hours. After that, only Google and GitHub log people in. Holds also while uses are only counted" seen={() => `Asked for in the last 24 hours: ${fmt(page.value.codes)}`} get={(c) => c.codes} put={(c, n) => { c.codes = n; }} />
       </>; }}</tbody>
     </table></div>,
     <div class="adlimbar">

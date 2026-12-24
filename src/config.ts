@@ -149,7 +149,7 @@ export const PORT_EDGE_WORDS = ["a", "an", "the", "for", "to", "from", "of", "in
 
 export const PORT = { minChromeUsers: 1000, low: { firefox: 100 } as Record<string, number>, termsPerQuery: 25, itemsPerPage: 20_000, listMax: 500 };
 
-/** Login (auth.ts). The Workers plan includes 3,000 mails a month, about 100 a day. */
+/** Login (auth.ts). How many codes go out to everybody in a day is set by the administrator: LIMITS.caps. */
 export const LOGIN = {
   sessionDays: 30,
   freshMinutes: 30, // how recent a login must be to delete the account
@@ -158,7 +158,6 @@ export const LOGIN = {
   codeTries: 5,
   codesPerHour: 5, // to one address
   codesPerDayPerVisitor: 20,
-  codesPerDay: 90, // to everyone
   keepUsesDays: 400, // counts of requests per person and day
   tokens: 10, // personal tokens a person can have
 };
@@ -180,8 +179,8 @@ export const LIMITS = {
   off: ["download", "weekly"] as Feature[],
   // what nobody gets past in a day, whatever they pay (rules.ts). rows: extensions handed out by the lists, searches and pages;
   // terms: how many different terms the lists show (seen.ts), of the 1,000 or so of the last 30 days;
-  // the store has about 420,000 extensions, of which 30,000 have 1,000 users or more. month: the same for one account in monthDays days. network: the same for all free accounts behind one connection. check, download: uses. live: store pages read for everybody together
-  caps: { rows: { visitor: 500, member: 500, pro: 2000 }, month: { member: 5000, pro: 15_000 }, terms: { visitor: 60, member: 200, pro: 400, network: 800 }, network: 5000, check: 100, download: 20, live: 5000 } as Caps,
+  // the store has about 420,000 extensions, of which 30,000 have 1,000 users or more. month: the same for one account in monthDays days. network: the same for all free accounts behind one connection. check, download: uses. live: store pages read for everybody together. codes: login codes mailed to everybody in 24 hours; the Workers plan includes 3,000 mails a month
+  caps: { rows: { visitor: 500, member: 500, pro: 2000 }, month: { member: 5000, pro: 15_000 }, terms: { visitor: 60, member: 200, pro: 400, network: 800 }, network: 5000, check: 100, download: 20, live: 5000, codes: 90 } as Caps,
   monthDays: 30,
   most: 100_000, // the highest number that can be set
   cacheMs: 20_000, // how long a Worker keeps the settings before it reads them again

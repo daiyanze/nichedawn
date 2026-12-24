@@ -5,10 +5,13 @@ import { FEATURE } from "../lib/features";
 import { hour, place, readUses, unread, uses } from "../lib/left";
 import { me, over } from "../lib/me";
 import { BASE, fmt, kept } from "../lib/site";
-import { byLeft, isLow, leftAt, PAGE, shareLeft } from "../lib/uses";
+import { byLeft, creditsAt, inCredits, isLow, leftAt, PAGE, shareLeft } from "../lib/uses";
 
 /** A feature's name, as a link to the page it is used on. */
 export const Name = ({ id }: { id: Feature }) => (PAGE[id] ? <a href={BASE + (PAGE[id] === "/" ? "" : PAGE[id])}>{FEATURE[id]}</a> : <span>{FEATURE[id]}</span>);
+
+/** Whether there are enough credits for one more use. */
+const canPay = (u: UsesToday, f: Feature) => { const c = creditsAt(u, f); return !!c && c.left >= c.cost; };
 
 const Rows = ({ u }: { u: UsesToday }) => {
   const { limited, free } = byLeft(u.features);
@@ -21,12 +24,13 @@ const Rows = ({ u }: { u: UsesToday }) => {
             <tr class={{ out: !l.left, low: isLow(l) }}>
               <th scope="row"><Name id={l.id} /></th>
               <td class="bar" aria-hidden="true"><span class="meter"><i style={`width:${(100 * l.left) / l.limit}%`}></i></span></td>
-              <td class="n">{l.left ? `${fmt(l.left)} left` : "Used up"}</td>
+              <td class="n">{l.left ? `${fmt(l.left)} left` : u.inForce && !u.admin && canPay(u, l.id) ? `${inCredits(u.credits.costs[l.id])} each` : "Used up"}</td>
               <td class="n meta">{`of ${fmt(l.limit)}`}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      {u.credits.left > 0 && <div class="setrow"><span><span>{`${fmt(u.credits.left)} credits left`}</span><small>{`Used once a day's uses are used up. ${fmt(u.credits.next)} of them end on ${new Date(u.credits.ends!).toLocaleDateString("sv-SE")}`}</small></span></div>}
       {free.length > 0 && <div class="setrow leftfree"><span>{free.map((id) => <Name id={id} />)}</span><span class="meta">No limit</span></div>}
     </>
   );
@@ -87,7 +91,7 @@ export const PageLeft = () => <>{() => {
   const u = uses.value, here = u && !over.value ? leftAt(place.value, u) : [];
   return here.length > 0 && (
     <p class="pageleft">{here.map((l) => (
-      <span class={{ out: !l.left, low: isLow(l) }}>{FEATURE[l.id]} <b>{l.left ? `${fmt(l.left)} of ${fmt(l.limit)} left today` : `Used up, back at ${hour(u!.resets)}`}</b></span>
+      <span class={{ out: !l.left, low: isLow(l) }}>{FEATURE[l.id]} <b>{l.left ? `${fmt(l.left)} of ${fmt(l.limit)} left today` : canPay(u!, l.id) ? `${inCredits(u!.credits.costs[l.id])} each, ${fmt(u!.credits.left)} left` : `Used up, back at ${hour(u!.resets)}`}</b></span>
     ))}</p>
   );
 }}</>;

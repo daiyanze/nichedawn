@@ -13,7 +13,7 @@ import { sitemap } from "../src/summary";
 import { toZh } from "../src/tozh";
 import { site } from "./help/site";
 
-const SUB = { on: false, day: 1, month: 9, year: 79 };
+const { pack } = PRO.first, SUB = { on: false, credits: 5, month: 9, year: 79 };
 const DAY = 86400_000, HOOK = "whsec_test", KEYS = { STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: HOOK };
 const frames = pricingFiles(await Bun.file("web/blog/index.html").text(), await Bun.file("web/landing/index.html").text());
 
@@ -66,7 +66,12 @@ async function open(on = true, keys: object = KEYS) {
   const pay = (x: Session) => Object.assign(x, { status: "complete", payment_status: "paid", payment_intent: `pi_${x.id}` });
   const page = (who = mei) => who.json<ProPage>("/api/account/pro");
   const id = (e = "mei@x.test") => s.rows<{ id: string }>("SELECT id FROM user WHERE email = ?", e)[0].id;
-  return { s, boss, mei, subs, sessions, forms, stripe, hook, buy, pay, page, id, bought: async (plan = "month") => { const x = pay(await buy(plan)); await hook("checkout.session.completed", x); return x; } };
+  return { s, boss, mei, subs, sessions, forms, stripe, hook, buy, pay, page, id, day: () => {
+    // a single day, as they were sold until there were credits
+    const x = { client_reference_id: `day${s.rows("SELECT 1 FROM pro_orders").length}` };
+    s.rows("INSERT INTO pro_orders (id, user_id, at, plan, days, price, state, paid, payment) VALUES (?, ?, ?, 'day', 1, 500, 'paid', ?, 'pi_day')", x.client_reference_id, id(), Date.now() as never, Date.now() as never);
+    return x;
+  }, bought: async (plan = "month") => { const x = pay(await buy(plan)); await hook("checkout.session.completed", x); return x; } };
 }
 const near = (a: number | null, b: number) => expect(Math.abs(a! - b)).toBeLessThan(60_000);
 
@@ -76,9 +81,9 @@ describe("the days", () => {
     expect([d.get("a"), d.get("b"), d.get("c")]).toEqual([{ starts: 0, ends: 30 * DAY }, { starts: 30 * DAY, ends: 395 * DAY }, { starts: 1000 * DAY, ends: 1030 * DAY }]);
   });
   test("prices are whole yuan, and what a year saves is worked out from them", () => {
-    expect(readSale({ on: true, day: 5, month: 60, year: 528, sub: SUB })).toEqual({ on: true, day: 5, month: 60, year: 528, sub: SUB });
-    for (const month of [0, -1, 1.5, "60", null]) expect(readSale({ on: true, day: 5, month, year: 528, sub: SUB })).toContain("whole yuan");
-    expect(readSale({ on: true, month: 60, year: 528, sub: SUB })).toContain("whole yuan");
+    expect(readSale({ on: true, credits: 33, month: 60, year: 528, sub: SUB, pack })).toEqual({ on: true, credits: 33, month: 60, year: 528, sub: SUB, pack });
+    for (const month of [0, -1, 1.5, "60", null]) expect(readSale({ on: true, credits: 33, month, year: 528, sub: SUB, pack })).toContain("whole yuan");
+    expect(readSale({ on: true, month: 60, year: 528, sub: SUB, pack })).toContain("whole yuan");
     expect([yearSaves(PRO.first), yearSaves({ month: 10, year: 200 })]).toEqual([27, 0]);
   });
   test("a signature of somebody else, of another body or of an hour ago is none", async () => {
@@ -94,12 +99,12 @@ describe("the days", () => {
 describe("while it is closed", () => {
   test("only an administrator can buy it or open the page with the prices", async () => {
     const { s, mei, boss, page } = await open(false);
-    expect(await page()).toEqual({ until: null, offer: null, orders: [], subs: [] });
+    expect(await page()).toEqual({ until: null, offer: null, orders: [], subs: [], credits: { left: 0, orders: [] } });
     expect((await mei.ask("/api/account/pro-buy", { body: { plan: "month" } })).status).toBe(404);
     expect([(await mei.ask("/pricing")).status, (await s.browser().ask("/pricing/zh")).status, (await boss.ask("/pricing")).status]).toEqual([404, 404, 200]);
     expect((await boss.ask("/pricing")).headers.get("X-Robots-Tag")).toBe("noindex");
     expect([(await mei.json<Me>("/api/me")).sold, (await boss.json<Me>("/api/me")).sold]).toEqual([false, true]);
-    expect((await page(boss)).offer).toEqual({ once: { day: 5, month: 60, year: 528, open: false }, sub: { day: 1, month: 9, year: 79, open: false } });
+    expect((await page(boss)).offer).toEqual({ once: { credits: 33, month: 60, year: 528, open: false }, sub: { credits: 5, month: 9, year: 79, open: false }, pack });
   });
   test("it cannot be opened without the keys, and nothing is sold without them", async () => {
     const { boss, page, hook } = await open(false, {});
@@ -218,12 +223,11 @@ describe("the money back is for who did not use it", () => {
 });
 
 describe("a single day", () => {
-  const act = (o: Awaited<ReturnType<typeof open>>, what: string, x: Session, who = o.mei) => who.ask(`/api/account/pro-${what}`, { body: { id: x.client_reference_id } });
-  const older = (o: Awaited<ReturnType<typeof open>>, x: Session, days: number) => o.s.rows("UPDATE pro_orders SET paid = paid - ? WHERE id = ?", String(days * DAY), x.client_reference_id);
+  const act = (o: Awaited<ReturnType<typeof open>>, what: string, x: { client_reference_id: string }, who = o.mei) => who.ask(`/api/account/pro-${what}`, { body: { id: x.client_reference_id } });
+  const older = (o: Awaited<ReturnType<typeof open>>, x: { client_reference_id: string }, days: number) => o.s.rows("UPDATE pro_orders SET paid = paid - ? WHERE id = ?", String(days * DAY), x.client_reference_id);
   test("waits until its owner starts it, once, and then lasts 24 hours", async () => {
-    const o = await open(), x = await o.bought("day"), before = await o.page();
-    expect(o.forms[0].form.get("line_items[0][price_data][unit_amount]")).toBe("500");
-    expect(o.forms[0].form.get("custom_text[submit][message]")).toContain("7 天内");
+    const o = await open(), x = o.day(), before = await o.page();
+    expect((await o.mei.ask("/api/account/pro-buy", { body: { plan: "day" } })).status).toBe(400);
     expect([before.until, before.orders[0].starts]).toEqual([null, null]);
     near(before.orders[0].start, Date.now() + PRO.startDays * DAY);
     expect((await o.boss.json<AdminPro>("/api/admin/pro")).active).toBe(0);
@@ -237,25 +241,25 @@ describe("a single day", () => {
     expect((await o.page()).until).toBe(p.until);
   });
   test("started days late in the week still lasts 24 hours, and is over after them", async () => {
-    const o = await open(), x = await o.bought("day");
+    const o = await open(), x = o.day();
     older(o, x, 6);
     near(((await (await act(o, "start", x)).json()) as ProPage).until, Date.now() + DAY);
     o.s.rows("UPDATE pro_orders SET started = started - ?", String(DAY + 1000));
     expect((await o.page()).until).toBeNull();
   });
   test("not started in time it is gone, without the money", async () => {
-    const o = await open(), x = await o.bought("day");
+    const o = await open(), x = o.day();
     older(o, x, PRO.startDays + 1);
     expect((await o.page()).orders[0]).toMatchObject({ starts: null, start: null, back: null, state: "paid" });
     expect([(await act(o, "start", x)).status, (await act(o, "refund", x)).status]).toEqual([409, 409]);
   });
   test("not started yet it can be sent back, and then not be started", async () => {
-    const o = await open(), x = await o.bought("day");
+    const o = await open(), x = o.day();
     expect((await act(o, "refund", x)).status).toBe(200);
     expect((await act(o, "start", x)).status).toBe(409);
   });
   test("next to 30 days: added to their end, and those are not started by hand", async () => {
-    const o = await open(), m = await o.bought(), x = await o.bought("day");
+    const o = await open(), m = await o.bought(), x = o.day();
     expect((await act(o, "start", m)).status).toBe(409);
     near((await o.page()).until, Date.now() + 30 * DAY);
     near(((await (await act(o, "start", x)).json()) as ProPage).until, Date.now() + 31 * DAY);
@@ -277,17 +281,17 @@ describe("having it", () => {
     const last = await read();
     expect([last.status, ((await last.json()) as DayOver).pro]).toEqual([429, null]);
     const u = await mei.json<UsesToday>("/api/account/uses");
-    expect([u.pro, u.features.find((f) => f.id === "today")]).toEqual([true, { id: "today", used: 3, limit: 3 }]);
+    expect([u.pro, u.features.find((f) => f.id === "today")]).toEqual([true, { id: "today", used: 3, limit: 3, most: null }]);
   });
   test("used up in an AI app: only with Pro the answer says where to ask for more", async () => {
     const { mei, boss, bought } = await open(), { rules } = await boss.json<AdminLimits>("/api/admin/limits");
     await boss.ask("/api/admin/limits", { body: { on: true, features: { ...rules.features, mcp: { visitor: 0, member: 1, pro: 2 } } } });
     const call = async () => ((await mei.json("/mcp", { body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_days", arguments: {} } } })) as { result: { content: { text: string }[] } }).result.content[0].text;
     await call();
-    expect(await call()).toBe("That was all for today: 1 a day. It starts again at 00:00 UTC.");
+    expect(await call()).toBe("That was all for today: 1 a day. It starts again at 00:00 UTC. To go on now, buy credits at https://x.test/pricing: one more takes 1.");
     await bought();
     await call();
-    expect(await call()).toBe("That was all for today: 2 a day. It starts again at 00:00 UTC. Not enough? Write to support@nichedawn.com and say how many you need.");
+    expect(await call()).toBe("That was all for today: 2 a day. It starts again at 00:00 UTC. To go on now, buy credits at https://x.test/pricing: one more takes 1. Not enough? Write to support@nichedawn.com and say how many you need.");
   });
   test("no sponsors", async () => {
     const { boss, mei, bought } = await open(), { SPONSOR } = await import("../src/config");
@@ -322,10 +326,10 @@ describe("having it", () => {
 
 test("the page with the prices: both languages, the numbers of the moment, no script needed", async () => {
   const { s, boss } = await open(), out = s.browser();
-  await boss.ask("/api/admin/pro-sale", { body: { on: true, day: 7, month: 66, year: 600, sub: SUB } });
+  await boss.ask("/api/admin/pro-sale", { body: { on: true, credits: 7, month: 66, year: 600, sub: SUB, pack } });
   const en = await (await out.ask("/pricing")).text(), zh = await (await out.ask("/pricing/zh")).text();
   for (const t of [en, zh]) {
-    for (const part of ["¥7<", "¥66", "¥600", "/app/account?pay=yuan&amp;plan=day#pro", "support@nichedawn.com", "commerce"]) expect(t).toContain(part);
+    for (const part of ["¥21<", "¥66", "¥600", 'data-price="7"', 'action="/app/account#credits"', "support@nichedawn.com", "commerce"]) expect(t).toContain(part);
     expect(t).not.toMatch(/\{\{|<!--pricing|undefined|·|→/);
   }
   expect(en).toContain("Instant checks");
@@ -475,33 +479,11 @@ describe("a subscription", () => {
     await sweepSubs(o.s.env, quiet, Date.now() + 31 * DAY);
     near((await o.page()).until, Date.now() + 60 * DAY);
   });
-  test("a single day by card: sold once by Managed Payments, started by hand, sent back before that", async () => {
-    const o = await subscribed(), buy = (plan: string) => o.mei.ask("/api/account/pro-buy", { body: { plan, lang: "en", pay: "usd" } });
-    expect((await buy("month")).status).toBe(400);
-    expect((await buy("day")).status).toBe(200);
-    const x = [...o.sessions.values()].at(-1)!, form = Object.fromEntries(o.forms.at(-1)!.form), id = x.client_reference_id;
-    expect(form).toMatchObject({ mode: "payment", "managed_payments[enabled]": "true", "line_items[0][price_data][currency]": "usd", "line_items[0][price_data][unit_amount]": "100", "line_items[0][price_data][tax_behavior]": "inclusive", "line_items[0][price_data][product_data][tax_code]": PRO.taxCode });
-    for (const k of Object.keys(form)) expect(k).not.toMatch(/custom_text|payment_method|adaptive_pricing/);
-    o.pay(x);
-    // the same number in yuan is not the price
-    await o.told("checkout.session.completed", { ...x, currency: "cny" });
-    expect((await o.page()).orders).toEqual([]);
-    await o.told("checkout.session.completed", x);
-    expect((await o.page()).orders).toMatchObject([{ id, plan: "day", price: 1, currency: "usd", starts: null }]);
-    expect((await o.boss.json<AdminPro>("/api/admin/pro")).orders).toMatchObject([{ price: 1, currency: "usd" }]);
-    near(((await (await o.act("start", id)).json()) as ProPage).until, Date.now() + DAY);
-    expect((await o.act("refund", id)).status).toBe(409);
-    expect((await buy("day")).status).toBe(200);
-    const y = o.pay([...o.sessions.values()].at(-1)!);
-    await o.told("checkout.session.completed", y);
-    expect((await o.act("refund", y.client_reference_id)).status).toBe(200);
-    await o.told("charge.refunded", { payment_intent: y.payment_intent, customer: "cus_1", refunded: true });
-    expect((await o.page()).orders.find((r) => r.id === y.client_reference_id)!.state).toBe("refunded");
-  });
-  test("prices saved before there was a day by card keep, and it starts with its first one", async () => {
+  test("prices saved while single days were sold keep, the days go, and credits start with their first price", async () => {
     const o = await subscribed();
-    o.s.rows("UPDATE settings SET value = ? WHERE key = 'pro'", JSON.stringify({ on: false, day: 5, month: 60, year: 528, sub: { on: true, month: 12, year: 99 } }));
-    expect((await o.page()).offer!.sub).toEqual({ day: PRO.first.sub.day, month: 12, year: 99, open: true });
+    o.s.rows("UPDATE settings SET value = ? WHERE key = 'pro'", JSON.stringify({ on: false, day: 5, month: 60, year: 528, off: ["day"], sub: { on: true, day: 2, month: 12, year: 99, off: ["day", "month"] } }));
+    expect((await o.page()).offer!.sub).toEqual({ credits: 5, month: 12, year: 99, off: ["month"], open: true });
+    expect((await o.page(o.boss)).offer!.once).toEqual({ credits: 33, month: 60, year: 528, open: false });
   });
   test("the links to the prices come and go with the switch", async () => {
     const o = await open(false), out = o.s.browser(), set = (yuan: boolean, usd: boolean) => o.boss.ask("/api/admin/pro-sale", { body: { ...PRO.first, on: yuan, sub: { ...SUB, on: usd } } });
@@ -525,17 +507,18 @@ describe("a subscription", () => {
   test("each way is opened by itself, and the page shows one at a time", async () => {
     const o = await subscribed(), out = o.s.browser(), read = async (at: string) => (await out.ask(at)).text();
     const [en, zh, enYuan, zhCard] = [await read("/pricing"), await read("/pricing/zh"), await read("/pricing?pay=yuan"), await read("/pricing/zh?pay=usd")];
-    for (const t of [en, zhCard]) { expect(t).toContain("$9<"); expect(t).toContain("$79<"); expect(t).not.toContain("¥60"); for (const plan of ["day", "month", "year"]) expect(t).toContain(`/app/account?pay=usd&amp;plan=${plan}#pro`); }
+    for (const t of [en, zhCard]) { expect(t).toContain("$9<"); expect(t).toContain("$79<"); expect(t).not.toContain("¥60"); for (const plan of ["month", "year"]) expect(t).toContain(`/app/account?pay=usd&amp;plan=${plan}#pro`); }
     for (const t of [zh, enYuan]) { expect(t).toContain("¥60<"); expect(t).not.toContain("$79"); }
     for (const t of [en, zh, enYuan, zhCard]) expect(t).not.toMatch(/undefined|NaN|·|→/);
     // three columns, the year with what twelve months cost struck through and what it saves; and a link to the other way to pay
-    for (const t of [en, zh, enYuan, zhCard]) expect([t.match(/class="prcol\b/g)!.length, t.match(/class="btn cta big"/g)!.length, t.includes("−27%")]).toEqual([4, 1, true]);
+    for (const t of [en, zh, enYuan, zhCard]) expect([t.match(/class="prcol\b/g)!.length, t.match(/class="btn cta big"/g)!.length, t.includes("−27%")]).toEqual([4, 1, true]); // the free one, two of Pro, and what credits take
     expect([/<s>.*?\$108<\/s>/.test(en), /<s>.*?¥720<\/s>/.test(zh), en.includes("$6.58 a month, $29 saved a year"), zh.includes("相当于每月 ¥44，一年省 ¥192")]).toEqual([true, true, true, true]);
     expect([en.includes('href="?pay=yuan"'), zh.includes('href="?pay=usd"')]).toEqual([true, true]);
     await o.boss.ask("/api/admin/pro-sale", { body: { ...PRO.first, on: false, sub: { ...SUB, on: true } } });
-    expect((await o.page()).offer).toEqual({ once: null, sub: { day: 1, month: 9, year: 79, open: true } });
+    expect((await o.page()).offer).toEqual({ once: null, sub: { credits: 5, month: 9, year: 79, open: true }, pack });
     expect(await read("/pricing/zh")).toContain("$79<");
-    expect((await o.mei.ask("/api/account/pro-buy", { body: { plan: "day" } })).status).toBe(404);
+    expect((await o.mei.ask("/api/account/pro-buy", { body: { plan: "month" } })).status).toBe(404);
+    expect((await o.mei.ask("/api/account/pro-credits", { body: { credits: 200 } })).status).toBe(404);
   });
   test("every limit on the page is the one of the admin page", async () => {
     const o = await subscribed(), out = o.s.browser(), { rules } = await o.boss.json<AdminLimits>("/api/admin/limits");
@@ -555,26 +538,27 @@ describe("a subscription", () => {
   });
   test("a length that is taken off sale is not on the page and cannot be bought", async () => {
     const o = await subscribed(), out = o.s.browser(), set = (off: string[], subOff: string[]) => o.boss.ask("/api/admin/pro-sale", { body: { ...PRO.first, on: true, off, sub: { ...SUB, on: true, off: subOff } } });
-    expect((await set(["day", "month", "year"], [])).status).toBe(400);
-    expect((await set(["day"], ["month", "nonsense"])).status).toBe(200);
-    expect((await o.page()).offer).toEqual({ once: { day: 5, month: 60, year: 528, off: ["day"], open: true }, sub: { day: 1, month: 9, year: 79, off: ["month"], open: true } });
+    expect((await set(["credits", "month", "year"], [])).status).toBe(400);
+    expect((await set(["credits"], ["month", "day"])).status).toBe(200);
+    expect((await o.page()).offer).toEqual({ once: { credits: 33, month: 60, year: 528, off: ["credits"], open: true }, sub: { credits: 5, month: 9, year: 79, off: ["month"], open: true }, pack });
     const [en, zh] = [await (await out.ask("/pricing")).text(), await (await out.ask("/pricing/zh")).text()];
-    expect([en, zh].map((t) => t.match(/plan=\w+/g))).toEqual([["plan=day", "plan=year"], ["plan=month", "plan=year"]]);
-    expect([zh.includes("买 1 天"), en.includes("A single day</dt>")]).toEqual([false, true]);
-    expect((await o.mei.ask("/api/account/pro-buy", { body: { plan: "day" } })).status).toBe(404);
+    expect([en, zh].map((t) => t.match(/plan=\w+/g))).toEqual([["plan=year"], ["plan=month", "plan=year"]]);
+    expect([zh.includes("点数</dt>") || zh.includes("prtop"), en.includes("Credits</dt>")]).toEqual([false, true]);
+    expect((await o.mei.ask("/api/account/pro-buy", { body: { plan: "month", pay: "usd" } })).status).toBe(200);
+    expect((await o.mei.ask("/api/account/pro-credits", { body: { credits: 200, pay: "yuan" } })).status).toBe(404);
     expect((await o.mei.ask("/api/account/pro-subscribe", { body: { plan: "month" } })).status).toBe(404);
   });
   test("the landing page has the prices while Pro is sold, in both languages where both are read", () => {
-    const at = "a\n<!--pricing-->\nb", offer = { once: { day: 5, month: 60, year: 528, open: true }, sub: { day: 1, month: 9, year: 100, open: true } }, rules = { on: true, features: LIMITS.first };
+    const at = "a\n<!--pricing-->\nb", offer = { once: { credits: 33, month: 60, year: 528, open: true }, sub: { credits: 5, month: 9, year: 100, open: true }, pack }, rules = { on: true, features: LIMITS.first };
     expect(landingPrices(at, "en", null, null)).toBe("a\n\nb");
     const [en, zh] = [landingPrices(at, "en", offer, rules), landingPrices(at, "zh", offer, rules)];
     expect([en, zh].map((t) => [t.match(/id="pricing"/g)!.length, t.match(/class="prcol\b/g)!.length])).toEqual([[1, 8], [1, 4]]);
     expect([en.includes('href="/pricing"'), en.includes('href="/pricing?pay=yuan"'), zh.includes('href="/pricing/zh?pay=usd"'), zh.includes("$9<")]).toEqual([true, true, true, false]);
     // a column for each length that is sold; a year is not held against single months nobody can buy
-    const some = (off: ("day" | "month" | "year")[]) => landingPrices(at, "zh", { once: { ...offer.once, off }, sub: null }, rules);
-    expect([some(["day"]), some(["month"]), some(["month", "year"])].map((t) => [t.match(/class="prcol\b/g)!.length, t.includes("<s>"), t.match(/plan=\w+/g)])).toEqual([[3, true, ["plan=month", "plan=year"]], [3, false, ["plan=day", "plan=year"]], [2, false, ["plan=day"]]]);
+    const some = (off: ("credits" | "month" | "year")[]) => landingPrices(at, "zh", { once: { ...offer.once, off }, sub: null, pack }, rules);
+    expect([some(["credits"]), some(["month"]), some(["month", "year"])].map((t) => [t.match(/class="prcol\b/g)!.length, t.includes("<s>"), t.match(/plan=\w+/g)])).toEqual([[3, true, ["plan=month", "plan=year"]], [3, false, ["plan=year"]], [2, false, null]]);
     // a year that saves too little for a whole percent has nothing struck through
-    const dear = landingPrices(at, "zh", { once: { ...offer.once, year: 720 }, sub: null }, rules);
+    const dear = landingPrices(at, "zh", { once: { ...offer.once, year: 720 }, sub: null, pack }, rules);
     expect([dear.includes("<s>"), dear.includes("%"), dear.includes("?pay=usd")]).toEqual([false, false, false]);
     for (const t of [en, zh, dear]) expect(t).not.toMatch(/undefined|NaN|·|→/);
   });

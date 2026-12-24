@@ -1,5 +1,6 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
-import type { Caps, Feature, Limit, Limits, ProPlan, ProPrices, ProSale, SponsorPrices } from "./me";
+import { FEATURES } from "./features";
+import type { Caps, Feature, Limit, Limits, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices } from "./me";
 
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
@@ -264,10 +265,15 @@ export const SPONSOR = {
 };
 
 /** The lengths of Pro that are sold one way, shortest first. */
-export const plansOf = (s: ProPrices): ProPlan[] => (["day", "month", "year"] as const).filter((p) => !s.off?.includes(p));
+export const plansOf = (s: ProPrices): ProSubPlan[] => (["month", "year"] as const).filter((p) => !s.off?.includes(p));
+export const sellsCredits = (s: ProPrices) => !s.off?.includes("credits");
 /** Nichedawn Pro (pro.ts, prosub.ts). first: the prices, in yuan and (sub) in US dollars, until the administrator saves others at /app/admin/pro, and not sold to anybody else until then. */
 export const PRO = {
-  first: { on: false, day: 5, month: 60, year: 528, sub: { on: false, day: 1, month: 9, year: 79 } } as ProSale,
+  first: {
+    on: false, credits: 33, month: 60, year: 528, sub: { on: false, credits: 5, month: 9, year: 79 },
+    // an instant check can read pages of the store and a file is a copy of a list, so they take more. Feed readers ask by themselves, all day: they must not spend anything
+    pack: { size: 200, most: 2000, costs: { ...(Object.fromEntries(FEATURES.map((f) => [f, 1])) as Record<Feature, number>), check: 3, listing: 3, download: 10, feed: 0 } },
+  } as ProSale,
   days: { day: 1, month: 30, year: 365 } as Record<ProPlan, number>,
   refundDays: 7, // the promise: the whole price back within this many days, as long as no day went past the free limits
   startDays: 7, // a single day is started within this many days of paying, or it is gone; until then it can be sent back
@@ -277,6 +283,17 @@ export const PRO = {
   perDay: 10, // orders one person can start in 24 hours
   keepOpenDays: 30, // an order nobody paid is deleted after this
   most: 100_000, // the highest price that can be set
+};
+
+/** Credits (credits.ts). Their prices and what a use takes are set at /app/admin/pro, next to those of Pro. */
+export const CREDITS = {
+  // Japan's Payment Services Act leaves out prepaid value that can only be used within six months of being issued (Article 4 and Article 4,
+  // paragraph 2 of its Cabinet Order). The shortest six months have 181 days, so this must not grow, and no page sets it
+  days: 180,
+  refundDays: 7, // the whole price back within this many days, as long as none of them was spent
+  mostPacks: 100, // in one order, whatever is set
+  mostCost: 1000, // the most one use can be set to take
+  keepDays: 30, // what they were spent on is deleted this long after they are gone
 };
 
 /** Counting the site's own answers (traffic.ts). */

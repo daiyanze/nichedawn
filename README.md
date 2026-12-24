@@ -67,7 +67,7 @@ The landing page is at `/`; every page of the app lives under `/app`, with Today
 - **Alerts.** An Atom feed at `/feed.xml`, plus an optional daily Slack message and e-mail, for terms that became Build now or Watch and for new openings.
 - **MCP endpoint and downloads.** `/mcp` lets an AI assistant read the scan and run the instant check, with a personal token; `/app/export` lists every file (CSV and JSON) you can download.
 - **Chrome side panel.** While you search the store, it shows the reading of the term you searched. It lives in [`extension/`](extension/README.md).
-- **Accounts and Pro.** Log in with Google, GitHub or a code by e-mail. Pro raises the daily limits, for a day, a month or a year; the prices are on the landing page (`/#pricing`), with every limit at `/pricing`.
+- **Accounts and Pro.** Log in with Google, GitHub or a code by e-mail. Pro raises the daily limits, for a month or a year, and credits go on once a day's uses are used up; the prices are on the landing page (`/#pricing`), with every limit at `/pricing`.
 - **Shareable filters.** Every filter lives in the URL.
 - **Works like a desktop app.** A fixed window with a rail that folds to icons and can be resized, a command palette (Cmd/Ctrl+K), keyboard shortcuts for every page, and no blank screen between pages. It can be installed as an app from Chrome, Edge or Safari; see [Using the site](#using-the-site).
 - **English and 中文**, picked from the language menu in the rail and kept on the device.
@@ -277,7 +277,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests (lean's 
 │   ├── rules.ts          who may use each feature and how often a day (features.ts lists the features)
 │   ├── home.ts           the site's own address, and the redirect from its earlier ones
 │   ├── auth.ts           logging in; account.ts the account API, tokens.ts personal tokens
-│   ├── pro.ts            Pro: buying it, refunds; prosub.ts the subscription, pricing.ts the prices on the landing page and /pricing
+│   ├── pro.ts            Pro: buying it, refunds; prosub.ts the subscription, credits.ts what is spent past the daily limits, pricing.ts the prices on the landing page and /pricing
 │   ├── admin.ts          the admin pages' answers
 │   ├── today.ts          the lists of the Today page
 │   ├── signals.ts        warning signs on big extensions
@@ -483,7 +483,9 @@ The addresses in the secret `ADMIN_EMAILS` are administrators once they log in; 
 
 ### Pro
 
-Pro raises the daily limits and takes the sponsors off the page. It is sold in two ways, each opened and priced by an administrator at `/app/admin/pro`: in US dollars by card, as a monthly or yearly subscription or a single day ([`src/prosub.ts`](src/prosub.ts)), and in yuan with Alipay or WeChat Pay, for a day, 30 days or a year, which does not renew itself ([`src/pro.ts`](src/pro.ts)). Each length can be taken off sale there too: the pricing table has a column for a free account and one for each length that is sold. Payment runs on Stripe's pages; Stripe reports it to `/api/stripe`. Until one of the ways is opened there is no `/pricing` page and nothing on the site mentions Pro. The staging site has no real key, so it shows the first prices to look at, and sells nothing.
+Pro raises the daily limits and takes the sponsors off the page. It is sold in two ways, each opened and priced by an administrator at `/app/admin/pro`: in US dollars by card, as a monthly or yearly subscription ([`src/prosub.ts`](src/prosub.ts)), and in yuan with Alipay or WeChat Pay, for 30 days or a year, which does not renew itself ([`src/pro.ts`](src/pro.ts)). Each length can be taken off sale there too: the pricing table has a column for a free account and one for each length that is sold. Payment runs on Stripe's pages; Stripe reports it to `/api/stripe`. Until one of the ways is opened there is no `/pricing` page and nothing on the site mentions Pro. Until there are test keys, the staging site has none, so it shows the first prices to look at, and sells nothing.
+
+Credits ([`src/credits.ts`](src/credits.ts)) are sold both ways too, to anybody with a login. They are spent on their own when a day's uses of a feature are used up: 3 for an instant check or a listing check, 10 for a file, 1 for anything else, none for the feed, until an administrator sets other numbers at `/app/admin/pro`. One statement takes what a use costs or nothing, and a use without an answer gives it back. They are gone 180 days after they were paid: Japan's Payment Services Act has rules for prepaid value that lasts longer than six months, so this number is in the code and not among the settings. Administrators have no limits and so never spend any: try it with a second account. Single days of Pro were sold before; whoever has one can still start it.
 
 ### Removal requests
 

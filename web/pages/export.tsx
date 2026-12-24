@@ -4,6 +4,7 @@ import type { DayMeta } from "../../src/types";
 import type { PageCtx } from "../../lean";
 import { overNote } from "../components/login";
 import { readUses } from "../lib/left";
+import { creditsAt } from "../lib/uses";
 import { over } from "../lib/me";
 import { Facts } from "../components/ui";
 import { feedKey, load, q, show, title } from "../lib/site";
@@ -21,7 +22,7 @@ export default async function exportPage(ctx: PageCtx) {
     const u = await readUses(), f = u?.features.find((x) => x.id === "download");
     if (u && f?.limit && f.used >= f.limit) {
       title("Alerts and data");
-      over.value = { error: "", feature: "download", limit: f.limit, resets: u.resets, member: null, pro: null };
+      over.value = { error: "", feature: "download", limit: f.most !== null && f.used >= f.most ? f.most : f.limit, resets: u.resets, member: null, pro: null, credits: creditsAt(u, "download") };
       return overNote();
     }
   }

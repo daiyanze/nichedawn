@@ -20,7 +20,9 @@ export interface Holds { member: number; pro: number }
 /** For somebody without a login, with one, and with Pro. */
 export interface Limits { visitor: Limit; member: Limit; pro: Limit }
 /** The 429 of somebody who used up a day's uses. cap: nothing that can be bought by the use goes past it (Caps). rows: it is the rows that are used up, and the limits are in rows. resets: when the next day begins, in ms. member: what a login gives, for somebody without one. pro: what Pro gives, for somebody with a login and without it. */
-export interface DayOver { error: string; feature: Feature; limit: number; resets: number; member: { limit: Limit } | null; pro: { limit: Limit } | null; cap?: true; rows?: true }
+export interface DayOver { error: string; feature: Feature; limit: number; resets: number; member: { limit: Limit } | null; pro: { limit: Limit } | null; credits?: OverCredits | null; cap?: true; rows?: true }
+/** Credits at the end of a day's uses, for somebody with a login: what one more use takes, how many they have, and whether they can buy some. null: this feature takes none, or there are none to have. */
+export interface OverCredits { cost: number; left: number; sold: boolean }
 /** The languages the site is in. A person's is null until a page has told it. */
 export type Tongue = "en" | "zh";
 
@@ -46,9 +48,11 @@ export interface AccountPage {
 /**
  * GET /api/account/uses: what this person has left today. features: how often each was used today, and how often a day somebody
  * with a login may (0: closed, null: no limit). inForce: false while uses are only counted and nobody is stopped. admin: the
- * limits shown do not hold for this person. pro: they are the ones of Pro. resets: when the next day of counting begins, in ms.
+ * limits shown do not hold for this person. most: the end of a day that credits do not go past either. pro: they are the ones of Pro. resets: when the next day of counting begins, in ms.
  */
-export interface UsesToday { features: { id: Feature; used: number; limit: Limit }[]; inForce: boolean; admin: boolean; pro: boolean; resets: number }
+export interface UsesToday { features: { id: Feature; used: number; limit: Limit; most: Limit }[]; inForce: boolean; admin: boolean; pro: boolean; resets: number; credits: CreditsLeft }
+/** sold: this person can buy some. How many credits somebody has, how many of them are gone first and when (ends, in ms; null without any), and what one use of each feature takes once the day's uses are used up (0: it takes none). */
+export interface CreditsLeft { sold: boolean; left: number; next: number; ends: number | null; costs: Record<Feature, number> }
 
 /** GET /api/mine (mine.ts). most: how many fit on this person's list, pro: how many with Pro. */
 export interface MinePage { list: MineItem[]; most: number; pro: number }
@@ -99,6 +103,8 @@ export interface AdminUserPage extends AdminUser {
   rows: { today: number; limit: Limit };
   /** until when they have Pro, in ms */
   pro: number | null;
+  /** how many credits they have left */
+  credits: number;
   /** when the next day of counting begins */
   resets: number;
   log: { at: number; what: string; admin: string | null }[];
@@ -211,12 +217,16 @@ export interface MailStep { mailing: AdminMailing; error: string | null }
 
 // ---------------------------------------------------------------- Pro (pro.ts)
 
+/** What an order was for. Single days were sold until there were credits: whoever has one can still use it. */
 export type ProPlan = "day" | "month" | "year";
-/** What the administrator sets, for the payment in yuan and (sub) for the card in US dollars: a single day paid once, or a subscription. on: anybody with a login can buy it; until then only an administrator. The prices are whole yuan and dollars. off: the lengths that are not sold, to nobody; not there when all are. */
-export interface ProPrices { day: number; month: number; year: number; off?: ProPlan[] }
-export interface ProSale extends ProPrices { on: boolean; sub: ProPrices & { on: boolean } }
+/** What the administrator sets, for the payment in yuan and (sub) for the card in US dollars: a subscription, or 30 days or a year paid once. credits: the price of one pack of them (pack.size). on: anybody with a login can buy it; until then only an administrator. The prices are whole yuan and dollars. off: what is not sold, to nobody; not there when all is. */
+export interface ProPrices { credits: number; month: number; year: number; off?: ProSold[] }
+export type ProSold = "credits" | ProSubPlan;
+/** Credits are sold in packs of `size`, up to `most` at a time. costs: what one use of a feature takes; 0: credits do not pay for it. */
+export interface CreditPack { size: number; most: number; costs: Record<Feature, number> }
+export interface ProSale extends ProPrices { on: boolean; sub: ProPrices & { on: boolean }; pack: CreditPack }
 /** What one person can buy now; null: not this way. open: everybody can. */
-export interface ProOffer { once: (ProPrices & { open: boolean }) | null; sub: (ProPrices & { open: boolean }) | null }
+export interface ProOffer { once: (ProPrices & { open: boolean }) | null; sub: (ProPrices & { open: boolean }) | null; pack: CreditPack }
 export type ProSubPlan = "month" | "year";
 export type ProSubState = "open" | "active" | "late" | "ended" | "asked" | "refunded" | "lapsed";
 /** A subscription that was paid. price: US dollars. until: up to when it is paid, in ms. renews: it goes on after that. back: until when the money can be asked back, null when it cannot. used: it is not too late, but Pro was used past the free limits. */
@@ -228,10 +238,13 @@ export type ProCurrency = "cny" | "usd";
 /** One order that was paid. price: yuan, or US dollars. starts, ends: the days it gives, in ms; null once the money goes back. back: until when it can be asked back, null when it cannot. used: it is not too late, but Pro was used past the free limits. start: by when a single day can be started, null when it cannot or was. */
 export interface ProOrder { id: string; plan: ProPlan; price: number; currency: ProCurrency; paid: number; starts: number | null; ends: number | null; state: ProState; back: number | null; used: boolean; start: number | null }
 /** GET /api/account/pro, and the answer to a change there. offer: null while it cannot be bought. */
-export interface ProPage { until: number | null; offer: ProOffer | null; orders: ProOrder[]; subs: ProSub[] }
+export interface ProPage { until: number | null; offer: ProOffer | null; orders: ProOrder[]; subs: ProSub[]; credits: { left: number; orders: CreditOrder[] } }
+/** An order of credits that was paid. left: how many are not spent. ends: when those are gone, in ms. back: until when the money can be asked back, null when it cannot. */
+export interface CreditOrder { id: string; credits: number; left: number; price: number; currency: ProCurrency; paid: number; ends: number; state: ProState; back: number | null }
+export interface AdminCreditOrder extends Omit<CreditOrder, "back"> { email: string | null; stripe: string | null }
 export interface AdminProOrder { id: string; at: number; email: string | null; plan: ProPlan; price: number; currency: ProCurrency; state: ProState; paid: number | null; asked: number | null; stripe: string | null }
 /** /api/admin/pro. keys: what the Worker has of Stripe's; live: false for keys of its test mode. active: how many people have Pro now. */
-export interface AdminPro { now: number; sale: ProSale; keys: { secret: boolean; hook: boolean; live: boolean }; active: number; orders: AdminProOrder[]; subs: AdminProSub[] }
+export interface AdminPro { now: number; sale: ProSale; keys: { secret: boolean; hook: boolean; live: boolean }; active: number; orders: AdminProOrder[]; subs: AdminProSub[]; credits: AdminCreditOrder[] }
 
 // ---------------------------------------------------------------- sponsors (sponsors.ts, places.ts)
 

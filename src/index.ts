@@ -38,8 +38,8 @@ import { itemSummary, ORIGIN, termSummary, withSummary, type Summary } from "./s
 import { agentMarkdown, TOKEN } from "./agent";
 import { blogFile } from "./blog";
 import { legalFile } from "./legal";
-import { landingPrices, pricingFile, pricingLang, pricingPage } from "./pricing";
-import { isSelling, offerFor, openOffer, stripeHook, sweepPro, type ProEnv } from "./pro";
+import { landingPrices, PRICING, pricingFile, pricingLang, pricingPage } from "./pricing";
+import { isSelling, offerFor, openOffer, overCredits, saleNow, stripeHook, sweepPro, type ProEnv } from "./pro";
 import { withSelling } from "./selling";
 import { isAppPage, lostFile, wantsLostPage } from "./lost";
 import { manualFile, MANUAL } from "./manual";
@@ -56,8 +56,9 @@ import { minePage } from "./mine";
 import { overdue, requestApi, sweepRequests } from "./requests";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
 import { featuresOf, givesRows, internal, ROW_TOOLS, ROWS_HEADER, rowsIn, useAt } from "./features";
-import type { Feature, Rules } from "./me";
-import { capOver, dayOver, limitOf, liveSpent, mcpNeedsToken, overText, rowsText, rulesOf, sweepVisitors, takeRows, Use } from "./rules";
+import type { Feature, OverCredits, Rules } from "./me";
+import { giveBack, takeCredits } from "./credits";
+import { capOf, capOver, dayOver, limitOf, liveSpent, mcpNeedsToken, overText, rowsText, rulesOf, sweepVisitors, takeRows, Use } from "./rules";
 import { health } from "./healthz";
 import { digest } from "./digest";
 import { HOME, moved, STATUS_PAGE } from "./home";
@@ -264,9 +265,11 @@ async function check(raw: string, env: Env, origin: string, ctx?: ExecutionConte
   return out;
 }
 
+/** A check answered from the last scan alone, since the site has read enough of the store today, takes no credits. */
+const worth = <T extends object>(r: T, spent?: Spent | null): T => { if ((r as { capped?: boolean }).capped) spent?.unpay(); return r; };
 /** `spend` counts an instant check for the person too: it costs the same as one made on the site. */
 function tools(env: Env, origin: string, ctx?: ExecutionContext, spend?: Spend): Tool[] {
-  const judge = async (raw: string) => { const t = cleanTerm(raw); await spend?.("check"); return check(t, env, origin, ctx); };
+  const judge = async (raw: string) => { const t = cleanTerm(raw); const spent = await spend?.("check"); return worth(await check(t, env, origin, ctx), spent); };
   const days = () => json<Record<string, DayMeta>>(env, origin, "/data/index/days.json", {});
   const str = (v: unknown) => (typeof v === "string" ? v : "");
   const term = { type: "string", description: "A search term, e.g. \"claude export\"" };
@@ -420,22 +423,40 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   if (data && internal(url.pathname) && caller?.person.role !== "admin") return Response.json({ error: "Not found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
   if (caller && data) ctx.waitUntil(count(env.ACCOUNTS!, caller).catch((e) => console.error("count:", e)));
 
-  /** Counts one use for whoever asks. False: the day's uses are used up. A count that cannot be written stops nobody. */
-  const spend = async (feature: Feature): Promise<{ ok: boolean; undo: () => void }> => {
-    const free = { ok: true, undo: () => {} };
+  /** Counts one use for whoever asks. Once the day's uses are used up it takes credits (credits.ts), up to the most of a day. ok false: neither is left. A count that cannot be written stops nobody. */
+  const spend = async (feature: Feature): Promise<Spent> => {
+    const free = { ok: true, undo: () => {}, unpay: () => {} };
     if (!rules) return free;
     const limit = limitOf(rules, feature, caller), use = await Use.of(req, env, caller, feature, now);
     const failed = (e: unknown) => { console.error("count:", e); return true; };
-    if (limit === null) { const took = use.take(null).catch(failed); ctx.waitUntil(took); return { ok: true, undo: () => ctx.waitUntil(took.then(() => use.undo()).catch(failed)) }; }
-    const ok = await use.take(limit).catch(failed);
-    if (!ok && caller) ctx.waitUntil(countLimited(env, caller, now).catch(failed));
-    return { ok, undo: () => ctx.waitUntil(use.undo().catch(failed)) };
+    if (limit === null) { const took = use.take(null).catch(failed); ctx.waitUntil(took); return { ...free, undo: () => ctx.waitUntil(took.then(() => use.undo()).catch(failed)) }; }
+    const undo = () => ctx.waitUntil(use.undo().catch(failed));
+    if (await use.take(limit).catch(failed)) return { ...free, undo };
+    const most = capOf(rules, feature, caller), more = !!caller && (most === null || limit < most);
+    if (more) {
+      const db = env.ACCOUNTS!, cost = (await saleNow(db, now)).pack.costs[feature];
+      if (cost) {
+        // counted first, so nobody is asked for credits where the most of a day is reached
+        if (!(await use.take(most).catch(failed))) { ctx.waitUntil(countLimited(env, caller!, now).catch(failed)); return { ...free, ok: false, cap: most! }; }
+        const paid = await takeCredits(db, caller!.person.id, feature, cost, now).catch((e) => { failed(e); return null; });
+        if (paid) {
+          let back = false;
+          const unpay = () => { if (!back) ctx.waitUntil(giveBack(db, paid).catch(failed)); back = true; };
+          return { ok: true, undo: () => { undo(); unpay(); }, unpay };
+        }
+        await use.undo().catch(failed);
+      }
+    }
+    if (caller) ctx.waitUntil(countLimited(env, caller, now).catch(failed));
+    return { ...free, ok: false, credits: more ? await overCredits(env, caller!, feature, now) : null };
   };
   /** For a tool of the MCP server: the use, or an error the agent can read. */
   const tool = async (feature: Feature, name = "") => {
     if (rules && limitOf(rules, feature, caller) === 0) throw new Error(caller ? "This is closed at the moment." : `This needs a personal token from ${url.origin}${APP}/account.`);
-    if (!(await spend(feature)).ok) throw new Error(overText(limitOf(rules!, feature, caller)!) + (caller?.pro ? ` Not enough? Write to ${CONTACT} and say how many you need.` : ""));
+    const got = await spend(feature), c = got.credits;
+    if (!got.ok) throw new Error(overText(got.cap ?? limitOf(rules!, feature, caller)!) + (c?.sold ? ` To go on now, buy credits at ${url.origin}${PRICING}: one more takes ${c.cost}${c.left ? `, and ${c.left} ${c.left === 1 ? "is" : "are"} left` : ""}.` : "") + (caller?.pro ? ` Not enough? Write to ${CONTACT} and say how many you need.` : ""));
     if (feature === "mcp") used(env, feature, name);
+    return got;
   };
 
   /** The same for the extensions a tool of the MCP server hands out. AI apps ask from their own servers, so the connection says nothing about the person. */
@@ -448,8 +469,8 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   const feature = data ? useAt(req, url) : null, seen = featureOf(req, url), spent = feature && (rules?.on || seen) ? await spend(feature) : null;
   // a file opened from a link has no page to say it on: back to the page of the files, which does
   if (spent && !spent.ok && feature === "download") return withCookies(new Response(null, { status: 303, headers: { Location: `${APP}/export?over=1`, "Cache-Control": "no-store" } }), caller?.cookies ?? []);
-  if (spent && !spent.ok) return withCookies(dayOver(rules!, feature!, caller, now), caller?.cookies ?? []);
-  let res = await answer(req, url, env, ctx, caller, tool, read);
+  if (spent && !spent.ok) return withCookies(spent.cap ? capOver(rules!, feature!, caller, spent.cap, false, now) : dayOver(rules!, feature!, caller, now, spent.credits ?? null), caller?.cookies ?? []);
+  let res = await answer(req, url, env, ctx, caller, tool, read, spent);
   if (data && givesRows(url.pathname) && res.ok) {
     const cap = rules && (await takeRows(req, env, rules, caller, Math.max(1, Number(res.headers.get(ROWS_HEADER))), need === "feed", now));
     if (cap !== null) {
@@ -479,7 +500,9 @@ async function listing(req: Request, url: URL, env: Env): Promise<Response> {
 }
 
 /** Counts one use of a feature by an MCP call, or says why not. */
-type Spend = (feature: Feature, tool?: string) => Promise<void>;
+type Spend = (feature: Feature, tool?: string) => Promise<Spent>;
+/** One use. undo: there was no answer, so it does not count and its credits come back. unpay: only the credits do. credits: when it is not ok, what they could do. cap: it is not ok because this many are the most of a day, credits or not. */
+interface Spent { ok: boolean; cap?: number; undo: () => void; unpay: () => void; credits?: OverCredits | null }
 
 /** The plain page that says the same as a page of the app, if there is one: the address search engines should keep. */
 function publicTwin(path: string): string | null {
@@ -499,7 +522,7 @@ async function appShell(req: Request, url: URL, env: Env): Promise<Response> {
 }
 
 /** The answer to a request that was let in. */
-async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null, spend: Spend, read: (rows: number) => Promise<void>): Promise<Response> {
+async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null, spend: Spend, read: (rows: number) => Promise<void>, spent: Spent | null): Promise<Response> {
   if (url.pathname === "/api/health") return health(env, async () => Object.keys(await json<Record<string, unknown>>(env, url.origin, "/data/index/days.json", {})).sort().pop());
   if (url.pathname === "/status") return Response.redirect(STATUS_PAGE, 302);
   if (url.pathname === "/api/live") return live(req, url, env);
@@ -514,7 +537,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (caller && url.pathname.startsWith("/api/admin/")) return adminApi(req, url, env, caller);
   if (url.pathname === "/api/check") {
     try {
-      return Response.json(await check(url.searchParams.get("term") ?? "", env, url.origin, ctx));
+      return Response.json(worth(await check(url.searchParams.get("term") ?? "", env, url.origin, ctx), spent));
     } catch (e) {
       if (e instanceof CheckError) return Response.json({ error: e.message }, { status: 400 });
       throw e;
@@ -525,7 +548,19 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname === "/api/listing") return listing(req, url, env);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
   if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
-  if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx, spend).map((t) => ({ ...t, run: async (a) => { await spend("mcp", t.name); const out = await t.run(a); if (ROW_TOOLS.has(t.name)) await read(Math.max(1, rowsIn(out))); return out; } })));
+  if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx).map((t) => ({ ...t, run: async (a) => {
+    // a call that fails costs nothing: neither itself nor the check inside it
+    const uses: Spent[] = [], count: Spend = async (f, name) => { const u = await spend(f, name); uses.push(u); return u; };
+    try {
+      await count("mcp", t.name);
+      const out = await tools(env, url.origin, ctx, count).find((x) => x.name === t.name)!.run(a);
+      if (ROW_TOOLS.has(t.name)) await read(Math.max(1, rowsIn(out)));
+      return out;
+    } catch (e) {
+      for (const u of uses) u.undo();
+      throw e;
+    }
+  } })));
   if (url.pathname === "/agent.md")
     return new Response(agentMarkdown(url.origin, tools(env, url.origin, ctx), (await mcpNeedsToken(env)) ? TOKEN : ""), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
   if (url.pathname === "/feed.xml")

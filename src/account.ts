@@ -11,7 +11,7 @@ import { visitor } from "./limit";
 import { loginCode, sendMail } from "./mail";
 import { mailboxOf } from "./mailbox";
 import { setMails } from "./mailing";
-import { proApi, ProError, proUntil, offerFor, type ProEnv } from "./pro";
+import { creditsFor, proApi, ProError, proUntil, offerFor, type ProEnv } from "./pro";
 import { closedTo, limitOf, rulesOf, usesToday } from "./rules";
 import type { AccountPage, Me, Tongue } from "./me";
 import { ListingError } from "./listing";
@@ -174,7 +174,7 @@ export async function accountApi(req: Request, url: URL, env: ProEnv, c: Caller,
     };
     return done(page, c.cookies);
   }
-  if (req.method === "GET" && what === "uses") return done(await usesToday(env, c), c.cookies);
+  if (req.method === "GET" && what === "uses") return done(await usesToday(env, c, await creditsFor(env, c)), c.cookies);
   if (req.method === "GET" && what === "pro") return done(await proApi(env, url, c, "", {}, later), c.cookies);
   if (req.method === "GET" && what === "wins") return done(await myWins(db, id), c.cookies);
   if (req.method !== "POST") return fail(405, "Use POST.");

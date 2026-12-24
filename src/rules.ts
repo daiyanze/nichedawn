@@ -11,7 +11,7 @@ import { loginMode, type AccountsDb, type AuthEnv } from "./auth";
 import { LIMITS, MINE } from "./config";
 import { FEATURES } from "./features";
 import { visitor } from "./limit";
-import type { AdminLimits, Caps, DayOver, Feature, Holds, Limit, Limits, Rules, UsesToday } from "./me";
+import type { AdminLimits, Caps, CreditsLeft, DayOver, Feature, Holds, Limit, Limits, OverCredits, Rules, UsesToday } from "./me";
 import { sha256 } from "./tokens";
 import { liveToday } from "./traffic";
 
@@ -182,9 +182,9 @@ export const nextDay = (now: number) => (Math.floor(now / DAY) + 1) * DAY;
 export const overText = (limit: number) => `That was all for today: ${limit} a day. It starts again at 00:00 UTC.`;
 /** The same for the rows. */
 export const rowsText = (limit: number) => `That was all for today: the lists and pages give ${limit} extensions a day. It starts again at 00:00 UTC.`;
-export function dayOver(rules: Rules, feature: Feature, c: Caller | null, now = Date.now()): Response {
+export function dayOver(rules: Rules, feature: Feature, c: Caller | null, now = Date.now(), credits: OverCredits | null = null): Response {
   const limit = limitOf(rules, feature, c) ?? 0, cap = capOf(rules, feature, c), member = setFor(rules, feature, "member"), pro = setFor(rules, feature, "pro");
-  return over({ error: overText(limit), feature, limit, resets: nextDay(now), member: c ? null : { limit: member }, pro: c && !c.pro && more(pro, limit) ? { limit: pro } : null, ...(cap !== null && limit >= cap && { cap: true }) }, now);
+  return over({ error: overText(limit), feature, limit, resets: nextDay(now), member: c ? null : { limit: member }, pro: c && !c.pro && more(pro, limit) ? { limit: pro } : null, credits, ...(cap !== null && limit >= cap && { cap: true }) }, now);
 }
 /** The 429 for `limit` rows used up (takeRows), or for the uses nobody gets past. */
 export function capOver(rules: Rules, feature: Feature, c: Caller | null, limit: number, rows: boolean, now = Date.now()): Response {
@@ -197,20 +197,21 @@ function over(body: DayOver, now: number): Response {
 }
 
 /** /api/account/uses: what one person has used today, next to what a login gives. */
-export async function usesToday(env: AuthEnv, c: Caller, now = Date.now()): Promise<UsesToday> {
+export async function usesToday(env: AuthEnv, c: Caller, credits: CreditsLeft, now = Date.now()): Promise<UsesToday> {
   const [{ rules }, rows] = await Promise.all([
     rulesOf(env, now),
     all<{ feature: string; n: number }>(env.ACCOUNTS!, "SELECT feature, n FROM feature_uses WHERE user_id = ? AND day = ?", c.person.id, dayOf(now)),
   ]);
-  const features = FEATURES.map((id) => ({ id, used: rows.find((r) => r.feature === id)?.n ?? 0, limit: setFor(rules, id, c.pro ? "pro" : "member") }));
-  return { features, inForce: rules.on, admin: c.person.role === "admin", pro: !!c.pro, resets: nextDay(now) };
+  const features = FEATURES.map((id) => ({ id, used: rows.find((r) => r.feature === id)?.n ?? 0, limit: setFor(rules, id, c.pro ? "pro" : "member"), most: capSet(rules, id) }));
+  return { features, inForce: rules.on, admin: c.person.role === "admin", pro: !!c.pro, resets: nextDay(now), credits };
 }
 
-/** The last day since `from` on which somebody used a feature more often than a free account may, or null. The number is the one a free account has now. */
+/** The last day since `from` on which somebody used a feature more often than a free account may, or null. What credits paid for is not Pro's and does not count. The number is the one a free account has now. */
 export async function pastFree(env: AuthEnv, c: Caller, from: number, now = Date.now()): Promise<string | null> {
   const [{ rules }, rows] = await Promise.all([
     rulesOf(env, now),
-    all<{ day: string; feature: Feature; n: number }>(env.ACCOUNTS!, "SELECT day, feature, n FROM feature_uses WHERE user_id = ? AND day >= ? AND n > 0 ORDER BY day DESC", c.person.id, dayOf(from)),
+    all<{ day: string; feature: Feature; n: number }>(env.ACCOUNTS!, `SELECT day, feature, n - (SELECT count(DISTINCT s.use) FROM credit_spends s WHERE s.user_id = f.user_id AND s.feature = f.feature AND date(s.at / 1000, 'unixepoch') = f.day) AS n
+      FROM feature_uses f WHERE user_id = ? AND day >= ? AND n > 0 ORDER BY day DESC`, c.person.id, dayOf(from)),
   ]);
   const free: Caller = { ...c, pro: null };
   return rows.find((r) => FEATURES.includes(r.feature) && more(r.n, limitOf(rules, r.feature, free)))?.day ?? null;

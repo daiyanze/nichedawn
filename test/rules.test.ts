@@ -1,6 +1,6 @@
 // Who may use what and how often a day, as set on /admin/limits: through the Worker's own fetch, on an in-memory database.
 import { describe, expect, test } from "bun:test";
-import { LIMITS } from "../src/config";
+import { PRO, LIMITS } from "../src/config";
 import { FEATURES, featuresOf, pageFeatures } from "../src/features";
 import type { AdminLimits, AdminUserPage, DayOver, Feature, Limit, Limits, Me, Rules, UsesToday } from "../src/me";
 import { byLeft, isLow, leftAt, shareLeft } from "../web/lib/uses";
@@ -20,6 +20,8 @@ async function start(rules?: Rules, over: Parameters<typeof site>[0] = { LOGIN: 
   return { s, boss, ann, out: s.browser(), save };
 }
 const status = async (r: Promise<Response>) => (await r).status;
+
+const NONE = { sold: false, left: 0, next: 0, ends: null, costs: PRO.first.pack.costs };
 
 describe("before anything is in force", () => {
   test("nobody is stopped, and uses are counted without who it was", async () => {
@@ -99,7 +101,8 @@ describe("in force", () => {
     s.rows("INSERT INTO visitor_uses SELECT day, visitor, 'check', 1 FROM visitor_uses WHERE feature = 'mcp'");
     const second = await call("check_term", { term: "tab sorter" });
     expect([second.isError, second.content[0].text]).toEqual([true, "That was all for today: 1 a day. It starts again at 00:00 UTC."]);
-    expect((await call("list_days")).isError).toBeUndefined();
+    // the call that failed counts for neither: two of the three are left
+    for (let i = 0; i < 2; i++) expect((await call("list_days")).isError).toBeUndefined();
     expect((await call("list_days")).content[0].text).toContain("3 a day");
   });
 });
@@ -188,13 +191,13 @@ describe("what is left today", () => {
     for (let i = 0; i < 4; i++) await ann.ask("/data/today.json");
     const u = await ann.json<UsesToday>("/api/account/uses"), of = (f: Feature) => u.features.find((x) => x.id === f);
     expect([u.inForce, u.admin, u.resets, u.features.length]).toEqual([true, false, nextDay(Date.now()), FEATURES.length]);
-    expect([of("today"), of("check"), of("term")]).toEqual([{ id: "today", used: 3, limit: 3 }, { id: "check", used: 0, limit: 0 }, { id: "term", used: 0, limit: null }]);
+    expect([of("today"), of("check"), of("term")]).toEqual([{ id: "today", used: 3, limit: 3, most: null }, { id: "check", used: 0, limit: 0, most: LIMITS.caps.check }, { id: "term", used: 0, limit: null, most: null }]);
     const b = await boss.json<UsesToday>("/api/account/uses");
-    expect([b.admin, b.features[0]]).toEqual([true, { id: "today", used: 0, limit: 3 }]);
+    expect([b.admin, b.features[0]]).toEqual([true, { id: "today", used: 0, limit: 3, most: null }]);
     expect(await status(out.ask("/api/account/uses"))).toBe(401);
   });
   test("a page says what is left of its own features, and nothing to whom nothing stops", () => {
-    const u: UsesToday = { features: [{ id: "lists", used: 1, limit: 100 }, { id: "search", used: 9, limit: 10 }, { id: "term", used: 5, limit: null }], inForce: true, admin: false, pro: false, resets: 0 };
+    const u: UsesToday = { features: [{ id: "lists", used: 1, limit: 100, most: null }, { id: "search", used: 9, limit: 10, most: null }, { id: "term", used: 5, limit: null, most: null }], inForce: true, admin: false, pro: false, resets: 0, credits: NONE };
     expect(leftAt("/items", u)).toEqual([{ id: "lists", limit: 100, left: 99 }, { id: "search", limit: 10, left: 1 }]);
     expect(leftAt("/items", u).map(isLow)).toEqual([false, true]);
     expect([leftAt("/term", u), leftAt("/items", { ...u, inForce: false }), leftAt("/items", { ...u, admin: true })]).toEqual([[], [], []]);
@@ -217,15 +220,15 @@ describe("what is left today", () => {
     for (let i = 0; i < 3; i++) await ann.ask("/data/today.json");
     for (let i = 0; i < 2; i++) await ann.json("/api/account/uses");
     const u = await ann.json<UsesToday>("/api/account/uses");
-    expect([u.inForce, u.features.filter((f) => f.used)]).toEqual([false, [{ id: "today", used: 3, limit: 1 }]]);
+    expect([u.inForce, u.features.filter((f) => f.used)]).toEqual([false, [{ id: "today", used: 3, limit: 1, most: null }]]);
   });
   test("the smallest share left comes first, a closed feature is left out", () => {
-    const l = byLeft([{ id: "today", used: 0, limit: 5 }, { id: "check", used: 9, limit: 10 }, { id: "term", used: 7, limit: 5 }, { id: "feed", used: 1, limit: 0 }, { id: "mcp", used: 1, limit: null }]);
+    const l = byLeft([{ id: "today", used: 0, limit: 5, most: null }, { id: "check", used: 9, limit: 10, most: null }, { id: "term", used: 7, limit: 5, most: null }, { id: "feed", used: 1, limit: 0, most: null }, { id: "mcp", used: 1, limit: null, most: null }]);
     expect(l.limited.map((x) => [x.id, x.left])).toEqual([["term", 0], ["check", 1], ["today", 5]]);
     expect(l.free).toEqual(["mcp"]);
   });
   test("the ring beside the name: the mean share left, full for an administrator", () => {
-    const u: UsesToday = { inForce: true, admin: false, pro: false, resets: 0, features: [{ id: "download", used: 1, limit: 1 }, { id: "check", used: 1, limit: 2 }, { id: "terms", used: 0, limit: 5 }, { id: "feed", used: 1, limit: 0 }, { id: "mcp", used: 1, limit: null }] };
+    const u: UsesToday = { inForce: true, admin: false, pro: false, resets: 0, credits: NONE, features: [{ id: "download", used: 1, limit: 1, most: null }, { id: "check", used: 1, limit: 2, most: null }, { id: "terms", used: 0, limit: 5, most: null }, { id: "feed", used: 1, limit: 0, most: null }, { id: "mcp", used: 1, limit: null, most: null }] };
     expect(shareLeft(u)).toBe(0.5);
     expect(shareLeft({ ...u, admin: true })).toBe(1);
     expect(shareLeft({ ...u, features: [] })).toBe(1);

@@ -725,6 +725,13 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
 .chk .rqcard textarea{padding:10px 12px;line-height:1.5}
 @media (max-width:860px){.chk,.mineadd{grid-template-columns:minmax(0,1fr)}.mineadd :is(input,button){min-height:44px}}
 
+/* ---- the links of an extension (web/pages/mine/links.tsx) ---- */
+.lkwho{display:flex;align-items:center;gap:10px;margin:0 0 24px}.lkstats{margin-bottom:32px}.lkstats h3{margin:0 0 4px;font-size:13px;font-weight:500}.lkpick{display:inline-flex;align-items:center;gap:8px;margin:8px 0 16px}
+.lklist{list-style:none;margin:8px 0 16px;padding:0}.lklist li{display:grid;grid-template-columns:180px minmax(0,1fr) auto auto;gap:4px 20px;align-items:center;min-height:48px;border-top:1px solid var(--grid)}.lklist code,.lnlink code{overflow-wrap:anywhere;font-size:13px}.lklist b{font-weight:500;text-align:right;white-space:nowrap}
+.lkdirect{margin-top:40px}.lkdirect .meta{max-width:70ch;line-height:1.6}.lkdirect .lklist li{grid-template-columns:180px minmax(0,1fr) auto}.lkcountries{max-width:420px;margin-top:20px}
+.lnlink{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:10px}.lnlink p{flex-basis:100%;margin:0}
+@media (max-width:860px){.lklist li,.lkdirect .lklist li{grid-template-columns:minmax(0,1fr) auto;padding:10px 0}.lklist code{grid-column:1/-1;grid-row:2}.lklist .copybtn{grid-column:1/-1;justify-self:start;min-height:44px}.lkdirect .lklist .copybtn{grid-row:3}}
+
 /* ---- the launch helper: the extension on the left, the places to go through on the right ---- */
 .ln{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px 56px;align-items:start}.ln h2{font-size:15px;font-weight:600;margin:0 0 4px}
 .lnform{position:sticky;top:16px;display:grid;gap:6px}.lnform>label:not(.rqkind){margin-top:8px}.lnform p{margin:4px 0 0}.lnform .rqkind{padding:6px 0}.lnform .linkbtn{padding:0;min-height:0}

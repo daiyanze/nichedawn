@@ -183,7 +183,7 @@ export const LOGIN = {
 const DATA = { visitor: 0, member: 5, pro: 100 }, PAGES = { visitor: 0, member: 10, pro: 300 }, READ = { visitor: 0, member: null, pro: null };
 export const LIMITS = {
   first: {
-    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: PAGES, extension: READ, compare: DATA, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: PAGES, publisher: PAGES, ports: PAGES, signals: PAGES,
+    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: PAGES, extension: READ, compare: DATA, mine: READ, links: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: PAGES, publisher: PAGES, ports: PAGES, signals: PAGES,
     reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, weekly: { visitor: 0, member: null, pro: null }, download: { visitor: 0, member: 0, pro: 1 }, mcp: { visitor: 0, member: 5, pro: 150 },
   } as Record<Feature, Limits>,
   // stopped for everybody until the administrator starts them (switches.ts)
@@ -251,6 +251,9 @@ export const WINS = {
 
 /** My extensions (mine.ts). free, pro: how many somebody can have there until the administrator saves others at /app/admin/limits, most: the highest number there. near: days between two launches that count as the same time. enough: fewer than this say nothing. */
 export const MINE = { free: 1, pro: 20, most: 100, near: 3, enough: 100 };
+
+/** Tracked links (links.ts). ranges: days the page can show, the second one first. onceMinutes: the same browser on the same link counts once within them. items: extensions one person can have links for. */
+export const LINKS = { ranges: [7, 30, 90], onceMinutes: 10, items: 200 };
 
 /** The listing check (listing.ts). others: how many it compares with, out of `found` read. enough: of them, known in one part. nameMax, summaryMax: what Chrome takes (developer.chrome.com/docs/extensions/reference/manifest). */
 export const LISTING = { words: 6, term: 60, found: 60, others: 10, enough: 3, ratings: 5, staleDays: 180, nameMax: 75, summaryMax: 132 };

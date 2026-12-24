@@ -5,7 +5,7 @@ import { TOOL_OF } from "../../src/features";
 /** The pages that close, by their names in the rail. */
 const PAGES: Record<Feature, string[]> = {
   today: ["Today"], check: ["Check an idea"], term: ["The page of every term"], terms: ["Explore", "Compare"], extension: ["The page of every extension"], compare: ["Compare extensions"],
-  mine: ["My extensions"], listing: ["Check a listing"], search: [], lists: [], publisher: ["Publishers"], ports: ["Port gaps"], signals: ["Warning signs"],
+  mine: ["My extensions"], links: ["Links and clicks"], listing: ["Check a listing"], search: [], lists: [], publisher: ["Publishers"], ports: ["Port gaps"], signals: ["Warning signs"],
   reports: ["The page of every scan day", "This week", "Scan log"], record: ["Track record"], replay: ["Replay"], following: ["Following"], feed: [], weekly: [], download: [], mcp: ["Agent"],
 };
 /** Parts of other pages, and what else ends. */
@@ -17,6 +17,7 @@ const ALSO: Record<Feature, string[]> = {
   extension: ["The public summary of every extension, which search engines show"],
   compare: ["The Compare button on every extension", "The boxes to tick in the lists of extensions"],
   mine: ["The lists people made are kept"],
+  links: ["Links people posted go on leading to the store, but nothing is counted"],
   listing: ["Two buttons on My extensions"],
   search: ["The search box on Extensions", "Search extensions for, in the search"],
   lists: ["The tabs and tables on Extensions"],

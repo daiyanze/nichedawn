@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { CREDITS, LIMITS, PRO } from "../src/config";
 import { creditsLeft, giveBack, takeCredits } from "../src/credits";
 import type { AdminHome, AdminPro, AdminUserPage, DayOver, ProPage, ProSale, UsesToday } from "../src/me";
-import { creditsOpen, offerFor, openOffer, sweepPro } from "../src/pro";
+import { offerFor, openOffer, soldNow, sweepPro } from "../src/pro";
 import { creditsAt } from "../web/lib/uses";
 import { pricingFiles } from "../src/pricing";
 import { site } from "./help/site";
@@ -66,16 +66,25 @@ describe("before credits are open to everybody", () => {
     expect([boss.includes("prtop"), boss.includes("plan=day")]).toEqual([true, true]);
     expect((await o.boss.ask("/api/account/pro-credits", { body: { credits: 200, pay: "usd" } })).status).toBe(200);
   });
-  test("opened, they take the place of the single day", async () => {
-    const o = await open(), t = await (await o.s.browser().ask("/pricing")).text();
-    expect([t.includes("prtop"), t.includes("plan=day"), /single day/i.test(t)]).toEqual([true, false, false]);
-    expect((await o.mei.ask("/api/account/pro-buy", { body: { plan: "day" } })).status).toBe(404);
+  test("opened, what is ticked is sold: a single day, credits, both or neither", async () => {
+    const o = await open();
+    for (const [day, credits] of [[true, true], [true, false], [false, true], [false, false]]) {
+      const off = ([["day", day], ["credits", credits]] as const).filter(([, on]) => !on).map(([p]) => p);
+      expect((await o.boss.ask("/api/admin/pro-sale", { body: { ...OPEN, off, sub: { ...OPEN.sub, off } } })).status).toBe(200);
+      for (const at of ["/pricing", "/pricing/zh"]) {
+        const t = await (await o.s.browser().ask(at)).text();
+        expect([at, t.includes("plan=day"), /A single day<\/dt>|买 1 天<\/dt>/.test(t), t.includes("prtop"), />(Credits|点数)<\/dt>/.test(t)]).toEqual([at, day, day, credits, credits]);
+      }
+      expect(await soldNow(o.s.env)).toEqual({ day, credits });
+      expect((await o.mei.ask("/api/account/pro-buy", { body: { plan: "day" } })).status).toBe(day ? 200 : 404);
+      expect((await o.buy(200)).status).toBe(credits ? 200 : 404);
+    }
   });
   test("settings saved before there were credits keep them closed on the live site, open on staging", async () => {
     const o = await open(), staging = { ...o.s.env, ACCOUNTS: { ...o.s.env.ACCOUNTS! }, STAGE: "staging" };
     o.s.rows("UPDATE settings SET value = ? WHERE key = 'pro'", JSON.stringify({ on: true, day: 5, month: 60, year: 528, sub: { on: true, day: 2, month: 9, year: 79 } }));
     expect((await offerFor(o.s.env, null))!.sub).toEqual({ credits: 5, day: 2, month: 9, year: 79, off: ["credits"], open: true });
-    expect([await creditsOpen({ ...o.s.env, ACCOUNTS: { ...o.s.env.ACCOUNTS! } }), await creditsOpen(staging), (await openOffer(staging))!.sub!.off]).toEqual([false, true, ["day"]]);
+    expect([await soldNow({ ...o.s.env, ACCOUNTS: { ...o.s.env.ACCOUNTS! } }), await soldNow(staging), (await openOffer(staging))!.sub!.off]).toEqual([{ day: true, credits: false }, { day: true, credits: true }, undefined]);
   });
   test("one way that would sell nothing is refused", async () => {
     const o = await open(), off = ["day", "month", "year"] as const;

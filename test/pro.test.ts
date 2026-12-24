@@ -580,9 +580,14 @@ describe("a subscription", () => {
     expect([dear.includes("<s>"), dear.includes("%"), dear.includes("?pay=usd")]).toEqual([false, false, false]);
     for (const t of [en, zh, dear]) expect(t).not.toMatch(/undefined|NaN|·|→/);
   });
-  test("the staging site shows the first prices without a key, the real one shows none", async () => {
+  test("without a key the staging site shows what its admin page says, the real one nothing", async () => {
     const { s } = await open(false), env = { ...s.env, STRIPE_SECRET_KEY: undefined };
     expect(await openOffer(env)).toBeNull();
-    expect((await openOffer({ ...env, STAGE: "staging" }))?.sub).toMatchObject({ year: PRO.first.sub.year, off: ["day"] });
+    const seen = () => openOffer({ ...env, ACCOUNTS: { ...env.ACCOUNTS! }, STAGE: "staging" }), save = (v: object) => s.rows("INSERT OR REPLACE INTO settings (key, value, at) VALUES ('pro', ?, 0)", JSON.stringify(v));
+    // nothing opened yet: both ways, to look at
+    s.rows("DELETE FROM settings WHERE key = 'pro'");
+    expect(await seen()).toMatchObject({ once: { year: PRO.first.year }, sub: { year: PRO.first.sub.year } });
+    save({ ...PRO.first, on: false, sub: { ...PRO.first.sub, day: 2, on: true, off: ["month"] }, pack });
+    expect(await seen()).toMatchObject({ once: null, sub: { day: 2, off: ["month", "credits"].sort() } });
   });
 });

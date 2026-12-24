@@ -992,8 +992,9 @@ const PHRASES: Record<string, string> = {
   // credits: on the account page, where uses are used up, and the administrator's page
   "Credits": "点数", "Used on their own once a day's uses of a feature are used up": "某项功能当天的次数用完后，自动用点数", "What one use takes": "每次扣几点", "No credits left": "没有点数", "How many credits": "买多少点", "Buy credits": "购买点数", "All spent": "已用完",
   "Buy credits and go on now": "买点数，现在继续用", "Credits cannot be bought at the moment.": "现在不能购买点数。", "Choose how many credits.": "请选择买多少点。", "Credits left": "剩余点数",
-  "Everybody can see and buy credits, in each way to pay that is open. Single days of Pro are no longer sold": "所有人都能看到点数，并用已开放的付款方式购买。1 天 Pro 不再出售",
-  "Nobody else sees credits, and the terms do not name them. Single days of Pro are sold instead": "其他人看不到点数，条款里也不提。照常出售 1 天 Pro",
+  "Everybody can see and buy credits, in each way to pay that is open and has them ticked": "所有人都能看到并购买点数，只限已开放、并且勾了出售的付款方式",
+  "Nobody else sees credits, and the terms do not name them": "其他人看不到点数，条款里也不提",
+  "Only administrators see it, like all of this way to pay": "只有管理员能看到：这种付款方式还没开放", "Only administrators see it until credits are opened below": "只有管理员能看到：下面的“点数”还没开放",
   "Pro and credits": "Pro 和点数", "One pack of credits": "一份点数", "Credits in a pack": "一份有多少点", "Most credits at a time": "一次最多买多少点", "0: credits do not pay for it": "填 0 表示这项不能用点数", "Credits bought": "点数订单", "Nobody has bought credits yet": "还没有人购买点数", "Left": "剩余",
   "Give the size of a pack as a whole number.": "一份有多少点请填整数。",
   // sponsors: the pages for them, and the administrator's

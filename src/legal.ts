@@ -6,9 +6,9 @@
  * commerce is what Japanese law wants said about whoever sells something (Pro, pro.ts). Stripe asks for it too. Its first part is in
  * Japanese in both languages.
  *
- * Until credits are open to everybody (/app/admin/pro) single days of Pro are sold and no page speaks of credits. So a line in these
- * files can begin with <!--day--> or <!--credits-->, for only one of the two times. The build writes both pages, the second one as
- * <slug>-credits.txt, and the Worker chooses.
+ * Single days of Pro and credits are each sold or not (/app/admin/pro), and no page speaks of what is not. So a line in these files can
+ * begin with <!--day--> or <!--credits-->, for while that is sold, <!--no-day--> or <!--no-credits-->, for while it is not, or two of
+ * them, <!--day no-credits-->, for when both hold. The build writes a page for each of the four cases (soldName), and the Worker chooses.
  *
  * They are not at /terms: the app's own links write its keyword page that way (/app/terms).
  */
@@ -25,19 +25,25 @@ const UPDATED = { en: "Last changed on", zh: "最后修改：" };
 
 export const legalPath = (lang: BlogLang, slug: string) => `${LEGAL}${lang === "en" ? "" : `/${lang}`}/${slug}`;
 
-/** A file as it reads while credits are open to everybody, or before that. */
-export function legalText(text: string, credits: boolean): string {
-  const [ours, other] = credits ? ["<!--credits-->", "<!--day-->"] : ["<!--day-->", "<!--credits-->"];
-  return text.split("\n").filter((l) => !l.startsWith(other)).map((l) => (l.startsWith(ours) ? l.slice(ours.length) : l)).join("\n");
+export interface Sold { day: boolean; credits: boolean }
+export const SOLD: Sold[] = [false, true].flatMap((day) => [false, true].map((credits) => ({ day, credits })));
+const soldName = (s: Sold) => `${s.day ? "-day" : ""}${s.credits ? "-credits" : ""}`;
+
+/** A file as it reads while these are sold. */
+export function legalText(text: string, sold: Sold): string {
+  return text.split("\n").flatMap((l) => {
+    const m = l.match(/^<!--((?:no-)?(?:day|credits)(?: (?:no-)?(?:day|credits))*)-->/);
+    return !m ? [l] : m[1].split(" ").every((w) => (w.startsWith("no-") ? !sold[w.slice(3) as keyof Sold] : sold[w as keyof Sold])) ? [l.slice(m[0].length)] : [];
+  }).join("\n");
 }
 
 /** What the build writes, by its place under public/legal/. Kept as .txt for the same reason as the blog's pages. */
 export function legalFiles(tpl: string, landing: string, docs: Legal): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const l of BLOG_LANGS) for (const slug of LEGAL_PAGES) for (const credits of [false, true]) {
-    const d = docs[l].find((x) => x.slug === slug), text = d ? legalText(d.text, credits) : "", { updated: day, description = "" } = frontMatter(text).meta;
+  for (const l of BLOG_LANGS) for (const slug of LEGAL_PAGES) for (const sold of SOLD) {
+    const d = docs[l].find((x) => x.slug === slug), text = d ? legalText(d.text, sold) : "", { updated: day, description = "" } = frontMatter(text).meta;
     if (!d || !day) throw new Error(`docs/legal/${l}/${slug}.md: ${d ? "the front matter has no updated day" : "missing"}`);
-    out[`${l}/${slug}${credits ? "-credits" : ""}.txt`] = page(tpl, landing, {
+    out[`${l}/${slug}${soldName(sold)}.txt`] = page(tpl, landing, {
       lang: l, path: legalPath(l, slug), title: `${d.title} | Nichedawn`, description,
       alternates: { en: legalPath("en", slug), zh: legalPath("zh", slug) },
       head: html`<meta property="og:type" content="website">`,
@@ -53,10 +59,10 @@ export function legalFiles(tpl: string, landing: string, docs: Legal): Record<st
 
 /** Their addresses for the sitemap. */
 export const legalUrls = (docs: Legal): { path: string; day?: string }[] =>
-  BLOG_LANGS.flatMap((l) => docs[l].map((d) => ({ path: legalPath(l, d.slug), day: frontMatter(legalText(d.text, false)).meta.updated })));
+  BLOG_LANGS.flatMap((l) => docs[l].map((d) => ({ path: legalPath(l, d.slug), day: frontMatter(legalText(d.text, { day: true, credits: false })).meta.updated })));
 
 /** The file under public/ that answers an address, or null when it is neither page. */
-export function legalFile(pathname: string, credits: boolean): string | null {
+export function legalFile(pathname: string, sold: Sold): string | null {
   const m = pathname.match(/^\/legal(?:\/(zh))?\/(terms|privacy|commerce)$/);
-  return m && `${LEGAL}/${m[1] ?? "en"}/${m[2]}${credits ? "-credits" : ""}.txt`;
+  return m && `${LEGAL}/${m[1] ?? "en"}/${m[2]}${soldName(sold)}.txt`;
 }

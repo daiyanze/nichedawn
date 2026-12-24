@@ -21,7 +21,7 @@ export const WeeklyPart = ({ page }: { page: AdminWeekly }) => {
         <div>
           <Needs ok={() => p.value.running} name="The feature is started" how="Start Scheduled mail under Access and limits" />
           <Needs ok={() => !!p.value.sender} name="A sender with a postal address" how="Fill it in below" />
-          <Needs ok={() => p.value.key} name="The key of Resend" how="Put it in the environment production on GitHub as RESEND_KEY, then update the site" />
+          {page.trial ? <div class="setrow"><span><span>The key of Resend</span><small>Mail goes through Cloudflare here, to administrators only</small></span><span class="meta">Not needed on staging</span></div> : <Needs ok={() => p.value.key} name="The key of Resend" how="Put it in the environment production on GitHub as RESEND_KEY, then update the site" />}
           <div class="setrow"><span>Next mail</span><span>{() => `${p.value.plan.first} ${at(p.value.plan.hour)}`}</span></div>
           <div class="setrow"><span>People who turned it on</span><span>{() => fmt(p.value.on)}</span></div>
           {() => p.value.wait > 0 && <div class="setrow"><span>Still to get the latest one</span><span>{fmt(p.value.wait)}</span></div>}
@@ -51,7 +51,7 @@ export const WeeklyPart = ({ page }: { page: AdminWeekly }) => {
         </form>
       </section>
       <section class="set">
-        <div class="setname"><h2>Sample</h2><p>{() => (p.value.key ? "Goes through Resend, like the real mail: when it arrives, the key and the domain work" : "Goes through Cloudflare until the key of Resend is there")}</p></div>
+        <div class="setname"><h2>Sample</h2><p>{() => (p.value.key ? "Goes through Resend, like the real mail: when it arrives, the key and the domain work" : page.trial ? "Goes through Cloudflare" : "Goes through Cloudflare until the key of Resend is there")}</p></div>
         <div>
           <div class="setrow"><span><span translate="no">{page.email}</span><small>Two mails, in English and in Chinese. Nobody else gets them</small></span><button type="button" class="primary" disabled={() => sample.busy.value} onClick={() => sample.run()}>Send me a sample</button></div>
           {page.trial && <div class="setrow"><span><span>The scheduled mail itself, now</span><small>On staging only. As if the day and the hour had come and the last mail were one interval ago. Who follows nothing that changed gets none, and only administrators can get one</small></span><button type="button" disabled={() => now.busy.value} onClick={() => now.run()}>Send it now</button></div>}

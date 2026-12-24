@@ -854,6 +854,7 @@ const PHRASES: Record<string, string> = {
   "Turn off the scheduled mail?": "关闭计划邮件？", "The list you follow stays as it is": "你的关注列表不受影响", "Turn it off": "关闭",
   "It goes out once all three are ready. What changed since the last mail is in the next, and nobody gets one when nothing changed": "三项都备好后才会发送。每封讲上一封之后的变化，没有变化的人不会收到",
   "The scheduled mail itself, now": "现在就发正式的计划邮件", "Send it now": "现在发送", "On staging only. As if the day and the hour had come and the last mail were one interval ago. Who follows nothing that changed gets none, and only administrators can get one": "只在测试站有。当作已经到了发送时间，而且上一封是一个间隔之前发的。关注的内容没有变化就不发，只有管理员能收到", "Start the feature and fill in the sender first.": "请先启用功能并填好发件人。",
+  "Mail goes through Cloudflare here, to administrators only": "这里的邮件走 Cloudflare，只发给管理员", "Not needed on staging": "测试站不需要", "Goes through Cloudflare": "走 Cloudflare",
   "Next mail": "下一次发送", "Still to get the latest one": "最近一次还没轮到的人", "Schedule": "发送计划", "Days between two mails": "间隔天数", "Day of the next one": "下一次发送日期", "Time, in Tokyo": "发送时间（东京时间）",
   "More people turned it on than one mail reaches in time. The rest get theirs with the next one": "开启的人太多，一次发不完，剩下的人要等下一次",
   "Choose an hour.": "请选择时间。", "Choose a day from today on, within a year.": "请选择今天起一年内的日期。", "That hour is over today. Choose a later one, or another day.": "今天这个时间已经过了，请选晚一点的时间，或换一天。", "The feature is started": "功能已启用", "Start Scheduled mail under Access and limits": "在“开放和限制”里启用计划邮件",

@@ -9,7 +9,7 @@
  * /app/term and /app/item come with a public summary written in (summary.ts), and /sitemap.xml lists them.
  * /blog is plain HTML and an Atom feed the build made from Markdown (blog.ts).
  * /legal/terms and /legal/privacy are made the same way (legal.ts), and so are the pages for readers from a search engine or an AI answer:
- * /manual (manual.ts), /record (recordpage.ts), /weekly (report.ts), /report/<year> (yearpage.ts) and /llms.txt (llms.ts).
+ * /manual (manual.ts), /record (recordpage.ts), /report (report.ts; /report/<year>: yearpage.ts) and /llms.txt (llms.ts).
  * /api/request takes a publisher's request to have an entry corrected or removed (requests.ts).
  * /api/mine is the extensions on a person's own list beside those launched in the same days (mine.ts), and /api/listing compares one, or a draft, with the biggest of its term (listing.ts).
  * /api/wins is the extensions people built from a term here, as they sent them in (wins.ts).
@@ -43,7 +43,7 @@ import { isSelling, offerFor, openOffer, stripeHook, sweepPro, type ProEnv } fro
 import { withSelling } from "./selling";
 import { manualFile, MANUAL } from "./manual";
 import { recordFile, RECORD_PAGE } from "./recordpage";
-import { weeklyFile } from "./report";
+import { movedReport, weeklyFile } from "./report";
 import { yearFile } from "./yearpage";
 import { signals } from "./signals";
 import { sponsorApi, sponsorOverdue, sweepSponsors } from "./sponsors";
@@ -501,7 +501,9 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
     return new Response(text.replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
   }
   // the blog, the manual, the track record, the weekly and the yearly report, the terms and the privacy policy: pages and a feed the build wrote, with a stand-in for the site's own address in them
-  if (/^\/(blog|manual|record|weekly|report)\//.test(url.pathname) && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\/+$/, "") + url.search, 301);
+  const moved = movedReport(url.pathname);
+  if (moved) return Response.redirect(url.origin + moved + url.search, 301);
+  if (/^\/(blog|manual|record|report)\//.test(url.pathname) && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\/+$/, "") + url.search, 301);
   const plain = legalFile(url.pathname) ?? manualFile(url.pathname) ?? recordFile(url.pathname) ?? weeklyFile(url.pathname) ?? yearFile(url.pathname);
   const post = plain ? { file: plain, type: "text/html; charset=utf-8" } : url.pathname === "/llms.txt" ? { file: "/llms.txt", type: "text/plain; charset=utf-8" } : blogFile(url.pathname);
   if (post) {

@@ -21,7 +21,7 @@ export function llmsText(manual: DocFile[], posts: Post[], reports: Report[], ye
     ...part("Results", [
       line("/record", "Track record", "what became of the keywords that were called Build now or Watch, and what launching late costs"),
       ...years.map((y) => line(yearPath("en", y.year), `The ${y.year} Chrome extension report`, "launches by month, the share about AI, words that grew, users, and popular extensions without an update")),
-      line("/weekly", "Weekly report", "the ten new keywords that moved most, week by week"),
+      line("/report", "Reports", "the ten new keywords that moved most, week by week, and the look back at a year once it is out"),
       ...reports.slice(0, 4).map((r) => line(weeklyPath("en", r.to), `Week of ${span(r.from, r.to, "en")}`)),
     ]),
     ...part("User Manual", manual.map((d) => line(manualPath("en", d.slug), d.title, d.description))),

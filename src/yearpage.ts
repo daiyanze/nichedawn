@@ -7,12 +7,11 @@ import { html, raw, type Raw } from "../lean/html";
 import { BLOG_LANGS, jsonLd, page, TAG, type BlogLang, type Listed } from "./blog";
 import { APP, YEARS_OPEN } from "./config";
 import { tableOf } from "./recordpage";
-import { weeklyPath } from "./report";
+import { REPORTS, weeklyPath } from "./report";
 import { ORIGIN } from "./summary";
 import { MANY, SIZES, WORD, type Launch, type Word, type Year } from "./year";
 
-export const YEARLY = "/report";
-export const yearPath = (lang: BlogLang, year: number) => `${YEARLY}${lang === "en" ? "" : `/${lang}`}/${year}`;
+export const yearPath = (lang: BlogLang, year: number) => `${REPORTS}${lang === "en" ? "" : `/${lang}`}/${year}`;
 
 const n = (v: number) => Math.round(v).toLocaleString("en-US");
 const share = (k: number, of: number, digits = 1) => `${((100 * k) / of).toFixed(digits)}%`;
@@ -45,10 +44,6 @@ export function facts(y: Year) {
 
 /** The reports a build shows: all of them on the staging site, on the real one only those that were opened. */
 export const shownYears = (years: Year[], staging: boolean, open = YEARS_OPEN): Year[] => years.filter((y) => staging || open.includes(y.year));
-/** The landing page's template without the links to reports that are not shown; every page takes its footer from there. */
-export const withYears = (landing: string, shown: Year[]): string =>
-  landing.replace(/<li><a href="\/report\/(\d{4})">[^<]*<\/a><\/li>/g, (li, year: string) => (shown.some((y) => y.year === Number(year)) ? li : ""));
-
 // ---------------------------------------------------------------- charts
 
 interface Bar { label: string; value: number; tip: string; quiet?: boolean; mark?: string; /** the mark stands over the lower columns to its right */ right?: boolean; tick?: string }
@@ -140,7 +135,7 @@ const TEXT = {
     ],
     useH: "Quoting this report",
     use: (y: Year) => html`You're welcome to quote the figures and charts with a link to this page. The counts are also ${a(`${DATA}/${y.year}.json`, "a JSON file on GitHub")}. The report names no extension or publisher.`,
-    more: html`For what is moving now, see the ${a(weeklyPath("en"), "weekly report")}, or ${a(`${APP}/check`, "check an idea")} of your own.`,
+    more: html`For what is moving now, see the ${a(weeklyPath("en"), "weekly reports")}, or ${a(`${APP}/check`, "check an idea")} of your own.`,
   },
   zh: {
     title: (y: Year) => `${y.year} Chrome 插件年度报告`,
@@ -282,7 +277,7 @@ ${tableOf(w.staleCols(y), y.stale.map((s, i) => [w.size(s.from, SIZES[i + 1]), n
 export const yearFiles = (tpl: string, landing: string, years: Year[]): Record<string, string> =>
   Object.fromEntries(years.flatMap((y) => BLOG_LANGS.map((l) => [`${l}/${y.year}.txt`, yearHtml(tpl, landing, y, l)])));
 
-/** The reports as the blog lists them. */
+/** The reports as the blog and the list of reports show them. */
 export const yearListed = (years: Year[]): Record<BlogLang, Listed[]> =>
   Object.fromEntries(BLOG_LANGS.map((l) => [l, years.map((y) => ({ day: y.day, path: yearPath(l, y.year), title: TEXT[l].title(y), description: TEXT[l].lede(y) }))])) as Record<BlogLang, Listed[]>;
 
@@ -292,5 +287,5 @@ export const yearUrls = (years: Year[]): { path: string; day?: string }[] => yea
 /** The file under public/ that answers an address, or null when it is no report's. */
 export function yearFile(pathname: string): string | null {
   const m = pathname.match(/^\/report(?:\/(zh))?\/(\d{4})$/);
-  return m && `${YEARLY}/${m[1] ?? "en"}/${m[2]}.txt`;
+  return m && `${REPORTS}/${m[1] ?? "en"}/${m[2]}.txt`;
 }

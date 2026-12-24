@@ -49,7 +49,7 @@ describe("pages", () => {
 });
 
 /** The pages outside the app a post may link to. */
-const PLAIN = /^\/(?:(?:weekly|manual|record|pricing)(?:\/zh)?|legal\/(?:zh\/)?(?:terms|privacy|commerce))$/;
+const PLAIN = /^\/(?:(?:report|manual|record|pricing)(?:\/zh)?|legal\/(?:zh\/)?(?:terms|privacy|commerce))$/;
 test("the posts in the repository: they build, and every link in them leads somewhere", async () => {
   const posts = Object.fromEntries(await Promise.all(BLOG_LANGS.map(async (l) => [l, toPosts(await readDocs(`docs/blog/${l}`, docVars()))]))) as Posts;
   // the app's addresses, from its page files: method/[page].ts is /app/method/<anything>

@@ -20,7 +20,7 @@ const get = async (path: string, accept = "text/html,*/*") => {
 
 describe("outside the app", () => {
   test("a person gets the page, in Chinese below a Chinese address, with status 404", async () => {
-    for (const p of ["/nope", "/blog/nope", "/manual/nope", "/weekly/2020-01-05", "/nope.php", "/icons/nope.png", "/a/b/c"]) {
+    for (const p of ["/nope", "/blog/nope", "/manual/nope", "/report/2020-01-05", "/report/1999", "/nope.php", "/icons/nope.png", "/a/b/c"]) {
       const r = await get(p);
       expect([p, r.status, r.body.includes("This page does not exist")]).toEqual([p, 404, true]);
     }

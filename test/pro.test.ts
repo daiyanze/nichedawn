@@ -290,11 +290,13 @@ describe("having it", () => {
     expect(await call()).toBe("That was all for today: 2 a day. It starts again at 00:00 UTC. Not enough? Write to support@nichedawn.com and say how many you need.");
   });
   test("no sponsors", async () => {
-    const { boss, mei, bought } = await open(), { SPONSOR } = await import("../src/config");
+    const { s, boss, mei, bought } = await open(), { SPONSOR } = await import("../src/config");
     await boss.ask("/api/admin/sponsor-prices", { body: { ...SPONSOR.first, on: true } });
-    expect((await mei.json<SponsorsNow>("/api/sponsor")).offer).toBe(true);
+    const today = new Date().toISOString().slice(0, 10);
+    s.rows("INSERT INTO sponsorships (id, at, email, lang, places, start, ends, price, name, line, url, logo, state, since) VALUES ('x', 0, 'a@x.test', 'en', 'rail', ?, ?, 29, 'Lab', 'A line', 'https://lab.test', 'l', 'paid', 0)", today, today);
+    expect((await mei.json<SponsorsNow>("/api/sponsor")).shown.rail).toMatchObject({ name: "Lab" });
     await bought();
-    expect(await mei.json<SponsorsNow>("/api/sponsor")).toEqual({ shown: {}, offer: false });
+    expect(await mei.json<SponsorsNow>("/api/sponsor")).toEqual({ shown: {} });
   });
   test("the money back: asked for in the first days, Pro ends at once, and Stripe marks the order", async () => {
     const { s, mei, boss, bought, hook } = await open(), x = await bought(), ask = () => mei.ask("/api/account/pro-refund", { body: { id: x.client_reference_id } });

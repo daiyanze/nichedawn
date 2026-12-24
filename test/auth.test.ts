@@ -43,7 +43,7 @@ describe("the switch", () => {
     expect(r.status).toBe(401);
     expect(await r.json()).toMatchObject({ login: true });
     expect((await b.ask("/app/terms")).status).toBe(200);
-    expect(await b.json<Me>("/api/me")).toEqual({ login: "on", closed: FEATURES, off: [], mcpToken: true, sold: false, selling: false, ways: ["google", "github", "email"], user: null });
+    expect(await b.json<Me>("/api/me")).toEqual({ login: "on", closed: FEATURES, off: [], mcpToken: true, sold: false, selling: false, sponsoring: false, ways: ["google", "github", "email"], user: null });
   });
   test("only the ways that have their keys are offered", async () => {
     expect((await site({ LOGIN_GOOGLE_SECRET: undefined, EMAIL: undefined }).browser().json<Me>("/api/me")).ways).toEqual(["github"]);

@@ -48,4 +48,4 @@ export function countSeen(el: Element, id: string, place: SponsorPlace): () => v
 }
 
 /** Who sponsors the site now. A site that does not answer has nobody. */
-export const nobody: SponsorsNow = { shown: {}, offer: false };
+export const nobody: SponsorsNow = { shown: {} };

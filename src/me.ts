@@ -9,13 +9,18 @@ export interface Followed { t: string[]; i: string[] }
 /** How often a day a feature may be used. 0: not at all, null: as often as they like. */
 export type Limit = number | null;
 /** Who may use what (rules.ts). on: false when nobody is stopped and uses are only counted. */
-export interface Rules { on: boolean; features: Record<Feature, Limits>; holds?: Holds }
+export interface Rules { on: boolean; features: Record<Feature, Limits>; holds?: Holds; caps?: Caps }
+/**
+ * What nobody gets past in a day, whatever they pay; not saved yet: LIMITS.caps in config.ts. rows: how many extensions the lists, searches
+ * and pages hand to one person. network: the same for all free accounts behind one connection. check, download: uses by one person. live: pages of the store read for everybody together.
+ */
+export interface Caps { rows: { visitor: number; member: number; pro: number }; network: number; check: number; download: number; live: number }
 /** How many extensions fit on a list of My extensions (mine.ts), with a login and with Pro. Not saved yet: MINE in config.ts. */
 export interface Holds { member: number; pro: number }
 /** For somebody without a login, with one, and with Pro. */
 export interface Limits { visitor: Limit; member: Limit; pro: Limit }
-/** The 429 of somebody who used up a day's uses. resets: when the next day begins, in ms. member: what a login gives, for somebody without one. pro: what Pro gives, for somebody with a login and without it. */
-export interface DayOver { error: string; feature: Feature; limit: number; resets: number; member: { limit: Limit } | null; pro: { limit: Limit } | null }
+/** The 429 of somebody who used up a day's uses. cap: nothing that can be bought by the use goes past it (Caps). rows: it is the rows that are used up, and the limits are in rows. resets: when the next day begins, in ms. member: what a login gives, for somebody without one. pro: what Pro gives, for somebody with a login and without it. */
+export interface DayOver { error: string; feature: Feature; limit: number; resets: number; member: { limit: Limit } | null; pro: { limit: Limit } | null; cap?: true; rows?: true }
 /** The languages the site is in. A person's is null until a page has told it. */
 export type Tongue = "en" | "zh";
 
@@ -90,6 +95,8 @@ export interface AdminUserPage extends AdminUser {
   features: { id: Feature; n: number; today: number; limit: Limit }[];
   /** the limits stop people; false while uses are only counted */
   inForce: boolean;
+  /** extensions handed to them today, and how many a day they may get at most */
+  rows: { today: number; limit: Limit };
   /** until when they have Pro, in ms */
   pro: number | null;
   /** when the next day of counting begins */
@@ -135,8 +142,8 @@ export interface AdminVisits extends Record<VisitList, { name: string; n: number
   visits: number; views: number; was: { visits: number; views: number }; online: number; points: number[]; seen: number[];
 }
 
-/** /api/admin/limits. at: when the settings were saved, null when they never were. days, used: of the last days, how many times somebody used a feature n times in one day, as [n, times]. seconds: how long until the settings hold everywhere. */
-export interface AdminLimits { rules: Rules; at: number | null; days: number; most: number; holds: Holds; mostHeld: number; resets: number; seconds: number; used: Record<Feature, { visitor: [number, number][]; member: [number, number][] }> }
+/** /api/admin/limits. at: when the settings were saved, null when they never were. days, used: of the last days, how many times somebody used a feature n times in one day, as [n, times]. rows: the most rows one of them was given in a day. live: store pages read today. seconds: how long until the settings hold everywhere. */
+export interface AdminLimits { rules: Rules; at: number | null; days: number; most: number; holds: Holds; mostHeld: number; caps: Caps; rows: { visitor: number; member: number; network: number }; live: number; resets: number; seconds: number; used: Record<Feature, { visitor: [number, number][]; member: [number, number][] }> }
 
 /** /api/admin/home. today: the runs since midnight in Tokyo. waiting: how many things each page has to look at. people.week, people.token: who used the site, or a token, in the last 7 days. */
 export interface AdminHome {

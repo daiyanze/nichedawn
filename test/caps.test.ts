@@ -1,0 +1,145 @@
+// What nobody gets past in a day: the rows of all lists and pages together, checks and downloads, and the store pages read for everybody.
+import { Database } from "bun:sqlite";
+import { beforeEach, describe, expect, test } from "bun:test";
+import { ITEMS_SCHEMA } from "../src/backfill";
+import { LIMITS } from "../src/config";
+import { FEATURES, internal, rowsIn } from "../src/features";
+import type { Db } from "../src/items";
+import { checkTerm } from "../src/live";
+import type { AdminLimits, AdminUserPage, Caps, DayOver, Limits, Rules } from "../src/me";
+import { capOf, limitOf, liveSpent, readRules } from "../src/rules";
+import { STORES_SCHEMA } from "../src/stores";
+import type { Item } from "../src/types";
+import { site } from "./help/site";
+
+const N = 300, id = (i: number) => [...String(i).padStart(32, "0")].map((c) => "abcdefghij"[Number(c)]).join("");
+function scanDb(): Db {
+  const sql = new Database(":memory:");
+  sql.exec(ITEMS_SCHEMA);
+  sql.exec(STORES_SCHEMA);
+  const add = sql.query("INSERT INTO items (id, name, users, rating, ratings, category, created, updated, read) VALUES (?,?,?,?,?,?,?,?,?)");
+  for (let i = 0; i < N; i++) add.run(id(i), `Word${i}`, i < 5 ? 5000 : 10, 4, 3, "tools", "2026-01-02", "2026-11-03", "2026-12-20");
+  sql.exec("CREATE TABLE days (day TEXT); INSERT INTO days (day) VALUES ('2026-12-23')");
+  return { prepare: (q) => ({ bind: (...v) => ({ all: async <T>() => ({ results: sql.query(q).all(...(v as string[])) as T[] }) }) }) };
+}
+let kept: Map<string, Response>;
+beforeEach(() => {
+  kept = new Map();
+  (globalThis as { caches?: unknown }).caches = { default: { match: async (r: Request) => kept.get(r.url)?.clone(), put: async (r: Request, v: Response) => { kept.set(r.url, v); } } };
+});
+
+const caps = (over: Partial<Caps> = {}): Caps => ({ ...structuredClone(LIMITS.caps), ...over });
+const rules = (c?: Caps, on = true): Rules => ({ on, features: Object.fromEntries(FEATURES.map((f) => [f, { visitor: null, member: null, pro: null } as Limits])) as Rules["features"], ...(c && { caps: c }) });
+const ip = (a: string) => ({ headers: { "CF-Connecting-IP": a } });
+
+async function start(c: Partial<Caps>, on = true) {
+  const s = site({ LOGIN: "try", DB: scanDb() }), boss = s.browser(), ann = s.browser(), bob = s.browser();
+  await boss.byCode("boss@x.test");
+  await ann.byCode("ann@x.test");
+  await bob.byCode("bob@x.test");
+  const r = await boss.ask("/api/admin/limits", { body: rules(caps(c), on) });
+  expect(r.status).toBe(200);
+  const mcp = async (who: typeof ann, name: string, args = {}) => ((await who.json("/mcp", { body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } } })) as { result: { isError?: boolean; content: { text: string }[] } }).result;
+  return { s, boss, ann, bob, out: s.browser(), mcp };
+}
+const all = (page: number) => `/api/board?kind=all&size=50&page=${page}`;
+
+describe("rows a day", () => {
+  test("every way to the lists and pages counts together; the answer that crosses the line still goes", async () => {
+    const { s, ann, boss, mcp } = await start({ rows: { visitor: 10, member: 120, pro: 200 }, network: 1000 });
+    const first = await ann.ask(all(0));
+    expect([first.status, first.headers.get("X-Rows"), ((await first.json()) as { rows: unknown[] }).rows.length]).toEqual([200, null, 50]);
+    expect((await ann.ask(`/api/follow?i=${Array.from({ length: 50 }, (_, i) => id(i)).join(",")}`)).status).toBe(200);
+    expect((await mcp(ann, "list_extensions", { page: 0 })).isError).toBeUndefined(); // 200 of 120
+    for (const p of [all(1), `/api/item?id=${id(200)}`, "/api/items?q=word7", "/api/stores?term=x"]) {
+      const r = await ann.ask(p), b = (await r.json()) as DayOver;
+      expect([p, r.status, b.cap, b.rows, b.limit, b.pro]).toEqual([p, 429, true, true, 120, { limit: 200 }]);
+    }
+    expect((await mcp(ann, "find_extension", { query: "word9" })).content[0].text).toContain("120 extensions a day");
+    // what is not made of rows goes on, and nobody stops an administrator
+    expect((await ann.ask("/data/today.json")).status).toBe(200);
+    for (let i = 0; i < 5; i++) expect((await boss.ask(all(i))).status).toBe(200);
+    await s.settle();
+    const who = s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'ann@x.test'")[0].id, p = await boss.json<AdminUserPage>(`/api/admin/user?id=${who}`);
+    expect(p.rows).toEqual({ today: 200, limit: 120 });
+    // set back to 0 by an administrator, it goes on
+    await boss.ask("/api/admin/user-uses", { body: { id: who, feature: "all", n: 0 } });
+    expect((await ann.ask(all(1))).status).toBe(200);
+  });
+  test("an answer kept for others counts for whoever gets it, and many at once pass by one answer each at most", async () => {
+    const { ann, bob } = await start({ rows: { visitor: 10, member: 100, pro: 200 }, network: 1000 });
+    await ann.ask(all(0));
+    const got = await Promise.all(Array.from({ length: 8 }, () => bob.ask(all(0))));
+    expect(got.filter((r) => r.status === 200)).toHaveLength(2);
+  });
+  test("free accounts behind one connection share a number; an AI app's own server is no such connection", async () => {
+    const { ann, bob, mcp } = await start({ rows: { visitor: 10, member: 100, pro: 200 }, network: 100 });
+    for (const i of [0, 1]) expect((await ann.ask(all(i), ip("9.9.9.9"))).status).toBe(200);
+    expect((await bob.ask(all(2), ip("9.9.9.9"))).status).toBe(429);
+    expect((await mcp(bob, "find_extension", { query: "word9" })).isError).toBeUndefined();
+    expect((await bob.ask(all(3), ip("8.8.8.8"))).status).toBe(200);
+  });
+  test("nobody is stopped while uses are only counted", async () => {
+    const { ann } = await start({ rows: { visitor: 1, member: 1, pro: 1 }, network: 1 }, false);
+    for (let i = 0; i < 4; i++) expect((await ann.ask(all(i))).status).toBe(200);
+  });
+  test("the public summary: what search engines may list is never counted, the small ones are", async () => {
+    const { out } = await start({ rows: { visitor: 3, member: 100, pro: 200 } });
+    const has = async (i: number) => (await (await out.ask(`/app/item?id=${id(i)}`, ip("7.7.7.7"))).text()).includes(`Word${i}`);
+    const shell = await (await out.ask(`/app/item?id=${id(10)}`, ip("7.7.7.7"))).status;
+    expect(shell).toBe(200);
+    const spent = async () => (await out.ask("/api/items?q=word1", ip("7.7.7.7"))).status;
+    for (const i of [0, 1, 2, 3, 4, 0, 1]) await has(i);
+    expect(await spent()).toBe(200); // one counted so far: the big ones were not
+    expect(await spent()).toBe(429);
+  });
+  test("rows are the things with an extension's id, however deep", () => {
+    expect(rowsIn({ item: { id: id(1) }, siblings: [{ id: id(2) }, { id: id(3), deep: { x: [{ id: id(4) }] } }], history: [{ day: "2026-12-01" }], id: "x" })).toBe(4);
+  });
+});
+
+test("the files nobody's page reads are closed, also under another spelling, and to an account; an administrator may look", async () => {
+  const { ann, boss, out } = await start({});
+  for (const p of ["/data/names/0.txt", "/data/sitemap.xml", "/data/index/wins.json", "/data/runs/2026-12-23/refresh.csv", "/data/runs/2026-12-23/evidence.json", "/data/runs/2026-12-23/mine.json", "/%64ata/names/0.txt", "/data/%6eames/0.txt", "/data//names/0.txt"]) {
+    expect([p, internal(p), (await ann.ask(p)).status, (await out.ask(p)).ok]).toEqual([p, true, 404, false]);
+  }
+  expect((await boss.ask("/data/names/0.txt")).status).toBe(200);
+  // what the pages and the browser extension read
+  for (const p of ["/data/index/terms.json", "/data/index/latest.csv", "/data/index/history.json", "/data/devs.json", "/data/listed.bin", "/data/runs/2026-12-23/judged.csv", "/data/runs/2026-12-23/briefs.json", "/data/runs/2026-12-23/new.csv", "/data/export/terms.csv"])
+    expect([p, (await ann.ask(p)).status]).toEqual([p, 200]);
+});
+
+test("checks and downloads end somewhere even where no limit is set", () => {
+  const r = rules(caps({ check: 7, download: 2 })), ann = { person: { id: "a", name: "", email: "" }, via: "session" as const, pro: 1, cookies: [] };
+  expect([limitOf(r, "check", ann), capOf(r, "check", ann), limitOf(r, "download", ann), limitOf(r, "lists", ann), capOf(r, "lists", ann)]).toEqual([7, 7, 2, null, null]);
+  r.features.check.pro = 3;
+  expect([limitOf(r, "check", ann), capOf(r, "check", ann)]).toEqual([3, 7]);
+  expect(capOf(r, "check", { ...ann, person: { ...ann.person, role: "admin" } })).toBeNull();
+});
+
+test("the settings: kept when a page sends none, and what cannot be is refused", async () => {
+  const { boss } = await start({ live: 77 });
+  await boss.ask("/api/admin/limits", { body: rules() });
+  const p = await boss.json<AdminLimits>("/api/admin/limits");
+  expect([p.caps.live, p.rules.caps?.live]).toEqual([77, 77]);
+  for (const c of [{ live: 0 }, { check: 1.5 }, { rows: { visitor: 1, member: 9, pro: 5 } }, { rows: { visitor: 9, member: 5, pro: 9 } }, { network: 1 }]) expect(typeof readRules(rules(caps(c)))).toBe("string");
+});
+
+describe("store pages for everybody", () => {
+  const item = (i: number): Item => ({ id: id(i), name: "tab sorter", users: 5, created: 1_790_000_000, updated: 1_790_000_000 }) as Item;
+  test("once they are read, a check answers from the scan and says so; one that wanted none does not", async () => {
+    const at = { now: 1_798_000_000, detail: async () => { throw new Error("the store must not be asked"); }, spent: true };
+    const old = { id: id(1), words: "tab sorter", item: { ...item(1), read: "2026-01-01" } }, fresh = { ...old, item: { ...item(1), read: "2026-12-23" } };
+    const a = await checkTerm("tab sorter", { ...at, names: async () => ({ day: "2026-12-23", rows: [old] }) });
+    expect([a.capped, a.read, a.counted]).toEqual([true, 0, 1]);
+    expect((await checkTerm("tab sorter", { ...at, names: async () => ({ day: "2026-12-23", rows: [fresh] }) })).capped).toBeUndefined();
+  });
+  test("the day's reads are added up from the counts, and yesterday's are not", async () => {
+    const { s } = await start({ live: 10 }, false), hour = Math.floor(Date.now() / 86400_000) * 24, put = (h: number, n: number) => s.rows(`INSERT INTO traffic (hour, what, n) VALUES (${h}, 'live', ${n})`);
+    put(hour - 1, 50);
+    put(hour, 9);
+    expect(await liveSpent(s.env)).toBe(false);
+    put(hour + 1, 1);
+    expect(await liveSpent(s.env)).toBe(true);
+  });
+});

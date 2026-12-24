@@ -1,5 +1,5 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
-import type { Feature, Limit, Limits, ProPlan, ProPrices, ProSale, SponsorPrices } from "./me";
+import type { Caps, Feature, Limit, Limits, ProPlan, ProPrices, ProSale, SponsorPrices } from "./me";
 
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
@@ -174,6 +174,9 @@ export const LIMITS = {
     today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: DATA, extension: READ, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: { visitor: 0, member: 15, pro: 300 }, publisher: DATA, ports: ONCE, signals: ONCE,
     reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, download: { visitor: 0, member: 1, pro: 5 }, mcp: { visitor: 0, member: 5, pro: 150 },
   } as Record<Feature, Limits>,
+  // what nobody gets past in a day, whatever they pay (rules.ts). rows: extensions handed out by the lists, searches and pages;
+  // the store has about 420,000. network: the same for all free accounts behind one connection. check, download: uses. live: store pages read for everybody together
+  caps: { rows: { visitor: 500, member: 5000, pro: 20_000 }, network: 20_000, check: 100, download: 20, live: 5000 } as Caps,
   most: 100_000, // the highest number that can be set
   cacheMs: 20_000, // how long a Worker keeps the settings before it reads them again
   keepVisitorDays: 14, // counts of people without a login

@@ -539,13 +539,14 @@ describe("a subscription", () => {
   });
   test("every limit on the page is the one of the admin page", async () => {
     const o = await subscribed(), out = o.s.browser(), { rules } = await o.boss.json<AdminLimits>("/api/admin/limits");
-    const save = (holds: object | null | undefined, features = rules.features) => o.boss.ask("/api/admin/limits", { body: { on: true, features, holds } });
+    const save = (holds: object | null | undefined, features = rules.features) => o.boss.ask("/api/admin/limits", { body: { on: true, features, holds, caps: { ...LIMITS.caps, check: 90_000, download: 90_000 } } });
     const n = (i: number) => ({ visitor: 0, member: 1000 + i, pro: 2000 + i }), all = Object.fromEntries(FEATURES.map((f, i) => [f, n(i)])) as typeof rules.features;
     expect((await save({ member: 7, pro: 77 }, all)).status).toBe(200);
     const rows = async (at: string) => [...(await (await out.ask(at)).text()).matchAll(/<tr><td>([^<]*)<\/td><td>([^<]*)<\/td><td>([^<]*)<\/td>/g)].map((m) => m.slice(1));
     const seen = await rows("/pricing");
     expect(seen.slice(0, FEATURES.length)).toEqual(FEATURES.map((f, i) => [FEATURE[f], (1000 + i).toLocaleString("en-US"), (2000 + i).toLocaleString("en-US")]));
-    expect(seen[FEATURES.length]).toEqual(["Extensions on My extensions", "7", "77"]);
+    expect(seen[FEATURES.length].slice(1)).toEqual(["5,000", "20,000"]);
+    expect(seen[FEATURES.length + 1]).toEqual(["Extensions on My extensions", "7", "77"]);
     // the same number for both is still a limit; what is closed for both is not offered
     expect((await save(undefined, { ...all, check: { visitor: 0, member: 4, pro: 4 }, mcp: { visitor: 0, member: 0, pro: 0 } })).status).toBe(200);
     const next = await rows("/pricing");

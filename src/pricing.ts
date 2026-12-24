@@ -11,7 +11,7 @@ import { zh } from "../web/shell/zh";
 import { page, TAG, type BlogLang } from "./blog";
 import { APP, CONTACT, plansOf, PRO } from "./config";
 import { FEATURES } from "./features";
-import { holdsOf } from "./rules";
+import { capsOf, holdsOf, setFor } from "./rules";
 import type { Feature, Limit, ProOffer, ProPlan, Rules } from "./me";
 
 export const PRICING = "/pricing";
@@ -28,7 +28,7 @@ const WORDS = {
     trying: "For trying things out", renews: "Renews until you cancel", once: "Paid once, does not renew", start: "Create a free account", single: "A single day", oneDay: "Paid once, 24 hours from its start", above: "The same limits as above", get: { usd: { day: "Buy 1 day", month: "Subscribe monthly", year: "Subscribe yearly" }, yuan: { day: "Buy 1 day", month: `Buy ${PRO.days.month} days`, year: "Buy 1 year" } },
     was: "12 single months:", now: "Yearly price:", less: "less than 12 single months", each: (price: string, saved: string) => `${price} a month, ${saved} saved a year`, times: (n: string) => `${n} a day`,
     what: "What you get", feature: "Uses a day", free: "Free account", pro: "Pro", none: "No limit", closed: "–",
-    same: "Without a limit in both", holds: "Extensions on My extensions", ads: "Sponsors on the site", shown: "Shown", hidden: "Hidden",
+    same: "Without a limit in both", rows: "Extensions the lists and pages show, all together", holds: "Extensions on My extensions", ads: "Sponsors on the site", shown: "Shown", hidden: "Hidden",
     how: "Good to know",
     card: [
       ["Payment", "You pay by card, Apple Pay, Google Pay or Link on a page of Stripe, which can show the price in your own currency. Taxes are included"],
@@ -55,7 +55,7 @@ const WORDS = {
     trying: "用来体验", renews: "自动续费，随时可取消", once: "一次性付款，不自动续费", start: "注册免费账号", single: "买 1 天", oneDay: "一次性付款，启用后用 24 小时", above: "次数同上", get: { usd: { day: "购买 1 天", month: "按月订阅", year: "按年订阅" }, yuan: { day: "购买 1 天", month: `购买 ${PRO.days.month} 天`, year: "购买 1 年" } },
     was: "按月买 12 次：", now: "按年的价格：", less: "比按月买 12 次便宜", each: (price: string, saved: string) => `相当于每月 ${price}，一年省 ${saved}`, times: (n: string) => `每天 ${n} 次`,
     what: "包含什么", feature: "每天次数", free: "免费账号", pro: "Pro", none: "不限", closed: "–",
-    same: "两种都不限次数", holds: "“我的插件”能放几个", ads: "网站上的赞助", shown: "显示", hidden: "不显示",
+    same: "两种都不限次数", rows: "列表和页面里看到的插件，合计", holds: "“我的插件”能放几个", ads: "网站上的赞助", shown: "显示", hidden: "不显示",
     how: "购买前请看",
     card: [
       ["付款", "在 Stripe 的页面上用信用卡、Apple Pay、Google Pay 或 Link 付款，页面可能换算成你当地的货币。价格已含税"],
@@ -94,6 +94,8 @@ export const pricingFile = (lang: BlogLang) => `${PRICING}/${lang}.txt`;
 export const yearSaves = (s: { month: number; year: number }) => Math.max(0, Math.round(100 - (100 * s.year) / (12 * s.month)));
 
 type Pay = "usd" | "yuan";
+/** What holds for one of them: never more than what nobody gets past. */
+const real = (rules: Rules, f: Feature) => ({ member: setFor(rules, f, "member"), pro: setFor(rules, f, "pro") });
 const nameOf = (f: Feature, lang: BlogLang) => (lang === "zh" ? zh(FEATURE[f]) : null) ?? FEATURE[f];
 /** Whether there is a number to say: not when both have it without a limit, nor when it is closed for both. */
 const limits = (x: { member: Limit; pro: Limit }) => !(x.member === null && x.pro === null) && x.pro !== 0;
@@ -106,9 +108,9 @@ function columns(lang: BlogLang, offer: ProOffer, rules: Rules, way: Pay, onPage
   const w = WORDS[lang], sale = way === "usd" ? offer.sub! : offer.once!, sign = way === "usd" ? "$" : "¥", other = way === "usd" ? "yuan" : "usd", plans = plansOf(sale);
   // a year is held against twelve single months only while those are sold
   const less = plans.includes("month") ? yearSaves(sale) : 0, twelve = 12 * sale.month;
-  const named = NAMED.filter((f) => limits(rules.features[f]));
+  const named = NAMED.filter((f) => limits(real(rules, f)));
   const gives = (who: "member" | "pro") => html`<ul>${named.map((f) => {
-    const l = rules.features[f][who];
+    const l = real(rules, f)[who];
     return html`<li><span>${nameOf(f, lang)}</span><b>${l ? w.times(count(l, lang)) : count(l, lang)}</b></li>`;
   })}<li><span>${w.holds}</span><b>${holdsOf(rules)[who]}</b></li><li><span>${w.ads}</span><b>${who === "pro" ? w.hidden : w.shown}</b></li></ul>`;
   const H = raw(onPage ? "h2" : "h3");
@@ -142,12 +144,12 @@ ${(lang === "zh" ? (["zh"] as const) : (["en", "zh"] as const)).map(part)}
 
 export function pricingPage(frame: string, lang: BlogLang, offer: ProOffer, rules: Rules, pay: string | null = null): string {
   const w = WORDS[lang], way = wayOf(offer, lang, pay), legal = `/legal/${lang === "zh" ? "zh/" : ""}`;
-  const of = FEATURES.map((f) => ({ f, ...rules.features[f] })), same = of.filter((x) => x.member === null && x.pro === null), limited = of.filter(limits), holds = holdsOf(rules);
+  const of = FEATURES.map((f) => ({ f, ...real(rules, f) })), same = of.filter((x) => x.member === null && x.pro === null), limited = of.filter(limits), holds = holdsOf(rules), caps = capsOf(rules);
   const main = html`<header class="bghead"><h1>${w.title}</h1><p>${w.lede}</p></header>
 ${columns(lang, offer, rules, way, true)}
 <div class="prmore"><section class="md"><h2>${w.what}</h2>
 <table class="prtable"><thead><tr><th>${w.feature}</th><th>${w.free}</th><th>${w.pro}</th></tr></thead>
-<tbody>${limited.map((x) => html`<tr><td>${nameOf(x.f, lang)}</td><td>${count(x.member, lang)}</td><td>${count(x.pro, lang)}</td></tr>`)}<tr><td>${w.holds}</td><td>${holds.member}</td><td>${holds.pro}</td></tr><tr><td>${w.ads}</td><td>${w.shown}</td><td>${w.hidden}</td></tr></tbody></table>
+<tbody>${limited.map((x) => html`<tr><td>${nameOf(x.f, lang)}</td><td>${count(x.member, lang)}</td><td>${count(x.pro, lang)}</td></tr>`)}<tr><td>${w.rows}</td><td>${count(caps.rows.member, lang)}</td><td>${count(caps.rows.pro, lang)}</td></tr><tr><td>${w.holds}</td><td>${holds.member}</td><td>${holds.pro}</td></tr><tr><td>${w.ads}</td><td>${w.shown}</td><td>${w.hidden}</td></tr></tbody></table>
 ${same.length ? html`<p class="prsame"><span>${w.same}</span>${same.map((x) => html`<span>${nameOf(x.f, lang)}</span>`)}</p>` : null}
 <h2>${w.how}</h2>
 <dl class="prfacts">${[...(way === "usd" ? w.card : w.facts), ...w.both].filter(([k]) => k !== w.single || plansOf(way === "usd" ? offer.sub! : offer.once!).includes("day")).map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl></section>

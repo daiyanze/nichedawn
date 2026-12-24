@@ -1,5 +1,5 @@
 /** /admin/limits: who may use each feature and how often a day, for people without a login, with one, and with Pro. Nothing changes before Save. */
-import type { AdminLimits, Feature, Limit, Rules } from "../../../src/me";
+import type { AdminLimits, Caps, Feature, Limit, Rules } from "../../../src/me";
 import { FEATURES } from "../../../src/features";
 import { action, computed, signal } from "../../../lean";
 import { FEATURE } from "../../lib/features";
@@ -16,7 +16,7 @@ const WHAT: Partial<Record<Feature, string>> = {
 };
 
 /** The settings to begin with. How many extensions a list holds is there also when nobody saved it yet. */
-const start = (p: AdminLimits): Rules => ({ on: p.rules.on, features: structuredClone(p.rules.features), holds: { ...p.holds } });
+const start = (p: AdminLimits): Rules => ({ on: p.rules.on, features: structuredClone(p.rules.features), holds: { ...p.holds }, caps: structuredClone(p.caps) });
 
 export default async function limitsPage() {
   title("Access and limits");
@@ -61,6 +61,12 @@ export default async function limitsPage() {
       onInput={(e: Event) => set({ holds: { ...draft.peek().holds!, [who]: Number((e.target as HTMLInputElement).value) } })} /></span></td></tr>
   );
 
+  const CapRow = ({ name, what, seen, get, put: write }: { name: string; what: string; seen: () => string | null; get: (c: Caps) => number; put: (c: Caps, n: number) => void }) => (
+    <tr><td><b>{name}</b><span class="meta">{what}</span></td><td><span class="adlimset"><input type="number" min="1" max={page.peek().most} step="1" inputmode="numeric" aria-label={name} value={String(get(draft.peek().caps!))}
+      onInput={(e: Event) => { const caps = structuredClone(draft.peek().caps!); write(caps, Number((e.target as HTMLInputElement).value)); set({ caps }); }} /></span>{() => seen() && <span class="meta">{seen()}</span>}</td></tr>
+  );
+  const most = (n: number) => (n ? `Most by one: ${fmt(n)}` : "Not used yet");
+
   show(
     <div class="phead"><h1>Access and limits</h1><span class="meta">{() => (page.value.at ? `Saved ${ago(page.value.at)}` : "Not saved yet: these are first guesses")}</span></div>,
     <div class="adfind"><span class="adseg" role="group" aria-label="What the settings do">
@@ -77,6 +83,18 @@ export default async function limitsPage() {
     <h2>How many extensions fit on My extensions</h2>,
     <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Who</th><th>Extensions</th></tr></thead>
       <tbody>{() => { page.value; return <><Held who="member" /><Held who="pro" /></>; }}</tbody>
+    </table></div>,
+    <h2>The most in a day, whatever somebody pays</h2>,
+    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>What</th><th>A day</th></tr></thead>
+      <tbody>{() => { page.value; return <>
+        <CapRow name="Extensions shown, without a login" what="Every row of a list, a search or a page counts. The store has about 420,000" seen={() => most(page.value.rows.visitor)} get={(c) => c.rows.visitor} put={(c, n) => { c.rows.visitor = n; }} />
+        <CapRow name="Extensions shown, logged in" what="For one account" seen={() => most(page.value.rows.member)} get={(c) => c.rows.member} put={(c, n) => { c.rows.member = n; }} />
+        <CapRow name="Extensions shown, with Pro" what="For one account" seen={() => null} get={(c) => c.rows.pro} put={(c, n) => { c.rows.pro = n; }} />
+        <CapRow name="Extensions shown, one connection" what="All free accounts behind one network address together" seen={() => most(page.value.rows.network)} get={(c) => c.network} put={(c, n) => { c.network = n; }} />
+        <CapRow name="Instant checks by one person" what="The end also for uses that are paid for one by one" seen={() => null} get={(c) => c.check} put={(c, n) => { c.check = n; }} />
+        <CapRow name="Files downloaded by one person" what="The end also for uses that are paid for one by one" seen={() => null} get={(c) => c.download} put={(c, n) => { c.download = n; }} />
+        <CapRow name="Store pages read for everybody" what="After that, instant checks answer from the last scan. Holds also while uses are only counted" seen={() => `Read today: ${fmt(page.value.live)}`} get={(c) => c.live} put={(c, n) => { c.live = n; }} />
+      </>; }}</tbody>
     </table></div>,
     <div class="adlimbar">
       {() => (sure.value

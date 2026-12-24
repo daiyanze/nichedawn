@@ -97,6 +97,17 @@ export async function counted<E extends Env>(req: Request, env: E, ctx: Wait, ha
   }
 }
 
+/** How many pages of the store were read for people since the day (UTC) began, or null when the counts cannot be read. The last few seconds are missing. */
+export async function liveToday(env: Env, now = Date.now()): Promise<number | null> {
+  try {
+    const { results: [r] } = await env.ACCOUNTS!.prepare("SELECT coalesce(sum(n), 0) AS n FROM traffic WHERE hour >= ? AND what = 'live'").bind(Math.floor(now / DAY) * 24).all<{ n: number }>();
+    return r.n;
+  } catch (e) {
+    console.error("live reads:", e);
+    return null;
+  }
+}
+
 /** Old counts and errors out, once a day. */
 export const sweepTraffic = (db: AccountsDb, now = Date.now()) => Promise.all([
   db.prepare("DELETE FROM traffic WHERE hour < ?").bind(Math.floor((now - TRAFFIC.keepDays * DAY) / HOUR)).all(),

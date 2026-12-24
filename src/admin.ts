@@ -14,7 +14,7 @@ import { endSubs } from "./prosub";
 import { isBanned } from "./tokens";
 import { monitor, rangeOf } from "./traffic";
 import { countOpen, handle, listRequests, reread, RequestError } from "./requests";
-import { limitsPage, nextDay, readRules, rulesOf, saveRules, setFor, setUses } from "./rules";
+import { capsOf, limitsPage, nextDay, readRules, rulesOf, saveRules, setFor, setUses } from "./rules";
 import { adminPro, countPro, proDone, ProError, proUntil, saveSale, type ProEnv } from "./pro";
 import { checkLink, countSponsors, handleSponsor, listSponsors, SponsorError } from "./sponsors";
 import { testMail } from "./digest";
@@ -92,7 +92,7 @@ async function one(env: AuthEnv, id: string, now: number): Promise<AdminUserPage
   ]);
   if (!r) return null;
   const features = FEATURES.map((f) => { const x = used.find((u) => u.id === f); return { id: f, n: x?.n ?? 0, today: x?.today ?? 0, limit: setFor(rules, f, r.role === "admin" ? "admin" : pro ? "pro" : "member") }; }).sort((a, b) => b.today - a.today || b.n - a.n);
-  return { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, features, inForce: rules.on, pro, resets: nextDay(now), log };
+  return { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, features, inForce: rules.on, rows: { today: used.find((u) => u.id === "rows")?.today ?? 0, limit: r.role === "admin" ? null : capsOf(rules).rows[pro ? "pro" : "member"] }, pro, resets: nextDay(now), log };
 }
 
 /** What the scan's database says; a table that is not there yet is empty. */

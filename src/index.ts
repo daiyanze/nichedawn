@@ -54,9 +54,9 @@ import { checkListing, ListingError } from "./listing";
 import { minePage } from "./mine";
 import { overdue, requestApi, sweepRequests } from "./requests";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
-import { featuresOf, useAt } from "./features";
+import { featuresOf, givesRows, internal, ROW_TOOLS, ROWS_HEADER, rowsIn, useAt } from "./features";
 import type { Feature, Rules } from "./me";
-import { dayOver, limitOf, mcpNeedsToken, overText, rulesOf, sweepVisitors, Use } from "./rules";
+import { capOver, dayOver, limitOf, liveSpent, mcpNeedsToken, overText, rowsText, rulesOf, sweepVisitors, takeRows, Use } from "./rules";
 import { health } from "./healthz";
 import { digest } from "./digest";
 import { HOME, moved, STATUS_PAGE } from "./home";
@@ -89,7 +89,7 @@ async function cached(req: Request, ctx: ExecutionContext | undefined, make: () 
   if (hit) return hit;
   const body = await make();
   if (body === null) return Response.json({ error: "The scan has not read this extension." }, { status: 404 });
-  const res = Response.json(body, { headers: { "Cache-Control": `max-age=${seconds(body)}` } });
+  const res = Response.json(body, { headers: { "Cache-Control": `max-age=${seconds(body)}`, [ROWS_HEADER]: String(rowsIn(body)) } });
   const save = caches.default.put(key, res.clone());
   if (ctx) ctx.waitUntil(save);
   else await save;
@@ -165,7 +165,7 @@ async function briefOf(env: Env, origin: string, term: string): Promise<{ brief:
  * The summary is kept an hour, the shell is not, so a deploy shows at once. When the data cannot be read the shell goes
  * out as it is, without telling search engines to drop the page.
  */
-async function summaryPage(url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
+async function summaryPage(req: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
   const shell = await (await env.ASSETS.fetch(new Request(url.origin + APP))).text();
   const answer = (body: string) => new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
   const isTerm = url.pathname.startsWith(`${APP}/term`);
@@ -174,9 +174,9 @@ async function summaryPage(url: URL, env: Env, ctx: ExecutionContext): Promise<R
   try {
     const key = new Request(`${url.origin}/_internal/summary/${isTerm ? "term" : "item"}?v=2&lang=${lang}&of=${encodeURIComponent(what)}`);
     const hit = await caches.default.match(key);
-    if (hit) return answer(withSummary(shell, (await hit.json()) as Summary, url.origin));
-    let s: Summary | null = null;
-    if (isTerm) {
+    let s = hit ? ((await hit.json()) as Summary) : null;
+    if (hit) { /* made within the hour */ }
+    else if (isTerm) {
       const b = what ? await briefOf(env, url.origin, what) : null;
       s = b && termSummary(b.brief, b.day, lang);
     } else {
@@ -184,7 +184,10 @@ async function summaryPage(url: URL, env: Env, ctx: ExecutionContext): Promise<R
       const x = await itemBrief(env.DB, what);
       s = x && itemSummary(x);
     }
-    if (s) ctx.waitUntil(caches.default.put(key, Response.json(s, { headers: { "Cache-Control": "max-age=3600" } })));
+    if (s && !hit) ctx.waitUntil(caches.default.put(key, Response.json(s, { headers: { "Cache-Control": "max-age=3600" } })));
+    // the small extensions search engines are told to leave are nine in ten of the store: read one by one they would be a way
+    // around every login, so a connection gets a day's rows of them. The pages meant to be found are never counted
+    if (s && !s.index && !isTerm && loginMode(env) !== "off" && (await takeRows(req, env, (await rulesOf(env)).rules, null, 1, false)) !== null) s = null;
     return answer(withSummary(shell, s, url.origin));
   } catch (e) {
     console.error("summary:", e);
@@ -213,7 +216,7 @@ async function followFeed(req: Request, url: URL, env: Env, ctx: ExecutionContex
     try { items = await followItems(env.DB, ids, today); } catch (e) { if (!missingTable(e)) throw e; }
   }
   const body = followAtom(sortEntries([...termEntries(idx, terms, today), ...itemEntries(items, today)]), url.origin, url.toString());
-  const res = new Response(body, { headers: { "Content-Type": "application/atom+xml; charset=utf-8", "Cache-Control": "max-age=3600" } });
+  const res = new Response(body, { headers: { "Content-Type": "application/atom+xml; charset=utf-8", "Cache-Control": "max-age=3600", [ROWS_HEADER]: String(items.length) } });
   ctx.waitUntil(caches.default.put(key, res.clone()));
   return res;
 }
@@ -228,10 +231,11 @@ async function check(raw: string, env: Env, origin: string, ctx?: ExecutionConte
   const key = new Request(`${origin}/api/check?term=${encodeURIComponent(term)}&day=${index.day}&live=${env.LIVE_CHECK ?? "on"}`);
   const hit = await caches.default.match(key);
   if (hit) return hit.json();
-  const cooling = !!(await caches.default.match(busyKey(origin)));
+  const cooling = !!(await caches.default.match(busyKey(origin))), spent = !cooling && env.LIVE_CHECK !== "off" && (await liveSpent(env));
   const deps: CheckDeps = {
     now: Date.now() / 1000,
     detail: env.LIVE_CHECK === "off" || cooling ? undefined : detail,
+    spent,
     async names() {
       const parts = await Promise.all(Array.from({ length: index.shards }, async (_, k) => (await file(env, origin, `/data/names/${k}.txt`))?.text() ?? ""));
       return { day: index.day, rows: parts.flatMap(parseNames) };
@@ -239,7 +243,8 @@ async function check(raw: string, env: Env, origin: string, ctx?: ExecutionConte
   };
   const out = await checkTerm(term, deps);
   if (cooling) out.busy = true;
-  const saves = [caches.default.put(key, Response.json(out, { headers: { "Cache-Control": `max-age=${out.partial || out.busy ? CHECK.partialCacheSeconds : CHECK.cacheSeconds}` } }))];
+  if (out.read) tally(env)?.add("live", out.read);
+  const saves = [caches.default.put(key, Response.json(out, { headers: { "Cache-Control": `max-age=${out.partial || out.busy || out.capped ? CHECK.partialCacheSeconds : CHECK.cacheSeconds}` } }))];
   if (out.busy && !cooling) {
     tally(env)?.add("store");
     console.warn(`store throttled the instant check for "${term}"; no store reads for ${CHECK.busyMinutes} minutes`);
@@ -392,6 +397,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
       if (caller && ((of.length && !of.some(may)) || (as && !may(as)))) return Response.json({ error: "This part of the site is closed at the moment." }, { status: 403, headers: { "Cache-Control": "no-store" } });
     }
   }
+  if (data && internal(url.pathname) && caller?.person.role !== "admin") return Response.json({ error: "Not found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
   if (caller && data) ctx.waitUntil(count(env.ACCOUNTS!, caller).catch((e) => console.error("count:", e)));
 
   /** Counts one use for whoever asks. False: the day's uses are used up. A count that cannot be written stops nobody. */
@@ -412,12 +418,28 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     if (feature === "mcp") used(env, feature, name);
   };
 
+  /** The same for the extensions a tool of the MCP server hands out. AI apps ask from their own servers, so the connection says nothing about the person. */
+  const read = async (n: number) => {
+    const cap = rules && (await takeRows(req, env, rules, caller, n, true, now));
+    if (cap !== null) throw new Error(rowsText(cap));
+  };
+
   // a robot is held to the limits like anybody, but its reading is not somebody using the site
   const feature = data ? useAt(req, url) : null, seen = featureOf(req, url), spent = feature && (rules?.on || seen) ? await spend(feature) : null;
   // a file opened from a link has no page to say it on: back to the page of the files, which does
   if (spent && !spent.ok && feature === "download") return withCookies(new Response(null, { status: 303, headers: { Location: `${APP}/export?over=1`, "Cache-Control": "no-store" } }), caller?.cookies ?? []);
   if (spent && !spent.ok) return withCookies(dayOver(rules!, feature!, caller, now), caller?.cookies ?? []);
-  const res = await answer(req, url, env, ctx, caller, tool);
+  let res = await answer(req, url, env, ctx, caller, tool, read);
+  if (data && givesRows(url.pathname) && res.ok) {
+    const cap = rules && (await takeRows(req, env, rules, caller, Math.max(1, Number(res.headers.get(ROWS_HEADER))), need === "feed", now));
+    if (cap !== null) {
+      spent?.undo();
+      if (caller) ctx.waitUntil(countLimited(env, caller, now).catch((e) => console.error("count:", e)));
+      return withCookies(capOver(rules!, feature ?? "lists", caller, cap, true, now), caller?.cookies ?? []);
+    }
+    res = new Response(res.body, res);
+    res.headers.delete(ROWS_HEADER);
+  }
   if (!res.ok && res.status !== 304) spent?.undo();
   else if (seen) used(env, seen);
   return withCookies(res, caller?.cookies ?? []);
@@ -455,7 +477,7 @@ async function appShell(req: Request, url: URL, env: Env): Promise<Response> {
 }
 
 /** The answer to a request that was let in. */
-async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null, spend: Spend): Promise<Response> {
+async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null, spend: Spend, read: (rows: number) => Promise<void>): Promise<Response> {
   if (url.pathname === "/api/health") return health(env, async () => Object.keys(await json<Record<string, unknown>>(env, url.origin, "/data/index/days.json", {})).sort().pop());
   if (url.pathname === "/status") return Response.redirect(STATUS_PAGE, 302);
   if (url.pathname === "/api/live") return live(req, url, env);
@@ -481,7 +503,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname === "/api/listing") return listing(req, url, env);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
   if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
-  if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx, spend).map((t) => ({ ...t, run: async (a) => { await spend("mcp", t.name); return t.run(a); } })));
+  if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx, spend).map((t) => ({ ...t, run: async (a) => { await spend("mcp", t.name); const out = await t.run(a); if (ROW_TOOLS.has(t.name)) await read(Math.max(1, rowsIn(out))); return out; } })));
   if (url.pathname === "/agent.md")
     return new Response(agentMarkdown(url.origin, tools(env, url.origin, ctx), (await mcpNeedsToken(env)) ? TOKEN : ""), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
   if (url.pathname === "/feed.xml")
@@ -519,7 +541,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
     const body = pricingPage(withSelling(await frame.text(), await isSelling(env)).replaceAll(ORIGIN, url.origin), prices, offer, (await rulesOf(env)).rules, url.searchParams.get("pay"));
     return withCookies(new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache", ...(offer.once?.open || offer.sub?.open ? {} : { "X-Robots-Tag": "noindex" }) } }), c?.cookies ?? []);
   }
-  if (SUMMARY_PAGE.test(url.pathname)) return summaryPage(url, env, ctx);
+  if (SUMMARY_PAGE.test(url.pathname)) return summaryPage(req, url, env, ctx);
   // the app lives under /app: every address there is the app shell, which draws the page in the browser
   if (url.pathname === APP || url.pathname.startsWith(APP + "/")) return appShell(req, url, env);
   // the extension's side panel as a page (scripts/build.ts), shown in a frame by the landing page. The asset store keeps

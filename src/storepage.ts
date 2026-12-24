@@ -2,6 +2,7 @@
 import { CHECK, SCAN, USER_AGENT } from "./config";
 import { blobs, parseItems } from "./cws";
 import { StoreBusy } from "./live";
+import { liveSpent } from "./rules";
 import { tally } from "./traffic";
 import type { Item } from "./types";
 
@@ -22,9 +23,10 @@ export type StorePage = (id: string) => Promise<Item | null | "busy">;
 export const busyKey = (origin: string) => new Request(`${origin}/_internal/store-busy`);
 export const setBusy = (origin: string) => caches.default.put(busyKey(origin), new Response("1", { headers: { "Cache-Control": `max-age=${CHECK.busyMinutes * 60}` } }));
 
-/** Reading single pages for a person: not while the store is throttling us, nor on a site that reads none (LIVE_CHECK "off"). */
+/** Reading single pages for a person: not while the store is throttling us or once the day's pages are read (rules.ts), nor on a site that reads none (LIVE_CHECK "off"). */
 export const storeReader = (env: Parameters<typeof tally>[0] & { LIVE_CHECK?: string }, origin: string): StorePage => async (id) => {
-  if (env.LIVE_CHECK === "off" || (await caches.default.match(busyKey(origin)))) return "busy";
+  if (env.LIVE_CHECK === "off" || (await caches.default.match(busyKey(origin))) || (await liveSpent(env))) return "busy";
+  tally(env)?.add("live");
   try {
     return await storePage(id);
   } catch (e) {

@@ -218,7 +218,7 @@ describe("spending them", () => {
     record: "/data/record.json", replay: "/api/replay", following: "/api/follow", feed: "/feed.xml", download: "/data/export/terms.csv", mcp: "/mcp",
   };
   test("with the day's uses and the credits used up every feature stops, on the site, with a token and in an AI app, with a free account and with Pro", async () => {
-    // the weekly mail is nothing anybody asks for
+    // the scheduled mail is nothing anybody asks for
     expect(FEATURES.filter((f) => !AT[f])).toEqual(["weekly"]);
     const costs = Object.fromEntries(FEATURES.map((f) => [f, 5])) as ProSale["pack"]["costs"], o = await open({ ...OPEN, pack: { ...OPEN.pack, costs } }), day = new Date().toISOString().slice(0, 10);
     expect((await o.boss.ask("/api/admin/limits", { body: { on: true, off: [], features: Object.fromEntries(FEATURES.map((f) => [f, { visitor: 0, member: 1, pro: 2 }])) } })).status).toBe(200);

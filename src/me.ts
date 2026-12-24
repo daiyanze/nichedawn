@@ -40,8 +40,10 @@ export interface AccountPage {
   feed: string;
   /** false: they turned off the mails an administrator writes to people with an account */
   mails: boolean;
-  /** the weekly mail (weeklymail.ts); null when it is not for them and they do not have it */
+  /** the scheduled mail (weeklymail.ts); null when it is not for them and they do not have it */
   weekly: boolean | null;
+  /** of that mail: every how many days, and the day of the next (theirs, once it is on) */
+  plan: MailTimes;
   /** the language mails to them are in */
   lang: Tongue | null;
   sessions: { id: string; agent: string; seen: string; here: boolean }[];
@@ -221,10 +223,14 @@ export interface MailPerson { id: string; email: string; name: string; off: bool
 export interface AdminMailing extends MailDraft { id: string; at: number; draft: boolean; to: number; sent: number; failed: number; unsure: number; off: number; wait: number }
 /** /api/admin/mail: the drafts first, then the sent ones. testTo: where a test goes; empty when no address is set. perDay: how many may go out in 24 hours, room: how many of them are left. */
 export interface AdminMail { templates: MailTemplate[]; mailings: AdminMailing[]; testTo: string[]; most: number; perDay: number; room: number }
-/** Who a weekly mail says it is from: a name and a postal address, as the law asks. */
+/** every: days between two scheduled mails. next: the day of the next one, in Tokyo. */
+export interface MailTimes { every: number; next: string }
+/** When scheduled mails go out. first: the day of one, the others follow every so many days. hour: in Tokyo. */
+export interface MailPlan { every: number; first: string; hour: number }
+/** Who a scheduled mail says it is from: a name and a postal address, as the law asks. */
 export interface WeeklySender { name: string; address: string }
-/** /api/admin/mail-weekly. running: the feature is not stopped. key: Resend's key is there. on: people who have it. sent: of them, in the last 7 days. failed: whose last one did not go out. email: where a sample goes. */
-export interface AdminWeekly { running: boolean; key: boolean; sender: WeeklySender | null; on: number; sent: number; failed: number; email: string }
+/** /api/admin/mail-weekly. running: the feature is not stopped. key: Resend's key is there. on: people who have it. sent: of them, in the last 7 days. failed: whose last one did not go out. plan.first: the day of the next one. today: in Tokyo. wait: who the latest one has not reached yet. slower: who turned it on when it came less often and keeps that. perDay, room: how many people it can reach in a day, and one of them in all its days. email: where a sample goes. */
+export interface AdminWeekly { running: boolean; key: boolean; sender: WeeklySender | null; on: number; sent: number; failed: number; plan: MailPlan; today: string; most: number; wait: number; slower: number; perDay: number; room: number; email: string }
 /** /api/admin/mail-one: with whoever it did not reach, and why; people: whom a draft is for. */
 export interface AdminMailingPage extends AdminMailing { missed: { email: string; state: "failed" | "unsure" | "off"; error: string | null }[]; people: MailPerson[] }
 /** The answer to one step of the sending. error: why it stopped for now. */
@@ -265,7 +271,7 @@ export interface AdminPro { now: number; sale: ProSale; keys: { secret: boolean;
 
 /** The first row of the extension tables, the foot of the rail, the end of a blog post. */
 export type SponsorPlace = "table" | "rail" | "blog" | "github";
-/** What the administrator sets. on: the pages for sponsors are open and sponsors are shown; until then only an administrator sees any of it. Each place is open or paused on its own. all: the three on the site together. mail: the weekly mail, an issue; not sold yet. */
+/** What the administrator sets. on: the pages for sponsors are open and sponsors are shown; until then only an administrator sees any of it. Each place is open or paused on its own. all: the three on the site together. mail: the scheduled mail, an issue; not sold yet. */
 export interface SponsorPrices { on: boolean; places: Record<SponsorPlace, { price: number; open: boolean }>; all: { price: number; open: boolean }; mail: number }
 /** Days a place is taken, both included. */
 export interface SponsorTaken { place: SponsorPlace; start: string; ends: string }
@@ -291,7 +297,7 @@ export interface Sponsorship extends SponsorWords {
 /** GET /api/sponsor/mine, and the answer to every change there. */
 export interface MySponsorships { today: string; list: Sponsorship[]; wish: boolean }
 export interface AdminSponsorship extends Sponsorship { email: string; lang: Tongue; account: boolean }
-/** /api/admin/sponsors. The ones to look at first. wishes: how many people want to hear of the weekly mail. */
+/** /api/admin/sponsors. The ones to look at first. wishes: how many people want to hear of the scheduled mail. */
 export interface AdminSponsors { now: number; today: string; prices: SponsorPrices; list: AdminSponsorship[]; wishes: number }
 /** What a change there answers. error: why the mail to the sponsor did not go out. */
 export interface AdminSponsorDone { page: AdminSponsors; id: string; error: string | null }

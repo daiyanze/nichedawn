@@ -105,7 +105,7 @@ export default async function minePage(ctx: PageCtx) {
     <div class="spo spomine">
       {() => (one.value ? <One s={one.value} /> : <div class="spodone"><h1>You have no sponsorship yet</h1><p>Choose a place, see how it looks, and send it when you like it</p><p class="acts"><a class="btn primary" href={APPLY}>Choose a place</a></p></div>)}
       {() => { const rest = page.value.list.filter((s) => s !== one.value); return rest.length > 0 && <section><h2>Your other sponsorships</h2><ul class="spolog">{rest.map((s) => <li><span class="meta">{at(s.at)}</span><span><button type="button" class="linkbtn" onClick={() => pick(s.id)}><span translate="no">{s.name}</span></button> <span>{head(s)}</span></span></li>)}</ul></section>; }}
-      {() => page.value.wish && <p class="meta">We write to you when the weekly mail opens</p>}
+      {() => page.value.wish && <p class="meta">We write to you when the scheduled mail opens</p>}
       {() => one.value && <p class="meta"><span>Questions? Write to</span> <a href={`mailto:${SPONSOR.contact}`} translate="no">{SPONSOR.contact}</a></p>}
     </div>,
   );

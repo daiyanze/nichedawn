@@ -73,7 +73,7 @@ export default async function accountPage() {
   const reset = action(() => send<{ feed: string }>(`${PAGE}/feed`, {}, { clears }), { done: ({ feed }) => { change({ feed }); toast("New address, the old one no longer works"); } });
   const end = action((id: string) => send(`${PAGE}/session-end`, { id }, { clears }), { done: (_, id) => change({ sessions: p.peek().sessions.filter((s) => s.id !== id) }) });
   const mails = action((on: boolean) => send<{ mails: boolean }>(`${PAGE}/mails`, { on }, { clears }), { done: change });
-  const weekly = action((on: boolean) => send<{ weekly: boolean }>(`${PAGE}/weekly`, { on }, { clears }), { done: change });
+  const weekly = action((on: boolean) => send<Pick<AccountPage, "weekly" | "plan">>(`${PAGE}/weekly`, { on }, { clears }), { done: change });
   const tongue = action((lang: "en" | "zh") => send<{ lang: "en" | "zh" }>(`${PAGE}/lang`, { lang }, { clears }), { done: change });
   const sure = signal(false), stale = signal(false);
   const erase = action(() => send(`${PAGE}/delete`), {
@@ -150,8 +150,8 @@ export default async function accountPage() {
         <div class="setname"><h2>Mails</h2></div>
         <div>
           {first.weekly !== null && <On f="weekly"><div class="setrow">
-            <span><span>What changed in the week for the terms and extensions you follow</span><small>{() => (p.value.weekly ? "On. One mail on Mondays, none when nothing changed" : "Off. One mail on Mondays, none when nothing changed")}</small></span>
-            <button type="button" aria-label={() => (p.value.weekly ? "Turn off the weekly mail" : "Turn on the weekly mail")} disabled={() => weekly.busy.value} onClick={() => weekly.run(!p.peek().weekly)}>{() => (p.value.weekly ? "Turn off" : "Turn on")}</button>
+            <span><span>What changed for the terms and extensions you follow</span><small>{() => { const { every, next } = p.value.plan, how = every === 1 ? "every day" : `every ${every} days`; return p.value.weekly ? `On. One mail ${how}, the next on ${next}, none when nothing changed` : `Off. One mail ${how}, none when nothing changed`; }}</small></span>
+            <button type="button" aria-label={() => (p.value.weekly ? "Turn off the scheduled mail" : "Turn on the scheduled mail")} disabled={() => weekly.busy.value} onClick={() => weekly.run(!p.peek().weekly)}>{() => (p.value.weekly ? "Turn off" : "Turn on")}</button>
           </div></On>}
           <div class="setrow">
             <span><span>News about the service, such as planned maintenance</span><small>{() => (p.value.mails ? "On" : "Off")}</small></span>

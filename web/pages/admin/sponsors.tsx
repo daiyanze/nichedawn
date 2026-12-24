@@ -129,7 +129,7 @@ export default async function sponsorsPage(ctx: PageCtx) {
             </table>
           ) : <p class="meta">Nobody has asked for a place yet</p>)}
           <button type="button" onClick={() => go("add")}>Add one by hand</button>
-          {() => page.value.wishes > 0 && <p class="meta">{`${page.value.wishes} ${page.value.wishes === 1 ? "person wants" : "people want"} to know when the weekly mail opens`}</p>}
+          {() => page.value.wishes > 0 && <p class="meta">{`${page.value.wishes} ${page.value.wishes === 1 ? "person wants" : "people want"} to know when the scheduled mail opens`}</p>}
         </div>
         {() => one.value && <aside class="adone"><One s={one.value} /></aside>}
       </div>
@@ -173,7 +173,7 @@ export default async function sponsorsPage(ctx: PageCtx) {
           <Row name="All three together" per={`for ${SPONSOR.days} days`} get={() => draft.peek().all} put={(all) => set({ all })} />
           <Place p="github" />
           <tr><td><b>Chrome extension</b></td><td></td><td><span class="meta">Not open yet. It opens once the extension is in the Chrome Web Store</span></td></tr>
-          <Row name="Weekly mail" per="an issue" get={() => ({ price: draft.peek().mail })} put={(v) => set({ mail: v.price })} />
+          <Row name="Scheduled mail" per="an issue" get={() => ({ price: draft.peek().mail })} put={(v) => set({ mail: v.price })} />
         </tbody></table></div>
         <div class="adlimbar">
           {() => (sure.value

@@ -13,7 +13,7 @@ import { addDays, lastDay } from "../src/places";
 import { sponsorMail, type SponsorFacts, type SponsorNews } from "../src/sponsormail";
 import type { DayData, Gap, Verdict } from "../src/types";
 import { SCAN_RUNS, staleMessage } from "../src/watch";
-import { SAMPLE, weeklyMail, weekOf } from "../src/weeklymail";
+import { SAMPLE, weeklyMail } from "../src/weeklymail";
 
 const [dir = "mails", file, before] = process.argv.slice(2), host = new URL(HOME).host;
 
@@ -44,7 +44,7 @@ const mails: Record<string, Mail> = {
   "win-answer-en": winAnswer("en", { name: "Sample Tab Saver", text: "Hello,\n\nSample Tab Saver is on the Wins page now." }),
   "win-answer-zh": winAnswer("zh", { name: "Sample Tab Saver", text: "你好，\n\nSample Tab Saver 已经展示在成果页上。" }),
   "letter-en": letter({ lang: "en", subject: "Nichedawn will be down for a short while on 5 January", body: "Hello {name},\n\nNichedawn will be down on **5 January** from 02:00 to 02:30 (UTC).\n\n# What stays\n\n- Your account\n- The list you follow\n\nMore on the [blog](https://nichedawn.com/blog)." }, { name: "Dana", email: "dana@example.com" }, { page: `${HOME}/app/mail-off?k=sample`, press: `${HOME}/api/mail-off?k=sample` }),
-  ...Object.fromEntries((["en", "zh"] as const).map((l) => [`weekly-${l}`, weeklyMail(l, weekOf(Date.parse("2026-12-21T00:30:00Z")), SAMPLE, { name: "Sample Works", address: "1-2-3 Sample, Tokyo 100-0000" }, { page: `${HOME}/app/mail-off?k=sample&of=weekly`, press: `${HOME}/api/mail-off?k=sample&of=weekly` }, "2026-12-10")])),
+  ...Object.fromEntries((["en", "zh"] as const).map((l) => [`weekly-${l}`, weeklyMail(l, { from: "2026-12-14", to: "2026-12-20" }, SAMPLE, { name: "Sample Works", address: "1-2-3 Sample, Tokyo 100-0000" }, { page: `${HOME}/app/mail-off?k=sample&of=weekly`, press: `${HOME}/api/mail-off?k=sample&of=weekly` }, "2026-12-10")])),
   alerts: alertMail(day, dayAlerts(day, await read(before)), HOME),
   "scan-missing": notice({ ...staleMessage("2026-12-20", Date.parse("2026-12-22T00:30:00Z"))!, action: { label: "See the scan's runs on GitHub", href: SCAN_RUNS } }),
 };

@@ -45,7 +45,7 @@ export default async function sponsorPage() {
           {deal && <li><Where of="all" /><div><h3>All three together</h3><p>{savedWords(deal)}</p></div><div class="spocost"><Price n={deal.price} was={deal.was} per={`for ${SPONSOR.days} days`} /><a href={`${APPLY}?place=all`}>{`Free from ${dayWords(firstFree(f.taken, SITE, f.first), "en", f.today)}`}</a></div></li>}
           <Place p="github" f={f} />
           <li><Where of="panel" /><div><h3>Chrome extension</h3><p>At the foot of our side panel. It opens once the extension is in the Chrome Web Store</p></div><div class="spocost"><span class="meta">Not open yet</span></div></li>
-          <li><Where of="mail" /><div><h3>Weekly mail</h3><p>For people who asked for it, one sponsor in each, after the text</p></div><div class="spocost"><Price n={prices.mail} per="an issue" /><a href={`${APPLY}?place=mail`}>Not open yet, tell me when it is</a></div></li>
+          <li><Where of="mail" /><div><h3>Scheduled mail</h3><p>For people who asked for it, one sponsor in each, after the text</p></div><div class="spocost"><Price n={prices.mail} per="an issue" /><a href={`${APPLY}?place=mail`}>Not open yet, tell me when it is</a></div></li>
         </ul>
       </section>
       <section class="sposteps">

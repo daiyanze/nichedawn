@@ -29,7 +29,7 @@ import { hmac } from "./tokens";
 import type { TermIndex } from "./types";
 import { tokyoDay } from "./watch";
 
-export interface WeeklyEnv extends MailingEnv { DB?: Db; RESEND_KEY?: string }
+export interface WeeklyEnv extends MailingEnv { DB?: Db; RESEND_KEY?: string; STAGE?: string }
 const FEATURE = "weekly" satisfies Feature;
 
 const all = async <T>(db: AccountsDb, sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
@@ -221,6 +221,9 @@ async function resend(key: string, to: string, m: Mail, once: string, post: type
   return { error, again: stop || r.status >= 500, stop, why: said?.message };
 }
 
+/** Staging only, where the key is never there (staging.ts). */
+const canTry = (env: WeeklyEnv) => env.STAGE === "staging" && !!env.EMAIL && !env.RESEND_KEY;
+
 /** One of them is over before the next begins. */
 const daysFor = (p: MailPlan) => Math.min(WEEKLY.days, p.every);
 
@@ -231,14 +234,16 @@ const ready = async (env: WeeklyEnv, now: number) => ({ running: !isOff((await r
  * From the cron trigger of each hour. At the hour that is set, on the day of a mail and for whoever is left on the next days, up to WEEKLY.perRun
  * people a day. Each is marked as dealt with before their mail goes out: a run that is cut off leaves somebody without a mail, never with two.
  * Whom it does not reach in time gets those days with the next one. Returns how many went out.
+ * trial: the button on staging, which has no cron trigger and no key: as if the day and the hour had come, through Cloudflare, which staging.ts lets reach
+ * its administrators only. Nothing else is different.
  */
-export async function sendWeekly(env: WeeklyEnv, read: Read, now = Date.now(), post: typeof fetch = fetch): Promise<number> {
+export async function sendWeekly(env: WeeklyEnv, read: Read, now = Date.now(), post: typeof fetch = fetch, trial = false): Promise<number> {
   const db = env.ACCOUNTS;
-  if (!db || !env.DB || !env.AUTH_SECRET || !env.RESEND_KEY) return 0;
-  const plan = await planOf(db), day = issueOf(plan, now), { today, hour } = clock(now);
+  if (!db || !env.DB || !env.AUTH_SECRET || !(env.RESEND_KEY || (trial && canTry(env)))) return 0;
+  const set = await planOf(db), plan = trial ? { ...set, first: tokyoDay(now), hour: clock(now).hour } : set, day = issueOf(plan, now), { today, hour } = clock(now);
   if (!day || hour !== plan.hour || between(day, today) >= daysFor(plan)) return 0;
-  const { running, key, sender } = await ready(env, now);
-  if (!running || !key || !sender) return 0;
+  const { running, sender } = await ready(env, now);
+  if (!running || !sender) return 0;
   const people = await all<{ id: string; email: string; lang: MailLang | null; at: number; week: string }>(db, `SELECT u.id, u.email, u.lang, w.at, w.week FROM (SELECT * FROM weekly WHERE ${DUE}) w JOIN user u ON u.id = w.user_id
     WHERE coalesce(u.banned, 0) = 0 ORDER BY w.week, w.at LIMIT ?3`, day, plan.every, WEEKLY.perRun);
   if (!people.length) return 0;
@@ -258,7 +263,7 @@ export async function sendWeekly(env: WeeklyEnv, read: Read, now = Date.now(), p
       const list = await listOf(db, p.id), news = newsOf(list, idx, await followed(env.DB, list.i, now), w);
       if (!some(news)) continue;
       const m = weeklyMail(p.lang ?? "en", w, news, sender, await offLinks(env.AUTH_SECRET, p.id, FEATURE), tokyoDay(p.at));
-      const r = await resend(env.RESEND_KEY!, p.email, m, (await hmac(env.AUTH_SECRET, `weekly:${day}:${p.id}`)).slice(0, 40), post);
+      const r: Sent = trial ? { error: await sendMail(env.EMAIL!, [p.email], m) } : await resend(env.RESEND_KEY!, p.email, m, (await hmac(env.AUTH_SECRET, `weekly:${day}:${p.id}`)).slice(0, 40), post);
       if (r.error) {
         console.error("scheduled mail not sent:", r.error);
         if (r.again) await back(r.error);
@@ -316,7 +321,7 @@ export async function weeklyApi(env: WeeklyEnv, me: Person, what: string, b: Rec
       all<{ on: number; sent: number; failed: number; slower: number }>(db, `SELECT count(*) AS "on", coalesce(sum(sent > ?), 0) AS sent, coalesce(sum(error IS NOT NULL), 0) AS failed, coalesce(sum(every > ?), 0) AS slower FROM weekly WHERE off_at IS NULL`, now - 7 * 86400_000, plan.every),
       open ? all<{ wait: number }>(db, `SELECT count(*) AS wait FROM weekly WHERE ${DUE}`, day, plan.every) : [{ wait: 0 }],
     ]);
-    return { ...r, ...c, ...left, plan: { ...plan, first: nextIssue(plan, now) }, today, most: WEEKLY.most, perDay: WEEKLY.perRun, room: WEEKLY.perRun * daysFor(plan), email: me.email };
+    return { ...r, ...c, ...left, plan: { ...plan, first: nextIssue(plan, now) }, today, most: WEEKLY.most, perDay: WEEKLY.perRun, room: WEEKLY.perRun * daysFor(plan), trial: canTry(env), email: me.email };
   };
   switch (what) {
     case "mail-weekly":
@@ -339,6 +344,15 @@ export async function weeklyApi(env: WeeklyEnv, me: Person, what: string, b: Rec
       await all(db, "INSERT INTO settings (key, value, at) VALUES ('weekly-plan', ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at", JSON.stringify(p), now);
       await all(db, "INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, 'mail-weekly-plan', ?)", now, me.id, `${every} ${first} ${hour}`);
       return page();
+    }
+    case "mail-weekly-now": {
+      if (!canTry(env)) throw new MailError(404, "Not found.");
+      const { running, sender } = await ready(env, now), today = tokyoDay(now), { every } = await planOf(db);
+      if (!running || !sender) throw new MailError(400, "Start the feature and fill in the sender first.");
+      // as if everybody's last mail had come one interval ago, so that it can be tried again and again
+      await all(db, "UPDATE weekly SET week = date(?1, '-' || max(every, ?2) || ' days'), error = NULL WHERE off_at IS NULL", today, every);
+      const [{ due }] = await all<{ due: number }>(db, `SELECT count(*) AS due FROM weekly WHERE ${DUE}`, today, every);
+      return { due, sent: await sendWeekly(env, read, now, post, true), page: await page() };
     }
     case "mail-weekly-sample": {
       if (!env.RESEND_KEY && !env.EMAIL) throw new MailError(503, "This copy of the site cannot send mail.");

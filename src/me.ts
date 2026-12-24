@@ -12,15 +12,15 @@ export type Limit = number | null;
 export interface Rules { on: boolean; features: Record<Feature, Limits>; holds?: Holds; caps?: Caps }
 /**
  * What nobody gets past in a day, whatever they pay; not saved yet: LIMITS.caps in config.ts. rows: how many extensions the lists, searches
- * and pages hand to one person. network: the same for all free accounts behind one connection. check, download: uses by one person. live: pages of the store read for everybody together.
+ * and pages hand to one person. month: the same in LIMITS.monthDays days for one account. network: the same for all free accounts behind one connection. check, download: uses by one person. live: pages of the store read for everybody together.
  */
-export interface Caps { rows: { visitor: number; member: number; pro: number }; network: number; check: number; download: number; live: number }
+export interface Caps { rows: { visitor: number; member: number; pro: number }; month: { member: number; pro: number }; network: number; check: number; download: number; live: number }
 /** How many extensions fit on a list of My extensions (mine.ts), with a login and with Pro. Not saved yet: MINE in config.ts. */
 export interface Holds { member: number; pro: number }
 /** For somebody without a login, with one, and with Pro. */
 export interface Limits { visitor: Limit; member: Limit; pro: Limit }
-/** The 429 of somebody who used up a day's uses. cap: nothing that can be bought by the use goes past it (Caps). rows: it is the rows that are used up, and the limits are in rows. resets: when the next day begins, in ms. member: what a login gives, for somebody without one. pro: what Pro gives, for somebody with a login and without it. */
-export interface DayOver { error: string; feature: Feature; limit: number; resets: number; member: { limit: Limit } | null; pro: { limit: Limit } | null; credits?: OverCredits | null; cap?: true; rows?: true }
+/** The 429 of somebody who used up a day's uses. cap: nothing that can be bought by the use goes past it (Caps). rows: it is the rows that are used up, and the limits are in rows. month: those of the last LIMITS.monthDays days. resets: when the next day begins, in ms. member: what a login gives, for somebody without one. pro: what Pro gives, for somebody with a login and without it. */
+export interface DayOver { error: string; feature: Feature; limit: number; resets: number; member: { limit: Limit } | null; pro: { limit: Limit } | null; credits?: OverCredits | null; cap?: true; rows?: true; month?: true }
 /** Credits at the end of a day's uses, for somebody with a login: what one more use takes, how many they have, and whether they can buy some. null: this feature takes none, or there are none to have. */
 export interface OverCredits { cost: number; left: number; sold: boolean }
 /** The languages the site is in. A person's is null until a page has told it. */
@@ -100,7 +100,7 @@ export interface AdminUserPage extends AdminUser {
   /** the limits stop people; false while uses are only counted */
   inForce: boolean;
   /** extensions handed to them today, and how many a day they may get at most */
-  rows: { today: number; limit: Limit };
+  rows: { today: number; limit: Limit; month: number; monthLimit: Limit };
   /** until when they have Pro, in ms */
   pro: number | null;
   /** how many credits they have left */

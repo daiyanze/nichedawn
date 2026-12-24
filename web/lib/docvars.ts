@@ -31,6 +31,7 @@ export function docVars(): Record<string, string> {
     sessionDays: n(LOGIN.sessionDays),
     usesDays: n(LOGIN.keepUsesDays),
     visitorDays: n(LIMITS.keepVisitorDays),
+    rowsDays: n(LIMITS.monthDays),
     trafficDays: n(TRAFFIC.keepDays),
     requestDays: n(REQUESTS.days),
     requestKeepDays: n(REQUESTS.keepDays),

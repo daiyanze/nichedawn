@@ -58,7 +58,7 @@ import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEnt
 import { featuresOf, givesRows, internal, ROW_TOOLS, ROWS_HEADER, rowsIn, useAt } from "./features";
 import type { Feature, OverCredits, Rules } from "./me";
 import { giveBack, takeCredits } from "./credits";
-import { capOf, capOver, dayOver, limitOf, liveSpent, mcpNeedsToken, overText, rowsText, rulesOf, sweepVisitors, takeRows, Use } from "./rules";
+import { capOf, capOver, dayOver, limitOf, liveSpent, mcpNeedsToken, overText, rowsOver, rowsText, rulesOf, sweepVisitors, takeRows, Use } from "./rules";
 import { health } from "./healthz";
 import { digest } from "./digest";
 import { HOME, moved, STATUS_PAGE } from "./home";
@@ -469,14 +469,14 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   const feature = data ? useAt(req, url) : null, seen = featureOf(req, url), spent = feature && (rules?.on || seen) ? await spend(feature) : null;
   // a file opened from a link has no page to say it on: back to the page of the files, which does
   if (spent && !spent.ok && feature === "download") return withCookies(new Response(null, { status: 303, headers: { Location: `${APP}/export?over=1`, "Cache-Control": "no-store" } }), caller?.cookies ?? []);
-  if (spent && !spent.ok) return withCookies(spent.cap ? capOver(rules!, feature!, caller, spent.cap, false, now) : dayOver(rules!, feature!, caller, now, spent.credits ?? null), caller?.cookies ?? []);
+  if (spent && !spent.ok) return withCookies(spent.cap ? capOver(rules!, feature!, caller, spent.cap, now) : dayOver(rules!, feature!, caller, now, spent.credits ?? null), caller?.cookies ?? []);
   let res = await answer(req, url, env, ctx, caller, tool, read, spent);
   if (data && givesRows(url.pathname) && res.ok) {
     const cap = rules && (await takeRows(req, env, rules, caller, Math.max(1, Number(res.headers.get(ROWS_HEADER))), need === "feed", now));
     if (cap !== null) {
       spent?.undo();
       if (caller) ctx.waitUntil(countLimited(env, caller, now).catch((e) => console.error("count:", e)));
-      return withCookies(capOver(rules!, feature ?? "lists", caller, cap, true, now), caller?.cookies ?? []);
+      return withCookies(rowsOver(rules!, feature ?? "lists", caller, cap, now), caller?.cookies ?? []);
     }
     res = new Response(res.body, res);
     res.headers.delete(ROWS_HEADER);

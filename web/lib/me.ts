@@ -16,7 +16,8 @@ export const readMe = async (): Promise<Me> => {
 /** Settles once the first answer is in. */
 export const ready = readMe();
 
-const shut = (f: Feature) => !!me.peek().closed?.includes(f);
+/** Closed to this person at the moment. */
+export const shut = (f: Feature) => !!me.peek().closed?.includes(f);
 /** What stands in the way of a page (its address from the app's root): a login, or that it is closed to everybody for now. Null: nothing. */
 export function closedPage(path: string): "login" | "off" | null {
   const { login, user } = me.peek(), of = pageFeatures(path);

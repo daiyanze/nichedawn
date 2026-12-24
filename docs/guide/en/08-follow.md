@@ -1,7 +1,7 @@
 ---
 title: Alerts, data and agents
 group: Use the site
-description: Follow the scan without opening the site, download everything, or hand it to an AI agent
+description: Follow the scan without opening the site, or hand it to an AI agent
 ---
 # Alerts, data and agents
 
@@ -40,18 +40,7 @@ An alert is a term the scan newly called Build now or Watch, or a new opening (a
 
 [Alerts and data](/export) lists the latest alerts.
 
-## Downloads
-
-Everything the pages show can be downloaded from [Alerts and data](/export):
-
-| File | What is in it |
-| --- | --- |
-| `terms.csv` | every checked term on every day: entrants, their users, leader users, verdict, score |
-| `days.json`, `terms.json` | the index of scans and of terms by day |
-| `feed.json` | the alerts |
-| `runs/<day>/…` | one scan: `day.json`, `judged.csv`, `report.csv`, `new.csv`, `gaps.json`, `summary.md` |
-
-The files are plain JSON, CSV and Markdown.
+## Limits
 
 Some parts of the site can ask you to log in, or can be used a number of times a day. When that happens the page says so, and when the next ones come.
 

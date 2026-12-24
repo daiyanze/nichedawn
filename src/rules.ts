@@ -51,11 +51,15 @@ export function readRules(v: unknown): Rules | string {
 
 function readCaps(v: unknown): Caps | string {
   const c = (v && typeof v === "object" ? v : {}) as Record<string, unknown>, r = (c.rows && typeof c.rows === "object" ? c.rows : {}) as Record<string, unknown>;
-  const caps = { rows: { visitor: r.visitor, member: r.member, pro: r.pro }, network: c.network, check: c.check, download: c.download, live: c.live } as Caps;
-  const { rows, network, check, download, live } = caps;
-  if (![rows.visitor, rows.member, rows.pro, network, check, download, live].every((n) => isLimit(n) && n)) return `Give a whole number from 1 to ${LIMITS.most}.`;
+  // a page from before there was a limit for the month sends none
+  const m = (c.month && typeof c.month === "object" ? c.month : LIMITS.caps.month) as Record<string, unknown>;
+  const caps = { rows: { visitor: r.visitor, member: r.member, pro: r.pro }, month: { member: m.member, pro: m.pro }, network: c.network, check: c.check, download: c.download, live: c.live } as Caps;
+  const { rows, month, network, check, download, live } = caps;
+  if (![rows.visitor, rows.member, rows.pro, month.member, month.pro, network, check, download, live].every((n) => isLimit(n) && n)) return `Give a whole number from 1 to ${LIMITS.most}.`;
   if (rows.visitor > rows.member) return "Somebody with a login cannot get less than somebody without one.";
   if (rows.member > rows.pro) return "Somebody with Pro cannot get less than somebody without it.";
+  if (month.member > month.pro) return "Somebody with Pro cannot get less than somebody without it.";
+  if (month.member < rows.member || month.pro < rows.pro) return `${LIMITS.monthDays} days cannot get less than one day.`;
   if (network < rows.member) return "One connection cannot get less than one account.";
   return caps;
 }
@@ -98,8 +102,8 @@ export async function liveSpent(env: Partial<AuthEnv>, now = Date.now()): Promis
   return read !== null && read >= capsOf(rules).live;
 }
 
-/** What nobody gets past in a day, as it is set. */
-export const capsOf = (rules: Rules): Caps => rules.caps ?? LIMITS.caps;
+/** What nobody gets past in a day, as it is set. Caps saved before there was one of them have its first number. */
+export const capsOf = (rules: Rules): Caps => ({ ...LIMITS.caps, ...rules.caps });
 
 export async function saveRules(env: AuthEnv, admin: string, rules: Rules, now = Date.now()) {
   const had = (await rulesOf(env, now, true)).rules;
@@ -157,18 +161,32 @@ export class Use {
   async undo() { await all(this.db, `UPDATE ${this.table} SET n = n - 1 WHERE ${this.key} = ? AND day = ? AND feature = ? AND n > 0`, this.who, this.day, this.feature); }
 }
 
+/** Rows used up: how many there are, and until when. month: it is those of LIMITS.monthDays days. */
+export interface RowsOver { limit: number; resets: number; month?: true }
+
+/** Whether somebody's rows of the last LIMITS.monthDays days, today included, are used up; then until the first day on which enough of them are out of that time. */
+async function monthOver(db: AccountsDb, user: string, limit: number, now: number): Promise<RowsOver | null> {
+  const days = await all<{ day: string; n: number }>(db, "SELECT day, n FROM feature_uses WHERE user_id = ? AND day >= ? AND feature = 'rows' ORDER BY day", user, dayOf(now - (LIMITS.monthDays - 1) * DAY));
+  let sum = days.reduce((a, d) => a + d.n, 0);
+  if (sum < limit) return null;
+  for (const d of days) if ((sum -= d.n) < limit) return { limit, resets: Date.parse(d.day) + LIMITS.monthDays * DAY, month: true };
+  return { limit, resets: nextDay(now), month: true };
+}
+
 /**
- * Counts the rows of an answer that is ready to go out. Gives the number of rows a day that is used up already, or null: it may go.
+ * Counts the rows of an answer that is ready to go out. Gives what is used up already, or null: it may go.
  * The answer that crosses the line still goes, so nobody loses half a page. Free accounts also count together by their connection, so
  * that ten of them do not get ten times as much; not where the connection is not the person's own (`shared`: AI apps, feed readers).
  * A count that cannot be written stops nobody.
  */
-export async function takeRows(req: Request, env: AuthEnv, rules: Rules, c: Caller | null, n: number, shared: boolean, now = Date.now()): Promise<number | null> {
+export async function takeRows(req: Request, env: AuthEnv, rules: Rules, c: Caller | null, n: number, shared: boolean, now = Date.now()): Promise<RowsOver | null> {
   if (n <= 0) return null;
   const free = !rules.on || c?.person.role === "admin", caps = capsOf(rules), own = caps.rows[!c ? "visitor" : c.pro ? "pro" : "member"];
   try {
-    if (!(await (await Use.of(req, env, c, "rows", now)).take(free ? null : own, n))) return own;
-    if (c && !c.pro && !shared && !free && !(await (await Use.of(req, env, null, "network", now)).take(caps.network, n))) return caps.network;
+    const over = c && !free ? await monthOver(env.ACCOUNTS!, c.person.id, caps.month[c.pro ? "pro" : "member"], now) : null;
+    if (over) return over;
+    if (!(await (await Use.of(req, env, c, "rows", now)).take(free ? null : own, n))) return { limit: own, resets: nextDay(now) };
+    if (c && !c.pro && !shared && !free && !(await (await Use.of(req, env, null, "network", now)).take(caps.network, n))) return { limit: caps.network, resets: nextDay(now) };
   } catch (e) {
     console.error("count:", e);
   }
@@ -181,15 +199,21 @@ export const nextDay = (now: number) => (Math.floor(now / DAY) + 1) * DAY;
 /** The words for somebody who has used up a day's uses. */
 export const overText = (limit: number) => `That was all for today: ${limit} a day. It starts again at 00:00 UTC.`;
 /** The same for the rows. */
-export const rowsText = (limit: number) => `That was all for today: the lists and pages give ${limit} extensions a day. It starts again at 00:00 UTC.`;
+export const rowsText = ({ limit, resets, month }: RowsOver) => (month
+  ? `That was all for now: the lists and pages give ${limit} extensions in ${LIMITS.monthDays} days. It goes on at 00:00 UTC on ${dayOf(resets)}.`
+  : `That was all for today: the lists and pages give ${limit} extensions a day. It starts again at 00:00 UTC.`);
 export function dayOver(rules: Rules, feature: Feature, c: Caller | null, now = Date.now(), credits: OverCredits | null = null): Response {
   const limit = limitOf(rules, feature, c) ?? 0, cap = capOf(rules, feature, c), member = setFor(rules, feature, "member"), pro = setFor(rules, feature, "pro");
   return over({ error: overText(limit), feature, limit, resets: nextDay(now), member: c ? null : { limit: member }, pro: c && !c.pro && more(pro, limit) ? { limit: pro } : null, credits, ...(cap !== null && limit >= cap && { cap: true }) }, now);
 }
-/** The 429 for `limit` rows used up (takeRows), or for the uses nobody gets past. */
-export function capOver(rules: Rules, feature: Feature, c: Caller | null, limit: number, rows: boolean, now = Date.now()): Response {
-  const r = capsOf(rules).rows;
-  return over({ error: rows ? rowsText(limit) : overText(limit), feature, limit, resets: nextDay(now), member: rows && !c ? { limit: r.member } : null, pro: rows && c && !c.pro && r.pro > limit ? { limit: r.pro } : null, cap: true, ...(rows && { rows: true }) }, now);
+/** The 429 for the uses nobody gets past. */
+export function capOver(rules: Rules, feature: Feature, c: Caller | null, limit: number, now = Date.now()): Response {
+  return over({ error: overText(limit), feature, limit, resets: nextDay(now), member: null, pro: null, cap: true }, now);
+}
+/** The 429 for rows used up (takeRows). */
+export function rowsOver(rules: Rules, feature: Feature, c: Caller | null, o: RowsOver, now = Date.now()): Response {
+  const { rows, month } = capsOf(rules), pro = o.month ? month.pro : rows.pro;
+  return over({ error: rowsText(o), feature, limit: o.limit, resets: o.resets, member: c ? null : { limit: rows.member }, pro: c && !c.pro && pro > o.limit ? { limit: pro } : null, cap: true, rows: true, ...(o.month && { month: true }) }, now);
 }
 function over(body: DayOver, now: number): Response {
   const { resets } = body;

@@ -4,7 +4,7 @@
  */
 import { sameSite, type Caller } from "./account";
 import type { AccountsDb, AuthEnv } from "./auth";
-import { ADMIN } from "./config";
+import { ADMIN, LIMITS } from "./config";
 import { nearlyFull, tooManyErrors } from "./alarm";
 import { FEATURES } from "./features";
 import { missingTable, type Db } from "./items";
@@ -81,7 +81,7 @@ async function users(db: AccountsDb, url: URL, now: number, limit: number): Prom
 
 async function one(env: AuthEnv, id: string, now: number): Promise<AdminUserPage | null> {
   const db = env.ACCOUNTS!, day = dayOf(now), { usual, odd } = await measure(db, now);
-  const [{ rules }, [r], tokens, sessions, days, used, log, pro, credits] = await Promise.all([
+  const [{ rules }, [r], tokens, sessions, days, used, log, pro, credits, [seen]] = await Promise.all([
     rulesOf(env, now, true),
     all<Row>(db, `SELECT ${COLS} FROM user u WHERE u.id = ?`, day, id),
     all<AdminUserPage["tokenList"][number]>(db, "SELECT name, tail, used FROM token WHERE user_id = ? AND kind = 'full' ORDER BY created DESC", id),
@@ -90,10 +90,11 @@ async function one(env: AuthEnv, id: string, now: number): Promise<AdminUserPage
     all<{ id: string; n: number; today: number }>(db, "SELECT feature AS id, sum(n) AS n, sum(CASE WHEN day = ? THEN n ELSE 0 END) AS today FROM feature_uses WHERE user_id = ? AND day > ? GROUP BY feature", day, id, dayOf(now - ADMIN.userDays * 86400_000)),
     all<AdminUserPage["log"][number]>(db, "SELECT l.at, l.what, u.email AS admin FROM admin_log l LEFT JOIN user u ON u.id = l.admin WHERE l.target = ? ORDER BY l.at DESC LIMIT 5", id),
     proUntil(db, id, now), creditsLeft(db, id, now),
+    all<{ n: number }>(db, "SELECT coalesce(sum(n), 0) AS n FROM feature_uses WHERE user_id = ? AND feature = 'rows' AND day > ?", id, dayOf(now - LIMITS.monthDays * 86400_000)),
   ]);
   if (!r) return null;
   const features = FEATURES.map((f) => { const x = used.find((u) => u.id === f); return { id: f, n: x?.n ?? 0, today: x?.today ?? 0, limit: setFor(rules, f, r.role === "admin" ? "admin" : pro ? "pro" : "member") }; }).sort((a, b) => b.today - a.today || b.n - a.n);
-  return { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, features, inForce: rules.on, rows: { today: used.find((u) => u.id === "rows")?.today ?? 0, limit: r.role === "admin" ? null : capsOf(rules).rows[pro ? "pro" : "member"] }, pro, credits: credits.left, resets: nextDay(now), log };
+  return { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, features, inForce: rules.on, rows: { today: used.find((u) => u.id === "rows")?.today ?? 0, limit: r.role === "admin" ? null : capsOf(rules).rows[pro ? "pro" : "member"], month: seen.n, monthLimit: r.role === "admin" ? null : capsOf(rules).month[pro ? "pro" : "member"] }, pro, credits: credits.left, resets: nextDay(now), log };
 }
 
 /** What the scan's database says; a table that is not there yet is empty. */

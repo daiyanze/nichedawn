@@ -146,7 +146,7 @@ describe("the settings", () => {
     // as it was saved before there was Pro
     for (const f of FEATURES) delete (saved.features[f] as Partial<Limits>).pro;
     s.rows("UPDATE settings SET value = ? WHERE key = 'rules'", JSON.stringify(saved));
-    for (const f of ["0013_limits_set", "0014_limits_lower", "0015_limits_lower_again", "0022_pro_lower"]) for (const x of (await Bun.file(`migrations/accounts/${f}.sql`).text()).replace(/^--.*$/gm, "").split(";")) if (x.trim()) s.rows(x);
+    for (const f of ["0013_limits_set", "0014_limits_lower", "0015_limits_lower_again", "0022_pro_lower", "0025_downloads_closed"]) for (const x of (await Bun.file(`migrations/accounts/${f}.sql`).text()).replace(/^--.*$/gm, "").split(";")) if (x.trim()) s.rows(x);
     expect((await boss.json<AdminLimits>(LIST)).rules).toEqual({ on: true, features: LIMITS.first });
   });
   test("every feature has a first setting, and every page of the app's rail belongs to one", async () => {

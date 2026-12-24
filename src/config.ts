@@ -173,7 +173,7 @@ export const LOGIN = {
 const DATA = { visitor: 0, member: 5, pro: 100 }, ONCE = { visitor: 0, member: 2, pro: 50 }, READ = { visitor: 0, member: null, pro: null };
 export const LIMITS = {
   first: {
-    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: DATA, extension: READ, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: { visitor: 0, member: 15, pro: 300 }, publisher: DATA, ports: ONCE, signals: ONCE,
+    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: DATA, extension: READ, compare: DATA, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: { visitor: 0, member: 15, pro: 300 }, publisher: DATA, ports: ONCE, signals: ONCE,
     reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, download: { visitor: 0, member: 0, pro: 1 }, mcp: { visitor: 0, member: 5, pro: 150 },
   } as Record<Feature, Limits>,
   // stopped for everybody until the administrator starts them (switches.ts)

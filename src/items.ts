@@ -198,7 +198,7 @@ export async function devItems(db: Db, id: string): Promise<ItemHit[]> {
 }
 
 /** The day tables (entrants, judged, gaps, new_items) come from the daily scan and may be missing: then there is nothing to show from them. */
-async function maybe<T>(q: Promise<T[]>): Promise<T[]> {
+export async function maybe<T>(q: Promise<T[]>): Promise<T[]> {
   try {
     return await q;
   } catch (e) {
@@ -230,7 +230,7 @@ async function termsOf(db: Db, x: ItemRow): Promise<TermSeen[]> {
 /** Most changes listed for one extension. */
 export const CHANGES_MAX = 30;
 
-interface DetailsRow { version: string | null; size: string | null; langs: number | null; mv: number | null; perms: string | null; hosts: string | null; optional: string | null;
+export interface DetailsRow { version: string | null; size: string | null; langs: number | null; mv: number | null; perms: string | null; hosts: string | null; optional: string | null;
   related: string | null; min_chrome: string | null; support: string | null; privacy: string | null; pub_name: string | null; read: string }
 
 const listOf = (v: string | null): string[] => {
@@ -241,6 +241,14 @@ const listOf = (v: string | null): string[] => {
     return [];
   }
 };
+
+/** A row of details as the pages have it. */
+export const detailsOf = (d: DetailsRow): ItemDetails => ({
+  version: d.version, size: d.size, langs: d.langs, mv: d.mv, perms: listOf(d.perms), hosts: listOf(d.hosts), optional: listOf(d.optional),
+  minChrome: d.min_chrome, support: d.support, privacy: d.privacy, pubName: d.pub_name, read: d.read,
+});
+/** Whether its page says it offers in-app purchases; null without a row: not read since the scan keeps it. */
+export const iapOf = (r: { iap: number } | undefined): boolean | null => (r ? r.iap === 1 : null);
 
 /** Its details, changes, ratings and the store's related extensions; all empty where the tables are not there yet. */
 async function moreOf(db: Db, id: string) {
@@ -253,11 +261,7 @@ async function moreOf(db: Db, id: string) {
   const ids = d ? listOf(d.related).filter((x) => ID.test(x)).slice(0, 20) : [];
   const found = ids.length ? await all<ItemHit>(db, `SELECT ${HIT} FROM items WHERE id IN (${ids.map((_, i) => `?${i + 1}`).join(",")})`, ...ids) : [];
   const by = new Map(found.map((x) => [x.id, x]));
-  const details: ItemDetails | null = d ? {
-    version: d.version, size: d.size, langs: d.langs, mv: d.mv, perms: listOf(d.perms), hosts: listOf(d.hosts), optional: listOf(d.optional),
-    minChrome: d.min_chrome, support: d.support, privacy: d.privacy, pubName: d.pub_name, read: d.read,
-  } : null;
-  return { details, iap: paid ? paid.iap === 1 : null, changes, ratings, related: ids.map((x) => by.get(x)).filter((x): x is ItemHit => !!x) };
+  return { details: d ? detailsOf(d) : null, iap: iapOf(paid), changes, ratings, related: ids.map((x) => by.get(x)).filter((x): x is ItemHit => !!x) };
 }
 
 /** Most keywords and similar extensions shown. */
@@ -286,7 +290,7 @@ async function keywordsOf(db: Db, x: ItemRow): Promise<Keyword[]> {
 }
 
 /** Extensions in the same category, from other publishers, with one of the longer words of its name. */
-async function similarOf(db: Db, x: ItemRow): Promise<ItemHit[]> {
+export async function similarOf(db: Db, x: ItemRow): Promise<ItemHit[]> {
   const words = [...grams(x.name)].filter((t) => !t.includes(" ")).slice(0, 6);
   if (!words.length) return [];
   const any = words.map((_, i) => `instr(lower(name), ?${i + 4}) > 0`).join(" OR ");

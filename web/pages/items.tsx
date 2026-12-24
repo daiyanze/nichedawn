@@ -6,11 +6,13 @@
 import { On } from "../components/on";
 import { stopped } from "../lib/stopped";
 import { BOARD, type AllRow, type Board, type BoardKind, type GoneRow, type NewRow, type RisingRow } from "../../src/boards";
+import { COMPARE_MAX } from "../../src/compare";
 import type { ItemHit } from "../../src/items";
 import { onCleanup, setQuery, signal } from "../../lean";
 import { dataTable, type Col } from "../components/datatable";
 import { Help, Stars } from "../components/ui";
 import { fmt, q, request, show, title } from "../lib/site";
+import { IAP, Iap, IAP_NOTE, type IapWord } from "../components/iap";
 import { HitTable, ItemName, Mono, ask } from "../components/extension";
 import { countSeen, SponsorLine } from "../components/sponsor";
 import { lang } from "../shell/i18n";
@@ -34,6 +36,8 @@ const ALL_COLS: Col<AllRow>[] = [
   { key: "updated", label: "updated", type: "date", cell: (x) => <Mono v={x.updated} /> },
   { key: "read", label: "read on", cell: (x) => <Mono v={x.read} /> },
   { key: "gone", label: "missing since", type: "date", cell: (x) => <Mono v={x.gone} /> },
+  // an answer kept from before this column has none
+  { key: "iap", label: "in-app purchases", type: "cat", choice: (v) => IAP[v as IapWord] ?? v, cell: (x) => <Iap v={x.iap} /> },
 ];
 
 /** Over the first row of these tables: who sponsors them, once the rows are there. */
@@ -136,6 +140,8 @@ export default async function itemsPage() {
         {" "}<b>Left the store</b>: extensions missing from the list; only ones the scan had read have a name to show.
         {" "}<b>Rising</b>: the latest user count against the one before it, for extensions read in the last {BOARD.risingDays} days; compare the gain a day, not the gain. Fastest growth counts extensions that had {BOARD.rateFloor}+ users.
         {" "}Click a column to sort by it; the boxes under the heads filter the rows: words, a smallest and a largest number, or days (2026, 2026-12 or 2026-12-05).
+        {" "}<b>In-app purchases</b>: <span>{IAP_NOTE}</span>
+        <On f="compare">{" "}<span>{`Tick up to ${COMPARE_MAX} extensions to see them side by side.`}</span></On>
       </Help>}
     </h1>
   );

@@ -903,3 +903,34 @@ span.spologo:empty{background:var(--pill)}
 .lost p{margin:8px 0 0;font-size:15px;line-height:1.6;color:var(--text-secondary);text-wrap:balance}
 .lost .lostgo{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:24px}.lostgo :is(a,button){cursor:pointer}#app .lostgo :is(a,button){min-height:36px;padding:0 16px}
 @media (max-width:860px){#app .lostgo :is(a,button){min-height:44px}}
+
+/* ticking extensions to compare (components/tick.tsx): the box before a name, and the bar with the ones ticked */
+.tick{display:inline-flex;align-items:center;margin:-6px 2px -6px -6px;padding:6px;vertical-align:middle}.tick input{margin:0;width:14px;height:14px;opacity:.55}
+.tick input:is(:checked,:hover,:focus-visible){opacity:1}tr:hover .tick input{opacity:1}
+.panel{position:relative}
+.cmpdock{position:absolute;z-index:20;left:24px;right:24px;bottom:16px;display:flex;justify-content:center;pointer-events:none}.cmpdock[hidden]{display:none}
+.cmpbar{pointer-events:auto;box-sizing:border-box;max-width:100%;display:flex;align-items:center;gap:16px;padding:8px 8px 8px 12px;border-radius:12px;background:var(--raised);box-shadow:0 0 0 1px var(--line),0 8px 24px rgb(0 0 0/.18)}
+.cmpbar ul{display:flex;gap:4px 12px;min-width:0;margin:0;padding:0;list-style:none}.cmpbar li{display:flex;align-items:center;min-width:0}.cmpbar .ico{margin:0 6px 0 0}
+.cmpname{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmpbar li button,.cmphead button{flex:none;width:24px;height:24px;min-height:0;padding:0;justify-content:center;background:none;color:var(--text-secondary)}:is(.cmpbar li,.cmphead) button:hover{background:var(--pill-h);color:var(--text-primary)}:is(.cmpbar li,.cmphead) button svg{width:12px;height:12px}
+.cmpgo{display:flex;align-items:center;gap:8px;flex:none;white-space:nowrap}
+.cmpbar .primary{background:var(--accent);color:var(--on-accent)}.cmpbar .primary:disabled{opacity:.5}
+.panel:has(.cmpdock:not([hidden])) #app{padding-bottom:96px}body:has(.cmpdock:not([hidden])) #toast{bottom:84px}
+/* side by side (/compare): a column for each extension */
+.cmp table{table-layout:fixed}.cmp thead td{width:160px}.cmp thead :is(td,th){border-bottom:0;padding:0 8px 8px;background:var(--surface-1);white-space:normal;vertical-align:top;position:sticky;top:0;z-index:2}
+.cmphead{display:flex;align-items:center;gap:8px}.cmphead .ico{margin:0}.cmphead .t{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--text-primary);font-weight:600;text-decoration:none}.cmphead .t:hover{text-decoration:underline}
+.cmp tbody th{position:static;box-shadow:none;border-bottom:1px solid var(--grid);background:none;white-space:normal;font-weight:400;color:var(--text-secondary);vertical-align:top}
+.cmp tbody th{overflow-wrap:anywhere}.cmp tr:last-child>th[scope=row]{border-bottom:0}.cmpn{display:none}
+.cmp tbody td{vertical-align:top;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.cmp th small{display:block;font-size:12px;line-height:1.35}.cmp th .mono+small{margin-top:2px}
+.cmp .cmpg th{padding-top:24px;color:var(--text-primary);font-weight:600;font-size:14px}.cmp svg{display:block;max-width:100%}.cmp .stars svg{max-width:none}
+.cmpbig{font-size:18px;font-weight:500}.cmpfind{margin-top:24px}.cmpfind input{width:280px;max-width:100%}
+@media (min-width:1100px){.cmp.scroll{overflow:visible}}
+@media (pointer:coarse){.tick{margin:-12px -4px -12px -12px;padding:14px 12px}.tick input{width:18px;height:18px;opacity:1}.cmpbar li button,.cmphead button{width:36px;height:44px}}
+@media (max-width:860px){
+ .cmpdock{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom))}.cmpbar{width:100%;justify-content:space-between;gap:8px}.cmpname{display:none}.cmpbar ul{gap:2px}
+ /* no room for a column of labels: each lies over its own cells, and stays in view when the cells are pushed sideways */
+ .cmp table,.cmp :is(thead,tbody){display:block}.cmp table{width:max-content;min-width:100%}.cmp tr{display:grid;grid-template-columns:repeat(var(--n),max(150px,calc((100vw - 48px)/var(--n))))}
+ .cmp thead td,.cmp .cmpn td:first-child{display:none}.cmp thead th{position:static}.cmphead{flex-wrap:wrap;gap:4px 8px}.cmphead .t{order:1;flex:1 0 100%}.cmphead button{margin-left:auto}
+ .cmpn td{border-bottom:0;color:var(--text-primary);font-weight:500}.cmpn span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmp tbody th{grid-column:1/-1;border-bottom:0;padding-bottom:0}.cmp tbody th>span{position:sticky;left:8px;display:inline-block;max-width:calc(100vw - 64px)}.cmp tbody td{padding-top:2px}.cmp tr:last-child>td{border-bottom:1px solid var(--grid)}
+ .cmpfind input{width:100%}
+}

@@ -24,6 +24,7 @@ import { startSponsor } from "./shell/sponsor";
 import { place, startLeft } from "./lib/left";
 import { missed, move, scrolledTo, startUpdates, whole } from "./lib/update";
 import { startStopped, stopped } from "./lib/stopped";
+import { startTray } from "./components/tick";
 import { startPageLeft } from "./shell/left";
 // from the start, not only on the pages that show it: a login takes the list to the account
 import "./lib/follow";
@@ -70,7 +71,7 @@ function startPages() {
       place.value = p;
       // the pages for sponsors stand alone, without the rail (index.html says so before the first paint)
       document.documentElement.toggleAttribute("data-bare", BARE.test(p));
-      document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", stripBase((a as HTMLAnchorElement).pathname, BASE) === (p.startsWith("/day/") ? "/stats" : p.startsWith("/method/") ? "/method" : p.startsWith("/admin/mail/") ? "/admin/mail" : p === "/wins/new" ? "/wins" : p === "/mine/check" ? "/mine" : p === "/dev" ? "/devs" : p === "/item" || p === "/store" ? "/items" : p)));
+      document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", stripBase((a as HTMLAnchorElement).pathname, BASE) === (p.startsWith("/day/") ? "/stats" : p.startsWith("/method/") ? "/method" : p.startsWith("/admin/mail/") ? "/admin/mail" : p === "/wins/new" ? "/wins" : p === "/mine/check" ? "/mine" : p === "/dev" ? "/devs" : p === "/item" || p === "/compare" || p === "/store" ? "/items" : p)));
       rail.classList.remove("open");
       menu.setAttribute("aria-expanded", "false");
     },
@@ -217,5 +218,6 @@ startSponsor(document.getElementById("railad")!);
 whenOver(overNote);
 startLeft();
 startPageLeft(document.getElementById("left")!);
+ready.then(() => startTray(document.querySelector<HTMLElement>(".panel")!));
 startPages();
 startUpdates();

@@ -23,7 +23,7 @@ async function start(off: Feature[], on = true, DB?: Db) {
 }
 /** One address that each feature answers, where a site without a scan has an answer. */
 const ASKED: Partial<Record<Feature, string>> = {
-  today: "/data/today.json", check: "/api/check?term=x", term: "/api/term?t=x", terms: "/api/terms", extension: "/api/item?id=x", search: "/api/items?q=x", lists: "/api/board?kind=all", publisher: "/api/dev?name=x", ports: "/api/ports",
+  today: "/data/today.json", check: "/api/check?term=x", term: "/api/term?t=x", terms: "/api/terms", extension: "/api/item?id=x", compare: "/api/compare?ids=x", search: "/api/items?q=x", lists: "/api/board?kind=all", publisher: "/api/dev?name=x", ports: "/api/ports",
   signals: "/api/signals", reports: "/data/weekly.json", record: "/data/record.json", replay: "/data/index/replay.json", following: "/api/follow?t=x", mine: "/api/mine", listing: "/api/listing", feed: "/feed.xml", download: "/data/export/terms.csv",
 };
 

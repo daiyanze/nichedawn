@@ -1,8 +1,10 @@
 /** /item?id=: one extension, with the user counts kept for it. Read from the Worker (src/items.ts). */
 import { On } from "../components/on";
 import { stopped } from "../lib/stopped";
+import { COMPARE_MAX } from "../../src/compare";
 import { REFRESH } from "../../src/config";
 import { Complaints } from "../components/complaints";
+import { Iap, IAP_NOTE, iapWord } from "../components/iap";
 import { FollowButton } from "../components/follow";
 import { everyDays } from "../../src/refresh";
 import { around, change, changeText } from "../../src/change";
@@ -15,6 +17,7 @@ import { NotLoaded, underSummary } from "../components/summary";
 import { storePage } from "../lib/links";
 import { app, bindTips, fmt, q, show, summaryOf, title } from "../lib/site";
 import { HitTable, ask, t } from "../components/extension";
+import { compareHref, tray } from "../lib/tray";
 import { permRows, siteAccess } from "../lib/perms";
 
 const asked = () => new URLSearchParams(location.search).get("id") ?? "";
@@ -103,6 +106,8 @@ export default async function itemPage() {
       </div>
       <div class="right">
         <On f="following"><FollowButton kind="i" id={x.id} /></On>
+        {/* with the ones ticked before, while there is room */}
+        <On f="compare"><a class="btn" href={() => compareHref([...tray.value.map((y) => y.id).filter((y) => y !== x.id).slice(0, COMPARE_MAX - 1), x.id])}>Compare</a></On>
         {p.gone ? "" : <a class="btn" href={storePage(x.id)}>Store page</a>}
         {x.site ? <a class="btn" href={`https://${x.site}`} translate="no">{x.site}</a> : ""}
         {!stopped("search") && <a class="btn" href={`/items?q=${q(x.name.split(/\s+/).slice(0, 2).join(" "))}`}>Similar names</a>}
@@ -141,6 +146,7 @@ export default async function itemPage() {
           {d?.mv ? <tr><th>Manifest</th><td>{`Manifest V${d.mv}`}</td></tr> : null}
           {d?.size ? <tr><th>Size</th><td class="mono">{d.size}</td></tr> : null}
           {d?.langs ? <tr><th>Languages</th><td>{fmt(d.langs)}</td></tr> : null}
+          <tr><th>In-app purchases</th><td><Iap v={iapWord(p.iap)} /> <Help>{IAP_NOTE}</Help></td></tr>
           {d?.support || d?.privacy ? <tr><th>Links</th><td><Facts>{[d.support && <a href={d.support}>Support</a>, d.privacy && <a href={d.privacy}>Privacy policy</a>]}</Facts></td></tr> : null}
           <tr><th>Last read</th><td class="mono">{x.read}</td></tr>
           <tr><th>ID</th><td class="mono" translate="no">{x.id}</td></tr>

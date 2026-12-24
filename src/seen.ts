@@ -7,7 +7,7 @@ import type { Caller } from "./account";
 import type { AccountsDb, AuthEnv } from "./auth";
 import type { Rules } from "./me";
 import { visitor } from "./limit";
-import { capsOf, dayOf, network, nextDay, type RowsOver } from "./rules";
+import { capsOf, dayOf, network, nextDay, unlimited, type RowsOver } from "./rules";
 import { sha256 } from "./tokens";
 
 const all = async <T>(db: AccountsDb, sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
@@ -29,7 +29,7 @@ async function show(db: AccountsDb, secret: string, who: string, day: string, te
  * connection too, unless it is not the person's own (`shared`). A count that cannot be written stops nobody.
  */
 export async function takeTerms(req: Request, env: AuthEnv, rules: Rules, c: Caller | null, terms: string[], shared: boolean, now = Date.now()): Promise<RowsOver | null> {
-  if (!terms.length || !rules.on || c?.person.role === "admin") return null;
+  if (!terms.length || !rules.on || unlimited(c)) return null;
   const db = env.ACCOUNTS!, secret = env.AUTH_SECRET!, caps = capsOf(rules).terms, own = caps[!c ? "visitor" : c.pro ? "pro" : "member"], day = dayOf(now), net = `net:${network(visitor(req))}`;
   try {
     if (!(await show(db, secret, c ? c.person.id : net, day, terms, own))) return { limit: own, resets: nextDay(now), terms: true };

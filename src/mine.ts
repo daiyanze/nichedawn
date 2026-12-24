@@ -12,7 +12,7 @@ import { change, goneOf, idIn, latestOf, missingTable, type Db, type ItemRow, ty
 import { cleanWords, ListingError } from "./listing";
 import type { Cohort, MineItem, MinePage } from "./me";
 import { isRemoved } from "./removed";
-import { holdsOf, rulesOf } from "./rules";
+import { holdsOf, rulesOf, unlimited } from "./rules";
 import type { StorePage } from "./storepage";
 
 const DAY = 86400_000;
@@ -23,9 +23,9 @@ const dayAt = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 export const MINE_SQL = `SELECT m.item FROM mine m JOIN user u ON u.id = m.user_id WHERE coalesce(u.banned, 0) = 0 GROUP BY m.item ORDER BY max(m.at) DESC LIMIT ${SCAN.maxMine}`;
 
 /** How many a person can have on the list, and how many with Pro: set at /app/admin/limits. */
-async function mostOf(env: AuthEnv, c: Pick<Caller, "pro" | "person">, now: number): Promise<{ most: number; pro: number }> {
+async function mostOf(env: AuthEnv, c: Pick<Caller, "pro" | "person" | "held">, now: number): Promise<{ most: number; pro: number }> {
   const { member, pro } = holdsOf((await rulesOf(env, now)).rules);
-  return { most: c.pro || c.person.role === "admin" ? pro : member, pro };
+  return { most: c.pro || unlimited(c) ? pro : member, pro };
 }
 
 /** What the counts of a group say: `rows` are [users, how many have that many], null for no count shown. */

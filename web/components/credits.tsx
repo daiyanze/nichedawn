@@ -3,6 +3,7 @@ import type { CreditOrder, ProCurrency, ProPage } from "../../src/me";
 import { CREDITS, sellsCredits } from "../../src/config";
 import { action, signal, type Child, type Signal } from "../../lean";
 import { fmt, send } from "../lib/site";
+import { me } from "../lib/me";
 import { lang } from "../shell/i18n";
 
 const SIGN: Record<ProCurrency, string> = { cny: "¥", usd: "$" };
@@ -39,7 +40,7 @@ export function CreditsPart({ page, way, came, moved }: { page: Signal<ProPage |
       <section class="set" id="credits" ref={(el: HTMLElement) => { if (led) requestAnimationFrame(() => el.scrollIntoView()); led = false; }}>
         <div class="setname"><h2>Credits</h2><p>Used on their own once a day's uses of a feature are used up</p>{sells.length > 0 && <p><a href="/pricing#credits">What one use takes</a></p>}</div>
         <div>
-          <div class="setrow"><span>{p.credits.left ? `${fmt(p.credits.left)} credits left` : "No credits left"}</span></div>
+          <div class="setrow"><span>{p.credits.left ? `${fmt(p.credits.left)} credits left` : "No credits left"}{() => me.value.user?.admin && !me.value.user.held && <small>Administrators spend none</small>}</span></div>
           {came}
           {sells.length > 0 && <>{() => {
             const pay = sells.includes(way.value) ? way.value : sells[0], s = pay === "usd" ? offer!.sub! : offer!.once!, { size, most } = offer!.pack;

@@ -14,7 +14,8 @@ import { setMails } from "./mailing";
 import { hasWeekly, setWeekly } from "./weeklymail";
 import { creditsFor, proApi, ProError, proUntil, offerFor, type ProEnv } from "./pro";
 import { FEATURES } from "./features";
-import { capsOf, closedTo, isOff, limitOf, rulesOf, usesToday } from "./rules";
+import { capsOf, closedTo, hold, isOff, limitOf, rulesOf, setUses, usesToday } from "./rules";
+import { clearSeen } from "./seen";
 import type { AccountPage, Me, Tongue } from "./me";
 import { ListingError } from "./listing";
 import { addMine, dropMine } from "./mine";
@@ -28,6 +29,8 @@ export interface Caller {
   via: "session" | "token";
   /** until when they have Pro, in ms; null without it (pro.ts) */
   pro: number | null;
+  /** an administrator who turned on real charges: counted, charged and stopped like anybody (rules.ts, unlimited) */
+  held?: boolean;
   /** the id of the session, for a login in the browser */
   session?: string;
   /** Set-Cookie lines that keep the login going, to be put on the answer */
@@ -53,6 +56,9 @@ export function withCookies(res: Response, cookies: string[]): Response {
 export const givenToken = (req: Request, url: URL, need: Need): string | null =>
   /^Bearer\s+(\S+)$/i.exec(req.headers.get("Authorization") ?? "")?.[1] ?? (need === "feed" || url.pathname === "/mcp" ? url.searchParams.get("k") : null);
 
+/** Asked for administrators only. When it cannot be read they go on without limits. */
+const heldNow = async (db: AccountsDb, u: { id: string; role?: string | null }) => u.role === "admin" && (await all<{ held: number | null }>(db, "SELECT held FROM user WHERE id = ?", u.id).catch((e) => { console.error("held:", e); return []; }))[0]?.held === 1;
+
 /** Who sent this request, when it says so in a way `need` takes: a token in the header, a feed key in the address, or the login cookie. */
 export async function identify(req: Request, url: URL, env: AuthEnv, need: Need, now = Date.now()): Promise<Caller | null> {
   if (loginMode(env) === "off") return null;
@@ -62,7 +68,7 @@ export async function identify(req: Request, url: URL, env: AuthEnv, need: Need,
     // a token that is no good is not made up for by a cookie: the caller should hear that it stopped working
     if (given) {
       const person = await ownerOf(db, given, need === "feed", now);
-      return person && { person, via: "token", pro: await proUntil(db, person.id, now, true), cookies: [] };
+      return person && { person, via: "token", pro: await proUntil(db, person.id, now, true), held: await heldNow(db, person), cookies: [] };
     }
   }
   if (!(req.headers.get("Cookie") ?? "").includes("session_token=")) return null;
@@ -73,7 +79,7 @@ export async function identify(req: Request, url: URL, env: AuthEnv, need: Need,
   const u = response.user as Person;
   // put on the list while logged in: it counts at once, not from the next login
   if (u.role !== "admin" && isAdmin(env, u.email)) { await makeAdmin(db, u.id); u.role = "admin"; }
-  return { person: { id: u.id, name: u.name, email: u.email, role: u.role ?? null }, via: "session", pro: await proUntil(db, u.id, now, need === "login" || need === "feed"), session: response.session.id, cookies: headers.getSetCookie() };
+  return { person: { id: u.id, name: u.name, email: u.email, role: u.role ?? null }, via: "session", pro: await proUntil(db, u.id, now, need === "login" || need === "feed"), held: await heldNow(db, u), session: response.session.id, cookies: headers.getSetCookie() };
 }
 
 export const allowed = (need: Need, c: Caller | null) => need === "open" || (!!c && (need === "login" || need === "feed" || (c.via === "session" && (need === "account" || c.person.role === "admin"))));
@@ -123,7 +129,7 @@ export async function me(req: Request, url: URL, env: ProEnv): Promise<Response>
   if (loginMode(env) === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
   const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]), offer = await offerFor(env, c);
   const db = env.ACCOUNTS!, [follows, [u]] = c ? await Promise.all([listOf(db, c.person.id), all<{ lang: Tongue | null }>(db, "SELECT lang FROM user WHERE id = ?", c.person.id)]) : [{} as never, []];
-  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), off: FEATURES.filter((f) => isOff(rules, f)), mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", follows, lang: u?.lang ?? null, pro: c.pro }, sold: !!offer, selling: !!(offer?.once?.open || offer?.sub?.open) };
+  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), off: FEATURES.filter((f) => isOff(rules, f)), mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", ...(c.held && { held: true as const }), follows, lang: u?.lang ?? null, pro: c.pro }, sold: !!offer, selling: !!(offer?.once?.open || offer?.sub?.open) };
   return done(out, c?.cookies);
 }
 
@@ -217,6 +223,13 @@ export async function accountApi(req: Request, url: URL, env: ProEnv, c: Caller,
       const { headers } = await auth(env, url.origin).api.updateUser({ headers: req.headers, body: { name }, returnHeaders: true });
       return done({ name }, headers.getSetCookie());
     }
+    // real charges for an administrator's own account, and its day from the start again
+    case "held":
+    case "held-day":
+      if (c.person.role !== "admin") return fail(404, "Not found.");
+      if (what === "held") await hold(env, id, b.on === true);
+      if (what === "held-day" || b.on === true) { await setUses(env, id, "all", 0); await clearSeen(env, id); }
+      return done({ held: what === "held" ? b.on === true : !!c.held });
     case "follow":
       return done(await changeList(db, id, cleanList(b.add), cleanList(b.drop)));
     case "mails":

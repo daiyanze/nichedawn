@@ -46,6 +46,7 @@
     "wrangler": "^4.60.0"
   },
   "dependencies": {
-    "better-auth": "1.7.31"
+    "better-auth": "1.7.31",
+    "jose": "6.3.1"
   }
 }

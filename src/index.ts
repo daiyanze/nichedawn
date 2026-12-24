@@ -66,7 +66,7 @@ import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { alarm } from "./alarm";
 import { counted, monitor, sweepTraffic, tally } from "./traffic";
-import { staged, unlocked, type StageEnv } from "./staging";
+import { staged, stopped, type StageEnv } from "./staging";
 import { announce, live, type UpdatesEnv } from "./updates";
 import { featureOf, used } from "./usage";
 import { send, watch, type WatchEnv } from "./watch";
@@ -355,7 +355,7 @@ async function whoWasLimited(req: Request, url: URL, env: Env) {
 async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const away = moved(req);
   if (away) return away;
-  const closed = unlocked(env);
+  const closed = await stopped(req, env);
   if (closed) return closed;
   // On a copy with a password: the install manifest and the app icons say nothing about the data, and a browser
   // fetches them without the password when it installs the site as an app, so they are served before it is asked for.
@@ -366,8 +366,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     const rules = await (await env.ASSETS.fetch(new Request(origin + pathname))).text();
     return new Response(`${rules.trimEnd()}\n\nSitemap: ${origin}/sitemap.xml\n`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
   }
-  // Stripe has no password; it signs its messages (stripe.ts)
-  if (!authorized(req, env) && new URL(req.url).pathname !== "/api/stripe")
+  if (!authorized(req, env))
     return new Response("Password required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="nichedawn"' } });
   const url = new URL(req.url);
   const over = await limited(req, url.pathname, env);

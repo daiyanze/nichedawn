@@ -10,7 +10,8 @@
  */
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { cli, d1, databaseId, daySql, DB, lit, sh, STAGING } from "./d1";
+import { ITEMS_SCHEMA, TALLY_SQL } from "../src/backfill";
+import { cli, countTerms, d1, databaseId, daySql, DB, lit, sh, STAGING } from "./d1";
 
 const BACKUPS = 35; // days to look back for a weekly backup
 
@@ -54,11 +55,21 @@ if (import.meta.main) {
     }
   }
   const newest = (await tables()).includes("days") ? (await rows<{ day: string | null }>("SELECT max(day) AS day FROM days"))[0]?.day ?? null : null;
+  let added = 0;
   for (const day of missing(await readdir(join(data, "runs")).catch(() => []), newest)) {
     if (!(await Bun.file(join(data, "runs", day, "day.json")).exists())) continue;
     const file = resolve(`.wrangler/d1-${day}.sql`);
     await Bun.write(file, await daySql(data, day));
     await d1(false, { file });
     console.log(`${day} added`);
+    added++;
   }
+  // a day's SQL counts the store itself; without a new day, a copy from before there were counts gets them here
+  const now = await tables();
+  if (!added && !now.includes("tallies")) {
+    const file = resolve(".wrangler/tally.sql");
+    await Bun.write(file, ITEMS_SCHEMA + TALLY_SQL);
+    await d1(false, { file });
+  }
+  if (added || !now.includes("name_terms")) await countTerms(false);
 }

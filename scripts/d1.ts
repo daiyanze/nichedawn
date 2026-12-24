@@ -15,6 +15,7 @@ import { join, resolve } from "node:path";
 import { ITEMS_SCHEMA, MIN_COLS, TALLY_SQL, upsertSql } from "../src/backfill";
 import { parseCsv } from "../src/csv";
 import { REMOVED } from "../src/config";
+import { countNames, namesPageSql, NAMES_PER_PAGE, nameCountsSql, NAME_TERMS_SCHEMA, recentSince, type NameCount, type Named } from "../src/namecounts";
 import { REMOVED_FROM, REMOVED_SCHEMA } from "../src/removed";
 import { today } from "../src/pipeline";
 import type { DayData, Evidence, Extra } from "../src/types";
@@ -243,6 +244,23 @@ export async function d1(local: boolean, what: { file: string } | { command: str
   return "file" in what ? sh([...base, "--file", what.file, "-y"]) : sh([...base, "--json", "--command", what.command]);
 }
 
+/** Counts the terms in the names of all extensions in D1 (src/namecounts.ts), after the items are in. */
+export async function countTerms(local: boolean): Promise<void> {
+  const rows = async <T>(command: string) => (JSON.parse(await d1(local, { command })) as { results?: T[] }[]).flatMap((r) => r.results ?? []);
+  const items: Named[] = [];
+  for (let after = ""; ; after = items.at(-1)!.id) {
+    const page = await rows<Named>(namesPageSql(after));
+    items.push(...page);
+    if (page.length < NAMES_PER_PAGE) break;
+  }
+  await rows(NAME_TERMS_SCHEMA);
+  const had = new Map((await rows<NameCount & { term: string }>("SELECT term, names, recent FROM name_terms")).map((r) => [r.term, { names: r.names, recent: r.recent }]));
+  const file = resolve(".wrangler/name-terms.sql"), counts = countNames(items, recentSince());
+  await Bun.write(file, nameCountsSql(counts, had));
+  await d1(local, { file });
+  console.log(`D1 ${local ? "(local) " : ""}terms in names: ${counts.size} in two of ${items.length} names or more`);
+}
+
 export const cli = () => {
   const args: string[] = process.argv.slice(2);
   const di = args.indexOf("--day");
@@ -256,6 +274,8 @@ if (import.meta.main) {
   const file = resolve(`.wrangler/d1-${day}.sql`);
   await Bun.write(file, await daySql(data, day));
   await d1(local, { file });
+  // the day is saved by now: without a new count the pages show yesterday's
+  await countTerms(local).catch((e) => console.log(`::warning::the terms in the names were not counted: ${String(e).slice(0, 300)}`));
   const check = await d1(local, { command:
     `SELECT (SELECT count(*) FROM judged WHERE day='${day}') AS judged, (SELECT count(*) FROM new_items WHERE day='${day}') AS new_items, (SELECT count(*) FROM scores WHERE day='${day}') AS scores, (SELECT count(*) FROM users WHERE day='${day}') AS users, (SELECT count(*) FROM days) AS days` });
   console.log(`D1 ${local ? "(local)" : ""} ${day}:`, JSON.stringify(JSON.parse(check)[0]?.results?.[0] ?? check));

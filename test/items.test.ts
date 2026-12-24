@@ -124,6 +124,26 @@ describe("one extension", () => {
     expect(k.find((x) => x.term === "claude export")).toEqual({ term: "claude export", names: 2, recent: 1 + aRecent, checked: false });
     expect(k.find((x) => x.term === "export")!.names).toBe(4); // "100% claude_export" has the word too
   });
+  test("keywords as the scan counted them, by whole words; a later count leaves nothing old", async () => {
+    const { countNames, nameCountsSql, recentSince } = await import("../src/namecounts");
+    const d = seeded(), today = new Date().toISOString().slice(0, 10);
+    let had = new Map<string, { names: number; recent: number }>();
+    const count = async (name: string) => {
+      for (const sql of upsertSql([[id("e"), name, 50, null, null, "productivity/tools", today, "", "", "pub9", "", today]])) d.run(sql);
+      const now = countNames((await d.prepare("SELECT id, name, created FROM items").bind().all<{ id: string; name: string; created: string | null }>()).results, recentSince());
+      d.run(nameCountsSql(now, had));
+      had = now;
+      expect((await d.prepare("SELECT term FROM name_terms WHERE term <> '' ORDER BY term").bind().all<{ term: string }>()).results.map((r) => r.term)).toEqual([...now.keys()].sort());
+    };
+    const names = async (c: string) => Object.fromEntries((await itemPage(d, id(c)))!.keywords.map((k) => [k.term, k.names]));
+    await count("Claude Exporter Pro");
+    // "claude_export" is the two words; "exporter" is another word than "export"
+    expect(await names("a")).toEqual({ "claude export": 2, "export to pdf": 1, claude: 4, export: 3 });
+    expect((await itemPage(d, id("e")))!.keywords.find((k) => k.term === "exporter")).toEqual({ term: "exporter", names: 1, recent: 1, checked: false });
+    await count("Tab Sorter Pro");
+    expect(await names("c")).toEqual({ sorter: 2 });
+    expect(await names("a")).toEqual({ "claude export": 2, "export to pdf": 1, claude: 3, export: 3 });
+  });
   test("similar: same category, other publishers, a word of the name in common", async () => {
     const d = seeded();
     for (const sql of upsertSql([[id("e"), "PDF Export Pro", 50, null, null, "productivity/tools", "", "", "", "pub9", "", "2026-12-19"],

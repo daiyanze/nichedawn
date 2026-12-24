@@ -16,10 +16,10 @@ export class Data {
     const idx = await api.termIndex();
     const day = lastDay(idx, term);
     if (!day) return { kind: "none", term };
-    const [rows, briefs] = await Promise.all([api.judged(day), api.briefs(day).catch(() => ({}))]);
+    const [rows, kept] = await Promise.all([api.judged(day), api.kept(term).catch(() => null)]);
     const row = rows.get(term);
     if (!row) return { kind: "none", term };
-    const reading = fromScan(term, day, row, (briefs as Record<string, never>)[term], idx);
+    const reading = fromScan(term, day, row, (kept?.day === day && kept.brief) || undefined, idx);
     await this.cache.set(`t:${term}`, reading);
     return { kind: "reading", reading };
   }
@@ -33,8 +33,8 @@ export class Data {
 
   /** The term day by day, as the site's term page draws it: users of the new entrants, and the status of each scan day. */
   async trend(term: string): Promise<TrendDay[]> {
-    const [idx, hist, days] = await Promise.all([api.termIndex(), api.history(), api.days()]);
-    return trendDays(term, idx, hist, Object.keys(days).sort(), "u");
+    const [idx, kept, days] = await Promise.all([api.termIndex(), api.kept(term), api.days()]);
+    return trendDays(term, idx, { [term]: kept.history }, Object.keys(days).sort(), "u");
   }
 
   /** The terms the newest scan checked for the first time. */
@@ -45,8 +45,8 @@ export class Data {
     if (!day) return { day: null, terms: [] };
     const idx = await api.termIndex();
     const fresh = newTerms(idx, day);
-    const [rows, briefs] = fresh.length ? await Promise.all([api.judged(day), api.briefs(day).catch(() => ({}))]) : [new Map(), {}];
-    const out = { day, terms: todayList(fresh, rows, briefs) };
+    const [rows, left] = fresh.length ? await Promise.all([api.judged(day), api.left(day).catch(() => ({}))]) : [new Map(), {}];
+    const out = { day, terms: todayList(fresh, rows, left) };
     await this.cache.set("today", out);
     return out;
   }

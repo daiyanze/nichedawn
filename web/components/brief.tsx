@@ -3,10 +3,10 @@ import { signal, toast, toHtml, type Child } from "../../lean";
 import { prototypePrompt, type Brief } from "../../src/brief";
 import type { CheckResult } from "../../src/live";
 import type { Payoff } from "../../src/record";
-import type { TermIndex } from "../../src/types";
 import { kitSlug, starterKit, zipStore } from "../lib/kit";
 import { checks, evidenceOfBrief, lateBand, reading } from "../lib/reading";
 import { Call, Checks, Facts, Help, Icon, Odds, plural, Signs } from "./ui";
+import type { TermAnswer } from "../lib/model";
 import { esc, fmt, load, q, request } from "../lib/site";
 
 export type H = { esc: typeof esc; fmt: typeof fmt };
@@ -136,15 +136,12 @@ export async function copyWhenReady(text: Promise<string>): Promise<void> {
  * The brief of a term: from the latest scan that checked it, else read from the store now (which can
  * take up to a minute). `day` is set in the first case, `live` in the second.
  */
-export async function loadBrief(term: string): Promise<{ brief: Brief; day?: string; live?: CheckResult } | { error: string }> {
-  const day = Object.keys((await load<TermIndex>("/data/index/terms.json"))[term] ?? {}).sort().pop();
-  if (day) {
-    const b = (await load<Record<string, Brief>>(`/data/runs/${day}/briefs.json`).catch(() => ({} as Record<string, Brief>)))[term];
-    if (b) return { brief: b, day };
-  }
+export async function loadBrief(term: string): Promise<{ brief: Brief; day?: string; history?: TermAnswer["history"]; live?: CheckResult } | { error: string }> {
+  const kept = await load<TermAnswer>(`/api/term?t=${q(term)}`), { history } = kept;
+  if (kept.brief && kept.day) return { brief: kept.brief, day: kept.day, history };
   try {
     const r = (await (await request(`/api/check?term=${q(term)}`)).json()) as CheckResult & { error?: string };
-    return r.error ? { error: r.error } : { brief: r.brief, live: r };
+    return r.error ? { error: r.error } : { brief: r.brief, history, live: r };
   } catch (e) {
     return { error: String(e) };
   }

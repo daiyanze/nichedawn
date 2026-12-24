@@ -66,10 +66,9 @@ export default async function termPage() {
   // the Worker's title says more to a search engine than the term alone
   if (!first) title(term);
   if (!first) show(<h1>{term}</h1>, <p class="loading">Reading the store…</p>);
-  const [got, stores, payoff, idx, hist, days] = await Promise.all([
+  const [got, stores, payoff, idx, days] = await Promise.all([
     first ? loadBrief(term).catch((e) => ({ error: String(e) })) : loadBrief(term), loadStores(term), load<Payoff | null>("/data/index/payoff.json").catch(() => null),
     load<TermIndex>("/data/index/terms.json").catch(() => ({} as TermIndex)),
-    load<TermHistory>("/data/index/history.json").catch(() => ({} as TermHistory)),
     load<Record<string, DayMeta>>("/data/index/days.json").catch(() => ({} as Record<string, DayMeta>)),
   ]);
   if ("error" in got && first) return underSummary(first, <NotLoaded href={`/term?t=${q(term)}`} />);
@@ -78,6 +77,7 @@ export default async function termPage() {
   const from = got.day
     ? <>From the scan of <a href={`/day/${got.day}`}>{got.day}</a></>
     : `The daily scan has not written a brief for this term; this one was read from the store now${r?.partial ? ` and counts ${fmt(r.counted)} of ${fmt(r.matched)} matching extensions` : ""}.`;
+  const hist: TermHistory = got.history && Object.keys(got.history).length ? { [term]: got.history } : {};
   const trend = (idx[term] || hist[term]) && (
     <>
       <h2>Trend<Help>Each day the scan checked this term. The band under the chart is the status of that day; hover it for the early score.</Help></h2>

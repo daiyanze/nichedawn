@@ -40,15 +40,17 @@ export function useAt(req: Request, url: URL): Feature | null {
 const FILES: Record<string, Feature[]> = {
   // part of an extension's page, whose use /api/item already counts
   "/api/firefox": ["extension"],
+  // a term page's and the side panel's part of the files that nobody gets whole (index.ts)
+  "/api/term": ["term"],
+  "/api/left": ["term"],
   "/data/index/days.json": FEATURES,
   "/data/index/terms.json": ["today", "terms", "term", "following", "reports", "download"],
   "/data/index/latest.csv": ["terms"],
-  "/data/index/history.json": ["term"],
   "/data/index/payoff.json": ["term", "record"],
   "/data/devs.json": ["publisher"],
   "/data/feed.json": ["feed", "download"],
 };
-const DAY_FILES: Record<string, Feature[]> = { "day.json": ["reports", "download"], "judged.csv": ["today", "terms", "term", "download"], "briefs.json": ["term"] };
+const DAY_FILES: Record<string, Feature[]> = { "day.json": ["reports", "download"], "judged.csv": ["today", "terms", "term", "download"] };
 
 /** The features an address belongs to. None: it stays closed to whoever is not logged in (gate.ts). */
 export function featuresOf(path: string): Feature[] {
@@ -70,10 +72,10 @@ const LISTED = "/data/listed.bin";
 export const internal = (path: string) => /%|\\|\/\//.test(path) || (path.startsWith("/data/") && path !== LISTED && !featuresOf(path).length);
 
 /** The answers made of rows about extensions, picked by whoever asks: asked often enough they add up to the whole store, so their rows are counted (rules.ts). */
-const ROWS = new Set(["/api/board", "/api/items", "/api/item", "/api/dev", "/api/follow", "/api/firefox", "/api/stores", "/follow.xml"]);
+const ROWS = new Set(["/api/board", "/api/items", "/api/item", "/api/dev", "/api/follow", "/api/firefox", "/api/stores", "/api/term", "/follow.xml"]);
 export const givesRows = (path: string) => ROWS.has(path);
 /** The same for the tools of the MCP server. */
-export const ROW_TOOLS = new Set(["find_extension", "get_store_activity", "list_extensions", "get_extension", "get_other_stores"]);
+export const ROW_TOOLS = new Set(["find_extension", "get_store_activity", "list_extensions", "get_extension", "get_other_stores", "get_brief"]);
 /** The header an answer says its rows in, inside the Worker only. */
 export const ROWS_HEADER = "X-Rows";
 /** How many extensions an answer tells about: everything in it that carries an extension's id. */

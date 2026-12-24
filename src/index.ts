@@ -33,6 +33,7 @@ import { allBoard, board, boardQuery } from "./boards";
 import { devItems, ensureTables, iconUrl, itemBrief, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
 import { authorized, needs, OPEN_FILE, PANEL_PAGE, refusal } from "./gate";
 import { checkTerm, CheckError, cleanTerm, type CheckDeps, type CheckResult } from "./live";
+import type { TermAnswer, TermHistory } from "../web/lib/model";
 import { limited, SUMMARY_PAGE, type LimitEnv } from "./limit";
 import { itemSummary, ORIGIN, termSummary, withSummary, type Summary } from "./summary";
 import { agentMarkdown, TOKEN } from "./agent";
@@ -160,6 +161,26 @@ async function briefOf(env: Env, origin: string, term: string): Promise<{ brief:
   if (!day) return null;
   const briefs = await json<Record<string, Brief>>(env, origin, `/data/runs/${day}/briefs.json`, {});
   return Object.hasOwn(briefs, term) ? { brief: briefs[term], day } : null;
+}
+
+/**
+ * /api/term?t=: what the scans say about one term: its latest brief with the day of it, and its status and early score day by day.
+ * /api/left?day=: only how many days each term of a scan has left, for the side panel's list. The files behind them, every brief and
+ * every history at once, go to nobody (features.ts).
+ */
+async function termAnswer(url: URL, env: Env): Promise<Response> {
+  const { origin, pathname, searchParams } = url, headers = { "Cache-Control": "private, max-age=600" };
+  if (pathname === "/api/left") {
+    const day = searchParams.get("day") ?? "";
+    if (!/^\d{4}-\d\d-\d\d$/.test(day)) return Response.json({ error: "Give a day." }, { status: 400 });
+    const briefs = await json<Record<string, Brief>>(env, origin, `/data/runs/${day}/briefs.json`, {});
+    return Response.json({ left: Object.fromEntries(Object.entries(briefs).map(([t, b]) => [t, b.days_left])) }, { headers });
+  }
+  const term = (searchParams.get("t") ?? "").trim().toLowerCase();
+  if (!term) return Response.json({ error: "Give a term." }, { status: 400 });
+  const [got, history] = await Promise.all([briefOf(env, origin, term), json<TermHistory>(env, origin, "/data/index/history.json", {})]);
+  const body: TermAnswer = { day: got?.day ?? null, brief: got?.brief ?? null, history: Object.hasOwn(history, term) ? history[term] : {} };
+  return Response.json(body, { headers: { ...headers, [ROWS_HEADER]: String(rowsIn(body)) } });
 }
 
 /**
@@ -544,6 +565,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
     }
   }
   if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
+  if (url.pathname === "/api/term" || url.pathname === "/api/left") return termAnswer(url, env);
   if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
   if (url.pathname === "/api/listing") return listing(req, url, env);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);

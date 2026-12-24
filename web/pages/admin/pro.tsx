@@ -44,11 +44,16 @@ export default async function proPage() {
       turn(off.length ? off : undefined);
     }} /></label></td>
   );
+  /** Why something that is ticked is not there for everybody. */
+  const Unseen = ({ plan, of }: { plan: ProSold; of: () => ProPrices & { on: boolean } }) => <>{() => {
+    const s = of();
+    return !s.off?.includes(plan) && (!s.on ? <small>Only administrators see it, like all of this way to pay</small> : plan === "credits" && !draft.value.pack.on && <small>Only administrators see it until credits are opened below</small>);
+  }}</>;
   const Dollars = ({ plan }: { plan: ProSold }) => (
-    <tr><td><b>{CARD[plan]}</b></td><td><span class="adlimset"><span translate="no">$</span><input type="number" min="1" step="1" inputmode="numeric" aria-label={`${CARD[plan]}, price`} value={String(draft.peek().sub[plan])} onInput={(e: Event) => setSub({ [plan]: Number((e.target as HTMLInputElement).value) })} /></span></td><Sold plan={plan} name={CARD[plan]} of={() => draft.value.sub} turn={(off) => setSub({ off })} /></tr>
+    <tr><td><b>{CARD[plan]}</b><Unseen plan={plan} of={() => draft.value.sub} /></td><td><span class="adlimset"><span translate="no">$</span><input type="number" min="1" step="1" inputmode="numeric" aria-label={`${CARD[plan]}, price`} value={String(draft.peek().sub[plan])} onInput={(e: Event) => setSub({ [plan]: Number((e.target as HTMLInputElement).value) })} /></span></td><Sold plan={plan} name={CARD[plan]} of={() => draft.value.sub} turn={(off) => setSub({ off })} /></tr>
   );
   const Price = ({ plan }: { plan: ProSold }) => (
-    <tr><td><b>{ONCE[plan]}</b></td><td><span class="adlimset"><span translate="no">¥</span><input type="number" min="1" step="1" inputmode="numeric" aria-label={`${ONCE[plan]}, price`} value={String(draft.peek()[plan])} onInput={(e: Event) => set({ [plan]: Number((e.target as HTMLInputElement).value) })} /></span></td><Sold plan={plan} name={ONCE[plan]} of={() => draft.value} turn={(off) => set({ off })} /></tr>
+    <tr><td><b>{ONCE[plan]}</b><Unseen plan={plan} of={() => draft.value} /></td><td><span class="adlimset"><span translate="no">¥</span><input type="number" min="1" step="1" inputmode="numeric" aria-label={`${ONCE[plan]}, price`} value={String(draft.peek()[plan])} onInput={(e: Event) => set({ [plan]: Number((e.target as HTMLInputElement).value) })} /></span></td><Sold plan={plan} name={ONCE[plan]} of={() => draft.value} turn={(off) => set({ off })} /></tr>
   );
   const Num = ({ label, value, min, put }: { label: string; value: number; min: number; put: (n: number) => void }) => (
     <input type="number" min={String(min)} step="1" inputmode="numeric" aria-label={label} value={String(value)} onInput={(e: Event) => put(Number((e.target as HTMLInputElement).value))} />
@@ -61,7 +66,7 @@ export default async function proPage() {
     <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th><th>Sold</th></tr></thead><tbody><Dollars plan="credits" /><Dollars plan="day" /><Dollars plan="month" /><Dollars plan="year" /></tbody></table></div>,
     <Who name="Yuan, Alipay or WeChat Pay" on={() => draft.value.on} turn={(on) => set({ on })} hint={() => (draft.value.on ? "Everybody with a login can buy it this way" : "Nobody else can buy it this way. Whoever has it already keeps it")} />,
     <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th><th>Sold</th></tr></thead><tbody><Price plan="credits" /><Price plan="day" /><Price plan="month" /><Price plan="year" /></tbody></table></div>,
-    <Who name="Credits" on={() => draft.value.pack.on} turn={(on) => setPack({ on })} hint={() => (draft.value.pack.on ? "Everybody can see and buy credits, in each way to pay that is open. Single days of Pro are no longer sold" : "Nobody else sees credits, and the terms do not name them. Single days of Pro are sold instead")} />,
+    <Who name="Credits" on={() => draft.value.pack.on} turn={(on) => setPack({ on })} hint={() => (draft.value.pack.on ? "Everybody can see and buy credits, in each way to pay that is open and has them ticked" : "Nobody else sees credits, and the terms do not name them")} />,
     <p class="adlimnote">{`Taken on their own once a day's uses of a feature are used up. They end ${CREDITS.days} days after they are paid: Japan's law on prepaid money asks for more when they last longer than six months`}</p>,
     <div class="adlist"><table class="adlimits adprices"><tbody>
       <tr><td><b>Credits in a pack</b></td><td><span class="adlimset"><Num label="Credits in a pack" value={pack.size} min={1} put={(size) => setPack({ size })} /></span></td></tr>

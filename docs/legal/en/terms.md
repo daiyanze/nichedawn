@@ -56,15 +56,15 @@ A few places on the site, and the page of its code on GitHub, can hold a sponsor
 Pro gives your account higher daily limits and hides sponsors on the site. This part applies when you buy it.
 
 <!--day-->- The pricing page says what it costs and what you get. There are two ways to pay: by card in US dollars, for a subscription or a single day, or once in yuan with Alipay or WeChat Pay.
-<!--credits-->- The pricing page says what it costs and what you get. There are two ways to pay: by card in US dollars, as a subscription, or once in yuan with Alipay or WeChat Pay.
+<!--no-day-->- The pricing page says what it costs and what you get. There are two ways to pay: by card in US dollars, as a subscription, or once in yuan with Alipay or WeChat Pay.
 - A subscription starts when the first payment is confirmed, and renews itself every month or year at the price you subscribed for until you cancel it. Cancel on the account page or at Link at any time: it then runs to the end of what you paid. 
 - What you pay for in US dollars is sold by Link, a company of Stripe, and Link's terms, shown when you pay, apply to the payment. Buyers in China cannot pay this way.
 - If a payment for a subscription fails, Pro goes on for {{proLateDays}} days while Stripe tries again. If we change the price of a subscription you have, we write to you at least 30 days before.
 <!--day-->- A payment in yuan, or for a single day, is made once, before Pro starts, and does not renew itself.
-<!--credits-->- A payment in yuan is made once, before Pro starts, and does not renew itself.
+<!--no-day-->- A payment in yuan is made once, before Pro starts, and does not renew itself.
 - 30 days and a year start when the payment is confirmed. Days you buy while you still have some are added to the end.
 <!--day-->- A single day starts when you start it on the account page, and lasts 24 hours. Start it within {{proStartDays}} days of paying: after that it is gone. You can have its price back within those days as long as you have not started it.
-<!--credits-->- Single days are no longer sold. One you have starts when you start it on the account page, and lasts 24 hours. Start it within {{proStartDays}} days of paying: after that it is gone. You can have its price back within those days as long as you have not started it.
+<!--no-day-->- Single days are not sold at the moment. One you have starts when you start it on the account page, and lasts 24 hours. Start it within {{proStartDays}} days of paying: after that it is gone. You can have its price back within those days as long as you have not started it.
 - If you are not happy with 30 days, a year or a new subscription, ask for your money back on the account page within {{proRefundDays}} days of your first payment for it. You get the whole price as long as you have not used Pro: on no day since it started did you use a feature more often than a free account may, by the numbers on the pricing page. Pro then ends at once.
 - If we stop Pro, or close your account although you kept to these terms, you get back the price of the days that are left. When you delete the account yourself, or it is closed because it broke these terms, Pro ends with it.
 - The lists and pages of extensions also have an end for each day and for {{rowsDays}} days, all together, and so does the number of different terms you are shown in a day. They are on the pricing page. They are there against copying the whole data, and hold with Pro too.

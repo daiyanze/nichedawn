@@ -16,11 +16,10 @@ describe("counting", () => {
     await b.ask("/feed.xml", { headers: { "User-Agent": "Googlebot/2.1" } });
     expect(points).toEqual([["feed", ""]]);
   });
-  test("a data file counts when a person opens it, not when a page reads it", async () => {
+  test("a data file counts when a person opens it, not when a page reads it; one that no page reads always does", async () => {
     const { points, USAGE } = book(), b = site({ LOGIN: "off", USAGE }).browser();
-    await b.ask("/data/export/terms.csv", { headers: { "Sec-Fetch-Mode": "cors" } });
-    await b.ask("/data/export/terms.csv", { headers: { "Sec-Fetch-Mode": "navigate" } });
-    expect(points).toEqual([["download", ""]]);
+    for (const f of ["index/terms.json", "export/terms.csv"]) for (const mode of ["cors", "navigate"]) await b.ask(`/data/${f}`, { headers: { "Sec-Fetch-Mode": mode } });
+    expect(points).toEqual([["download", ""], ["download", ""], ["download", ""]]);
   });
   test("an MCP call counts by its tool; asking for the list does not", async () => {
     const { points, USAGE } = book(), b = site({ LOGIN: "off", USAGE }).browser();

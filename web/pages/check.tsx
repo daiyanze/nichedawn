@@ -37,6 +37,7 @@ export default async function checkPage() {
     const notes: string[] = [];
     if (r.partial) notes.push(`A first look only: ${fmt(r.counted)} of ${fmt(r.matched)} matching extensions were counted${r.failed ? ` (${r.failed} pages could not be read)` : ""}. A broad term needs more words.`);
     if (r.busy) notes.push("The store is limiting how fast we can read it, so these numbers are from the scan's last reading of each extension.");
+    if (r.capped) notes.push("All the store pages we read in a day are read, so these numbers are from the scan's last reading of each extension.");
     notes.push(`Name list of ${r.day || "n/a"}; ${fmt(r.read)} store ${plural(r.read, "page")} read now.`);
     out.replaceChildren(Fragment({ children: [notes.map((n) => <p class="meta">{n}</p>), <BriefView b={r.brief} />] }));
   }

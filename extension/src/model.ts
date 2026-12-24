@@ -124,7 +124,7 @@ export function fromCheck(c: CheckResult): Reading {
     leader: rivals[0] ? { name: rivals[0].name, users: rivals[0].users } : null,
     growth: null, pace: v.leader_pace, rivals,
     weak: b.weak, hints: b.hints, flags: b.flags, gap: c.gap ?? b.gap,
-    partial: c.partial, busy: c.busy,
+    partial: c.partial, busy: c.busy || c.capped,
   };
 }
 

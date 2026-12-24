@@ -289,7 +289,7 @@ export const PRO = {
   first: {
     on: false, credits: 33, day: 5, month: 60, year: 528, sub: { on: false, credits: 5, day: 1, month: 9, year: 79 },
     // an instant check can read pages of the store and a file is a copy of a list, so they take more. Feed readers ask by themselves, all day: they must not spend anything
-    pack: { on: false, size: 200, most: 2000, costs: { ...(Object.fromEntries(FEATURES.map((f) => [f, 1])) as Record<Feature, number>), check: 3, listing: 3, download: 10, feed: 0, weekly: 0 } },
+    pack: { on: false, size: 200, most: 2000, days: 180, costs: { ...(Object.fromEntries(FEATURES.map((f) => [f, 1])) as Record<Feature, number>), check: 3, listing: 3, download: 10, feed: 0, weekly: 0 } },
   } as ProSale,
   days: { day: 1, month: 30, year: 365 } as Record<ProPlan, number>,
   refundDays: 7, // the promise: the whole price back within this many days, as long as no day went past the free limits
@@ -305,13 +305,18 @@ export const PRO = {
 /** Credits (credits.ts). Their prices and what a use takes are set at /app/admin/pro, next to those of Pro. */
 export const CREDITS = {
   // Japan's Payment Services Act leaves out prepaid value that can only be used within six months of being issued (Article 4 and Article 4,
-  // paragraph 2 of its Cabinet Order). The shortest six months have 181 days, so this must not grow, and no page sets it
-  days: 180,
+  // paragraph 2 of its Cabinet Order). The shortest six months have 181 days, so mostDays must not grow. How long they last is set at
+  // /app/admin/pro (pack.days), and each order keeps the days it was made with
+  mostDays: 180,
+  leastDays: 30, // fewer would be gone before most people have used them
   refundDays: 7, // the whole price back within this many days, as long as none of them was spent
   mostPacks: 100, // in one order, whatever is set
   mostCost: 1000, // the most one use can be set to take
   keepDays: 30, // what they were spent on is deleted this long after they are gone
 };
+
+/** What the build writes where the terms say how many days credits last: an administrator sets it, so the Worker fills it in (pro.ts, withDays). */
+export const DAYS_LEFT_OPEN = "CREDIT-DAYS";
 
 /** Counting the site's own answers (traffic.ts). */
 export const TRAFFIC = {

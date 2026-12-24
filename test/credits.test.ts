@@ -1,10 +1,10 @@
 // Credits from the payment to the last one, through the Worker. Stripe is answered here: no network.
 import { describe, expect, test } from "bun:test";
-import { CREDITS, LIMITS, PRO } from "../src/config";
+import { CREDITS, DAYS_LEFT_OPEN, LIMITS, PRO } from "../src/config";
 import { creditsLeft, giveBack, takeCredits } from "../src/credits";
 import { FEATURES, TOOL_OF } from "../src/features";
 import type { AdminHome, AdminPro, AdminUserPage, DayOver, Feature, Me, ProPage, ProSale, UsesToday } from "../src/me";
-import { offerFor, openOffer, soldNow, sweepPro } from "../src/pro";
+import { offerFor, openOffer, soldNow, sweepPro, withDays } from "../src/pro";
 import { creditsAt } from "../web/lib/uses";
 import { pricingFiles } from "../src/pricing";
 import { site } from "./help/site";
@@ -104,7 +104,7 @@ describe("buying credits", () => {
     await o.bought(200, "yuan");
     expect(o.forms[1]).toMatchObject({ "managed_payments[enabled]": "false", "allowed_payment_method_types[1]": "wechat_pay", "line_items[0][price_data][currency]": "cny", "line_items[0][price_data][unit_amount]": "3300" });
     const { credits, until } = await o.page();
-    expect([credits.left, until, credits.orders.map((r) => [r.price, r.currency, r.ends - r.paid])]).toEqual([800, null, expect.arrayContaining([[15, "usd", CREDITS.days * DAY], [33, "cny", CREDITS.days * DAY]])]);
+    expect([credits.left, until, credits.orders.map((r) => [r.price, r.currency, r.ends - r.paid])]).toEqual([800, null, expect.arrayContaining([[15, "usd", 180 * DAY], [33, "cny", 180 * DAY]])]);
     expect((await o.boss.json<AdminPro>("/api/admin/pro")).credits).toHaveLength(2);
     expect((await o.boss.json<AdminUserPage>(`/api/admin/user?id=${o.id}`)).credits).toBe(800);
   });
@@ -127,7 +127,26 @@ describe("buying credits", () => {
     await sweepPro(o.s.env, Date.now() + 3 * 3600_000);
     expect(await o.left()).toBe(200);
   });
-  test("they never last longer than six months, which have at least 181 days", () => expect(CREDITS.days).toBeLessThanOrEqual(180));
+  test("how long they last is set for what is bought next, never longer than six months, and every page says it", async () => {
+    const o = await open(), set = async (days: unknown) => (await o.boss.ask("/api/admin/pro-sale", { body: { ...OPEN, pack: { ...OPEN.pack, days } } })).status;
+    expect(CREDITS.mostDays).toBeLessThanOrEqual(180); // the shortest six months have 181
+    for (const n of [181, 29, 0, 45.5, "90", null, undefined]) expect([n, await set(n)]).toEqual([n, 400]);
+    await o.bought(200);
+    // on the way to pay when it changes: the days it was sold with
+    await o.buy(400);
+    const waiting = o.sessions.at(-1)!;
+    expect(await set(90)).toBe(200);
+    await o.hook("checkout.session.completed", o.pay(waiting));
+    await o.bought(600);
+    const days = Object.fromEntries((await o.page()).credits.orders.map((r) => [r.credits, (r.ends - r.paid) / DAY]));
+    expect(days).toEqual({ 200: 180, 400: 180, 600: 90 });
+    expect(o.forms.map((f) => f["line_items[0][price_data][product_data][name]"].match(/\d+ days/)![0])).toEqual(["180 days", "180 days", "90 days"]);
+    for (const at of ["/pricing", "/pricing/zh"]) {
+      const t = await (await o.s.browser().ask(at)).text();
+      expect([at, t.match(/\b90 (days|天)/g)!.length, /\b180 (days|天)|DAYS/.test(t)]).toEqual([at, 2, false]);
+    }
+    expect(await withDays({ ...o.s.env, ACCOUNTS: { ...o.s.env.ACCOUNTS! } }, `good for ${DAYS_LEFT_OPEN} days`)).toBe("good for 90 days");
+  });
 });
 
 describe("spending them", () => {

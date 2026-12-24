@@ -1001,7 +1001,7 @@ const PHRASES: Record<string, string> = {
   "Everybody can see and buy credits, in each way to pay that is open and has them ticked": "所有人都能看到并购买点数，只限已开放、并且勾了出售的付款方式",
   "Nobody else sees credits, and the terms do not name them": "其他人看不到点数，条款里也不提",
   "Only administrators see it, like all of this way to pay": "只有管理员能看到：这种付款方式还没开放", "Only administrators see it until credits are opened below": "只有管理员能看到：下面的“点数”还没开放",
-  "Pro and credits": "Pro 和点数", "One pack of credits": "一份点数", "Credits in a pack": "一份有多少点", "Most credits at a time": "一次最多买多少点", "0: credits do not pay for it": "填 0 表示这项不能用点数", "Credits bought": "点数订单", "Nobody has bought credits yet": "还没有人购买点数", "Left": "剩余",
+  "Pro and credits": "Pro 和点数", "One pack of credits": "一份点数", "Credits in a pack": "一份有多少点", "Days they last once paid": "付款后多少天内有效", "Good until": "到期日", "Most credits at a time": "一次最多买多少点", "0: credits do not pay for it": "填 0 表示这项不能用点数", "Credits bought": "点数订单", "Nobody has bought credits yet": "还没有人购买点数", "Left": "剩余",
   "Give the size of a pack as a whole number.": "一份有多少点请填整数。",
   // sponsors: the pages for them, and the administrator's
   "Sponsor us": "赞助我们", "My sponsorships": "我的赞助", "Sponsors": "赞助", "Sponsor this spot": "在这里赞助", "Only you and other administrators can open this page": "这个页面现在只有管理员能打开", "Open it to everybody": "去开放",
@@ -1171,7 +1171,8 @@ const RULES: Rule[] = [
   [/^Good for (\d+) days, paid once$/, (m) => `一次性付款，${m[1]} 天内有效`],
   [/^One more takes ([\d,]+) credits?$/, (m) => `继续用一次要 ${m[1]} 点`],
   [/^One more takes ([\d,]+) credits?, and you have ([\d,]+)$/, (m) => `继续用一次要 ${m[1]} 点，你还有 ${m[2]} 点`],
-  [/^Taken on their own once a day's uses of a feature are used up\. They end (\d+) days after they are paid: Japan's law on prepaid money asks for more when they last longer than six months$/, (m) => `某项功能当天的次数用完后自动扣。付款 ${m[1]} 天后到期：有效期超过六个月，就要受日本预付款法规约束`],
+  [/^Taken on their own once a day's uses of a feature are used up\. A new number of days is for credits bought from then on: those already bought keep theirs\. It can be (\d+) to (\d+), because Japan's law on prepaid money asks for more when they last longer than six months$/, (m) => `某项功能当天的次数用完后自动扣。改有效期只影响之后买的点数，已经买的到期日不变。可以填 ${m[1]} 到 ${m[2]} 天：超过六个月，就要受日本预付款法规约束`],
+  [/^Credits last a whole number of days, from (\d+) to (\d+)\.$/, (m) => `点数的有效期请填 ${m[1]} 到 ${m[2]} 之间的整数天。`],
   [/^The most credits at a time are a whole number of packs, up to (\d+)\.$/, (m) => `一次最多买多少点，要是整份数，最多 ${m[1]} 份。`],
   [/^What a use takes is a whole number from 0 to (\d+)\.$/, (m) => `每次扣几点请填 0 到 ${m[1]} 的整数。`],
   [/^(.+), credits$/, (m) => `${zh(m[1]) ?? m[1]}每次扣的点数`],

@@ -42,7 +42,7 @@ import { agentMarkdown, TOKEN } from "./agent";
 import { blogFile } from "./blog";
 import { legalFile } from "./legal";
 import { landingPrices, PRICING, pricingFile, pricingLang, pricingPage } from "./pricing";
-import { isSelling, offerFor, openOffer, overCredits, saleNow, soldNow, stripeHook, sweepPro, type ProEnv } from "./pro";
+import { isSelling, offerFor, openOffer, overCredits, saleNow, soldNow, stripeHook, sweepPro, withDays, type ProEnv } from "./pro";
 import { withSelling } from "./selling";
 import { bySwitch, homeOf, sitemapWithout, stoppedPath, withoutLinks } from "./switches";
 import { isAppPage, lostFile, wantsLostPage } from "./lost";
@@ -796,6 +796,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
     const page = await file(env, url.origin, post.file);
     if (!page) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
     let text = await page.text();
+    if (url.pathname.startsWith("/legal/")) text = await withDays(env, text);
     // the build wrote the manual with everything running: its words are made again from the Markdown when something is not
     const doc = off.length ? manualSource(url.pathname) : null, md = doc && (await file(env, url.origin, doc.file));
     if (md) {

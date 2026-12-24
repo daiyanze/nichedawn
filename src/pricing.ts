@@ -30,7 +30,7 @@ const WORDS = {
     was: "12 single months:", now: "Yearly price:", less: "less than 12 single months", each: (price: string, saved: string) => `${price} a month, ${saved} saved a year`, times: (n: string) => `${n} a day`,
     what: "What you get", feature: "Uses a day", free: "Free account", pro: "Pro", none: "No limit", closed: "–",
     same: "Without a limit in both", termsShown: "Different terms the lists and pages show", rows: "Extensions the lists and pages show, all together", month: `The same in ${LIMITS.monthDays} days`, holds: "Extensions on My extensions", ads: "Sponsors on the site", shown: "Shown", hidden: "Hidden",
-    credits: { title: CREDITS_EN, fact: CREDITS_EN, back: `. Credits can be sent back within ${CREDITS.refundDays} days as long as none of that purchase was spent`, most: (checks: string | null, files: string | null) => (checks || files ? `. A day ends at ${[checks && `${checks} instant checks`, files && `${files} files`].filter(Boolean).join(" and ")}, credits or not` : ""), lede: "For days when the daily uses run out, with a free account or with Pro", unit: (n: string) => `${n} credits`, each: (price: string, n: string) => `${price} for ${n} credits`, choose: "How many credits", buy: "Buy credits", good: `Good for ${CREDITS.days} days, paid once`, takes: "One use takes", rest: "Everything else with a daily number", not: "Not covered" },
+    credits: { title: CREDITS_EN, fact: CREDITS_EN, back: `. Credits can be sent back within ${CREDITS.refundDays} days as long as none of that purchase was spent`, most: (checks: string | null, files: string | null) => (checks || files ? `. A day ends at ${[checks && `${checks} instant checks`, files && `${files} files`].filter(Boolean).join(" and ")}, credits or not` : ""), lede: "For days when the daily uses run out, with a free account or with Pro", unit: (n: string) => `${n} credits`, each: (price: string, n: string) => `${price} for ${n} credits`, choose: "How many credits", buy: "Buy credits", good: (days: number) => `Good for ${days} days, paid once`, takes: "One use takes", rest: "Everything else with a daily number", not: "Not covered" },
     single: { fact: "A single day", back: ". A single day can be sent back until you start it" }, money: "Money back",
     how: "Good to know",
     card: [
@@ -38,7 +38,7 @@ const WORDS = {
       ["Seller", "The seller on your receipt is Link, a company of Stripe. Your card statement says LINK.COM"],
       ["Renewal", "A subscription starts as soon as the payment is through, and renews itself. Cancel on the account page whenever you like: it then runs to the end of what you paid"],
       ["A single day", `A single day is paid once. You start it yourself on the account page, within ${PRO.startDays} days of paying, and it lasts 24 hours. After those ${PRO.startDays} days it is gone`],
-      [CREDITS_EN, `Paid once, and used on their own when a day's uses of a feature are used up. They are good for ${CREDITS.days} days after you pay, and what is left then is gone. What gets no answer takes none. In the lists a free account can also use them to read past its own numbers of the day, up to those of Pro`],
+      [CREDITS_EN, `Paid once, and used on their own when a day's uses of a feature are used up. They are good for DAYS days after you pay, and what is left then is gone. What gets no answer takes none. In the lists a free account can also use them to read past its own numbers of the day, up to those of Pro`],
       ["Money back", `If you are not happy with a subscription, ask for your money back on the account page within ${PRO.refundDays} days of subscribing. You get all of it as long as no day went past the numbers of a free account, and Pro ends at once`],
       ["In China", "This way is not open to buyers in China. They can pay in yuan with Alipay or WeChat Pay"],
     ],
@@ -46,7 +46,7 @@ const WORDS = {
       ["Payment", "You pay in yuan with Alipay or WeChat Pay, on a page of Stripe. WeChat Pay shows a code to scan, so open it on a computer"],
       ["Start", `${PRO.days.month} days and a year start as soon as the payment is through. Nothing is sent to you: the higher limits are on your account`],
       ["A single day", `A single day is paid once. You start it yourself on the account page, within ${PRO.startDays} days of paying, and it lasts 24 hours. After those ${PRO.startDays} days it is gone`],
-      [CREDITS_EN, `Paid once, and used on their own when a day's uses of a feature are used up. They are good for ${CREDITS.days} days after you pay, and what is left then is gone. What gets no answer takes none. In the lists a free account can also use them to read past its own numbers of the day, up to those of Pro`],
+      [CREDITS_EN, `Paid once, and used on their own when a day's uses of a feature are used up. They are good for DAYS days after you pay, and what is left then is gone. What gets no answer takes none. In the lists a free account can also use them to read past its own numbers of the day, up to those of Pro`],
       ["Renewal", "It does not renew itself. Buy again whenever you like, and the days are added to the end"],
       ["Money back", `If you are not happy with it, ask for your money back on the account page within ${PRO.refundDays} days. You get all of it as long as no day went past the numbers of a free account`],
     ],
@@ -61,7 +61,7 @@ const WORDS = {
     was: "按月买 12 次：", now: "按年的价格：", less: "比按月买 12 次便宜", each: (price: string, saved: string) => `相当于每月 ${price}，一年省 ${saved}`, times: (n: string) => `每天 ${n} 次`,
     what: "包含什么", feature: "每天次数", free: "免费账号", pro: "Pro", none: "不限", closed: "–",
     same: "两种都不限次数", termsShown: "列表和页面里看到的不同关键词", rows: "列表和页面里看到的插件，合计", month: `同上，${LIMITS.monthDays} 天合计`, holds: "“我的插件”能放几个", ads: "网站上的赞助", shown: "显示", hidden: "不显示",
-    credits: { title: "点数充值", fact: CREDITS_ZH, back: `。点数在付款后 ${CREDITS.refundDays} 天内、这一笔一点都没用过时可以全额退款`, most: (checks: string | null, files: string | null) => (checks || files ? `。用点数也算在内，每天最多${[checks && `查词 ${checks} 次`, files && `下载 ${files} 次`].filter(Boolean).join("、")}` : ""), lede: "当天的次数用完后自动扣点，免费账号和 Pro 都能买", unit: (n: string) => `${n} 点`, each: (price: string, n: string) => `${n} 点 ${price}`, choose: "买多少点", buy: "购买点数", good: `一次性付款，${CREDITS.days} 天内有效`, takes: "每次扣几点", rest: "其他有每天次数的功能", not: "不能用点数" },
+    credits: { title: "点数充值", fact: CREDITS_ZH, back: `。点数在付款后 ${CREDITS.refundDays} 天内、这一笔一点都没用过时可以全额退款`, most: (checks: string | null, files: string | null) => (checks || files ? `。用点数也算在内，每天最多${[checks && `查词 ${checks} 次`, files && `下载 ${files} 次`].filter(Boolean).join("、")}` : ""), lede: "当天的次数用完后自动扣点，免费账号和 Pro 都能买", unit: (n: string) => `${n} 点`, each: (price: string, n: string) => `${n} 点 ${price}`, choose: "买多少点", buy: "购买点数", good: (days: number) => `一次性付款，${days} 天内有效`, takes: "每次扣几点", rest: "其他有每天次数的功能", not: "不能用点数" },
     single: { fact: "买 1 天", back: "。1 天的启用后不能退" }, money: "退款",
     how: "购买前请看",
     card: [
@@ -69,7 +69,7 @@ const WORDS = {
       ["卖家", "收据上的卖家是 Stripe 旗下的 Link，信用卡账单上显示 LINK.COM"],
       ["续费", "订阅在付款成功后马上生效，到期自动续费。随时可以在账号页取消，取消后用到已付的这一期结束"],
       ["买 1 天", `1 天的只付一次，由你在账号页自己启用，启用后 24 小时有效。付款后 ${PRO.startDays} 天内没有启用就作废`],
-      [CREDITS_ZH, `一次性付款，当天的次数用完后自动使用。付款后 ${CREDITS.days} 天内有效，过期作废。没有得到结果的请求不扣点。在列表里，免费账号用点数还能看超过自己当天的条数，最多到 Pro 的量`],
+      [CREDITS_ZH, `一次性付款，当天的次数用完后自动使用。付款后 DAYS 天内有效，过期作废。没有得到结果的请求不扣点。在列表里，免费账号用点数还能看超过自己当天的条数，最多到 Pro 的量`],
       ["退款", `订阅不满意的话，${PRO.refundDays} 天内在账号页申请，只要每天都没超过免费账号的次数，就全额退款，Pro 随即结束`],
       ["中国买家", "这种方式不向中国的买家开放，请用人民币付款"],
     ],
@@ -77,7 +77,7 @@ const WORDS = {
       ["付款", "以人民币标价，在 Stripe 的页面上用支付宝或微信支付付款。微信支付要扫码，请在电脑上打开"],
       ["生效", `${PRO.days.month} 天和 1 年在付款成功后马上生效，直接加在你的账号上，不寄送任何东西`],
       ["买 1 天", `1 天的只付一次，由你在账号页自己启用，启用后 24 小时有效。付款后 ${PRO.startDays} 天内没有启用就作废`],
-      [CREDITS_ZH, `一次性付款，当天的次数用完后自动使用。付款后 ${CREDITS.days} 天内有效，过期作废。没有得到结果的请求不扣点。在列表里，免费账号用点数还能看超过自己当天的条数，最多到 Pro 的量`],
+      [CREDITS_ZH, `一次性付款，当天的次数用完后自动使用。付款后 DAYS 天内有效，过期作废。没有得到结果的请求不扣点。在列表里，免费账号用点数还能看超过自己当天的条数，最多到 Pro 的量`],
       ["续费", "到期不会自动续费。随时可以再买，天数接在后面"],
       ["退款", `不满意的话，付款后 ${PRO.refundDays} 天内在账号页申请，只要每天都没超过免费账号的次数，就全额退款`],
     ],
@@ -122,7 +122,7 @@ function topUp(lang: BlogLang, offer: ProOffer, rules: Rules, way: Pay, H: Raw, 
 <form action="${APP}/account#credits" data-price="${price}" data-sign="${sign}"><input type="hidden" name="pay" value="${way}">
 <p class="prcost"><output><b>${sign}${(first / size) * price}</b><span>${w.unit(n(first))}</span></output></p>
 <input type="range" name="credits" min="${size}" max="${most}" step="${size}" value="${first}" aria-label="${w.choose}" data-unit="${w.unit("#")}">
-<p class="prnote"><span>${w.each(sign + price, n(size))}</span><span>${w.good}</span></p><button class="btn big">${w.buy}</button></form></div>
+<p class="prnote"><span>${w.each(sign + price, n(size))}</span><span>${w.good(offer.pack.days)}</span></p><button class="btn big">${w.buy}</button></form></div>
 <div class="prcol"><p class="prtakes">${w.takes}</p><ul>${paid.filter((f) => costs[f] !== usual).map((f) => html`<li><span>${nameOf(f, lang)}</span><b>${w.unit(n(costs[f]))}</b></li>`)}${usual ? html`<li><span>${w.rest}</span><b>${lang === "en" && usual === 1 ? "1 credit" : w.unit(n(usual))}</b></li>` : null}${not.map((f) => html`<li><span>${nameOf(f, lang)}</span><b>${w.not}</b></li>`)}</ul></div></div>`;
 }
 
@@ -171,7 +171,7 @@ export function pricingPage(frame: string, lang: BlogLang, offer: ProOffer, rule
   const of = FEATURES.map((f) => ({ f, ...real(rules, f) })), same = of.filter((x) => x.member === null && x.pro === null), limited = of.filter(limits), holds = holdsOf(rules), caps = capsOf(rules);
   const sale = way === "usd" ? offer.sub! : offer.once!, day = plansOf(sale).includes("day"), credits = sellsCredits(sale);
   // what is not sold is not spoken of
-  const facts = [...(way === "usd" ? w.card : w.facts), ...w.both].filter(([k]) => (k !== w.single.fact || day) && (k !== w.credits.fact || credits)).map(([k, v]) => [k, v
+  const facts = [...(way === "usd" ? w.card : w.facts), ...w.both].filter(([k]) => (k !== w.single.fact || day) && (k !== w.credits.fact || credits)).map(([k, v]) => [k, (k === w.credits.fact ? v!.replace("DAYS", String(offer.pack.days)) : v)
     + (k === w.credits.fact ? w.credits.most(limited.some((x) => x.f === "check") ? count(caps.check, lang) : null, limited.some((x) => x.f === "download") ? count(caps.download, lang) : null) : k === w.money ? (day ? w.single.back : "") + (credits ? w.credits.back : "") : k === w.both[1]![0] && !isOff(rules, "check") && !isOff(rules, "mcp") ? w.alike : "")]);
   const main = html`<header class="bghead"><h1>${w.title}</h1><p>${w.lede}</p></header>
 ${columns(lang, offer, rules, way, true)}

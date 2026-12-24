@@ -17,7 +17,7 @@ describe("rescore", () => {
     expect(head.slice(-6)).toEqual(["status", "early", "s_early", "s_growth", "s_followers", "tags"]);
     const old = parseCsv(OLD);
     rows.forEach((r, i) => expect(r.slice(0, 12)).toEqual(old[i + 1]));
-    expect(rows[0].slice(-6)).toEqual(["Dormant", "40", "17", "3", "20", "no-follower"]);
+    expect(rows[0].slice(-6)).toEqual(["Dormant", "56", "33", "3", "20", "no-follower"]);
     expect(rows[1][12]).toBe("Taken");
     expect(rows[2][17]).toBe("restricted|followers-stuck");
   });

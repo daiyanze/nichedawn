@@ -175,8 +175,8 @@ function agentDemo(all: Sample[]): string {
     ["Use nichedawn: what should I build this week? Give me the top three terms and why.", "get_week",
       both(`<p>The three best this week:</p>${top(false)}`, `<p>这周最值得做的三个：</p>${top(true)}`)],
     [`Use nichedawn to check the term "${watch.term}". Is it worth building, and who is there already?`, "get_brief",
-      both(`<p><b>Watch</b>, not Build now: ${why(watch, false)}.</p><p>Already there: ${who.join(", ")}. About ${left(watch.brief)} days are left to be early.</p>`,
-        `<p><b>观察</b>，还不到现在做：${why(watch, true)}。</p><p>已经在做的：${who.join("、")}。大约还剩 ${left(watch.brief)} 天算早。</p>`)],
+      both(`<p><b>Watch</b>, not Build now: ${why(watch, false)}.</p><p>Already there: ${who.join(", ")}. ${left(watch.brief)} days are left before it is too old for Build now.</p>`,
+        `<p><b>观察</b>，还不到现在做：${why(watch, true)}。</p><p>已经在做的：${who.join("、")}。还剩 ${left(watch.brief)} 天就超出“现在做”的期限。</p>`)],
     ["Get the nichedawn brief for the best GO term today and build a first version of the extension from its prompt.", "get_brief",
       both(`<p>The best is <b>${esc(best.term)}</b>. Its brief comes with this prompt, and I am building from it:</p>`, `<p>最好的是 <b>${esc(best.term)}</b>。它的简报带着这段提示词，我照着开始做：</p>`) + `<pre>${esc(prompt)}\n…</pre>`],
   ];

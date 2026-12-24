@@ -11,7 +11,7 @@ description: The brief of one term<!--on term-->, its trend, the prototype promp
 Click any term to open its page. Everything on it is about one term.
 
 - **The call and the signs**<!--on today-->, the same as on [Today](./03-today.md)<!--/on-->.
-- **Start checklist**: the first four checks must all hold for Build now (New, People install, Nobody owns it, Real, not crowded). The last two make a good moment better: followers that grow show there is room for more than one, and a weak leader can be overtaken. See [The call](./10-verdict.md#checklist).
+- **Start checklist**: the first four checks must all hold for Build now (People install, Still early, Nobody owns it, Real extensions). The last two make a good moment better: followers that grow show there is room for more than one, and a weak leader can be overtaken. See [The call](./10-verdict.md#checklist).
 - **How to build it**, in three short lists:
   - **Must have**: words rivals put next to the term in their names, the features people expect to find.
   - **Beat the leader on**: weak points of the biggest extension, read off its store page.

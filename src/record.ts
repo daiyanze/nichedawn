@@ -1,7 +1,7 @@
 /**
  * Timing, with the proof next to it.
  *
- * - daysLeft: how long until the rules call a term late, from its age and the leader's pace.
+ * - daysLeft: how long until a term is too old for GO.
  * - followUps: terms flagged GO or WATCH earlier that today's scan checks again, so that each one
  *   has a reading 7, 30 and 90 days after it was flagged.
  * - record: what became of every flagged term at those points. Nothing is picked by hand: a term is
@@ -17,35 +17,36 @@ const plus = (day: string, n: number) => new Date(Date.parse(day) + n * DAY).toI
 const between = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
 const median = (xs: number[]) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] : 0);
 
-/**
- * Days until judge.ts calls the term late: when the first entrant is older than J.lateDays, or older
- * than J.freshDays with a leader at J.lateLeader users. `by` says which of the two comes first.
- */
-export function daysLeft(waveDays: number, leaderUsers: number, leaderPace: number): { days: number; by: "age" | "leader" } {
-  const byAge = J.lateDays - waveDays;
-  const toLate = leaderUsers >= J.lateLeader ? 0 : leaderPace > 0 ? Math.ceil((J.lateLeader - leaderUsers) / leaderPace) : Infinity;
-  const byLeader = Math.max(toLate, J.freshDays - waveDays);
-  return byLeader < byAge ? { days: Math.max(0, byLeader), by: "leader" } : { days: Math.max(0, byAge), by: "age" };
-}
+/** Days until the first entrant is older than J.lateDays: from then on a term is not called GO. */
+export const daysLeft = (waveDays: number): number => Math.max(0, J.lateDays - waveDays);
 
-export interface Flag { term: string; day: string; verdict: "GO" | "WATCH"; users: number }
+export interface Flag { term: string; day: string; verdict: "GO" | "WATCH"; users: number; /** the version of the rules that made the call */ rule: number }
 
-/** Every term with the first day the scan called it GO or WATCH, and the leader's users that day. */
+/** The version of the rules a reading was judged by; readings from before it was written down are version 1. */
+export const ruleOf = (r: TermIndex[string][string]): number => r[6] ?? 1;
+
+/** Every term with the first day each version of the rules called it GO or WATCH, and the leader's users that day. */
 export function flags(idx: TermIndex): Flag[] {
   const out: Flag[] = [];
   for (const [term, byDay] of Object.entries(idx)) {
-    const day = Object.keys(byDay).sort().find((d) => byDay[d][4] === "G" || byDay[d][4] === "W");
-    if (day) out.push({ term, day, verdict: byDay[day][4] === "G" ? "GO" : "WATCH", users: byDay[day][2] });
+    const seen = new Set<number>();
+    for (const day of Object.keys(byDay).sort()) {
+      const r = byDay[day], rule = ruleOf(r);
+      if ((r[4] !== "G" && r[4] !== "W") || seen.has(rule)) continue;
+      seen.add(rule);
+      out.push({ term, day, verdict: r[4] === "G" ? "GO" : "WATCH", users: r[2], rule });
+    }
   }
   return out;
 }
 
 /** Flagged terms that have reached a checkpoint with no reading at or after it; oldest flags first. */
 export function followUps(idx: TermIndex, today: string, cap = RECORD.followUpsPerDay): string[] {
-  return flags(idx).filter((f) => {
+  const due = flags(idx).filter((f) => {
     const age = between(f.day, today), days = Object.keys(idx[f.term]);
     return RECORD.checkpoints.some((h) => age >= h && age <= RECORD.checkpoints[RECORD.checkpoints.length - 1] + RECORD.graceDays && !days.some((d) => d >= plus(f.day, h)));
-  }).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.term < b.term ? -1 : 1)).slice(0, cap).map((f) => f.term);
+  }).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.term < b.term ? -1 : 1));
+  return [...new Set(due.map((f) => f.term))].slice(0, cap);
 }
 
 export interface Outcome extends Flag {
@@ -67,11 +68,21 @@ export interface Checkpoint {
   k10: number;
   median: number;
 }
+export interface RuleRecord {
+  rule: number;
+  /** the first day it flagged a term */
+  from: string;
+  GO: number;
+  WATCH: number;
+  checkpoints: { GO: Checkpoint[]; WATCH: Checkpoint[] };
+}
 export interface TrackRecord {
   from: string;
   to: string;
+  /** terms, each once */
   flagged: number;
-  checkpoints: { GO: Checkpoint[]; WATCH: Checkpoint[] };
+  /** the calls of each version of the rules, counted apart, newest first */
+  rules: RuleRecord[];
   rows: Outcome[];
 }
 
@@ -87,12 +98,16 @@ export function record(idx: TermIndex, today: string): TrackRecord | null {
     }
     return { ...f, at, now: byDay[last][2], now_day: last, taken: byDay[last][3] > 0 };
   }).sort((a, b) => (a.day > b.day ? -1 : a.day < b.day ? 1 : b.now - a.now));
-  const points = (v: Flag["verdict"]): Checkpoint[] => RECORD.checkpoints.map((h) => {
-    const due = rows.filter((r) => r.verdict === v && between(r.day, today) >= h);
+  const points = (rule: number, v: Flag["verdict"]): Checkpoint[] => RECORD.checkpoints.map((h) => {
+    const due = rows.filter((r) => r.rule === rule && r.verdict === v && between(r.day, today) >= h);
     const got = due.filter((r) => r.at[h] !== undefined).map((r) => r.at[h]);
     return { days: h, due: due.length, measured: got.length, k1: got.filter((u) => u >= 1000).length, k10: got.filter((u) => u >= 10000).length, median: median(got) };
   });
-  return { from: rows[rows.length - 1].day, to: today, flagged: rows.length, checkpoints: { GO: points("GO"), WATCH: points("WATCH") }, rows };
+  const rules = [...new Set(rows.map((r) => r.rule))].sort((a, b) => b - a).map((rule): RuleRecord => {
+    const own = rows.filter((r) => r.rule === rule), go = own.filter((r) => r.verdict === "GO").length;
+    return { rule, from: own[own.length - 1].day, GO: go, WATCH: own.length - go, checkpoints: { GO: points(rule, "GO"), WATCH: points(rule, "WATCH") } };
+  });
+  return { from: rows[rows.length - 1].day, to: today, flagged: new Set(rows.map((r) => r.term)).size, rules, rows };
 }
 
 export interface PayoffBand {

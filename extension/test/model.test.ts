@@ -13,7 +13,7 @@ const rows = new Map(termsFromCsv(CSV).map((t) => [t.term, t]));
 
 test("a scan reading takes the row, the brief and the readings together", () => {
   const r = fromScan("chatgpt dots", "2026-12-20", rows.get("chatgpt dots")!, brief, idx["chatgpt dots"]);
-  expect(r).toMatchObject({ status: "New", early: 37, verdict: "WATCH", daysLeft: 5, age: 9, firstSeen: "2026-12-11", entrants: 1, matched: 3,
+  expect(r).toMatchObject({ status: "New", early: 37, verdict: "WATCH", daysLeft: 36, age: 9, firstSeen: "2026-12-11", entrants: 1, matched: 3,
     leader: { name: "ChatGPT Dots for Chrome", users: 64 }, growth: { pct: 220, days: 8 }, source: "scan" });
   expect(r.rivals.map((x) => x.launched)).toEqual(["2026-12-11", "2026-06-03"]);
 });
@@ -25,14 +25,14 @@ test("the week's growth uses a reading a week back, else the earliest", () => {
 });
 
 test("today's new terms are the ones first checked on the newest day", () => {
-  expect(newOnes(idx, "2026-12-20", [...rows.values()])).toEqual([{ term: "local ai privacy", status: "New", early: 35, age: 2, entrants: 4, daysLeft: 12 }]);
+  expect(newOnes(idx, "2026-12-20", [...rows.values()])).toEqual([{ term: "local ai privacy", status: "New", early: 35, age: 2, entrants: 4, daysLeft: 43 }]);
 });
 
 test("an instant check reads the Worker's answer", () => {
   const c = {
     term: "chatgpt dots", day: "2026-12-20", matched: 3, counted: 3, read: 2, failed: 0, partial: false, busy: true, gap: null, brief, rows: [],
     verdict: { verdict: "WATCH", score: 37, term: "chatgpt dots", reasons: "", wave_days: 9, newest_days: 9, entrants: 1, leader: "", leader_pace: 7.1,
-      best_follower_pace: 0, max_users_relevant: 64, n_10k_plus: 0, status: "New", early: 37.4, s_early: 14, s_growth: 3, s_followers: 20, tags: "" },
+      best_follower_pace: 0, max_users_relevant: 64, n_10k_plus: 0, status: "New", early: 37.4, s_early: 14, s_growth: 3, s_followers: 20, tags: "", growing: 0, rule: 2 },
   } satisfies CheckResult;
-  expect(fromCheck(c)).toMatchObject({ source: "live", status: "New", early: 37, daysLeft: 5, firstSeen: "2026-12-11", growth: null, busy: true, matched: 3 });
+  expect(fromCheck(c)).toMatchObject({ source: "live", status: "New", early: 37, daysLeft: 36, firstSeen: "2026-12-11", growth: null, busy: true, matched: 3 });
 });

@@ -47,9 +47,9 @@ export const itemIndexed = (x: { users: number | null; gone?: string | null }) =
 
 /** What a call stands for, in one sentence. */
 const MEANS: Record<Reading["call"], string> = {
-  "Build now": `Build now means the first extension is at most ${J.freshDays} days old, people are installing, none has ${num(J.takenUsers)} users and it is not crowded.`,
-  Watch: "Watch means the signs are good, but not all of them hold yet.",
-  Skip: "Skip means at least one check speaks against starting now.",
+  "Build now": `Build now means new extensions from at least ${J.growPublishers} publishers are growing, the first one is at most ${J.lateDays} days old and none has ${num(J.takenUsers)} users.`,
+  Watch: "Watch means at least one new extension is growing, but something still speaks against starting.",
+  Skip: "Skip means no new extension is growing, or one of the limits of the rules applies.",
 };
 
 /** The questions a person has who searched for the keyword, answered from the figures above and nothing else. Every sentence has its Chinese in zh.ts. */
@@ -65,8 +65,8 @@ ${say(b.matched === 1 ? `1 extension in the Chrome Web Store has "${b.term}" in 
     e.big > 0 ? `${count(e.big, "extension already has", "extensions already have")} 10,000 users or more.` : "None has reached 10,000 users.")}
 <h2>${`Is it too late to start on "${b.term}"?`}</h2>
 ${!b.entrants ? say("No extension with it launched in the last 120 days, so there is no wave to be early for.")
-    : left > 0 ? say(`Not by the scan's rules: the first new extension launched ${count(b.wave_days ?? 0, "day")} ago, and ${count(left, "day")} are left before a new one counts as late.`)
-    : say(`By the scan's rules, yes: the first new extension launched ${count(b.wave_days ?? 0, "day")} ago.`, `A keyword counts as late after ${J.lateDays} days, or sooner once its biggest new extension has ${num(J.lateLeader)} users.`)}
+    : left > 0 ? say(`Not by the scan's rules: the first new extension launched ${count(b.wave_days ?? 0, "day")} ago, and ${count(left, "day")} are left before the term is too old for Build now.`)
+    : say(`By the scan's rules, yes: the first new extension launched ${count(b.wave_days ?? 0, "day")} ago.`, `Over the past year, extensions that came more than ${J.lateDays} days after the first one did about half as well as earlier ones.`)}
 <h2>Where do these numbers come from?</h2>
 ${say(`From names, user counts and launch dates on public Chrome Web Store pages, in the scan of ${day}.`, "The store rounds user counts, so small changes do not show.")}
 <p class="facts"><a href="/manual/verdict">How a call is made</a><a href="/record">Track record</a><a href="/report">Reports</a></p>

@@ -5,7 +5,7 @@ import type { Payoff } from "../src/record";
 import { pickToday, type Term } from "../web/lib/model";
 import { bandText, checks, mustMet, weakPoint, evidenceOfBrief, lateBand, reading, type Evidence } from "../web/lib/reading";
 
-const ev = (o: Partial<Evidence> = {}): Evidence => ({ verdict: "GO", entrants: 2, leaderUsers: 400, pace: 120, big: 0, left: 9, weak: null, crowded: false, spam: false, age: 3, total: null, followerPace: null, leaderWeak: null, ...o });
+const ev = (o: Partial<Evidence> = {}): Evidence => ({ verdict: "GO", entrants: 2, leaderUsers: 400, pace: 120, big: 0, left: 42, growing: 2, reasons: "", weak: null, crowded: false, spam: false, age: 3, total: null, followerPace: null, leaderWeak: null, ...o });
 const levels = (e: Evidence) => reading(e).signs.map((s) => s.level);
 
 describe("reading", () => {
@@ -20,7 +20,7 @@ describe("reading", () => {
     // people install, but the term is owned and late: only demand stays up
     expect(levels(ev({ verdict: "SKIP", leaderUsers: 52000, big: 1, left: 0 }))).toEqual([3, 0, 0]);
     // early and empty, nobody installing yet
-    expect(levels(ev({ verdict: "WATCH", leaderUsers: 23, pace: 4.6, left: 6 }))).toEqual([1, 3, 2]);
+    expect(levels(ev({ verdict: "WATCH", leaderUsers: 23, pace: 4.6, left: 16 }))).toEqual([1, 3, 2]);
     expect(levels(ev({ leaderUsers: 2000, pace: 15, left: 2 }))).toEqual([2, 2, 1]);
     expect(levels(ev({ crowded: true }))[1]).toBe(1);
   });
@@ -31,10 +31,24 @@ describe("reading", () => {
   });
 
   test("the sentence names what decides", () => {
-    expect(reading(ev({ verdict: "WATCH", pace: 4, leaderUsers: 20 })).why).toContain("demand is not proven");
+    expect(reading(ev()).why).toContain("from 2 publishers");
+    expect(reading(ev({ verdict: "WATCH", growing: 1 })).why).toContain("only one publisher");
+    expect(reading(ev({ verdict: "WATCH", left: 0 })).why).toContain("more than 45 days old");
+    expect(reading(ev({ verdict: "WATCH", big: 1 })).why).toContain("one new extension already has");
+    expect(reading(ev({ verdict: "WATCH", reasons: "x; needs a device to test: qidi" })).why).toContain("needs a device");
+    expect(reading(ev({ verdict: "WATCH", reasons: "x; most entrants have almost no users" })).why).toContain("almost no users");
     expect(reading(ev({ verdict: "SKIP", big: 2 })).why).toContain("10,000+");
-    expect(reading(ev({ verdict: "SKIP", left: 0 })).why).toContain("window has closed");
+    expect(reading(ev({ verdict: "SKIP", growing: 0 })).why).toContain("No new extension is growing");
+    expect(reading(ev({ verdict: "SKIP", reasons: "off-limits category: vpn" })).why).toContain("restricted");
     expect(reading(ev({ verdict: "SKIP", entrants: 0, left: null })).why).toContain("nothing to measure");
+  });
+
+  test("a day judged by the first version of the rules keeps its own reasons", () => {
+    const old = (o: Partial<Evidence>) => reading(ev({ growing: null, ...o })).why;
+    expect(old({ verdict: "SKIP", reasons: "late: first entrant 20 days ago" })).toContain("first version of the rules");
+    expect(old({ verdict: "SKIP", reasons: "crowded: 12 entrants, leader 4000" })).toContain("Ten or more");
+    expect(old({ verdict: "WATCH", pace: 4, leaderUsers: 20 })).toContain("demand is not proven");
+    expect(checks(ev({ growing: null }))[0]).toMatchObject({ ok: null, fact: "not counted that day" });
   });
 
   test("a brief written before the scan kept the pace still reads", () => {
@@ -66,8 +80,8 @@ describe("the order of the picks", () => {
     expect(picks.map((t) => t.term)).toEqual(["go", "watched", "loud"]);
   });
   test("a term from an older scan is aged by the days since", () => {
-    const picks = pickToday([{ day: "2026-12-19", terms: [] }, { day: "2026-12-17", terms: [term({ term: "old", age: 13 })] }]);
-    expect(picks[0]).toMatchObject({ term: "old", age: 15, open: false });
+    const picks = pickToday([{ day: "2026-12-19", terms: [] }, { day: "2026-12-17", terms: [term({ term: "old", age: 44 })] }]);
+    expect(picks[0]).toMatchObject({ term: "old", age: 46, open: false });
   });
 });
 
@@ -78,12 +92,12 @@ describe("start checklist", () => {
     expect(mustMet(checks(ev()))).toEqual({ met: 4, of: 4 });
   });
   test("each must-have fails on its own", () => {
-    expect(marks(ev({ age: 8 }))[0]).toBe(false);
-    expect(marks(ev({ pace: 7, leaderUsers: 53 }))[1]).toBe(false);
-    expect(marks(ev({ pace: 7, leaderUsers: 53, total: 320 }))[1]).toBe(true);
+    expect(marks(ev({ growing: 1 }))[0]).toBe(false);
+    expect(marks(ev({ age: 46 }))[1]).toBe(false);
+    expect(marks(ev({ age: 45 }))[1]).toBe(true);
     expect(marks(ev({ big: 1 }))[2]).toBe(false);
     expect(marks(ev({ spam: true }))[3]).toBe(false);
-    expect(mustMet(checks(ev({ entrants: 0, age: null, pace: 0, leaderUsers: 0 })))).toEqual({ met: 2, of: 4 });
+    expect(mustMet(checks(ev({ entrants: 0, growing: 0, age: null, pace: 0, leaderUsers: 0 })))).toEqual({ met: 2, of: 4 });
   });
   test("the two extras are unknown until measured", () => {
     expect(marks(ev({ followerPace: 4, leaderWeak: "" })).slice(4)).toEqual([false, false]);

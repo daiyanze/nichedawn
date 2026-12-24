@@ -51,7 +51,7 @@ describe("evidence", () => {
     const [s] = stats(ev);
     expect(s.n).toBe(2);
     expect(s.big_rel).toBe(0);
-    expect(judge(s).verdict).toBe("GO");
+    expect(judge(s).verdict).toBe("WATCH");
   });
   test("a match on the summary is relevant, and a big one there shows the term is taken", () => {
     const big = { ...item("c", "Agent Toolkit", 50_000, 400), desc: "auto approve every dots step" };

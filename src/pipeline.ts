@@ -6,7 +6,7 @@
  *
  * Only two kinds of store page are read: the sitemap and extension detail pages.
  */
-import { GAP, REFRESH, REMOVED, SCAN, WATCH_TERMS } from "./config";
+import { GAP, JUDGE as J, REFRESH, REMOVED, SCAN, WATCH_TERMS } from "./config";
 import { COLS as ITEM_COLS, row as itemRow } from "./backfill";
 import { due } from "./refresh";
 import { dayHealth, sentinelFaults, sentinelVerdict, shrinkFault, SENTINELS, type DayCounts, type Sentinel, type SentinelResult } from "./health";
@@ -583,7 +583,7 @@ export function stats(ev: Evidence, extra: Record<string, Item[]> = {}): Stat[] 
     for (const i of ev.match[q] ?? []) if (ev.items[i]) its.set(i, ev.items[i]);
     for (const x of extra[q.toLowerCase()] ?? []) if (!its.has(x.id)) its.set(x.id, x);
     const s = stat(q, [...its.values()], ev.now);
-    s.rows = s.rows.map(({ id, name, users, age, rel, reln, site }) => ({ id, name, users, age, rel, reln, site }));
+    s.rows = s.rows.map(({ id, name, users, age, rel, reln, site, pub }) => ({ id, name, users, age, rel, reln, site, pub }));
     return s;
   });
 }
@@ -651,7 +651,7 @@ export async function report(c: Ctx) {
   for (const s of out) {
     const e = entrants(s);
     const v = vmap.get(s.q);
-    (idx[s.q] ??= {})[c.day] = [e.length, e.reduce((a, r) => a + r.users, 0), e[0]?.users ?? 0, s.big_rel, (v?.verdict ?? "S")[0], v?.score ?? 0];
+    (idx[s.q] ??= {})[c.day] = [e.length, e.reduce((a, r) => a + r.users, 0), e[0]?.users ?? 0, s.big_rel, (v?.verdict ?? "S")[0], v?.score ?? 0, v?.rule ?? J.rule];
   }
   const keepSet = new Set(keep);
   const pruned: TermIndex = {};

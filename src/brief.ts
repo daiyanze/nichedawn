@@ -38,11 +38,9 @@ export interface Brief {
   matched: number;
   /** of those, launched in the last 120 days */
   entrants: number;
-  /** days since the first of them launched, and days left before the rules call the term late */
+  /** days since the first of them launched, and days left before the term is too old for Build now */
   wave_days: number | null;
   days_left: number | null;
-  /** what closes the window first: the term's age, or the leader reaching J.lateLeader users at its pace */
-  closes_by?: "age" | "leader";
   /** the biggest extensions with the term, biggest first; the first is the leader */
   rivals: Rival[];
   /** weak points of the leader that the store data shows */
@@ -58,6 +56,9 @@ export interface Brief {
   /** users of all new entrants together, and the fastest follower's users a day (null when there is no follower) */
   entrant_users?: number;
   follower_pace?: number | null;
+  /** publishers with a growing new extension, and the version of the rules (briefs written since version 2) */
+  growing?: number;
+  rule?: number;
 }
 
 const STOP = new Set(("for the and with your you from that this into all any new pro plus free best easy simple quick fast smart super " +
@@ -97,17 +98,18 @@ export function makeBrief(s: Stat, items: Record<string, Item>, v: Verdict, now:
   const flags = [...has(s.q, OFF_LIMITS).map((w) => `Off-limits category (${w}): the store or the site it touches may not allow it.`),
     ...has(s.q, NEEDS_DEVICE).map((w) => `Needs a device to test (${w}).`)];
 
-  const left = ents.length ? daysLeft(v.wave_days, ents[0].users, v.leader_pace) : null;
+  const left = ents.length ? daysLeft(v.wave_days) : null;
   return {
     term: s.q, verdict: v.verdict, score: v.score, reasons: v.reasons,
     host: has(s.q, HOSTS).sort((a, b) => b.length - a.length)[0] ?? null,
     category: [...cats].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
     matched: rel.length, entrants: ents.length,
     wave_days: ents.length ? v.wave_days : null,
-    days_left: left ? left.days : null, ...(left ? { closes_by: left.by } : {}),
+    days_left: left,
     rivals, weak, hints, flags, gap: staleLeader(s, items, now),
     pace: ents.length ? v.leader_pace : 0, big: s.big_rel,
     entrant_users: ents.reduce((a, r) => a + r.users, 0), follower_pace: ents.length > 1 ? v.best_follower_pace : null,
+    growing: v.growing, rule: v.rule,
   };
 }
 
@@ -124,7 +126,7 @@ export function prototypePrompt(b: Brief): string {
     "## Context",
     `People have started searching the Chrome Web Store for "${b.term}"${b.host ? `, which is about ${b.host}` : ""}. ` +
       (b.entrants ? `${b.entrants} extension(s) with this term in the name launched in the last 120 days, the first ${b.wave_days} day(s) ago.` : "No new extension uses this term in its name yet.") +
-      " Speed matters: the first good extension for a new term takes most of the installs.",
+      " Being first matters less than being better: over the past year, extensions that came weeks after the first one did about as well.",
   ];
   if (rivals.length) L.push("", "Extensions already there:", ...rivals);
   if (b.weak.length) L.push("", "What they leave open:", ...b.weak.map((w) => `- ${w}`));

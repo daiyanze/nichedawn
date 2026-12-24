@@ -63,7 +63,7 @@ describe("the weekly report", () => {
 });
 
 const point = (days: number, measured = 0) => ({ days, due: measured, measured, k1: Math.min(measured, 1), k10: 0, median: 50 });
-const rec = (measured: number): TrackRecord => ({ from: "2026-12-16", to: "2026-12-22", flagged: 1, checkpoints: { GO: [], WATCH: [point(7, measured), point(30), point(90)] }, rows: [{ term: "pdf tool", day: "2026-12-16", verdict: "WATCH", users: 23, at: {}, now: 70, now_day: "2026-12-22", taken: false }] });
+const rec = (measured: number): TrackRecord => ({ from: "2026-12-16", to: "2026-12-22", flagged: 1, rules: [{ rule: 1, from: "2026-12-16", GO: 0, WATCH: 1, checkpoints: { GO: [], WATCH: [point(7, measured), point(30), point(90)] } }], rows: [{ term: "pdf tool", day: "2026-12-16", verdict: "WATCH", rule: 1, users: 23, at: {}, now: 70, now_day: "2026-12-22", taken: false }] });
 const band = (from: number, to: number | null, n: number, k1: number) => ({ from, to, n, k1, median_users: 9, median_pace: 0.1 });
 const pay: Payoff = { day: "2026-12-22", waves: 1374, from: "2025-12-22", bands: [band(0, 1, 1000, 43), band(15, null, 2000, 50)] };
 
@@ -79,6 +79,11 @@ describe("the track record's plain page", () => {
   test("a checkpoint shows once it was measured; no data leaves no broken part", () => {
     expect(en(rec(4))).toContain("1 of 4");
     expect(en(rec(4))).not.toContain("due on");
+    const two = rec(4);
+    two.rules.unshift({ rule: 2, from: "2026-12-25", GO: 2, WATCH: 18, checkpoints: { GO: [], WATCH: [] } });
+    expect(en(rec(4))).not.toContain("By version of the rules");
+    expect(en(two)).toContain("By version of the rules");
+    expect(en(two)).toContain("<td>Version 2</td>");
     const none = en(null, null);
     expect(none).toContain("No keyword has been called");
     expect(none).not.toMatch(/NaN|undefined|null/);

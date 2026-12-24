@@ -1,10 +1,12 @@
 // Sponsorships from the application to the last day, through the Worker. No network.
 import { describe, expect, test } from "bun:test";
 import { SPONSOR } from "../src/config";
-import type { AdminHome, AdminSponsorDone, AdminSponsors, MySponsorships, SponsorForm, SponsorPlace, SponsorsNow } from "../src/me";
+import type { AdminHome, AdminSponsorDone, AdminSponsors, Me, MySponsorships, SponsorForm, SponsorPlace, SponsorsNow } from "../src/me";
 import { addDays, answerBy, cleanLine, cleanLink, dayOf, dealOf, firstFree, isFree, lastDay, pictureType, priceOf, wrongWords } from "../src/places";
+import { onlySponsoring, withSponsoring } from "../src/selling";
 import { sponsorMail, type SponsorNews } from "../src/sponsormail";
-import { listSponsors, readPrices, sponsorOverdue, sweepSponsors } from "../src/sponsors";
+import { isSponsoring, listSponsors, readPrices, sponsorOverdue, sweepSponsors } from "../src/sponsors";
+import { toZh } from "../src/tozh";
 import { site } from "./help/site";
 
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -84,11 +86,24 @@ describe("the rules", () => {
 });
 
 describe("while it is closed", () => {
+  test("the links in the footers come and go with the switch, and an administrator has the one in the app all along", async () => {
+    const { s, boss, mia } = await open(false), nobody = s.browser(), landing = await Bun.file("web/landing/index.html").text();
+    const inApp = () => Promise.all([boss, mia, nobody].map(async (b) => (await b.json<Me>("/api/me")).sponsoring));
+    expect([await inApp(), await isSponsoring(s.env)]).toEqual([[true, false, false], false]);
+    for (const on of [true, false]) {
+      await boss.ask("/api/admin/sponsor-prices", { body: { ...SPONSOR.first, on } });
+      expect([await inApp(), await isSponsoring(s.env)]).toEqual([[true, on, on], on]);
+    }
+    const link = '<li><a href="/app/sponsor">Sponsor us</a></li>';
+    expect(withSponsoring(landing, false)).not.toMatch(/sponsoring|\/app\/sponsor/);
+    expect(withSponsoring(landing, true)).toContain(link);
+    expect(toZh(landing)).toContain(onlySponsoring('<li><a href="/app/sponsor">赞助我们</a></li>'));
+  });
   test("nobody but an administrator can tell that it is there", async () => {
     const { s, boss, mia } = await open(false), nobody = s.browser();
     for (const b of [mia, nobody]) {
       expect((await b.ask("/api/sponsor/form")).status).toBe(404);
-      expect(await b.json<SponsorsNow>("/api/sponsor")).toEqual({ shown: {}, offer: false });
+      expect(await b.json<SponsorsNow>("/api/sponsor")).toEqual({ shown: {} });
     }
     expect((await mia.ask("/api/sponsor/mine")).status).toBe(404);
     expect((await mia.ask("/api/sponsor/apply", { body: ask() })).status).toBe(404);
@@ -166,7 +181,7 @@ describe("from the answer to the last day", () => {
     expect((await nobody.json<SponsorsNow>("/api/sponsor")).shown).toEqual({});
     s.raw.query("UPDATE sponsorships SET start = ?, ends = ?").run(today, lastDay(today));
     const now = await nobody.json<SponsorsNow>("/api/sponsor");
-    expect(now).toMatchObject({ offer: false, shown: { table: { id, name: "ListingLab" }, rail: { id } } });
+    expect(now).toMatchObject({ shown: { table: { id, name: "ListingLab" }, rail: { id } } });
     expect(JSON.stringify(now)).not.toContain("mia@");
     const logo = await nobody.ask(now.shown.table!.logo);
     expect([logo.status, logo.headers.get("Content-Type"), logo.headers.get("X-Content-Type-Options")]).toEqual([200, "image/png", "nosniff"]);
@@ -177,7 +192,7 @@ describe("from the answer to the last day", () => {
     expect((await mine()).list[0].counts).toEqual([{ day: today, place: "table", views: 2, clicks: 1 }]);
     // over: it is gone the day after
     s.raw.query("UPDATE sponsorships SET start = ?, ends = ?").run(addDays(today, -30), addDays(today, -1));
-    expect((await nobody.json<SponsorsNow>("/api/sponsor"))).toEqual({ shown: {}, offer: true });
+    expect((await nobody.json<SponsorsNow>("/api/sponsor"))).toEqual({ shown: {} });
     expect((await mia.ask("/api/sponsor/words", { body: ask({ id }) })).status).toBe(409);
     expect((await boss.json<SponsorForm>("/api/sponsor/form")).taken).toEqual([]);
   });

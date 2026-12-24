@@ -48,6 +48,9 @@ export async function pricesOf(db: AccountsDb): Promise<SponsorPrices> {
   return { ...SPONSOR.first, ...saved, places: { ...SPONSOR.first.places, ...saved.places } };
 }
 
+/** Whether everybody can ask for a place, for the links in the footers. */
+export const isSponsoring = async (env: AuthEnv) => loginMode(env) !== "off" && (await pricesOf(env.ACCOUNTS!)).on;
+
 /** Settings as they came from the page, or what is wrong with them. */
 export function readPrices(v: unknown): SponsorPrices | string {
   const r = (v && typeof v === "object" ? v : {}) as { on?: unknown; places?: Record<string, { price?: unknown; open?: unknown }>; all?: { price?: unknown; open?: unknown }; mail?: unknown };
@@ -112,7 +115,7 @@ export async function sponsorApi(req: Request, url: URL, env: SponsorEnv, caller
   const db = env.ACCOUNTS!, what = url.pathname.slice("/api/sponsor".length).replace(/^\//, ""), today = dayOf(now);
   const c = caller ?? (await looker(req, url, env)), prices = await pricesOf(db), inside = prices.on || isAdmin(c);
   if (req.method === "GET") {
-    if (what === "") return json(await shownNow(db, prices, inside && !paysUs(c), today), 200, c?.cookies);
+    if (what === "") return json(await shownNow(db, inside && !paysUs(c), today), 200, c?.cookies);
     if (what.startsWith("logo/")) return picture(db, what.slice(5), c);
     if (what === "github.svg" || what === "github") {
       const r = prices.on ? await githubNow(db, today) : null;
@@ -148,11 +151,11 @@ export async function sponsorApi(req: Request, url: URL, env: SponsorEnv, caller
 
 const LIVE = "state = 'paid' AND start <= ? AND ends >= ?";
 
-async function shownNow(db: AccountsDb, prices: SponsorPrices, inside: boolean, today: string): Promise<SponsorsNow> {
-  if (!inside) return { shown: {}, offer: false };
+async function shownNow(db: AccountsDb, inside: boolean, today: string): Promise<SponsorsNow> {
+  if (!inside) return { shown: {} };
   const rows = await all<Row>(db, `SELECT ${COLS} FROM sponsorships WHERE ${LIVE}`, today, today), shown: SponsorsNow["shown"] = {};
   for (const r of rows) for (const p of placesOf(r)) shown[p] = { id: r.id, ...words(r) };
-  return { shown, offer: !shown.rail && prices.places.rail.open };
+  return { shown };
 }
 
 /** Who stands on the GitHub page today. The same for everybody: GitHub does not say who is looking. */

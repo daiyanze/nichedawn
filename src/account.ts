@@ -21,6 +21,7 @@ import { ListingError } from "./listing";
 import { addMine, dropMine } from "./mine";
 import { storeReader } from "./storepage";
 import { myWins, sendWin, WinError, withdrawWin } from "./wins";
+import { pricesOf } from "./sponsors";
 import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
 
 export interface Person { id: string; name: string; email: string; role?: string | null }
@@ -127,9 +128,9 @@ export async function sweep(db: AccountsDb, now = Date.now()) {
 
 export async function me(req: Request, url: URL, env: ProEnv): Promise<Response> {
   if (loginMode(env) === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
-  const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]), offer = await offerFor(env, c);
+  const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]), [offer, { on }] = await Promise.all([offerFor(env, c), pricesOf(env.ACCOUNTS!)]);
   const db = env.ACCOUNTS!, [follows, [u]] = c ? await Promise.all([listOf(db, c.person.id), all<{ lang: Tongue | null }>(db, "SELECT lang FROM user WHERE id = ?", c.person.id)]) : [{} as never, []];
-  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), off: FEATURES.filter((f) => isOff(rules, f)), mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", ...(c.held && { held: true as const }), follows, lang: u?.lang ?? null, pro: c.pro }, sold: !!offer, selling: !!(offer?.once?.open || offer?.sub?.open) };
+  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), off: FEATURES.filter((f) => isOff(rules, f)), mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", ...(c.held && { held: true as const }), follows, lang: u?.lang ?? null, pro: c.pro }, sold: !!offer, selling: !!(offer?.once?.open || offer?.sub?.open), sponsoring: on || c?.person.role === "admin" };
   return done(out, c?.cookies);
 }
 

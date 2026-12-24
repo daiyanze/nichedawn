@@ -26,8 +26,8 @@ export interface OverCredits { cost: number; left: number; sold: boolean }
 /** The languages the site is in. A person's is null until a page has told it. */
 export type Tongue = "en" | "zh";
 
-/** The answer of /api/me. closed: the features this person may not use now. off: those stopped for everybody, which the site does not speak of. mcpToken: the MCP server wants a personal token. sold: this person can buy Pro. selling: everybody can. pro: until when this person has it, in ms. */
-export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; /** an administrator with real charges on: held to the limits like anybody */ held?: true; follows: Followed; lang: Tongue | null; pro: number | null } | null; closed?: Feature[]; off?: Feature[]; mcpToken?: boolean; sold?: boolean; selling?: boolean }
+/** The answer of /api/me. closed: the features this person may not use now. off: those stopped for everybody, which the site does not speak of. mcpToken: the MCP server wants a personal token. sold: this person can buy Pro. selling: everybody can. sponsoring: this person can ask for a place for a sponsor. pro: until when this person has it, in ms. */
+export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; /** an administrator with real charges on: held to the limits like anybody */ held?: true; follows: Followed; lang: Tongue | null; pro: number | null } | null; closed?: Feature[]; off?: Feature[]; mcpToken?: boolean; sold?: boolean; selling?: boolean; sponsoring?: boolean }
 
 /** The answer of /api/account. */
 export interface AccountPage {
@@ -268,8 +268,8 @@ export interface SponsorPrices { on: boolean; places: Record<SponsorPlace, { pri
 export interface SponsorTaken { place: SponsorPlace; start: string; ends: string }
 /** logo: the address of the picture. zh: the line for people who read Chinese, "" when there is none. */
 export interface SponsorWords { name: string; line: string; zh: string; url: string; logo: string }
-/** GET /api/sponsor: what to show where. Empty for whoever pays. offer: the free place in the rail may say that it can be had. */
-export interface SponsorsNow { shown: Partial<Record<SponsorPlace, SponsorWords & { id: string }>>; offer: boolean }
+/** GET /api/sponsor: what to show where. Empty for whoever pays. */
+export interface SponsorsNow { shown: Partial<Record<SponsorPlace, SponsorWords & { id: string }>> }
 /** GET /api/sponsor/form. visits: to the site in the last 30 days, null when not known. trial: still closed to others. */
 export interface SponsorForm { prices: SponsorPrices; today: string; first: string; last: string; taken: SponsorTaken[]; visits: number | null; trial: boolean }
 /**

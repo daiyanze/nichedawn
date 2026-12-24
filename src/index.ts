@@ -43,7 +43,7 @@ import { blogFile } from "./blog";
 import { legalFile } from "./legal";
 import { landingPrices, PRICING, pricingFile, pricingLang, pricingPage } from "./pricing";
 import { isSelling, offerFor, openOffer, overCredits, saleNow, soldNow, stripeHook, sweepPro, withDays, type ProEnv } from "./pro";
-import { withSelling } from "./selling";
+import { withSelling, withSponsoring } from "./selling";
 import { bySwitch, homeOf, sitemapWithout, stoppedPath, withoutLinks } from "./switches";
 import { isAppPage, lostFile, wantsLostPage } from "./lost";
 import { frontMatter, type DocEntry } from "../lean/markdown";
@@ -52,7 +52,7 @@ import { recordFile, RECORD_PAGE } from "./recordpage";
 import { movedReport, weeklyFile } from "./report";
 import { yearFile } from "./yearpage";
 import { signals } from "./signals";
-import { sponsorApi, sponsorOverdue, sweepSponsors } from "./sponsors";
+import { isSponsoring, sponsorApi, sponsorOverdue, sweepSponsors } from "./sponsors";
 import { busyKey, setBusy, storePage, storeReader } from "./storepage";
 import { mailOff, sweepMailings } from "./mailing";
 import { sendWeekly, sweepWeekly } from "./weeklymail";
@@ -679,9 +679,11 @@ function stoppedAnswer(req: Request, path: string): Response {
   return Response.json({ error: "This part of the site is closed at the moment.", stopped: true }, { status: 403, headers: { "Cache-Control": "no-store" } });
 }
 
-/** A page or text the build wrote, as it is now: with the prices while Pro is sold, without what is stopped, and with the site's own address. */
-const dress = async (env: Env, text: string, origin: string, off: Feature[]) =>
-  withoutLinks(bySwitch(withSelling(text, await isSelling(env)), off), off, ORIGIN).replaceAll(ORIGIN, origin);
+/** A page or text the build wrote, as it is now: with the prices while Pro is sold, the way to sponsor while that is open, without what is stopped, and with the site's own address. */
+const dress = async (env: Env, text: string, origin: string, off: Feature[]) => {
+  const [selling, sponsoring] = await Promise.all([isSelling(env), isSponsoring(env)]);
+  return withoutLinks(bySwitch(withSponsoring(withSelling(text, selling), sponsoring), off), off, ORIGIN).replaceAll(ORIGIN, origin);
+};
 
 /** The listing check (listing.ts). What was typed comes in the body and is not kept. */
 async function listing(req: Request, url: URL, env: Env): Promise<Response> {

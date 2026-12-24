@@ -1017,7 +1017,7 @@ const PHRASES: Record<string, string> = {
   "Pro and credits": "Pro 和点数", "One pack of credits": "一份点数", "Credits in a pack": "一份有多少点", "Days they last once paid": "付款后多少天内有效", "Good until": "到期日", "Most credits at a time": "一次最多买多少点", "0: credits do not pay for it": "填 0 表示这项不能用点数", "Credits bought": "点数订单", "Nobody has bought credits yet": "还没有人购买点数", "Left": "剩余",
   "Give the size of a pack as a whole number.": "一份有多少点请填整数。",
   // sponsors: the pages for them, and the administrator's
-  "Sponsor us": "赞助我们", "My sponsorships": "我的赞助", "Sponsors": "赞助", "Sponsor this spot": "在这里赞助", "Only you and other administrators can open this page": "这个页面现在只有管理员能打开", "Open it to everybody": "去开放",
+  "Sponsor us": "赞助我们", "My sponsorships": "我的赞助", "Sponsors": "赞助", "Only you and other administrators can open this page": "这个页面现在只有管理员能打开", "Open it to everybody": "去开放",
   "First row of the table": "数据表第一行", "Foot of the sidebar": "左栏下部", "End of blog posts": "博客文末", "Sidebar": "左栏", "The tables on the Extensions page, on computers and phones": "插件页的表格，电脑和手机都看得到",
   "Every page with data, on computers only": "每个数据页都在，只在电脑上显示", "Under the text of every post": "全部文章的正文之后", "Choose a place": "选位置", "Show your product to": "让做浏览器插件的人", "people who build browser extensions": "看到你的产品", "What you type stays in this browser until you send it": "没填完也会留在这个浏览器里，直到你提交",
   "Whoever comes to Nichedawn is deciding what to build next. Your product stands where they read the data, in the look of the site. No pop-ups, and nobody is tracked": "来 Nichedawn 的人，正在决定下一个插件做什么。你的产品会出现在他们查数据的地方，样子和网站一致，不弹窗，也不跟踪谁",

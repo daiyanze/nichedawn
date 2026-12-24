@@ -6,7 +6,7 @@
 import { zhHref } from "../web/lib/twins";
 import { zh } from "../web/shell/zh";
 import { APP } from "./config";
-import { onlySelling, withSelling } from "./selling";
+import { onlySelling, onlySponsoring, withSelling, withSponsoring } from "./selling";
 
 const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 const TOKEN = /<!--[\s\S]*?-->|<!doctype[^>]*>|<(script|style)\b[\s\S]*?<\/\1>|<[^>]+>|[^<]+/gi;
@@ -51,8 +51,9 @@ export function toZh(page: string): string {
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i]!;
     if (!t.startsWith("<")) { out += text(t); continue; }
-    // a link that waits for the Worker (selling.ts)
+    // links that wait for the Worker (selling.ts)
     if (t.startsWith("<!--selling ")) { out += onlySelling(toZh(withSelling(t, true))); continue; }
+    if (t.startsWith("<!--sponsoring ")) { out += onlySponsoring(toZh(withSponsoring(t, true))); continue; }
     if (!opens(t)) { out += VOID.has(name(t)) ? attrs(t) : t; continue; }
     const to = end.get(i), n = name(t);
     if (to !== undefined && kept(t, n)) { out += toks.slice(i, to + 1).join(""); i = to; continue; }

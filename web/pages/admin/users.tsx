@@ -11,11 +11,11 @@ import { app, data, fmt, load, q, send, show, title } from "../../lib/site";
 const LIST = "/api/admin/users", ONE = "/api/admin/user";
 const SHOW: [id: string, label: string][] = [["all", "All"], ["odd", "Stand out"], ["banned", "Banned"], ["admin", "Administrators"]];
 const STATE: Record<UserState, string> = { ok: "Fine", odd: "Stands out", banned: "Banned", admin: "Administrator" };
-const DID: Record<string, string> = { "user-logout": "Logged out everywhere", "user-tokens": "Tokens revoked", "user-ban": "Banned", "user-unban": "Ban lifted" };
+const DID: Record<string, string> = { "user-logout": "Logged out everywhere", "user-tokens": "Tokens revoked", "user-ban": "Banned", "user-unban": "Ban lifted", "held:on": "Real charges on", "held:off": "Real charges off" };
 /** What a line of the log says. Setting a day's uses is written down as user-uses:<feature or all>:<number>. */
 const Did = ({ what }: { what: string }) => {
   const [did, of, n] = what.split(":");
-  return did === "user-uses" ? <span><span>{of === "all" ? "All features" : FEATURE[of as Feature] ?? of}</span> <span>{`set to ${fmt(Number(n))} today`}</span></span> : <span>{DID[did] ?? did}</span>;
+  return did === "user-uses" ? <span><span>{of === "all" ? "All features" : FEATURE[of as Feature] ?? of}</span> <span>{`set to ${fmt(Number(n))} today`}</span></span> : <span>{DID[what] ?? did}</span>;
 };
 const WAYS: Record<string, string> = { google: "Google", github: "GitHub" };
 

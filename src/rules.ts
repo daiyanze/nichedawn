@@ -135,9 +135,19 @@ export const offNow = async (env: Partial<AuthEnv>): Promise<Feature[]> => {
   return FEATURES.filter((f) => isOff(rules, f));
 };
 
+/** Whether nothing stops this person: an administrator, unless they turned on real charges for themselves (Caller.held). */
+export const unlimited = (c: Pick<Caller, "person" | "held"> | null) => c?.person.role === "admin" && !c.held;
+/** Real charges on or off for one administrator. The day begins again with them: what was used without limits would have it used up at once. */
+export async function hold(env: AuthEnv, admin: string, on: boolean, now = Date.now()) {
+  const db = env.ACCOUNTS!;
+  await db.batch([
+    db.prepare("UPDATE user SET held = ? WHERE id = ? AND role = 'admin'").bind(on ? 1 : null, admin),
+    db.prepare("INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, ?, ?)").bind(now, admin, `held:${on ? "on" : "off"}`, admin),
+  ] as unknown as D1PreparedStatement[]);
+}
 const capSet = (rules: Rules, f: Feature): Limit => (f === "check" || f === "download" ? capsOf(rules)[f] : null);
 /** The most uses of a feature one person gets in a day, those paid for one by one included. null: there is no such end. */
-export const capOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (!rules.on || c?.person.role === "admin" ? null : capSet(rules, f));
+export const capOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (!rules.on || unlimited(c) ? null : capSet(rules, f));
 /** What is set for this person, also while the rules only count. */
 export const setFor = (rules: Rules, f: Feature, who: "admin" | "pro" | "member" | "visitor"): Limit => {
   if (isOff(rules, f)) return 0;
@@ -146,7 +156,7 @@ export const setFor = (rules: Rules, f: Feature, who: "admin" | "pro" | "member"
   return more(l, cap) ? cap : l;
 };
 /** 0: closed. null: as often as they like, which an administrator always may, unless it is stopped. */
-export const limitOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (isOff(rules, f) ? 0 : !rules.on || c?.person.role === "admin" ? null : setFor(rules, f, !c ? "visitor" : c.pro ? "pro" : "member"));
+export const limitOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (isOff(rules, f) ? 0 : !rules.on || unlimited(c) ? null : setFor(rules, f, !c ? "visitor" : c.pro ? "pro" : "member"));
 export const closedTo = (rules: Rules, c: Caller | null): Feature[] => FEATURES.filter((f) => limitOf(rules, f, c) === 0);
 
 /** The MCP server is closed to whoever brings no token. */
@@ -201,7 +211,7 @@ async function monthOver(db: AccountsDb, user: string, limit: number, now: numbe
  */
 export async function takeRows(req: Request, env: AuthEnv, rules: Rules, c: Caller | null, n: number, shared: boolean, now = Date.now()): Promise<RowsOver | null> {
   if (n <= 0) return null;
-  const free = !rules.on || c?.person.role === "admin", caps = capsOf(rules), own = caps.rows[!c ? "visitor" : c.pro ? "pro" : "member"];
+  const free = !rules.on || unlimited(c), caps = capsOf(rules), own = caps.rows[!c ? "visitor" : c.pro ? "pro" : "member"];
   try {
     const over = c && !free ? await monthOver(env.ACCOUNTS!, c.person.id, caps.month[c.pro ? "pro" : "member"], now) : null;
     if (over) return over;
@@ -249,7 +259,7 @@ export async function usesToday(env: AuthEnv, c: Caller, credits: CreditsLeft, n
     all<{ feature: string; n: number }>(env.ACCOUNTS!, "SELECT feature, n FROM feature_uses WHERE user_id = ? AND day = ?", c.person.id, dayOf(now)),
   ]);
   const features = FEATURES.map((id) => ({ id, used: rows.find((r) => r.feature === id)?.n ?? 0, limit: setFor(rules, id, c.pro ? "pro" : "member"), most: capSet(rules, id) }));
-  return { features, inForce: rules.on, admin: c.person.role === "admin", pro: !!c.pro, resets: nextDay(now), credits };
+  return { features, inForce: rules.on, admin: unlimited(c), pro: !!c.pro, resets: nextDay(now), credits };
 }
 
 /** The last day since `from` on which somebody used a feature more often than a free account may, or null. What credits paid for is not Pro's and does not count. The number is the one a free account has now. */

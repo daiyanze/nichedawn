@@ -13,8 +13,27 @@ export const Name = ({ id }: { id: Feature }) => (PAGE[id] ? <a href={BASE + (PA
 /** Whether there are enough credits for one more use. */
 const canPay = (u: UsesToday, f: Feature) => { const c = creditsAt(u, f); return !!c && c.left >= c.cost; };
 
+/** For an administrator, whom nothing stops and who spends no credits: what they used, beside what other people get. Never "used up". */
+const Free = ({ u }: { u: UsesToday }) => (
+  <>
+    <table class="lefts">
+      <tbody>
+        {byLeft(u.features).limited.map((l) => (
+          <tr>
+            <th scope="row"><Name id={l.id} /></th>
+            <td class="n">{`${fmt(u.features.find((f) => f.id === l.id)!.used)} used`}</td>
+            <td class="n meta">{`others get ${fmt(l.limit)}`}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {u.credits.left > 0 && <div class="setrow"><span><span>{`${fmt(u.credits.left)} credits left`}</span><small>Administrators spend none</small></span></div>}
+  </>
+);
+
 const Rows = ({ u }: { u: UsesToday }) => {
   const { limited, free } = byLeft(u.features);
+  if (u.admin && limited.length) return <Free u={u} />;
   if (!limited.length) return <div class="setrow"><span>Nothing is limited at the moment</span></div>;
   return (
     <>
@@ -24,7 +43,7 @@ const Rows = ({ u }: { u: UsesToday }) => {
             <tr class={{ out: !l.left, low: isLow(l) }}>
               <th scope="row"><Name id={l.id} /></th>
               <td class="bar" aria-hidden="true"><span class="meter"><i style={`width:${(100 * l.left) / l.limit}%`}></i></span></td>
-              <td class="n">{l.left ? `${fmt(l.left)} left` : u.inForce && !u.admin && canPay(u, l.id) ? `${inCredits(u.credits.costs[l.id])} each` : "Used up"}</td>
+              <td class="n">{l.left ? `${fmt(l.left)} left` : u.inForce && canPay(u, l.id) ? `${inCredits(u.credits.costs[l.id])} each` : "Used up"}</td>
               <td class="n meta">{`of ${fmt(l.limit)}`}</td>
             </tr>
           ))}
@@ -37,11 +56,10 @@ const Rows = ({ u }: { u: UsesToday }) => {
 };
 
 /** Beside the numbers: when they come back, and what to know when they do not stop this person. */
-const About = ({ u }: { u: UsesToday }) => !byLeft(u.features).limited.length ? null : (
+const About = ({ u }: { u: UsesToday }) => !byLeft(u.features).limited.length ? null : u.admin ? <p>Administrators have no limits and spend no credits: you can always go on. To try what other people get, turn on <a href="/app/admin/pro">real charges</a></p> : (
   <>
     <p>{`All of it comes back at ${hour(u.resets)}, your time`}</p>
     {!u.inForce && <p>These are the planned limits. Uses are only counted for now, and nobody is stopped</p>}
-    {u.admin && <p>Administrators have no limits. This is what other people with a login see</p>}
     {u.pro ? <p>These are the limits of Pro</p> : me.peek().sold && <p><a href="/pricing">See what Pro gives</a></p>}
   </>
 );
@@ -53,7 +71,7 @@ export function UsesLeft() {
   onMount(() => { if (location.hash === "#uses") here.scrollIntoView(); });
   return (
     <section class="set" id="uses" ref={(el: HTMLElement) => { here = el; }}>
-      <div class="setname"><h2>Left today</h2>{() => uses.value && <About u={uses.value} />}</div>
+      <div class="setname"><h2>{() => (uses.value?.admin ? "Used today" : "Left today")}</h2>{() => uses.value && <About u={uses.value} />}</div>
       <div>{() => (uses.value ? <Rows u={uses.value} /> : unread.value ? <p class="ferr" role="alert">Could not read this. Open the page again</p> : <p class="meta">Loading</p>)}</div>
     </section>
   );
@@ -64,7 +82,7 @@ export function RailLeft() {
   let btn!: HTMLButtonElement;
   const pop = (
     <div class="leftpop" id="leftpop" popover="auto" role="dialog" aria-label="Left today" onClick={(e: Event) => { if ((e.target as Element).closest("a")) pop.hidePopover(); }}>
-      {() => uses.value && <><h2>Left today</h2><Rows u={uses.value} /><div class="meta"><About u={uses.value} /></div></>}
+      {() => uses.value && <><h2>{uses.value.admin ? "Used today" : "Left today"}</h2><Rows u={uses.value} /><div class="meta"><About u={uses.value} /></div></>}
     </div>
   ) as HTMLElement;
   pop.addEventListener("beforetoggle", (e) => {

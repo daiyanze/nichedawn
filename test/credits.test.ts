@@ -2,7 +2,8 @@
 import { describe, expect, test } from "bun:test";
 import { CREDITS, LIMITS, PRO } from "../src/config";
 import { creditsLeft, giveBack, takeCredits } from "../src/credits";
-import type { AdminHome, AdminPro, AdminUserPage, DayOver, ProPage, ProSale, UsesToday } from "../src/me";
+import { FEATURES, TOOL_OF } from "../src/features";
+import type { AdminHome, AdminPro, AdminUserPage, DayOver, Feature, Me, ProPage, ProSale, UsesToday } from "../src/me";
 import { offerFor, openOffer, soldNow, sweepPro } from "../src/pro";
 import { creditsAt } from "../web/lib/uses";
 import { pricingFiles } from "../src/pricing";
@@ -190,6 +191,86 @@ describe("spending them", () => {
     await o.boss.ask("/api/admin/limits", { body: { on: false, features: LIMITS.first } });
     for (let i = 0; i < 4; i++) await o.read();
     expect(await o.left()).toBe(200);
+  });
+  // every address that is one use of a feature: a new feature with one has to be added
+  const AT: Partial<Record<Feature, string>> = {
+    today: "/data/today.json", check: "/api/check?term=tab", term: "/api/stores?term=tab", terms: "/api/terms", extension: `/api/item?id=${"a".repeat(32)}`, compare: `/api/compare?ids=${"a".repeat(32)},${"b".repeat(32)}`,
+    mine: "/api/mine", listing: "/api/listing", search: "/api/items?q=tab", lists: "/api/board?kind=new", publisher: "/api/dev?name=x", ports: "/api/ports", signals: "/api/signals", reports: "/data/weekly.json",
+    record: "/data/record.json", replay: "/data/index/replay.json", following: "/api/follow", feed: "/feed.xml", download: "/data/export/terms.csv", mcp: "/mcp",
+  };
+  test("with the day's uses and the credits used up every feature stops, on the site, with a token and in an AI app, with a free account and with Pro", async () => {
+    // the weekly mail is nothing anybody asks for
+    expect(FEATURES.filter((f) => !AT[f])).toEqual(["weekly"]);
+    const costs = Object.fromEntries(FEATURES.map((f) => [f, 5])) as ProSale["pack"]["costs"], o = await open({ ...OPEN, pack: { ...OPEN.pack, costs } }), day = new Date().toISOString().slice(0, 10);
+    expect((await o.boss.ask("/api/admin/limits", { body: { on: true, off: [], features: Object.fromEntries(FEATURES.map((f) => [f, { visitor: 0, member: 1, pro: 2 }])) } })).status).toBe(200);
+    const { token } = await o.mei.json<{ token: string }>("/api/account/token", { body: { name: "t" } }), Authorization = `Bearer ${token}`, app = o.s.browser();
+    const call = (name: string) => ({ body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: { term: "tab" } } } });
+    /** "stopped", or what came instead. */
+    const site = async (f: Feature) => { const r = await o.mei.ask(AT[f]!, f === "listing" ? { body: {} } : {}); return r.status === 429 || (f === "download" && r.status === 303) ? "stopped" : r.status; };
+    const byToken = async (f: Feature) => { const r = await app.ask(AT[f]!, { headers: { Authorization }, ...(f === "listing" && { body: {} }) }); return r.status === 429 || (f === "download" && r.status === 303) ? "stopped" : r.status; };
+    const agent = async (tool: string) => { const { result } = await app.json<{ result: { isError?: boolean; content: { text: string }[] } }>("/mcp", { ...call(tool), headers: { Authorization } }); return result.isError && result.content[0].text.startsWith("That was all for today") ? "stopped" : result.content[0].text; };
+    for (const pro of [false, true]) {
+      if (pro) o.s.rows("INSERT INTO pro_orders (id, user_id, at, plan, days, price, state, paid) VALUES ('p', ?, 0, 'month', 30, 6000, 'paid', ?)", o.id, Date.now() as never);
+      const env = { ...o.s.env, ACCOUNTS: { ...o.s.env.ACCOUNTS! } }; // nothing remembered from before Pro
+      Object.assign(o.s.env, env);
+      const usedUp = () => { for (const f of FEATURES) o.s.rows("INSERT OR REPLACE INTO feature_uses (user_id, day, feature, n) VALUES (?, ?, ?, ?)", o.id, day, f, (pro ? 2 : 1) as never); };
+      // none left, and then fewer than one use takes: those stay
+      for (const rest of [0, 4]) {
+        o.s.rows("DELETE FROM credit_orders");
+        if (rest) o.lot(`few${pro}`, rest, Date.now() + DAY);
+        usedUp();
+        for (const f of FEATURES) if (AT[f] && f !== "mcp") expect([pro, rest, f, await site(f), await byToken(f)]).toEqual([pro, rest, f, "stopped", "stopped"]);
+        for (const tool of ["list_days", ...Object.keys(TOOL_OF).filter((t) => o.s.env.DB || ["get_day", "get_term", "get_brief", "get_week", "get_record", "get_alerts", "check_term"].includes(t))]) expect([pro, rest, tool, await agent(tool)]).toEqual([pro, rest, tool, "stopped"]);
+        // an instant check made by an AI app is one of the day's checks too
+        o.s.rows("DELETE FROM feature_uses WHERE feature = 'mcp'");
+        expect([await agent("check_term"), await o.left()]).toEqual(["stopped", rest]);
+      }
+      // enough for one use: that one goes, and the next is stopped
+      o.s.rows("DELETE FROM credit_orders");
+      o.lot(`one${pro}`, 5, Date.now() + DAY);
+      usedUp();
+      expect([await site("today"), await site("today"), await o.left()]).toEqual([200, "stopped", 0]);
+    }
+  });
+  test("an administrator goes on without credits, and has as many afterwards", async () => {
+    const o = await open(), boss = o.s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'boss@x.test'")[0].id;
+    for (const credits of [0, 50]) {
+      o.s.rows("DELETE FROM credit_orders");
+      if (credits) o.s.rows("INSERT INTO credit_orders (id, user_id, at, credits, price, currency, state, paid, ends) VALUES ('b', ?, 0, ?, 500, 'usd', 'paid', ?, ?)", boss, credits as never, Date.now() as never, (Date.now() + DAY) as never);
+      for (let i = 0; i < 4; i++) expect((await o.boss.ask("/data/today.json")).status).toBe(200);
+      const u = await o.boss.json<UsesToday>("/api/account/uses");
+      expect([u.admin, u.credits.left]).toEqual([true, credits]);
+    }
+    expect(o.s.rows("SELECT 1 FROM credit_spends")).toEqual([]);
+  });
+  test("with real charges on an administrator is counted, charged and stopped like anybody, and can always turn it off", async () => {
+    const o = await open(), id = o.s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'boss@x.test'")[0].id, read = async () => (await o.boss.ask("/data/today.json")).status;
+    const { token } = await o.boss.json<{ token: string }>("/api/account/token", { body: { name: "t" } }), Authorization = `Bearer ${token}`;
+    o.s.rows("INSERT INTO credit_orders (id, user_id, at, credits, price, currency, state, paid, ends) VALUES ('b', ?, 0, 2, 500, 'usd', 'paid', ?, ?)", id, Date.now() as never, (Date.now() + DAY) as never);
+    const mine = async () => { const [u, m] = [await o.boss.json<UsesToday>("/api/account/uses"), await o.boss.json<Me>("/api/me")]; return [u.admin, u.credits.left, m.user!.admin, !!m.user!.held]; };
+    for (let i = 0; i < 3; i++) expect(await read()).toBe(200);
+    await o.s.settle();
+    // nobody else has the switch
+    expect((await o.mei.ask("/api/account/held", { body: { on: true } })).status).toBe(404);
+    expect((await o.boss.ask("/api/account/held", { body: { on: true } })).status).toBe(200);
+    // the day starts again: one use of a free account, two credits, the end
+    expect([await read(), await read(), await read(), await read(), await mine()]).toEqual([200, 200, 200, 429, [false, 0, true, true]]);
+    // the same with a token and in an AI app
+    expect((await o.s.browser().ask("/data/today.json", { headers: { Authorization } })).status).toBe(429);
+    o.s.rows("INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, date('now'), 'mcp', 5)", id);
+    const { result } = await o.s.browser().json<{ result: { isError?: boolean } }>("/mcp", { headers: { Authorization }, body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_days", arguments: {} } } });
+    expect(result.isError).toBe(true);
+    // the admin pages stay open, the other account keeps its own count, and the day can start again
+    expect([(await o.boss.ask("/api/admin/pro")).status, (await o.read()).status]).toEqual([200, 200]);
+    expect((await o.boss.ask("/api/account/held-day", { body: {} })).status).toBe(200);
+    expect([await read(), await read()]).toEqual([200, 429]);
+    // with Pro it has the uses of Pro
+    o.s.rows("INSERT INTO pro_orders (id, user_id, at, plan, days, price, state, paid) VALUES ('p', ?, 0, 'month', 30, 6000, 'paid', ?)", id, Date.now() as never);
+    o.s.env.ACCOUNTS = { ...o.s.env.ACCOUNTS! };
+    expect([await read(), await read()]).toEqual([200, 429]);
+    expect((await o.boss.ask("/api/account/held", { body: { on: false } })).status).toBe(200);
+    expect([await read(), await read(), await mine()]).toEqual([200, 200, [true, 0, true, false]]);
+    expect(o.s.rows("SELECT what FROM admin_log WHERE what LIKE 'held%' ORDER BY at, what")).toHaveLength(2);
   });
   test("uses paid with credits do not cost somebody the money back for Pro", async () => {
     const o = await open();

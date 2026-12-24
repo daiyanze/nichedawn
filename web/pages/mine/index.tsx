@@ -5,6 +5,7 @@ import { action, handleSubmit, Html, signal, toast, type PageCtx } from "../../.
 import { ask } from "../../components/extension";
 import { usersChart } from "../../components/itemchart";
 import { LoginForm } from "../../components/login";
+import { On } from "../../components/on";
 import { Help, Icon, plural } from "../../components/ui";
 import { storePage } from "../../lib/links";
 import { me } from "../../lib/me";
@@ -58,6 +59,7 @@ const One = ({ x, onDrop }: { x: MineItem; onDrop: () => void }) => {
           <a class="btn" href={`/mine/check?id=${x.id}${x.term ? `&term=${q(x.term)}` : ""}`}>Check the listing</a>
           {x.win === "shown" ? <a href="/wins">On the Wins page</a> : x.win === "open" ? <a href="/wins">Sent in for the Wins page</a> : f && !f.gone && <a href={`/wins/new?id=${x.id}${x.term ? `&term=${q(x.term)}` : ""}`}>Show it on the Wins page</a>}
           {!f?.gone && <a href={`/launch?name=${q(x.name)}&link=${q(storePage(x.id))}${x.term ? `&term=${q(x.term)}` : ""}`}>Get it seen</a>}
+          {!x.over && !f?.gone && <On f="links"><a href={`/mine/links?id=${x.id}`}>{x.clicks === null ? "Links that count clicks" : `${fmt(x.clicks)} ${plural(x.clicks, "click")} in 30 days`}</a></On>}
           <button type="button" class="linkbtn" onClick={onDrop}>Take off the list</button>
         </p>
       </div>

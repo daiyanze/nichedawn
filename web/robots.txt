@@ -3,5 +3,6 @@ User-agent: *
 Disallow: /api/
 Disallow: /mcp
 Disallow: /icon/
+Disallow: /go/
 Disallow: /data/
 Allow: /

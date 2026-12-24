@@ -4,7 +4,7 @@
  * Also where the sections of the old one-page Method now live. No DOM in this file: the build and the tests read it.
  */
 import { COMPARE_MAX } from "../../src/compare";
-import { CONTACT, CREDITS, DEVS, LISTING, MINE, JUDGE, LIMITS, LIST, LOGIN, MAILING, PRO, RECORD, REFRESH, REQUESTS, WINS, SCAN, TRAFFIC, USER_AGENT, SPONSOR, WEEKLY } from "../../src/config";
+import { CONTACT, CREDITS, DAYS_LEFT_OPEN, DEVS, LISTING, MINE, JUDGE, LIMITS, LIST, LOGIN, MAILING, PRO, RECORD, REFRESH, REQUESTS, WINS, SCAN, TRAFFIC, USER_AGENT, SPONSOR, WEEKLY } from "../../src/config";
 import { NEW_DAYS } from "../../src/score";
 
 const n = (v: number) => v.toLocaleString("en-US");
@@ -49,7 +49,7 @@ export function docVars(): Record<string, string> {
     proStartDays: n(PRO.startDays),
     proLateDays: n(PRO.lateDays),
     proOpenDays: n(PRO.keepOpenDays),
-    creditDays: n(CREDITS.days),
+    creditDays: DAYS_LEFT_OPEN,
     creditRefundDays: n(CREDITS.refundDays),
     creditKeepDays: n(CREDITS.keepDays),
     mailDays: n(MAILING.keepDays),

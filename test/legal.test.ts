@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { readDocs } from "../lean/docs";
 import { frontMatter, markdown } from "../lean/markdown";
 import { BLOG_LANGS } from "../src/blog";
-import { CONTACT, LIMITS, LOGIN, SPONSOR } from "../src/config";
+import { CONTACT, DAYS_LEFT_OPEN, LIMITS, LOGIN, SPONSOR } from "../src/config";
 import worker, { type Env } from "../src/index";
 import { LEGAL_PAGES, legalFile, legalFiles, legalPath, legalText, legalUrls, SOLD, type Legal } from "../src/legal";
 import { ORIGIN } from "../src/summary";
@@ -73,7 +73,9 @@ test("the Worker serves them, anything else is a 404", async () => {
   for (const { path } of legalUrls(docs)) {
     const r = await get(path);
     expect([path, r.status, r.headers.get("Content-Type")]).toEqual([path, 200, "text/html; charset=utf-8"]);
-    expect(await r.text()).toContain(`<link rel="canonical" href="https://x.test${path}">`);
+    const text = await r.text();
+    expect(text).toContain(`<link rel="canonical" href="https://x.test${path}">`);
+    expect(text).not.toContain(DAYS_LEFT_OPEN);
   }
   for (const p of ["/legal", "/legal/other", "/legal/en/terms"]) expect((await get(p)).status, p).toBe(404);
 });

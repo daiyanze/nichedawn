@@ -1,6 +1,6 @@
 /** Credits on the account page: how many there are, buying more with a slider, and what was bought. Beside Pro (pro.tsx), which reads the page and hands it over. */
 import type { CreditOrder, ProCurrency, ProPage } from "../../src/me";
-import { CREDITS, sellsCredits } from "../../src/config";
+import { sellsCredits } from "../../src/config";
 import { action, signal, type Child, type Signal } from "../../lean";
 import { fmt, send } from "../lib/site";
 import { me } from "../lib/me";
@@ -43,7 +43,7 @@ export function CreditsPart({ page, way, came, moved }: { page: Signal<ProPage |
           <div class="setrow"><span>{p.credits.left ? `${fmt(p.credits.left)} credits left` : "No credits left"}{() => me.value.user?.admin && !me.value.user.held && <small>Administrators spend none</small>}</span></div>
           {came}
           {sells.length > 0 && <>{() => {
-            const pay = sells.includes(way.value) ? way.value : sells[0], s = pay === "usd" ? offer!.sub! : offer!.once!, { size, most } = offer!.pack;
+            const pay = sells.includes(way.value) ? way.value : sells[0], s = pay === "usd" ? offer!.sub! : offer!.once!, { size, most, days } = offer!.pack;
             const fit = (x: number) => Math.min(most, Math.max(size, Math.round((x || 3 * size) / size) * size)), n = () => fit(chosen.value), cost = () => `${SIGN[pay === "usd" ? "usd" : "cny"]}${(n() / size) * s.credits}`;
             return <>
               {sells.length > 1 && <div class="adseg prways" role="group" aria-label="How to pay">
@@ -52,7 +52,7 @@ export function CreditsPart({ page, way, came, moved }: { page: Signal<ProPage |
               </div>}
               {pay === "usd" && <p class="meta">Taxes are included. Not for buyers in China</p>}
               {!(s.open && offer!.pack.on) && <p class="meta">Only administrators can buy it for now</p>}
-              <div class="setrow crbuy"><span><span>{() => `${fmt(n())} credits`}</span><small>{`Good for ${CREDITS.days} days, paid once`}</small></span>
+              <div class="setrow crbuy"><span><span>{() => `${fmt(n())} credits`}</span><small>{`Good for ${days} days, paid once`}</small></span>
                 <span class="setacts prbuy"><b translate="no">{cost}</b><button type="button" class="primary" disabled={() => buy.busy.value} onClick={() => buy.run(n(), pay)}>Buy credits</button></span></div>
               <input type="range" class="crslide" aria-label="How many credits" min={String(size)} max={String(most)} step={String(size)} value={String(fit(chosen.peek()))} aria-valuetext={() => `${fmt(n())} credits, ${cost()}`} onInput={(e: Event) => { chosen.value = Number((e.target as HTMLInputElement).value); }} />
             </>;

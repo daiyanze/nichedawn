@@ -56,8 +56,8 @@ export default async function proPage() {
   const Price = ({ plan }: { plan: ProSold }) => (
     <tr><td><b>{ONCE[plan]}</b><Unseen plan={plan} of={() => draft.value} /></td><td><span class="adlimset"><span translate="no">¥</span><input type="number" min="1" step="1" inputmode="numeric" aria-label={`${ONCE[plan]}, price`} value={String(draft.peek()[plan])} onInput={(e: Event) => set({ [plan]: Number((e.target as HTMLInputElement).value) })} /></span></td><Sold plan={plan} name={ONCE[plan]} of={() => draft.value} turn={(off) => set({ off })} /></tr>
   );
-  const Num = ({ label, value, min, put }: { label: string; value: number; min: number; put: (n: number) => void }) => (
-    <input type="number" min={String(min)} step="1" inputmode="numeric" aria-label={label} value={String(value)} onInput={(e: Event) => put(Number((e.target as HTMLInputElement).value))} />
+  const Num = ({ label, value, min, max, put }: { label: string; value: number; min: number; max?: number; put: (n: number) => void }) => (
+    <input type="number" min={String(min)} max={max && String(max)} step="1" inputmode="numeric" aria-label={label} value={String(value)} onInput={(e: Event) => put(Number((e.target as HTMLInputElement).value))} />
   );
   const { pack } = draft.peek();
   show(
@@ -69,10 +69,11 @@ export default async function proPage() {
     <Who name="Yuan, Alipay or WeChat Pay" on={() => draft.value.on} turn={(on) => set({ on })} hint={() => (draft.value.on ? "Everybody with a login can buy it this way" : "Nobody else can buy it this way. Whoever has it already keeps it")} />,
     <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Plan</th><th>Price</th><th>Sold</th></tr></thead><tbody><Price plan="credits" /><Price plan="day" /><Price plan="month" /><Price plan="year" /></tbody></table></div>,
     <Who name="Credits" on={() => draft.value.pack.on} turn={(on) => setPack({ on })} hint={() => (draft.value.pack.on ? "Everybody can see and buy credits, in each way to pay that is open and has them ticked" : "Nobody else sees credits, and the terms do not name them")} />,
-    <p class="adlimnote">{`Taken on their own once a day's uses of a feature are used up. They end ${CREDITS.days} days after they are paid: Japan's law on prepaid money asks for more when they last longer than six months`}</p>,
+    <p class="adlimnote">{`Taken on their own once a day's uses of a feature are used up. A new number of days is for credits bought from then on: those already bought keep theirs. It can be ${CREDITS.leastDays} to ${CREDITS.mostDays}, because Japan's law on prepaid money asks for more when they last longer than six months`}</p>,
     <div class="adlist"><table class="adlimits adprices"><tbody>
       <tr><td><b>Credits in a pack</b></td><td><span class="adlimset"><Num label="Credits in a pack" value={pack.size} min={1} put={(size) => setPack({ size })} /></span></td></tr>
       <tr><td><b>Most credits at a time</b></td><td><span class="adlimset"><Num label="Most credits at a time" value={pack.most} min={1} put={(most) => setPack({ most })} /></span></td></tr>
+      <tr><td><b>Days they last once paid</b></td><td><span class="adlimset"><Num label="Days they last once paid" value={pack.days} min={CREDITS.leastDays} max={CREDITS.mostDays} put={(days) => setPack({ days })} /></span></td></tr>
     </tbody></table></div>,
     <h3>What one use takes</h3>,
     <p class="adlimnote">0: credits do not pay for it</p>,
@@ -98,8 +99,8 @@ export default async function proPage() {
         <td>{o.state === "asked" ? <span class="chipst u-odd"><i></i>{STATE.asked}</span> : STATE[o.state]}</td><td><span class="prdo">{o.stripe && <a class="btn" href={o.stripe}>{o.state === "asked" ? "Refund in Stripe" : "Open in Stripe"}</a>}</span></td></tr>
     ))}</tbody></table></div> : <p class="meta">Nobody has bought it yet</p>,
     <h2>Credits bought</h2>,
-    credits.length ? <div class="adlist"><table><thead><tr><th>Who</th><th class="n">Credits</th><th class="n">Left</th><th class="n">Price</th><th>Paid</th><th>Status</th><th></th></tr></thead><tbody>{credits.map((o) => (
-      <tr><td>{o.email ? <span translate="no">{o.email}</span> : <span class="meta">Account deleted</span>}</td><td class="n">{fmt(o.credits)}</td><td class="n">{o.email && o.state === "paid" && o.ends > now ? fmt(o.left) : "–"}</td><td class="n" translate="no">{`${o.currency === "usd" ? "$" : "¥"}${o.price}`}</td><td>{ago(o.paid)}</td>
+    credits.length ? <div class="adlist"><table><thead><tr><th>Who</th><th class="n">Credits</th><th class="n">Left</th><th class="n">Price</th><th>Paid</th><th>Good until</th><th>Status</th><th></th></tr></thead><tbody>{credits.map((o) => (
+      <tr><td>{o.email ? <span translate="no">{o.email}</span> : <span class="meta">Account deleted</span>}</td><td class="n">{fmt(o.credits)}</td><td class="n">{o.email && o.state === "paid" && o.ends > now ? fmt(o.left) : "–"}</td><td class="n" translate="no">{`${o.currency === "usd" ? "$" : "¥"}${o.price}`}</td><td>{ago(o.paid)}</td><td translate="no">{new Date(o.ends).toISOString().slice(0, 10)}</td>
         <td>{o.state === "asked" ? <span class="chipst u-odd"><i></i>{STATE.asked}</span> : o.state === "paid" && o.ends <= now ? "Ended" : STATE[o.state]}</td><td><span class="prdo">{o.stripe && <a class="btn" href={o.stripe}>{o.state === "asked" ? "Refund in Stripe" : "Open in Stripe"}</a>}</span></td></tr>
     ))}</tbody></table></div> : <p class="meta">Nobody has bought credits yet</p>,
   );

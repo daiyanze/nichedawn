@@ -13,7 +13,6 @@
  * /api/request takes a publisher's request to have an entry corrected or removed (requests.ts).
  * /api/compare?ids= is a few extensions side by side (compare.ts).
  * /api/mine is the extensions on a person's own list beside those launched in the same days (mine.ts), and /api/listing compares one, or a draft, with the biggest of its term (listing.ts).
- * /go/<code> leads to an extension in the store and counts the click for whoever made the link, and /api/links is what they see of it (links.ts).
  * /api/wins is the extensions people built from a term here, as they sent them in (wins.ts).
  * /pricing says what Pro costs (pricing.ts), and /api/stripe hears from Stripe that it was paid (pro.ts).
  * /api/sponsor* is who sponsors the site, and how to become one (sponsors.ts).
@@ -59,7 +58,6 @@ import { mailOff, sweepMailings } from "./mailing";
 import { sendWeekly, sweepWeekly } from "./weeklymail";
 import { sweepWins, winsPage } from "./wins";
 import { checkListing, ListingError } from "./listing";
-import { go, linksPage } from "./links";
 import { minePage } from "./mine";
 import { overdue, requestApi, sweepRequests } from "./requests";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termDays, termEntries } from "./follow";
@@ -751,15 +749,6 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (LIST_ANSWERS.has(url.pathname)) return listAnswer(url, env, ctx, terms);
   if (TERM_ANSWERS.has(url.pathname)) return termAnswer(url, env, terms);
   if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
-  if (url.pathname === "/api/links") {
-    try {
-      return caller ? Response.json(await linksPage(env, caller, url.searchParams), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
-    } catch (e) {
-      if (e instanceof ListingError) return Response.json({ error: e.message }, { status: e.status, headers: { "Cache-Control": "no-store" } });
-      throw e;
-    }
-  }
-  if (url.pathname.startsWith("/go/")) return (await go(req, url, env, (p) => ctx.waitUntil(p))) ?? nothing();
   if (url.pathname === "/api/listing") return listing(req, url, env);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
   if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);

@@ -4,16 +4,8 @@
  * this site asks no AI. The rules were read on the pages in `source` on the day in `checked`; read them again when they
  * change, and move the day. Chinese for every sentence is in web/shell/zh.ts (test/launch.test.ts looks for it).
  */
-import { markedStore, placeOf, trackedLink } from "./linkplaces";
-
 export interface Kit { name: string; words: string; term: string; link: string; site: string; dev: boolean; zh: boolean }
 export const NO_KIT: Kit = { name: "", words: "", term: "", link: "", site: "", dev: false, zh: false };
-
-/** The link to post in a place (linkplaces.ts), for an extension whose store page is known. code: of the tracked link its publisher made for it. Null: the place takes no link of ours, or there is none yet. */
-export function linkAt(p: Pick<Place, "id">, item: string | null, code: string | null, origin: string): string | null {
-  const at = item ? placeOf(p.id) : undefined;
-  return !at ? null : at.direct ? markedStore(item!, at.id) : code && trackedLink(origin, code);
-}
 
 export type When = "now" | "launch" | "later";
 export interface Place {

@@ -17,7 +17,6 @@ import { leaveUses, takeUses } from "./left";
 import type { MailBinding } from "./mail";
 import { mailboxOf } from "./mailbox";
 import type { LoginMode, Way } from "./me";
-import { forgetLinks } from "./links";
 import { forgetPro, type ProEnv } from "./pro";
 import { endSubs } from "./prosub";
 import { forgetSponsor } from "./sponsors";
@@ -149,7 +148,6 @@ async function forget(db: AccountsDb, userId: string) {
   await db.prepare("DELETE FROM follows WHERE user_id = ?").bind(userId).all();
   await db.prepare("DELETE FROM wins WHERE user_id = ?").bind(userId).all();
   await db.prepare("DELETE FROM mine WHERE user_id = ?").bind(userId).all();
-  await forgetLinks(db, userId);
   await db.prepare("DELETE FROM mail_to WHERE user_id = ?").bind(userId).all();
   await db.prepare("DELETE FROM mail_off WHERE user_id = ?").bind(userId).all();
   await db.prepare("DELETE FROM weekly WHERE user_id = ?").bind(userId).all();

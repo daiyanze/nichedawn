@@ -61,7 +61,7 @@ export interface CreditsLeft { sold: boolean; left: number; next: number; ends: 
 /** GET /api/mine (mine.ts). most: how many fit on this person's list, pro: how many with Pro. */
 export interface MinePage { list: MineItem[]; most: number; pro: number }
 /** over: past what fits without Pro, so nothing is read for it. facts: null as well while the scan has not read it. win: where it is on its way to the Wins page. */
-export interface MineItem { id: string; name: string; term: string; over: boolean; win: "open" | "shown" | null; /** clicks on its links in 30 days (links.ts); null without links */ clicks: number | null; facts: MineFacts | null }
+export interface MineItem { id: string; name: string; term: string; over: boolean; win: "open" | "shown" | null; facts: MineFacts | null }
 export interface MineFacts {
   category: string | null; launched: string | null; read: string;
   history: import("./change").Reading[]; latest: import("./change").Reading | null; week: import("./change").Change | null; gone: string | null;
@@ -73,15 +73,6 @@ export interface MineFacts {
  * place in the top tenth takes. All three null when n is too small; category: the same among its category, null when that is.
  */
 export interface Cohort { from: string; to: string; n: number; uncounted: number; below: number | null; median: number | null; top: number | null; category: { n: number; below: number } | null }
-
-/** GET /api/links (links.ts). byDay and countries hold only what is not zero; a country is "" when it is not known. users: the readings of the same days. */
-export interface LinksPage {
-  id: string; name: string; days: number; from: string; to: string;
-  links: { place: string; code: string }[]; byDay: { day: string; place: string; n: number }[]; countries: { country: string; place: string; n: number }[];
-  users: import("./change").Reading[];
-}
-/** One of GET /api/account/links. */
-export interface MyLink { item: string; place: string; code: string }
 
 /** POST /api/listing (listing.ts). read: the day of what is said about the extension itself; null for a draft. known: how many of the others have their languages, permissions and privacy policy read. */
 export interface ListingPage {
@@ -147,7 +138,7 @@ export interface AdminMonitor {
   quotas: { id: "size" | "mail" | "rows" | "requests"; used: number; of: number }[];
 }
 
-export type Feature = "today" | "terms" | "reports" | "record" | "replay" | "check" | "term" | "extension" | "compare" | "mine" | "links" | "listing" | "search" | "lists" | "publisher" | "ports" | "signals" | "following" | "feed" | "weekly" | "download" | "mcp";
+export type Feature = "today" | "terms" | "reports" | "record" | "replay" | "check" | "term" | "extension" | "compare" | "mine" | "listing" | "search" | "lists" | "publisher" | "ports" | "signals" | "following" | "feed" | "weekly" | "download" | "mcp";
 /** /api/admin/usage (usage.ts): how often each feature was used, and each MCP tool. step: ms between two points. ready: false when the counts could not be read. */
 export interface AdminUsage { now: number; range: MonitorRange; step: number; from: number; ready: boolean; features: { id: Feature; n: number; points: number[] }[]; tools: { name: string; n: number }[] }
 

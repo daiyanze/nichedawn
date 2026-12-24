@@ -123,6 +123,17 @@ const PHRASES: Record<string, string> = {
   "Chrome no longer runs Manifest V2 extensions, so their users need a replacement.": "Chrome 已经不再运行 Manifest V2 插件，它们的用户需要替代品。",
   "Extensions with 10,000+ users that show a sign of trouble. These often come before an extension is sold, pulled or left behind, which is when its users look for another one. Counts are what the store shows, and most extensions are read every 14 days, so a sign can show up to two weeks late.":
     "有 10,000+ 用户、出现异常迹象的插件。插件被卖掉、下架或没人维护之前，常会出现这些迹象，它的用户这时会开始找替代品。数字是商店显示的，大多数插件每 14 天读一次，所以信号最多可能晚两周出现。",
+  // extensions side by side (web/pages/compare.tsx, web/components/tick.tsx, iap.tsx)
+  "Compare extensions": "对比插件", "Extensions to compare": "要对比的插件", "Pick one more": "再选一个", "Find extensions to compare": "找要对比的插件",
+  "Users and ratings": "用户和评分", "Listing": "商店信息", "What it may access": "能访问什么", "Ratings in a month": "一个月新增评分", "Rating": "评分", "No ratings": "没有评分", "Too few readings": "读数不够", "No count shown": "没显示用户数",
+  "Over time <small>Same dates, each on its own scale</small>": "用户走势 <small>日期相同，纵轴各用各的刻度</small>", "Take out": "移出", "Yes": "是", "No": "否",
+  "Tick the ones to put beside it": "勾选要和它放在一起的插件",
+  "In-app purchases": "应用内购买", "in-app purchases": "应用内购买", "Offered": "有", "Not declared": "未申报", "Not known yet": "还不知道",
+  "Taken from the store page, where the developer declares it. Not declared does not mean free: many extensions charge on their own site.": "来自商店页，由开发者自己申报。未申报不等于免费，很多插件在自己的网站上收费。",
+  "Numbers are as old as the last reading of each page. Not known yet means the scan has not read that part since it began to keep it.": "数字是最近一次读到该页面时的数字。“还不知道”是指开始记录这一项之后，扫描还没读到。",
+  "The scan has not read one of these extensions.": "其中一个插件还没有被扫描读到。",
+  "Comparisons of extensions": "插件对比", "The Compare button on every extension": "每个插件页上的“对比”按钮", "The boxes to tick in the lists of extensions": "插件列表里的勾选框",
+  "Up to 5 extensions side by side. Each set of them is one": "最多 5 个插件并排对比，每换一组算一次",
   // my extensions and the listing check (web/pages/mine)
   "My extensions": "我的插件",
   "Listing checks": "商店页体检",
@@ -147,7 +158,7 @@ const PHRASES: Record<string, string> = {
   "The middle one has": "中间那个有",
   "The top tenth starts at": "进前 10% 要",
   "Ahead of in its category": "在同类别里超过",
-  "In a week": "一周变化",
+  "In a week": "一周变化", "In a month": "一个月变化",
   "Past what a free account holds, so nothing is read for it": "超出免费账号能放的个数，暂不显示数据",
   "The scan has not read it yet. That takes about a day after the launch": "扫描还没读到它，上线后约一天才会有数据",
   "On the Wins page": "已在成果页展示",
@@ -1052,6 +1063,14 @@ const on = (s: string) => { const [d, m, y] = s.split(" "); return `${y ? `${y} 
 const dated = (text: string, to: Rule[1]): Rule => [new RegExp(`^${text.replaceAll("DAY", ON)}$`), to];
 
 const RULES: Rule[] = [
+  // extensions side by side; a name stays as it is
+  [/^Compare (\d)$/, (m) => `对比 ${m[1]} 个`],
+  [/^Compare ([^<]+)$/, (m) => `对比 ${m[1]}`],
+  [/^Take out ([^<]+)$/, (m) => `移出 ${m[1]}`],
+  [/^(\d) at most\. Take one out first$/, (m) => `最多 ${m[1]} 个，先移出一个`],
+  [/^Tick up to (\d) extensions to see them side by side\.$/, (m) => `勾选最多 ${m[1]} 个插件，可以并排对比。`],
+  [/^The scan has not read (\d) of these extensions\.$/, (m) => `其中 ${m[1]} 个插件还没有被扫描读到。`],
+  [/^Two to (\d) extensions side by side\. Tick them in any list, or press Compare on an extension's page\. The address holds the choice, so it can be shared\.$/, (m) => `把 2 到 ${m[1]} 个插件并排放在一起。在任何列表里勾选，或在插件页点“对比”。选了哪些写在网址里，可以直接分享。`],
   // Pro
   [/^\$(\d+) a (month|year)$/, (m) => `每${m[2] === "month" ? "月" : "年"} $${m[1]}`],
   [/^Renews on (\S+)$/, (m) => `${m[1]} 自动续费`],
@@ -1354,7 +1373,7 @@ const RULES: Rule[] = [
   [/^([\d,.k]+) left the list from (\S+) to (\S+), none of which the scan had read\.$/, (m) => `${m[2]} 到 ${m[3]} 有 ${m[1]} 个从名单里消失，扫描都没读过它们。`],
   [/^The window is ([\d, ]+) days\.$/, (m) => `时间范围只能是 ${m[1]} 天。`],
   [/^<b>All<\/b>: every extension the scan has read, the biggest first; .* for extensions read in the last (\d+) days; compare the gain a day, not the gain\. Fastest growth counts extensions that had (\d+)\+ users\. Click a column to sort by it; .*$/,
-    (m) => `<b>全部</b>：扫描读过的全部插件，最大的排在前面；搜索框可以按名称里的词、插件 ID 或商店地址找。最近 90 天内上线的大约每周重读一次，其余大约每月一次，所以数字可能有这么旧：<b>读取于</b>一列写着是哪天读的。<b>新上架</b>：新进入商店公开名单的插件；有些是早先做好、现在才列出，所以同时显示上线日期。90 天窗口按上线日期算，不含已下架的。<b>已下架</b>：从名单里消失的插件；只有扫描读过的才有名字可显示。<b>上涨</b>：最近 ${m[1]} 天内读过的插件，最新用户数与上一次读数的对比；要比每天涨多少，而不是总共涨多少。“涨得最快”只算原先有 ${m[2]}+ 用户的插件。点列名可以按该列排序；列名下面的框用来筛选：名称里的词、最小和最大的数字，或日期（2026、2026-12 或 2026-12-05）。`],
+    (m) => `<b>全部</b>：扫描读过的全部插件，最大的排在前面；搜索框可以按名称里的词、插件 ID 或商店地址找。最近 90 天内上线的大约每周重读一次，其余大约每月一次，所以数字可能有这么旧：<b>读取于</b>一列写着是哪天读的。<b>新上架</b>：新进入商店公开名单的插件；有些是早先做好、现在才列出，所以同时显示上线日期。90 天窗口按上线日期算，不含已下架的。<b>已下架</b>：从名单里消失的插件；只有扫描读过的才有名字可显示。<b>上涨</b>：最近 ${m[1]} 天内读过的插件，最新用户数与上一次读数的对比；要比每天涨多少，而不是总共涨多少。“涨得最快”只算原先有 ${m[2]}+ 用户的插件。点列名可以按该列排序；列名下面的框用来筛选：名称里的词、最小和最大的数字，或日期（2026、2026-12 或 2026-12-05）。${m[0].includes("<b>In-app purchases</b>") ? "<b>应用内购买</b>：来自商店页，由开发者自己申报。未申报不等于免费，很多插件在自己的网站上收费。" : ""}${/Tick up to \d/.test(m[0]) ? `勾选最多 ${m[0].match(/Tick up to (\d)/)![1]} 个插件，可以并排对比。` : ""}`],
   [/^([\d,.k]+) of ([\d,.k]+) match$/, (m) => `${m[2]} 个中有 ${m[1]} 个符合`],
   [/^([\d,.k]+) of ([\d,.k]+) have a name$/, (m) => `共 ${m[2]} 个，其中 ${m[1]} 个有名字`],
   [/^Filter (.+)$/, (m) => `筛选${PHRASES[m[1]] ?? m[1]}`],

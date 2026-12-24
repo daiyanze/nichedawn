@@ -11,6 +11,7 @@
  * /legal/terms and /legal/privacy are made the same way (legal.ts), and so are the pages for readers from a search engine or an AI answer:
  * /manual (manual.ts), /record (recordpage.ts), /report (report.ts; /report/<year>: yearpage.ts) and /llms.txt (llms.ts).
  * /api/request takes a publisher's request to have an entry corrected or removed (requests.ts).
+ * /api/compare?ids= is a few extensions side by side (compare.ts).
  * /api/mine is the extensions on a person's own list beside those launched in the same days (mine.ts), and /api/listing compares one, or a draft, with the biggest of its term (listing.ts).
  * /api/wins is the extensions people built from a term here, as they sent them in (wins.ts).
  * /pricing says what Pro costs (pricing.ts), and /api/stripe hears from Stripe that it was paid (pro.ts).
@@ -30,6 +31,7 @@ import { loginMode, type AuthEnv } from "./auth";
 import { prototypePrompt, type Brief } from "./brief";
 import { APP, CHECK, CONTACT } from "./config";
 import { allBoard, board, boardQuery } from "./boards";
+import { compare, COMPARE_MAX } from "./compare";
 import { devItems, ensureTables, iconUrl, itemBrief, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
 import { authorized, needs, OPEN_FILE, PANEL_PAGE, refusal } from "./gate";
 import { checkTerm, CheckError, cleanTerm, type CheckDeps, type CheckResult } from "./live";
@@ -116,6 +118,7 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
     if (url.pathname === "/api/ports") return await cached(req, ctx, () => ports(db), (b) => ((b as { rows: unknown[] }).rows.length ? 3600 : EMPTY_SECONDS));
     if (url.pathname === "/api/firefox") return await cached(req, ctx, () => firefoxOf(db, url.searchParams.get("id") ?? ""), (b) => { const f = (b as Awaited<ReturnType<typeof firefoxOf>>).firefox; return f?.ratings && !f.low ? EMPTY_SECONDS : 86400; });
     if (url.pathname === "/api/dev") return await cached(req, ctx, async () => ({ items: await devItems(db, url.searchParams.get("id") ?? "") }));
+    if (url.pathname === "/api/compare") return await cached(req, ctx, () => compare(db, url.searchParams.get("ids") ?? ""));
     if (url.pathname === "/api/signals") return await cached(req, ctx, () => signals(db, new Date().toISOString().slice(0, 10)));
     if (url.pathname === "/api/follow") return await cached(req, ctx, async () => ({ items: await followItems(db, parseFollow(url.searchParams).ids) }));
     return await cached(req, ctx, () => itemPage(db, url.searchParams.get("id") ?? ""));
@@ -395,10 +398,10 @@ function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext,
       { name: "get_store_activity", description: "The whole store's movements: extensions that joined the store's list (kind new), ones missing from it (kind gone), each over 1, 7 or 30 scan days, biggest first; or extensions whose latest user count is above the one before (kind rising), by users gained or by growth rate.",
         inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["new", "gone", "rising"] }, days: { type: "number", description: "1, 7 or 30 (new and gone)" }, sort: { type: "string", enum: ["gain", "rate"], description: "rising only" } }, required: ["kind"] },
         run: (a: Record<string, unknown>) => board(env.DB!, str(a.kind), a.days === undefined ? "" : String(a.days), str(a.sort)) },
-      { name: "list_extensions", description: "Every extension the scan has read, as a list to sort and filter: 100 a page, the biggest first unless another order is given. Filters: name (words it holds), category (exact), and ranges written min..max with either end left out for users, rating, ratings, and for the days created, updated, read and gone (a day can be 2026, 2026-12 or 2026-12-05; gone is the day an extension went missing from the store). Example: {\"filter\": {\"users\": \"1000..\", \"created\": \"2026-11..\", \"updated\": \"..2025\"}}. The answer gives how many match and the counts by category.",
+      { name: "list_extensions", description: "Every extension the scan has read, as a list to sort and filter: 100 a page, the biggest first unless another order is given. Filters: name (words it holds), category (exact), and ranges written min..max with either end left out for users, rating, ratings, and for the days created, updated, read and gone, and iap (yes, no or unknown: whether the store page says it offers in-app purchases, which the developer declares, so no is not the same as free) (a day can be 2026, 2026-12 or 2026-12-05; gone is the day an extension went missing from the store). Example: {\"filter\": {\"users\": \"1000..\", \"created\": \"2026-11..\", \"updated\": \"..2025\"}}. The answer gives how many match and the counts by category.",
         inputSchema: { type: "object", properties: {
           filter: { type: "object", description: "Column name to filter value", additionalProperties: { type: "string" } },
-          order: { type: "string", enum: ["name", "users", "rating", "ratings", "category", "created", "updated", "read", "gone"] },
+          order: { type: "string", enum: ["name", "users", "rating", "ratings", "category", "created", "updated", "read", "gone", "iap"] },
           dir: { type: "string", enum: ["asc", "desc"] }, page: { type: "number", description: "From 0" } } },
         run: (a: Record<string, unknown>) => allBoard(env.DB!, {
           order: str(a.order) || undefined, dir: a.dir === "asc" ? "asc" : a.dir === "desc" ? "desc" : undefined, page: Number(a.page) || 0,
@@ -410,6 +413,9 @@ function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext,
           if (!page) throw new Error("The scan has not read this extension.");
           return page;
         } },
+      { name: "compare_extensions", description: `Up to ${COMPARE_MAX} extensions side by side: users now and over a week, a month and a year of readings, rating and ratings gained, launch and update days, permissions and sites, and whether the store page says it offers in-app purchases (iap: the developer declares it; false means not declared, not free; null means not read yet).`,
+        inputSchema: { type: "object", properties: { ids: { type: "array", items: { type: "string" }, description: "The 32-letter extension ids" } }, required: ["ids"] },
+        run: (a: Record<string, unknown>) => compare(env.DB!, (Array.isArray(a.ids) ? a.ids : [a.ids]).map(String).join(",")) },
     ] satisfies Tool[]) : []),
     ...(env.DB ? ([
       { name: "get_other_stores", description: "What another browser's store (Firefox for now) has under a term of the Chrome scan: how many extensions carry the term, the biggest one and its users, and whether the term is open there (Chrome's leader has 1,000+ users, the other store has nothing with 100). Without a term: every term open in another store, the biggest Chrome leader first.",
@@ -664,7 +670,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
       throw e;
     }
   }
-  if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
+  if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/compare" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
   if (TERM_ANSWERS.has(url.pathname)) return termAnswer(url, env, terms);
   if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
   if (url.pathname === "/api/listing") return listing(req, url, env);

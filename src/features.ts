@@ -8,7 +8,7 @@ import type { Feature } from "./me";
 /** The answers only one feature asks for: each is one use of it. */
 const USES: Record<string, Feature> = {
   "/api/check": "check", "/api/items": "search", "/api/item": "extension", "/api/board": "lists", "/api/dev": "publisher", "/api/ports": "ports",
-  "/api/signals": "signals", "/api/follow": "following", "/api/mine": "mine", "/api/listing": "listing", "/feed.xml": "feed", "/follow.xml": "feed",
+  "/api/signals": "signals", "/api/follow": "following", "/api/mine": "mine", "/api/listing": "listing", "/api/compare": "compare", "/feed.xml": "feed", "/follow.xml": "feed",
   // every opened term page asks this once; the rest of what it reads is shared with other pages
   "/api/stores": "term",
   // a list of terms opened; its other pages and views say more=1 (index.ts) and end with the day's terms (seen.ts)
@@ -23,7 +23,7 @@ const READINGS = "/data/index/terms.json";
 const TAKEN = ["judged.csv", "report.csv", "new.csv", "new.txt", "gaps.json", "summary.md"];
 
 /** In the order the admin's page lists them. */
-export const FEATURES: Feature[] = ["today", "check", "term", "terms", "extension", "mine", "listing", "search", "lists", "publisher", "ports", "signals", "reports", "record", "replay", "following", "feed", "download", "mcp"];
+export const FEATURES: Feature[] = ["today", "check", "term", "terms", "extension", "compare", "mine", "listing", "search", "lists", "publisher", "ports", "signals", "reports", "record", "replay", "following", "feed", "download", "mcp"];
 
 /** The feature a request is one use of, if any. MCP is counted by the tool call instead (index.ts). */
 export function useAt(req: Request, url: URL): Feature | null {
@@ -31,6 +31,8 @@ export function useAt(req: Request, url: URL): Feature | null {
   // the pages read files of /data/ themselves; one opened from a link is somebody taking the file
   if (path.startsWith("/data/") && req.headers.get("Sec-Fetch-Mode") === "navigate") return "download";
   if (path === "/api/terms" && url.searchParams.has("more")) return null;
+  // one extension and what is like it, to pick the others from: nothing is compared yet
+  if (path === "/api/compare" && !url.searchParams.get("ids")?.includes(",")) return null;
   const file = DAY_FILE.exec(path)?.[1];
   if (path === READINGS || path.startsWith("/data/export/") || (file && TAKEN.includes(file))) return "download";
   if (file === "day.json") return "reports";
@@ -77,17 +79,17 @@ const LISTED = "/data/listed.bin";
 export const internal = (path: string) => /%|\\|\/\//.test(path) || (path.startsWith("/data/") && path !== LISTED && !featuresOf(path).length);
 
 /** The answers made of rows about extensions, picked by whoever asks: asked often enough they add up to the whole store, so their rows are counted (rules.ts). */
-const ROWS = new Set(["/api/board", "/api/items", "/api/item", "/api/dev", "/api/follow", "/api/firefox", "/api/stores", "/api/term", "/follow.xml"]);
+const ROWS = new Set(["/api/board", "/api/items", "/api/item", "/api/compare", "/api/dev", "/api/follow", "/api/firefox", "/api/stores", "/api/term", "/follow.xml"]);
 export const givesRows = (path: string) => ROWS.has(path);
 /** The tools of the MCP server that tell about one term, counted like a term on the site (seen.ts). */
 export const TERM_TOOLS = new Set(["get_term", "get_brief"]);
 /** What each tool of the MCP server belongs to. One that is not here only says which days there are. */
 export const TOOL_OF: Record<string, Feature> = {
   get_day: "reports", get_week: "reports", get_term: "term", get_brief: "term", get_record: "record", get_alerts: "feed", find_extension: "search",
-  get_store_activity: "lists", list_extensions: "lists", get_extension: "extension", get_other_stores: "ports", check_term: "check",
+  get_store_activity: "lists", list_extensions: "lists", get_extension: "extension", compare_extensions: "compare", get_other_stores: "ports", check_term: "check",
 };
 /** The rows of the tools of the MCP server. */
-export const ROW_TOOLS = new Set(["find_extension", "get_store_activity", "list_extensions", "get_extension", "get_other_stores", "get_brief"]);
+export const ROW_TOOLS = new Set(["find_extension", "get_store_activity", "list_extensions", "get_extension", "compare_extensions", "get_other_stores", "get_brief"]);
 /** The header an answer says its rows in, inside the Worker only. */
 export const ROWS_HEADER = "X-Rows";
 /** How many extensions an answer tells about: everything in it that carries an extension's id. */
@@ -100,7 +102,7 @@ export function rowsIn(v: unknown): number {
 
 /** A page of the app (its address from the app's root), and the features it is for: open to whoever may use one of them. */
 const PAGES: Record<string, Feature[]> = {
-  "/": ["today"], "/check": ["check"], "/term": ["term"], "/terms": ["terms"], "/trends": ["terms"], "/item": ["extension"], "/items": ["lists", "search"], "/store": ["lists"],
+  "/": ["today"], "/check": ["check"], "/term": ["term"], "/terms": ["terms"], "/trends": ["terms"], "/item": ["extension"], "/compare": ["compare"], "/items": ["lists", "search"], "/store": ["lists"],
   "/dev": ["publisher"], "/devs": ["publisher"], "/ports": ["ports"], "/signals": ["signals"], "/stats": ["reports"], "/week": ["reports"],
   "/record": ["record"], "/replay": ["replay"], "/following": ["following"], "/mine": ["mine"], "/mine/check": ["listing"], "/export": ["download", "feed"], "/agent": ["mcp"],
 };

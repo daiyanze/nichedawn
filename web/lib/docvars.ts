@@ -3,6 +3,7 @@
  * the pages cannot drift from the rules. The build fills them in (lean/docs.ts); a name not listed here fails it.
  * Also where the sections of the old one-page Method now live. No DOM in this file: the build and the tests read it.
  */
+import { COMPARE_MAX } from "../../src/compare";
 import { CONTACT, CREDITS, DEVS, LISTING, MINE, JUDGE, LIMITS, LOGIN, MAILING, PRO, RECORD, REFRESH, REQUESTS, WINS, SCAN, TRAFFIC, USER_AGENT, SPONSOR } from "../../src/config";
 import { NEW_DAYS } from "../../src/score";
 
@@ -18,6 +19,7 @@ export function docVars(): Record<string, string> {
     mineNear: n(MINE.near),
     mineEnough: n(MINE.enough),
     listingOthers: n(LISTING.others),
+    compareMax: n(COMPARE_MAX),
     keepRunsDays: n(SCAN.keepRunsDays),
     newDays: n(NEW_DAYS),
     refreshDaily: n(REFRESH.tiers[0][0]),

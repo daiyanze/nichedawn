@@ -33,6 +33,14 @@ Click an extension for its own page: its store details and the user counts kept 
 <!--/on-->
 <!--/on-->
 
+<!--on compare-->
+## Compare extensions
+
+Tick up to {{compareMax}} extensions in any list, then press **Compare** in the bar at the bottom. On an extension's own page, **Compare** starts with that one and offers similar ones. [The comparison](/compare) puts users, growth, ratings, updates and permissions side by side. Its address holds the choice, so you can share it.
+
+**In-app purchases** is what the developer declares on the store page. "Not declared" does not mean free: many extensions charge on their own site. "Not known yet" means the scan has not read the page since it began to keep this, which takes about 14 days for the whole store.
+<!--/on-->
+
 <!--on signals-->
 ## Warning signs
 

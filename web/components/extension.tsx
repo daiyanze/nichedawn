@@ -1,5 +1,6 @@
 /** What the extension pages (/items, /item) share: asking the Worker and the table of a name search. */
 import type { ItemHit } from "../../src/items";
+import { Tick } from "./tick";
 import { Icon, Stars } from "./ui";
 import { fmt, request } from "../lib/site";
 
@@ -15,8 +16,8 @@ export async function ask<T>(url: string): Promise<T> {
 /** A day, or nothing, in the narrow figures the tables use for dates. */
 export const Mono = ({ v }: { v: string | null }) => <span class="mono nw">{v ?? ""}</span>;
 
-/** The extension's icon and name, linking to its page. Names are the store's words: never translated. */
-export const ItemName = ({ x }: { x: { id: string; name: string } }) => <><Icon id={x.id} /><a class="t" href={`/item?id=${x.id}`} translate="no">{x.name}</a></>;
+/** The box to tick it for a comparison, and the extension's icon and name, linking to its page. Names are the store's words: never translated. */
+export const ItemName = ({ x }: { x: { id: string; name: string } }) => <><Tick x={x} /><Icon id={x.id} /><a class="t" href={`/item?id=${x.id}`} translate="no">{x.name}</a></>;
 
 /** Extensions found by a name search (or of one publisher), the biggest first. */
 export const HitTable = ({ hits }: { hits: ItemHit[] }) => (

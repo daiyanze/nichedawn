@@ -4,11 +4,11 @@ import { buildBrief, conclusion } from "../src/words";
 import { reading } from "./fixtures";
 
 test("the conclusion follows the status and carries the numbers", () => {
-  expect(conclusion(reading, "en")).toBe("A new term: the first extension launched 9 days ago, 1 entered so far and the leader has 64 users. About 5 days left before a launch counts as late.");
-  expect(conclusion(reading, "zh")).toBe("新词：第一个插件 9 天前上架，已有 1 个进场，领头者 64 用户。按规则窗口期约剩 5 天。");
+  expect(conclusion(reading, "en")).toBe("A new term: the first extension launched 9 days ago, 1 entered so far and the leader has 64 users. About 5 days left before the term is too old for Build now.");
+  expect(conclusion(reading, "zh")).toBe("新词：第一个插件 9 天前上架，已有 1 个进场，领头者 64 用户。约 5 天后就超出“现在做”的期限。");
   const heat = { ...reading, status: "Heating" as Status, pace: 428.6, daysLeft: 0 };
   expect(conclusion(heat, "en")).toContain("gains about 429 users a day, but by the rules the window has closed");
-  expect(conclusion({ ...heat, daysLeft: 3 }, "zh")).toBe("正在升温：领头的新插件每天约增 429 用户。窗口期约剩 3 天，要做就尽快。");
+  expect(conclusion({ ...heat, daysLeft: 3 }, "zh")).toBe("正在升温：领头的新插件每天约增 429 用户。窗口期约剩 3 天。");
   expect(conclusion({ ...reading, status: "Taken", leader: { name: "Big", users: 120000 } }, "en")).toBe("An extension with 120,000 users already owns this term. Competing head on is hard.");
   expect(conclusion({ ...reading, status: "Crowded", entrants: 14 }, "zh")).toBe("最近 120 天已有 14 个插件用这个词上架，新做要有明显差异。");
   expect(conclusion({ ...reading, status: "Suspected spam" }, "en")).toContain("no signal");

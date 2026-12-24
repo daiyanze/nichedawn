@@ -86,7 +86,7 @@ export function BriefView({ b, payoff, afterLead }: { b: Brief; payoff?: Payoff 
       <h2>
         Start checklist
         <Help>
-          <p>The first four must all hold for the scan to call a term <b>Build now</b>: the term is new, people are installing, nobody owns it yet, and the entrants are real. They come from waves watched in the store in late 2026 and will be tuned against the track record.</p>
+          <p>The first four must all hold for the scan to call a term <b>Build now</b>: at least two publishers have a new extension that people install, the first one is not old yet, nobody owns the term, and the extensions are real. A term in a restricted category stays at Skip, and one that needs a device to test at Watch.</p>
           <p>The last two make a good moment better: followers that grow show there is room for more than one, and a weak leader can be overtaken.</p>
         </Help>
       </h2>

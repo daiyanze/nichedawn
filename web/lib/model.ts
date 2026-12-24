@@ -31,6 +31,8 @@ export interface Term {
   parts: { early: number; growth: number; followers: number };
   /** facts about the term from the scan (see src/score.ts tagsOf); empty for days scanned before it wrote them */
   tags: string[];
+  /** publishers with a growing new extension; missing on days scanned before it was counted */
+  growing?: number;
   /** set by markMoves: what changed since the previous scan */
   moved?: string;
   /** the scan this row is from, in the all-terms list (data/index/latest.csv) */
@@ -100,6 +102,7 @@ export function termsFromCsv(text: string): Term[] {
       parts: col(r, "s_early") !== "" ? { early: num(col(r, "s_early")), growth: num(col(r, "s_growth")), followers: num(col(r, "s_followers")) }
         : earlyParts(age, pace, followerPace, entrants),
       theme: themeOf(col(r, "term")),
+      ...(col(r, "growing") !== "" ? { growing: num(col(r, "growing")) } : {}),
       ...(col(r, "day") ? { seen: col(r, "day") } : {}),
     };
   });
@@ -141,8 +144,8 @@ export const partsText = (t: Pick<Term, "parts">) =>
 
 // ---------------------------------------------------------------- in plain words
 
-/** Days left before the scan's rules call a term late; 0 when it already is, null when nobody has entered. */
-export const daysLeft = (t: Pick<Term, "age" | "entrants" | "pace" | "leaderUsers">) => (t.entrants > 0 ? clock(t.age, t.leaderUsers, t.pace).days : null);
+/** Days left until a term is too old for Build now; 0 when it already is, null when nobody has entered. */
+export const daysLeft = (t: Pick<Term, "age" | "entrants">) => (t.entrants > 0 ? clock(t.age) : null);
 
 const plural = (n: number, one: string, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
@@ -160,7 +163,7 @@ export function plain(t: Term): { now: string; window: string } {
     : t.status === "Suspected spam" ? "Looks like spam: many near-identical extensions with almost no users."
     : t.status === "Crowded" ? "Crowded: ten or more extensions already share this term."
     : left > 0 ? `About ${plural(left, "day")} left to be early.`
-    : "Past the early window: later copies of a term usually stay small.";
+    : "Past the early window: launches this late did about half as well over the past year.";
   return { now, window };
 }
 

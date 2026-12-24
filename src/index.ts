@@ -422,8 +422,8 @@ function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext,
       async run(a) {
         const byDay = (await json<TermIndex>(env, origin, "/data/index/terms.json", {}))[str(a.term).toLowerCase().trim()];
         if (!byDay) throw new Error(`The scan has not checked this term.${checks ? " Use check_term." : ""}`);
-        return Object.entries(byDay).sort().map(([day, [entrants, users, leader_users, n_10k_plus, v, score]]) =>
-          ({ day, entrants, users, leader_users, n_10k_plus, verdict: { G: "GO", W: "WATCH", S: "SKIP" }[v] ?? v, score }));
+        return Object.entries(byDay).sort().map(([day, [entrants, users, leader_users, n_10k_plus, v, score, rule = 1]]) =>
+          ({ day, entrants, users, leader_users, n_10k_plus, verdict: { G: "GO", W: "WATCH", S: "SKIP" }[v] ?? v, score, rule }));
       } },
     { name: "get_brief", description: `The one-page brief of a term (timing, the biggest extensions with it, what they leave open, words rivals use) and a ready prompt for a coding agent to build a first version. Uses the latest scan${checks ? ", or the instant check for a term no scan has checked" : ""}.`,
       inputSchema: { type: "object", properties: { term }, required: ["term"] },

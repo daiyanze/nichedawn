@@ -138,41 +138,38 @@ Every Sunday at 04:00 JST, [`backup.yml`](.github/workflows/backup.yml) exports 
 
 ### Verdicts
 
-The rules in [`src/judge.ts`](src/judge.ts) come from what was observed in the store in 2026-11/12. The first row that fits decides:
+The rules in [`src/judge.ts`](src/judge.ts) ask whether people install the new extensions of a term. One is *growing* when it has the term in its name, launched in the last 120 days, has 100+ users and gained 10+ a day since. The first row that fits decides:
 
 | Check | Result |
 | --- | --- |
 | Off-limits category (downloaders, DRM, VPN/ad block, social scraping) | SKIP |
-| A relevant extension already has 10,000+ users | SKIP, taken |
+| A relevant extension older than 120 days has 10,000+ users, or a new one has and nothing else is growing | SKIP, taken |
 | No new entrants | SKIP, no wave |
-| Eight or more entrants with almost no users | SKIP, generated spam |
-| Ten or more entrants and a leader with 3,000+ users | SKIP, crowded |
-| First entrant more than 14 days old and under 300 users in total | SKIP, no demand |
-| One publisher and no users | SKIP, noise |
-| First entrant more than 4 days old and a leader with 1,000+ users, or more than 14 days old | SKIP, late |
-| More than 4 days old and followers do not grow | SKIP, the wave is closed |
-| 4 days old or less, with a leader gaining 100+ users a day or 300+ users in total | **Build now** (`GO`) |
-| Score of 30 or more | **Watch** (`WATCH`) |
-| Anything else | SKIP, weak signal |
+| Eight or more entrants with almost no users, and fewer than two publishers growing | SKIP, generated spam |
+| Nothing growing | SKIP |
+| Two or more publishers growing, and the first entrant at most 45 days old | **Build now** (`GO`) |
+| At least one growing | **Watch** (`WATCH`) |
 
-The score adds up how early the term is (up to 40), how fast the leader grows (up to 40) and whether followers grow too (up to 20). Terms that need hardware to test are capped at Watch.
+A term is held at Watch when a new extension already has 10,000+ users, when most entrants have almost no users, or when it needs hardware to test.
+
+The rules have a version, `JUDGE.rule` in [`src/config.ts`](src/config.ts): raise it when a change makes other calls. It is written with every verdict (`rule` in `judged.csv` and `briefs.json`, the seventh number in `index/terms.json`; days without it are version 1), and the track record counts each version apart. Published days are never judged again. The staging deploy judges its own copy of the latest day again when that day was judged by an older version, so a change can be seen before it is live.
 
 ### The reading of every term
 
-Next to the verdict, the scan gives every term a status, a 0–100 early score and tags ([`src/score.ts`](src/score.ts)). They are worked out for skipped terms too, so any two terms can be compared. They are the last six columns of `judged.csv` and the D1 table `scores`.
+Next to the verdict, the scan gives every term a status, a 0–100 early score and tags ([`src/score.ts`](src/score.ts)). They are worked out for skipped terms too, so any two terms can be compared. They are in `judged.csv` and the D1 table `scores`.
 
 | Status | Meaning |
 | --- | --- |
-| Taken | a relevant extension has 10,000+ users |
+| Taken | an extension with 10,000+ users holds the term |
 | Suspected spam | many entrants, almost no users |
 | Crowded | ten or more entrants already |
 | New | the first entrant is at most 7 days old |
-| Heating | older, and the leader gains 10+ users a day |
+| Heating | older, and the leader or another new extension is growing |
 | Dormant | no entrants, only noise, or nothing is growing |
 
 | Part of the early score | Points | How |
 | --- | --- | --- |
-| How early (`s_early`) | 0–40 | 40 when the first entrant has just appeared, 0 at day 14 |
+| How early (`s_early`) | 0–40 | 40 when the first entrant has just appeared, 0 at day 45 |
 | Leader growth (`s_growth`) | 0–40 | 40 when the leader gains 100+ users a day, less in proportion |
 | Room for followers (`s_followers`) | 0 or 20 | nobody has followed yet, or the best follower gains 10+ users a day |
 
@@ -392,7 +389,7 @@ Every list goes out a page at a time ([`src/lists.ts`](src/lists.ts), [`src/boar
 
 ### Term brief and prototype prompt
 
-`report` writes `runs/<day>/briefs.json`, one brief per checked term ([`src/brief.ts`](src/brief.ts)): the product the term is about, days since the first entrant and days left before the rules call it late, the five biggest extensions with users, age, rating, last update and publisher, the leader's visible weak points, and the words rivals put next to the term. `/app/term?t=` shows it; for a term no scan has checked, the page falls back to the instant check. Nothing calls a language model: the brief says what the store shows, not what reviews say.
+`report` writes `runs/<day>/briefs.json`, one brief per checked term ([`src/brief.ts`](src/brief.ts)): the product the term is about, days since the first entrant and days left before it is too old for Build now, the five biggest extensions with users, age, rating, last update and publisher, the leader's visible weak points, and the words rivals put next to the term. `/app/term?t=` shows it; for a term no scan has checked, the page falls back to the instant check. Nothing calls a language model: the brief says what the store shows, not what reviews say.
 
 The prototype prompt is the same data in a fixed template, with the limits spelled out (Manifest V3, fewest permissions, no data leaves the browser) and an empty "what makes mine different" section to fill in before running it. The MCP tool `get_brief` returns the brief and the prompt.
 
@@ -428,7 +425,7 @@ The New listings, Left the store and Rising tabs of `/app/items` (`?b=new|gone|r
 
 The build writes these files from the data directory:
 
-- `data/record.json` and `data/index/payoff.json` ([`src/record.ts`](src/record.ts)): the track record. A term is listed from the first day it was Build now or Watch; the scan checks it again once it is 7, 30 and 90 days past that day (at most 60 such terms a day), and the record keeps the leader's users at each point. The payoff table groups the entrants of today's waves by how many days after the first one they launched. The same file works out the days left on a term page: until the first launch is 14 days old, or until the leader reaches 1,000 users at its current pace, whichever is sooner. `/app/record` shows it; the MCP tool `get_record` returns it.
+- `data/record.json` and `data/index/payoff.json` ([`src/record.ts`](src/record.ts)): the track record. A term is listed from the first day it was Build now or Watch; the scan checks it again once it is 7, 30 and 90 days past that day (at most 60 such terms a day), and the record keeps the leader's users at each point, counted apart for each version of the rules. The payoff table groups the entrants of today's waves by how many days after the first one they launched. The same file works out the days left on a term page: until the first launch is 45 days old. `/app/record` shows it; the MCP tool `get_record` returns it.
 - `data/weekly.json` ([`src/weekly.ts`](src/weekly.ts)): over the seven days up to the latest scan, the terms that became Build now or Watch (one line per term), the 15 terms whose leader gained most users (terms held by a 10,000+ extension are left out), and the openings. `/app/week` shows it; the MCP tool `get_week` returns it.
 - `data/devs.json` ([`src/devs.ts`](src/devs.ts)): publishers with two or more extensions in the store. A publisher with `DEVS.bulkLaunches` (5) or more launches in `DEVS.days` (30) and a median under `DEVS.bulkMedianUsers` (20) users is marked as launching in bulk. Only the publisher's id and display name are kept. `/app/devs` lists them in the same kind of table, sorted, filtered and paged by the Worker (`GET /api/devs`), and `/app/dev?id=` shows one; the brief links each rival's publisher.
 

@@ -29,13 +29,13 @@ export function earlyScore(age: number, pace: number, followerPace: number, entr
   return Math.round(early + growth + followers);
 }
 
-export function statusOf(v: { big: number; reasons: string; entrants: number; age: number; pace: number }): Status {
+export function statusOf(v: { big: number; reasons: string; entrants: number; age: number; pace: number; growing?: number }): Status {
   if (v.big > 0) return "Taken";
   if (v.reasons.startsWith("spam pattern")) return "Suspected spam";
   if (v.entrants <= 0 || v.reasons.startsWith("noise")) return "Dormant";
   if (v.reasons.startsWith("crowded") || v.entrants >= J.crowdedEntrants) return "Crowded";
   if (v.age <= NEW_DAYS) return "New";
-  if (v.pace >= J.followerPace) return "Heating";
+  if (v.pace >= J.followerPace || (v.growing ?? 0) > 0) return "Heating";
   return "Dormant";
 }
 

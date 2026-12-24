@@ -65,6 +65,9 @@ jobs:
       - name: Leave out what publishers asked to have removed
         # without SITE_ENV: the list of the real site
         run: bun run removed data
+      - name: Judge the latest day again when develop has newer rules
+        # in this copy only, so a change of the rules can be seen here before the scan of the real site uses it
+        run: bun run judge data --older-rules
       - name: Bring the staging copy of the scan's database up to date
         env:
           SITE_ENV: staging

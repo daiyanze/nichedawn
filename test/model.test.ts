@@ -112,7 +112,7 @@ describe("filters", () => {
 
   test("the map box narrows the result but not the dots the map draws", () => {
     const boxed = f({ brush: { ...SWEET_SPOT } });
-    expect(apply(all, boxed).map((t) => t.term)).toEqual(["claude tabs"]);
+    expect(apply(all, boxed).map((t) => t.term)).toEqual(["claude tabs", "gemini notes"]);
     expect(applyBase(all, boxed).length).toBe(3);
   });
 
@@ -133,7 +133,7 @@ describe("filters", () => {
   });
 
   test("the box reads as a rule", () => {
-    expect(brushText(SWEET_SPOT)).toBe("first entrant at most 14 days ago, leader gaining at least 10 users a day");
+    expect(brushText(SWEET_SPOT)).toBe("first entrant at most 45 days ago, leader gaining at least 10 users a day");
   });
 });
 
@@ -172,15 +172,15 @@ describe("in plain words", () => {
   test("says what is there and how long is left", () => {
     const p = plain(term({ status: "New", age: 5, entrants: 1, leaderUsers: 23, pace: 4.6 }));
     expect(p.now).toBe("First appeared 5 days ago. 1 extension so far; the biggest has 23 users and gains about 5 a day.");
-    expect(p.window).toBe("About 9 days left to be early.");
+    expect(p.window).toBe("About 40 days left to be early.");
   });
 
   test("a closed window, a taken term and an empty term each say so", () => {
-    expect(plain(term({ status: "Heating", age: 19 })).window).toStartWith("Past the early window");
+    expect(plain(term({ status: "Heating", age: 46 })).window).toStartWith("Past the early window");
     expect(plain(term({ status: "Taken", age: 2 })).window).toStartWith("Taken");
     expect(plain(term({ entrants: 0 })).now).toStartWith("No new extension");
     expect(daysLeft(term({ entrants: 0 }))).toBeNull();
-    expect(daysLeft(term({ age: 14 }))).toBe(0);
+    expect(daysLeft(term({ age: 45 }))).toBe(0);
   });
 });
 
@@ -203,7 +203,7 @@ describe("today's picks", () => {
   });
 
   test("terms past the window come last and are marked", () => {
-    const out = pickToday([d("2026-12-18", term({ term: "late", status: "Heating", age: 20, score: 90 }), term({ term: "early", age: 3, score: 10 }))]);
+    const out = pickToday([d("2026-12-18", term({ term: "late", status: "Heating", age: 50, score: 90 }), term({ term: "early", age: 3, score: 10 }))]);
     expect(out.map((t) => [t.term, t.open])).toEqual([["early", true], ["late", false]]);
   });
 
@@ -240,7 +240,7 @@ describe("picks for a visitor", () => {
   test("time and rivals are limits a term must meet", () => {
     const t = day.terms[1];
     expect(fitsPrefs(t, { ...NO_PREFS, needDays: 2 })).toBe(true);
-    expect(fitsPrefs(t, { ...NO_PREFS, needDays: 7 })).toBe(false);
+    expect(fitsPrefs(t, { ...NO_PREFS, needDays: 60 })).toBe(false);
     expect(fitsPrefs(t, { ...NO_PREFS, maxRivals: 5 })).toBe(false);
     expect(fitsPrefs(day.terms[0], { themes: ["claude"], needDays: 7, maxRivals: 1 })).toBe(true);
   });

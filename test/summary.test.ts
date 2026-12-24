@@ -29,7 +29,7 @@ describe("summary", () => {
     const s = termSummary(brief(), DAY), page = withSummary(shell, s, O);
     expect(page).toContain("<title>pdf &lt;b&gt; tool: Chrome extension keyword, demand and competition | Nichedawn</title>");
     expect(page).toContain(`<link rel="canonical" href="${O}/app/term?t=pdf%20%3Cb%3E%20tool">`);
-    for (const t of ["Watch", "+84 users a day", "biggest has 420 users", "9 days left", "7 extensions have the term in their name"]) expect(s.body).toContain(t);
+    for (const t of ["Watch", "+84 users a day", "biggest has 420 users", "40 days left", "7 extensions have the term in their name"]) expect(s.body).toContain(t);
     expect(page).not.toContain("noindex");
     expect(page).not.toContain('class="skel"');
     expect(page).not.toMatch(/secret/i);
@@ -49,7 +49,7 @@ describe("summary", () => {
     expect(withSummary(shell, null, O)).toContain("noindex");
   });
   test("every phrase has its Chinese", () => {
-    const bodies = [termSummary(brief(), DAY), termSummary(brief({ matched: 1, entrants: 0, rivals: [], verdict: "SKIP" }), DAY), termSummary(brief({ verdict: "GO", big: 1 }), DAY), termSummary(brief({ verdict: "SKIP", days_left: 0, big: 2 }), DAY),
+    const bodies = [termSummary(brief(), DAY), termSummary(brief({ matched: 1, entrants: 0, rivals: [], verdict: "SKIP" }), DAY), termSummary(brief({ verdict: "GO", big: 1 }), DAY), termSummary(brief({ verdict: "SKIP", wave_days: 60, days_left: 0, big: 2 }), DAY),
       itemSummary({ item, latest: { day: DAY, users: 5 }, gone: DAY }), itemSummary({ item: { ...item, rating: null, ratings: null }, latest: null, gone: null })].map((s) => s.body);
     // "From the scan of <a>…</a>" is known as a whole
     const missing = bodies.flatMap(words).filter((t) => t !== "From the scan of" && zh(t) === null);

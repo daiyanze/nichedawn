@@ -118,8 +118,8 @@ if (existsSync(join(data, "index"))) {
   await Bun.write("public/data/feed.json", JSON.stringify(feedAlerts(dayData)));
   const V: Record<string, string> = { G: "GO", W: "WATCH", S: "SKIP" };
   const rows = Object.entries(await read<TermIndex>("index/terms.json", {})).flatMap(([t, byDay]) =>
-    Object.entries(byDay).sort().map(([d, [n, users, leader, big, v, score]]) => [t, d, n, users, leader, big, V[v] ?? v, score]));
-  await Bun.write("public/data/export/terms.csv", csv([["term", "day", "entrants", "entrant_users", "leader_users", "n_10k_plus", "verdict", "score"], ...rows] as unknown as string[][]));
+    Object.entries(byDay).sort().map(([d, [n, users, leader, big, v, score, rule = 1]]) => [t, d, n, users, leader, big, V[v] ?? v, score, rule]));
+  await Bun.write("public/data/export/terms.csv", csv([["term", "day", "entrants", "entrant_users", "leader_users", "n_10k_plus", "verdict", "score", "rule"], ...rows] as unknown as string[][]));
   const snapDay = existsSync(join(data, "snap/LATEST")) ? (await Bun.file(join(data, "snap/LATEST")).text()).trim() : "";
   const snap = snapDay && existsSync(join(data, `snap/${snapDay}.txt`)) ? parseSnapshot(await Bun.file(join(data, `snap/${snapDay}.txt`)).text()) : new Map<string, string>();
   const catalog = new Map(Object.entries(await read<Record<string, CatalogItem>>("catalog/items.json", {})));

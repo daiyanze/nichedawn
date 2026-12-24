@@ -28,13 +28,13 @@ export function conclusion(r: Reading, L: Lang): string {
   switch (r.status) {
     case "New":
       s = zhs
-        ? `新词：第一个插件 ${days(r.age ?? 0, L)}前上架，已有 ${num(r.entrants, L)} 个进场，领头者 ${users(lu, L)}。按规则窗口期约剩 ${days(left, L)}。`
-        : `A new term: the first extension launched ${days(r.age ?? 0, L)} ago, ${num(r.entrants, L)} entered so far and the leader has ${users(lu, L)}. About ${days(left, L)} left before a launch counts as late.`;
+        ? `新词：第一个插件 ${days(r.age ?? 0, L)}前上架，已有 ${num(r.entrants, L)} 个进场，领头者 ${users(lu, L)}。约 ${days(left, L)}后就超出“现在做”的期限。`
+        : `A new term: the first extension launched ${days(r.age ?? 0, L)} ago, ${num(r.entrants, L)} entered so far and the leader has ${users(lu, L)}. About ${days(left, L)} left before the term is too old for Build now.`;
       break;
     case "Heating":
       s = left > 0
-        ? zhs ? `正在升温：领头的新插件每天约增 ${num(pace, L)} 用户。窗口期约剩 ${days(left, L)}，要做就尽快。`
-          : `Heating up: the leading new extension gains about ${num(pace, L)} users a day. About ${days(left, L)} left, so move soon.`
+        ? zhs ? `正在升温：领头的新插件每天约增 ${num(pace, L)} 用户。窗口期约剩 ${days(left, L)}。`
+          : `Heating up: the leading new extension gains about ${num(pace, L)} users a day. About ${days(left, L)} left before the term is too old for Build now.`
         : zhs ? `正在升温：领头的新插件每天约增 ${num(pace, L)} 用户，但按规则窗口期已过，后来者要有明显差异。`
           : `Heating up: the leading new extension gains about ${num(pace, L)} users a day, but by the rules the window has closed. A late entry needs a clear difference.`;
       break;

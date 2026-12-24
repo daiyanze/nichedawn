@@ -73,20 +73,28 @@ export const REFRESH = {
   tries: 2,
 };
 
-/** Verdict thresholds (see judge.ts for where each one comes from). */
+/**
+ * Verdict thresholds (see judge.ts for where each one comes from). `rule` is the version of the rules: it is written with
+ * every verdict, and the track record counts each version apart. Raise it when a change
+ * here or in judge.ts changes calls.
+ */
 export const JUDGE = {
+  rule: 2,
   takenUsers: 10000,
-  freshDays: 4,
-  lateDays: 14,
-  lateLeader: 1000,
-  leaderPace: 100,
+  /** a new extension is growing from this many users and followerPace users a day on */
+  growUsers: 100,
   followerPace: 10,
+  /** publishers with a growing extension that Build now takes */
+  growPublishers: 2,
+  lateDays: 45,
+  leaderPace: 100,
   spamMinEntrants: 8,
   spamMedianUsers: 20,
   crowdedEntrants: 10,
-  crowdedLeader: 3000,
   minSignalUsers: 300,
 };
+/** Rule 1, up to December 2026, called a term late after this many days. Its calls stay as they were published. */
+export const RULE1_LATE_DAYS = 14;
 
 /** Openings (see gaps.ts): the biggest extension of a term must have this many users; "stale" is this long without
  * an update; "low rating" is a rating under lowRating from at least minRatings ratings. */
@@ -99,7 +107,7 @@ export const RECORD = {
   graceDays: 7,
   followUpsPerDay: 60,
   settledDays: 7,
-  lagBands: [[0, 1], [2, 4], [5, 14], [15, null]] as [number, number | null][],
+  lagBands: [[0, 1], [2, 4], [5, 14], [15, 44], [45, null]] as [number, number | null][],
 };
 
 /** Publishers (see devs.ts): the window for "recent" (only publishers with a launch in it are listed), what counts as

@@ -14,6 +14,7 @@ A call is only worth something if it can be checked. These pages check it.
 
 - **What launching late costs**: of the extensions that entered a wave, how many reached 1,000 users, grouped by how many days after the first one they launched.<!--on today--> This is where the odds on [Today](./03-today.md) come from.<!--/on-->
 - **After {{checkpoints}} days**: how the calls did at each checkpoint.
+- **By version of the rules**: the rules changed in December 2026, so the calls of each version are counted on their own. See [The call](./10-verdict.md#versions).
 - **Every flagged term**: the full list, so nothing is hidden.
 <!--/on-->
 

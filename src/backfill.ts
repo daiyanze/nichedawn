@@ -70,7 +70,8 @@ CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, name TEXT, users INTEGER,
 CREATE INDEX IF NOT EXISTS items_created ON items (created);
 CREATE INDEX IF NOT EXISTS items_users ON items (users);
 CREATE INDEX IF NOT EXISTS items_publisher ON items (publisher);
-CREATE INDEX IF NOT EXISTS items_category ON items (category);
+CREATE INDEX IF NOT EXISTS items_category_users ON items (category, users);
+DROP INDEX IF EXISTS items_category;
 CREATE TABLE IF NOT EXISTS users (id TEXT, day TEXT, users INTEGER, PRIMARY KEY (id, day));
 CREATE TABLE IF NOT EXISTS items_gone (id TEXT PRIMARY KEY, day TEXT);
 CREATE INDEX IF NOT EXISTS items_gone_day ON items_gone (day);
@@ -81,6 +82,30 @@ CREATE TABLE IF NOT EXISTS details (id TEXT PRIMARY KEY, version TEXT, size TEXT
 CREATE TABLE IF NOT EXISTS changes (id TEXT, day TEXT, kind TEXT, before TEXT, after TEXT, PRIMARY KEY (id, day, kind));
 CREATE TABLE IF NOT EXISTS ratings (id TEXT, day TEXT, rating REAL, ratings INTEGER, PRIMARY KEY (id, day));
 CREATE TABLE IF NOT EXISTS iap (id TEXT PRIMARY KEY, iap INTEGER, read TEXT);
+CREATE TABLE IF NOT EXISTS tallies (what TEXT, value TEXT, n INTEGER, PRIMARY KEY (what, value)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS places (category TEXT, users INTEGER, n INTEGER, PRIMARY KEY (category, users)) WITHOUT ROWID;
+`;
+
+/**
+ * SQL that counts the store once, after the items of a day are in, so that no page has to: D1 bills every row a query
+ * walks, and each of these counts walks all 400,000. tallies: how many extensions there are ('store'), have a user count
+ * ('counted'), are in a category ('category'), and say yes or no to in-app purchases ('iap'). places: for each user count
+ * there is, how many extensions have it. In 'counted' and places the category '' is the whole store. A written row costs a
+ * thousand times a read one, so in places only the counts that changed are written.
+ */
+export const TALLY_SQL = `
+DELETE FROM tallies;
+INSERT INTO tallies (what, value, n) SELECT 'category', category, count(*) FROM items WHERE category <> '' GROUP BY category;
+INSERT INTO tallies (what, value, n) SELECT 'counted', category, count(users) FROM items WHERE category <> '' GROUP BY category;
+INSERT INTO tallies (what, value, n) SELECT 'iap', CASE iap WHEN 1 THEN 'yes' ELSE 'no' END, count(*) FROM iap WHERE iap IN (0, 1) GROUP BY iap;
+INSERT INTO tallies (what, value, n) SELECT 'counted', '', count(users) FROM items;
+INSERT INTO tallies (what, value, n) SELECT 'store', '', count(*) FROM items;
+INSERT INTO places (category, users, n) SELECT category, users, count(*) FROM items WHERE category <> '' AND users IS NOT NULL GROUP BY category, users
+  ON CONFLICT (category, users) DO UPDATE SET n = excluded.n WHERE n <> excluded.n;
+INSERT INTO places (category, users, n) SELECT '', users, count(*) FROM items WHERE users IS NOT NULL GROUP BY users
+  ON CONFLICT (category, users) DO UPDATE SET n = excluded.n WHERE n <> excluded.n;
+DELETE FROM places WHERE category <> '' AND NOT EXISTS (SELECT 1 FROM items i WHERE i.category = places.category AND i.users = places.users);
+DELETE FROM places WHERE category = '' AND NOT EXISTS (SELECT 1 FROM items i WHERE i.users = places.users);
 `;
 
 const lit = (v: unknown) =>

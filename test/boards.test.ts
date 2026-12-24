@@ -2,14 +2,14 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { ITEMS_SCHEMA, upsertSql } from "../src/backfill";
-import { allBoard, board, boardQuery, goneBoard, newBoard, risingBoard, shift, type GoneRow, type RisingRow } from "../src/boards";
+import { allBoard, board, boardQuery, goneBoard, newBoard, risingBoard, shift, type BoardQuery, type GoneRow, type RisingRow } from "../src/boards";
 import { ItemError, type Db } from "../src/items";
 import { SCHEMA } from "../scripts/d1";
 import { zh } from "../web/shell/zh";
 
 const id = (c: string) => c.repeat(32);
 
-function seeded(): Db {
+function seeded(): Db & { exec(sql: string): void } {
   const d = new Database(":memory:");
   d.exec(SCHEMA);
   d.exec(ITEMS_SCHEMA);
@@ -33,7 +33,7 @@ function seeded(): Db {
     ('${id("c")}','2026-10-01',2000),('${id("c")}','2026-12-19',7000),
     ('${id("d")}','2026-12-10',12000),
     ('${id("e")}','2026-12-12',50),('${id("e")}','2026-12-17',40);`);
-  return { prepare: (sql) => ({ bind: (...v) => ({ all: async <T>() => ({ results: d.query(sql).all(...(v as string[])) as T[] }) }) }) };
+  return { exec: (sql) => { d.exec(sql); }, prepare: (sql) => ({ bind: (...v) => ({ all: async <T>() => ({ results: d.query(sql).all(...(v as string[])) as T[] }) }) }) };
 }
 
 test("a day moved by a number of days", () => {
@@ -168,4 +168,22 @@ test("all: every extension read, biggest first, with the day it went missing; fi
   expect(byRating.rows[0].name).toBe("Big Old One");
   expect((await allBoard(seeded(), { order: "created", dir: "asc", size: 2 })).rows.map((r) => r.name)).toEqual(["Big Old One", "Really Gone"]);
   expect((await board(seeded(), "all", "", "")).kind).toBe("all");
+});
+
+test("with the store counted by the scan, the same answers for fewer rows read", async () => {
+  const { TALLY_SQL } = await import("../src/backfill");
+  const { itemPage } = await import("../src/items");
+  const asks: BoardQuery[] = [{}, { page: 1, size: 2 }, { filter: { users: "1000.." } }, { filter: { gone: "2026" } }, { filter: { iap: "unknown" } }, { filter: { category: "lifestyle/fun" } }, { filter: { name: "nothing has this" } }];
+  const all = (d: ReturnType<typeof seeded>) => Promise.all(asks.map((q) => allBoard(d, q)));
+  const ranks = async (d: ReturnType<typeof seeded>) => Promise.all((await allBoard(d)).rows.map(async (r) => (await itemPage(d, r.id))!.rank));
+  const plain = seeded(), counted = seeded();
+  counted.exec(TALLY_SQL);
+  expect(await all(counted)).toEqual(await all(plain));
+  expect(await ranks(counted)).toEqual(await ranks(plain));
+  // a later day: one grew, one is gone from the table; counting again leaves no old count behind
+  const [first, second] = (await allBoard(plain)).rows;
+  for (const d of [plain, counted]) d.exec(`UPDATE items SET users = users + 7 WHERE id = '${first.id}'; DELETE FROM items WHERE id = '${second.id}';`);
+  counted.exec(TALLY_SQL);
+  expect(await all(counted)).toEqual(await all(plain));
+  expect(await ranks(counted)).toEqual(await ranks(plain));
 });

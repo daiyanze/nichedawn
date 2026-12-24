@@ -15,7 +15,7 @@
  */
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { csvRow, itemsSql, parseReads, rowsSql, shardFiles } from "../src/backfill";
+import { csvRow, itemsSql, parseReads, rowsSql, shardFiles, TALLY_SQL } from "../src/backfill";
 import { parseCsv } from "../src/csv";
 import { DirStore } from "../src/store";
 import { d1 } from "./d1";
@@ -65,6 +65,9 @@ if (!args.includes("--no-d1")) {
     await d1(local, { file: f });
     console.log(`D1 ${local ? "(local) " : ""}part ${i + 1}/${parts.length}`);
   }
+  const tally = resolve(".wrangler/backfill-tally.sql");
+  await Bun.write(tally, TALLY_SQL);
+  await d1(local, { file: tally });
   const check = await d1(local, { command: "SELECT (SELECT count(*) FROM items) AS items, (SELECT count(*) FROM users) AS users, (SELECT min(created) FROM items) AS oldest" });
   console.log(`D1 ${local ? "(local) " : ""}now:`, JSON.stringify(JSON.parse(check)[0]?.results?.[0] ?? check));
 }

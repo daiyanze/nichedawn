@@ -12,7 +12,7 @@
  */
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { ITEMS_SCHEMA, MIN_COLS, upsertSql } from "../src/backfill";
+import { ITEMS_SCHEMA, MIN_COLS, TALLY_SQL, upsertSql } from "../src/backfill";
 import { parseCsv } from "../src/csv";
 import { REMOVED } from "../src/config";
 import { REMOVED_FROM, REMOVED_SCHEMA } from "../src/removed";
@@ -49,6 +49,9 @@ CREATE TABLE details_in (id TEXT PRIMARY KEY, version TEXT, size TEXT, langs INT
   related TEXT, min_chrome TEXT, support TEXT, privacy TEXT, pub_name TEXT, rating REAL, ratings INTEGER, name TEXT, summary TEXT);
 CREATE INDEX IF NOT EXISTS scores_term ON scores (term, day);
 CREATE INDEX IF NOT EXISTS judged_term ON judged (term, day);
+CREATE INDEX IF NOT EXISTS judged_leader ON judged (leader);
+CREATE INDEX IF NOT EXISTS entrants_name ON entrants (name);
+CREATE INDEX IF NOT EXISTS gaps_id ON gaps (id);
 CREATE INDEX IF NOT EXISTS new_items_id ON new_items (id);
 CREATE INDEX IF NOT EXISTS new_items_day ON new_items (day);
 `;
@@ -112,7 +115,9 @@ export async function daySql(dataDir: string, day: string) {
   sql.push(REMOVED_SCHEMA, ...REMOVED_FROM.map((t) => `DELETE FROM ${t} WHERE id IN (SELECT id FROM removed);`), ...removedSql(REMOVED),
     // the tables that name an extension without its id: by its name, as the scan cuts it
     `DELETE FROM entrants WHERE name IN (SELECT substr(name, 1, 80) FROM removed WHERE name <> '');`,
-    `UPDATE judged SET leader = '' WHERE EXISTS (SELECT 1 FROM removed r WHERE r.name <> '' AND instr(judged.leader, substr(r.name, 1, 50) || ' (') = 1);`);
+    `UPDATE judged SET leader = '' WHERE EXISTS (SELECT 1 FROM removed r WHERE r.name <> '' AND instr(judged.leader, substr(r.name, 1, 50) || ' (') = 1);`,
+    // last: the store counted as it now is
+    TALLY_SQL);
   return sql.join("\n");
 }
 

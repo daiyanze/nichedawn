@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS details (id TEXT PRIMARY KEY, version TEXT, size TEXT
   related TEXT, min_chrome TEXT, support TEXT, privacy TEXT, pub_name TEXT, read TEXT);
 CREATE TABLE IF NOT EXISTS changes (id TEXT, day TEXT, kind TEXT, before TEXT, after TEXT, PRIMARY KEY (id, day, kind));
 CREATE TABLE IF NOT EXISTS ratings (id TEXT, day TEXT, rating REAL, ratings INTEGER, PRIMARY KEY (id, day));
+CREATE TABLE IF NOT EXISTS iap (id TEXT PRIMARY KEY, iap INTEGER, read TEXT);
 `;
 
 const lit = (v: unknown) =>

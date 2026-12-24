@@ -7,7 +7,7 @@ import { missingTable, type Db } from "./items";
 
 export const REMOVED_SCHEMA = "CREATE TABLE IF NOT EXISTS removed (id TEXT PRIMARY KEY, name TEXT, at INTEGER, kept TEXT);";
 /** Every table with rows about one extension, by its id. */
-export const REMOVED_FROM = ["items", "items_gone", "icons", "users", "new_items", "gaps", "details", "changes", "ratings"] as const;
+export const REMOVED_FROM = ["items", "items_gone", "icons", "users", "new_items", "gaps", "details", "changes", "ratings", "iap"] as const;
 
 export interface Removed { id: string; name: string }
 

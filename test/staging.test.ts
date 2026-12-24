@@ -80,6 +80,28 @@ describe("the staging site", () => {
   });
 });
 
+describe("its keys", () => {
+  test("come from the environment staging, never from a secret of the whole repository", async () => {
+    type Job = { environment?: { name: string }; needs?: string; steps: { name?: string; id?: string; env?: Record<string, string>; run?: string }[] };
+    const read = async (f: string) => (Bun.YAML.parse(await Bun.file(`.github/workflows/${f}.yml`).text()) as { jobs: Record<string, Job> }).jobs;
+    const { repository, staging } = await read("staging"), { deploy } = await read("deploy");
+    expect([repository!.environment, staging!.environment!.name, deploy!.environment!.name]).toEqual([undefined, "staging", "production"]);
+    const give = staging!.steps.find((s) => s.name === "Give the Worker its keys")!, look = repository!.steps.find((s) => s.id === "set")!;
+    const { REPOSITORY, ADMIN_EMAILS, ALERT_EMAIL_TO, ...own } = give.env!; // the two addresses are the same on both sites
+    expect(Object.keys(look.env!)).toEqual(Object.keys(own));
+    // the step itself, with a wrangler that only says what it is given
+    const run = async (names: string) => {
+      const env = { ...process.env, ...Object.fromEntries(Object.keys(own).map((k) => [k, "v"])), ADMIN_EMAILS: "a", ALERT_EMAIL_TO: "", REPOSITORY: names };
+      const p = Bun.spawn(["bash", "-e", "-c", `bunx() { [ "$3" = list ] && echo '"AUTH_SECRET"' || { cat > /dev/null; echo "put $4"; }; }\n${give.run}`], { env, stdout: "pipe" });
+      const out = await new Response(p.stdout).text();
+      expect(await p.exited).toBe(0);
+      return out.split("\n").filter((l) => l.startsWith("put ")).map((l) => l.slice(4));
+    };
+    expect(await run("")).toEqual(["ADMIN_EMAILS", ...Object.keys(own)]);
+    expect(await run(" LOGIN_GOOGLE_ID STRIPE_SECRET_KEY")).toEqual(["ADMIN_EMAILS", "LOGIN_GOOGLE_SECRET", "LOGIN_GITHUB_ID", "LOGIN_GITHUB_SECRET", "STRIPE_WEBHOOK_SECRET"]);
+  });
+});
+
 describe("its data", () => {
   test("takes the settings of the admin pages over the ones it has", () => {
     const db = new Database(":memory:");

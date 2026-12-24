@@ -34,7 +34,7 @@ export interface TermTableOpts<T extends Term> {
   /** which page of how many rows this is, and what turns it */
   total: number;
   page: number;
-  by: Pick<Paged<unknown>, "turn" | "resize">;
+  by: Pick<Paged<unknown>, "turn">;
   sort: Signal<TermSort>;
   /** show the scan's call as a column */
   call?: boolean;
@@ -52,7 +52,7 @@ export function termTable<T extends Term>(rows: T[], o: TermTableOpts<T>): HTMLE
   const { key, dir } = o.sort.peek();
   const resort = (k: keyof Term) => (o.sort.value = { key: k, dir: key === k ? -dir : k === "term" || k === "status" ? 1 : -1 });
   const bar = <div></div> as HTMLElement;
-  drawBar(bar, o.total, o.page, o.by.turn, o.by.resize);
+  drawBar(bar, o.total, o.page, o.by.turn);
   return (
     <div class="card scroll">
       <table class="terms">

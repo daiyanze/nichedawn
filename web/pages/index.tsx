@@ -11,8 +11,8 @@
  *
  * The platform and the list last opened are kept between visits.
  */
-import { computed, effect, signal } from "../../lean";
-import { PLATFORMS, TODAY, type OpenItem, type Platform, type Today, type TodayItem } from "../../src/today";
+import { computed, effect, signal, untrack } from "../../lean";
+import { PLATFORMS, TODAY, type OpenItem, type Platform, type TodayAnswer, type TodayItem } from "../../src/today";
 import { SHOWN, type MarksAnswer } from "../../src/termlist";
 import type { DayMeta } from "../../src/types";
 import { paged, pageQuery } from "../components/paged";
@@ -23,12 +23,10 @@ import type { TermSort } from "../lib/model";
 import { kept, load, q, show, title } from "../lib/site";
 
 /** Read with the page's code when a link to it is pointed at. */
-export const reads = () => [DAYS, "/data/today.json"];
+export const reads = () => [DAYS];
 
 /** How many past scans the Marked tab looks back over. */
 const LOOK_BACK = SHOWN.scans;
-/** Rows a list shows before "All". */
-const ROWS = 12;
 
 /** A user count as the store shows it, in full: 40,000, not 40k. */
 const num = (n: number) => n.toLocaleString("en-US");
@@ -54,19 +52,22 @@ const Why = ({ x }: { x: OpenItem }) =>
 
 export default async function homePage() {
   title("Nichedawn: the Chrome Web Store today", true);
-  const [days, t] = await Promise.all([
-    load<Record<string, DayMeta>>(DAYS),
-    load<Today | null>("/data/today.json").catch(() => null),
-  ]);
+  const saved = kept.get("platform") ?? "", of = (h: string) => load<TodayAnswer | null>(`/api/today${h ? `?host=${q(h)}` : ""}`);
+  const [days, t] = await Promise.all([load<Record<string, DayMeta>>(DAYS), of(saved).catch(() => null)]);
   const ds = Object.keys(days).sort().reverse().slice(0, LOOK_BACK);
   if (!ds.length || !t) return show(<h1>Today in the store</h1>, <p class="meta">No finished scan yet.</p>);
   const meta = days[ds[0]];
 
   // the platform the visitor builds for, kept between visits; one that is no longer listed counts as none
-  const saved = kept.get("platform") ?? "";
   const host = signal(t.platforms.some((p) => p.key === saved) ? saved : "");
   effect(() => kept.set("platform", host.value));
-  const on = <T extends { hosts: string[] }>(rows: T[]) => (host.value ? rows.filter((x) => x.hosts.includes(host.value)) : rows);
+  // the first extensions of two of the lists, for the platform: another one is asked for, and the old ones stay until it is here
+  const lists = signal<TodayAnswer>(t);
+  let asked = 0;
+  effect(() => {
+    const h = host.value, mine = ++asked;
+    if (untrack(() => lists.value.host) !== h) void of(h).then((a) => { if (a && mine === asked) lists.value = a; }, () => {});
+  });
   const plat = computed(() => t.platforms.find((p) => p.key === host.value) ?? null);
   const base = pct(t.hit, t.n90);
 
@@ -131,7 +132,7 @@ export default async function homePage() {
   );
 
   const count: Record<View, () => number> = {
-    rising: () => on(t.rising).length, marked: () => terms.answer.value.marked, terms: () => terms.answer.value.terms, open: () => on(t.open).length, platforms: () => t.platforms.length,
+    rising: () => lists.value.counts.rising, marked: () => terms.answer.value.marked, terms: () => terms.answer.value.terms, open: () => lists.value.counts.open, platforms: () => t.platforms.length,
   };
   const NAMES: Record<View, string> = { rising: "Taking off", marked: "Marked", terms: "New terms", open: "Left open", platforms: "Platforms" };
   const Tab = ({ v }: { v: View }) => (
@@ -141,24 +142,24 @@ export default async function homePage() {
   );
 
   const Rising = () => {
-    const rows = on(t.rising);
+    const { rising: rows } = lists.value;
     if (!rows.length) return <p class="meta">None in the last 90 days.</p>;
     return (
       <table class="rows">
         <thead><tr><th>Extension</th><th class="n">Users</th><th class="n">Live for</th><th class="n hide-s">A day</th><th class="hide-s">Who made it</th></tr></thead>
-        <tbody>{rows.slice(0, ROWS).map((x) => (
+        <tbody>{rows.map((x) => (
           <tr><td><ItemName x={x} /></td><td class="n">{num(x.users)}</td><td class="n">{ago(x.age)}</td><td class="n hide-s meta">{x.age ? `+${num(Math.round(x.users / Math.max(1, x.age)))}` : ""}</td><td class="hide-s"><Maker x={x} /></td></tr>
         ))}</tbody>
       </table>
     );
   };
   const Open = () => {
-    const rows = on(t.open);
+    const { open: rows } = lists.value;
     if (!rows.length) return <p class="meta">None.</p>;
     return (
       <table class="rows">
         <thead><tr><th>Extension</th><th class="n">Users</th><th>Why</th></tr></thead>
-        <tbody>{rows.slice(0, ROWS).map((x) => <tr><td><ItemName x={x} /></td><td class="n">{num(x.users)}</td><td><Why x={x} /></td></tr>)}</tbody>
+        <tbody>{rows.map((x) => <tr><td><ItemName x={x} /></td><td class="n">{num(x.users)}</td><td><Why x={x} /></td></tr>)}</tbody>
       </table>
     );
   };

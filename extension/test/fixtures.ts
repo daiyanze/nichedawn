@@ -4,7 +4,7 @@ import type { Reading } from "../src/model";
 
 export const brief: Brief = {
   term: "chatgpt dots", verdict: "WATCH", score: 37.1, reasons: "first entrant 9 days ago; leader 64 users, 7/day; no follower yet",
-  host: "chatgpt", category: "productivity/tools", matched: 3, entrants: 1, wave_days: 9, days_left: 5, closes_by: "age",
+  host: "chatgpt", category: "productivity/tools", matched: 3, entrants: 1, wave_days: 9, days_left: 36,
   rivals: [
     { id: "a".repeat(32), name: "ChatGPT Dots for Chrome", users: 64, age: 9, rating: null, ratings: 0, updated_days: 2, site: null, publisher: "x", publisher_id: "p1" },
     { id: "b".repeat(32), name: "Dots Helper", users: 12, age: 200, rating: 4.1, ratings: 7, updated_days: 30, site: "https://d.example", publisher: "y", publisher_id: "p2" },

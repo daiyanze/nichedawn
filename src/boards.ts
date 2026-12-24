@@ -7,10 +7,11 @@
  * last 90 days about weekly and any other about monthly, so the two readings are days or weeks apart
  * and the board gives the gain a day next to the gain, to compare extensions read at different gaps.
  */
+import { LIST } from "./config";
 import { ensureTables, ItemError, missingTable, talliesOf, type Db } from "./items";
 
 export const BOARD = {
-  rows: 100,
+  rows: LIST.rows,
   /** New and Gone: the windows a board can cover, in scan days */
   windows: [1, 7, 30, 90],
   /** New over a window longer than this goes by the store's creation date: the scan's own list of new ones is younger than that */
@@ -91,11 +92,11 @@ export interface BoardQuery {
   filter?: Record<string, string>;
 }
 
-/** The query in an address: ?order=users&dir=asc&page=2&size=50&f.name=pdf&f.users=100..5000 */
+/** The query in an address: ?order=users&dir=asc&page=2&f.name=pdf&f.users=100..5000. How many rows a page holds is not for it to say */
 export function boardQuery(p: URLSearchParams): BoardQuery {
   const filter: Record<string, string> = {};
   for (const [k, v] of p) if (k.startsWith("f.") && v) filter[k.slice(2)] = v;
-  return { order: p.get("order") ?? undefined, dir: p.get("dir") === "asc" ? "asc" : p.get("dir") === "desc" ? "desc" : undefined, page: Number(p.get("page")) || 0, size: Number(p.get("size")) || undefined, filter };
+  return { order: p.get("order") ?? undefined, dir: p.get("dir") === "asc" ? "asc" : p.get("dir") === "desc" ? "desc" : undefined, page: Number(p.get("page")) || 0, filter };
 }
 
 const DAY = /^\d{4}(-\d{2}(-\d{2})?)?$/;

@@ -24,9 +24,9 @@ interface Seed {
 }
 
 const SEEDS: Seed[] = [
-  { term: "lumen chat export", exts: [["Lumen Chat Export: save chats as Markdown", 520, 3], ["Export for Lumen", 64, 2]], users: [0, 0, 0, 140, 370, 584] },
+  { term: "lumen chat export", exts: [["Lumen Chat Export: save chats as Markdown", 520, 3], ["Export for Lumen", 180, 2]], users: [0, 0, 0, 140, 430, 700] },
   { term: "orbit sidebar", exts: [["Orbit Sidebar Remover", 340, 1]], users: [0, 0, 0, 0, 0, 340] },
-  { term: "reel captions offline", exts: [["Reel Captions Offline", 320, 8], ["Offline Captions for Reels", 110, 5]], users: [150, 210, 270, 330, 390, 430] },
+  { term: "reel captions offline", exts: [["Reel Captions Offline", 320, 8], ["Offline Captions for Reels", 60, 5]], users: [150, 200, 240, 290, 340, 380] },
   { term: "meet notes local", exts: [["Meet Notes, kept local", 90, 2]], users: [0, 0, 0, 0, 40, 90] },
   { term: "inbox snooze rules", exts: [["Inbox Snooze Rules", 700, 9], ["Snooze Rules Lite", 12, 6]], users: [520, 580, 630, 670, 700, 712] },
   { term: "quiet new tab", exts: [["Quiet New Tab", 40, 12]], users: [24, 28, 31, 35, 38, 40] },

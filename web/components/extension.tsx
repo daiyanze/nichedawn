@@ -6,12 +6,7 @@ import { fmt, request } from "../lib/site";
 
 export const t = (day: string) => Date.parse(day + "T00:00:00Z");
 
-export async function ask<T>(url: string): Promise<T> {
-  const r = await request(url);
-  const body = (await r.json().catch(() => ({}))) as T & { error?: string };
-  if (!r.ok) throw new Error(body.error ?? `HTTP ${r.status}`);
-  return body;
-}
+export { ask } from "../lib/site";
 
 /** A day, or nothing, in the narrow figures the tables use for dates. */
 export const Mono = ({ v }: { v: string | null }) => <span class="mono nw">{v ?? ""}</span>;

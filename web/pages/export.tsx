@@ -9,13 +9,14 @@ import { readUses } from "../lib/left";
 import { creditsAt } from "../lib/uses";
 import { over, shut } from "../lib/me";
 import { Facts } from "../components/ui";
-import { feedKey, load, q, show, title } from "../lib/site";
+import { ago, feedKey, load, q, show, title } from "../lib/site";
 import { ALERT_CHIP, AlertChip } from "../components/alerts";
-import { dataTable, localRows, type Col } from "../components/datatable";
+import type { AlertsAnswer } from "../../src/lists";
+import { askRows, dataTable, type Col } from "../components/datatable";
 import { DAYS } from "../lib/files";
 
 /** Read with the page's code when a link to it is pointed at. */
-export const reads = () => ["/data/feed.json", DAYS];
+export const reads = () => [DAYS];
 
 /** /export: how to follow the scan (feed, Slack, e-mail) and every file that can be downloaded, while files are open. */
 export default async function exportPage(ctx: PageCtx) {
@@ -29,7 +30,7 @@ export default async function exportPage(ctx: PageCtx) {
       return overNote();
     }
   }
-  const [alerts, days] = await Promise.all([load<Alert[]>("/data/feed.json"), load<Record<string, DayMeta>>("/data/index/days.json")]);
+  const days = await load<Record<string, DayMeta>>("/data/index/days.json");
   const key = await feedKey(), feed = `${location.origin}/feed.xml${key ? `?k=${key}` : ""}`;
   const ds = Object.keys(days).sort().reverse();
   title(name);
@@ -55,18 +56,17 @@ export default async function exportPage(ctx: PageCtx) {
       </table>
     </div>]),
   );
-  if (!alerts.length) return void table.append(<p class="meta">Nothing yet.</p>);
-  const alertDays = alerts.map((a) => a.day).sort();
   const cols: Col<Alert>[] = [
-    { key: "day", label: "day", type: "date", range: [alertDays[0], alertDays[alertDays.length - 1]], value: (a) => a.day, cell: (a) => <span class="mono nw">{a.day}</span> },
-    { key: "kind", label: "kind", type: "cat", value: (a) => a.kind, choice: (v) => ALERT_CHIP[v as Alert["kind"]]?.[1] ?? v, cell: (a) => <AlertChip kind={a.kind} /> },
-    { key: "term", label: "term", type: "text", value: (a) => a.term ?? "", cell: (a) => (a.term ? <a class="t" href={`/term?t=${q(a.term)}`}>{a.term}</a> : "") },
-    { key: "why", label: "why", type: "text", sort: false, value: (a) => a.text, cell: (a) => <>{a.text}</> },
+    { key: "day", label: "day", type: "date", range: [ago(40), ago(0)], cell: (a) => <span class="mono nw">{a.day}</span> },
+    { key: "kind", label: "kind", type: "cat", choice: (v) => ALERT_CHIP[v as Alert["kind"]]?.[1] ?? v, cell: (a) => <AlertChip kind={a.kind} /> },
+    { key: "term", label: "term", type: "text", cell: (a) => (a.term ? <a class="t" href={`/term?t=${q(a.term)}`}>{a.term}</a> : "") },
+    { key: "text", label: "why", type: "text", sort: false, cell: (a) => <>{a.text}</> },
   ];
-  const at = new Map(alerts.map((a, i) => [a, i]));
-  dataTable<Alert>(table, {
-    cols, order: "day", dir: "desc", empty: "No alert passes these filters.",
-    // the feed's own order: newest day first, then the biggest leaders
-    load: localRows(alerts, cols, (a, b) => at.get(a)! - at.get(b)!),
-  });
+  let total = 0;
+  try {
+    await dataTable<Alert>(table, { cols, order: "day", dir: "desc", empty: "No alert passes these filters.", load: askRows<Alert, AlertsAnswer>("/api/alerts", (a) => { total = a.total; }) }).ready;
+    if (!total) table.replaceChildren(<p class="meta">Nothing yet.</p>);
+  } catch (e) {
+    table.replaceChildren(<p class="err">{(e as Error).message}</p>);
+  }
 }

@@ -14,7 +14,7 @@
  */
 import type { Caller } from "./account";
 import { loginMode, type AccountsDb } from "./auth";
-import { APP, CREDITS, plansOf, PRO, sellsCredits } from "./config";
+import { APP, CREDITS, DAYS_LEFT_OPEN, plansOf, PRO, sellsCredits } from "./config";
 import { adminCredits, askBack, countCreditsBack, creditOrders, creditsLeft, creditsPaid, creditsRefunded, forgetCredits, sweepCredits } from "./credits";
 import { FEATURES } from "./features";
 import { HOME } from "./home";
@@ -131,6 +131,8 @@ export async function soldNow(env: ProEnv, now = Date.now()): Promise<{ day: boo
   const o = await openOffer(env, now);
   return { day: [o?.once, o?.sub].some((s) => s && plansOf(s).includes("day")), credits: offersCredits(o) };
 }
+/** The legal pages with how long credits last now in them (DAYS_LEFT_OPEN). */
+export const withDays = async (env: ProEnv, text: string) => (text.includes(DAYS_LEFT_OPEN) ? text.replaceAll(DAYS_LEFT_OPEN, String((env.ACCOUNTS ? await saleNow(env) : PRO.first).pack.days)) : text);
 /** Whether anybody can buy it now, for the links to the prices. */
 export const isSelling = async (env: ProEnv, now = Date.now()) => !!(await openOffer(env, now));
 /** What somebody can buy: each way anybody once it is open, before that an administrator. null: nothing. */
@@ -166,18 +168,19 @@ export function readSale(v: unknown): ProSale | string {
 }
 
 function readPack(v: unknown): CreditPack | string {
-  const r = (v && typeof v === "object" ? v : {}) as { on?: unknown; size?: unknown; most?: unknown; costs?: unknown }, given = (r.costs && typeof r.costs === "object" ? r.costs : {}) as Record<string, unknown>;
+  const r = (v && typeof v === "object" ? v : {}) as { on?: unknown; size?: unknown; most?: unknown; days?: unknown; costs?: unknown }, given = (r.costs && typeof r.costs === "object" ? r.costs : {}) as Record<string, unknown>;
   const whole = (x: unknown, from: number, to: number): x is number => Number.isInteger(x) && (x as number) >= from && (x as number) <= to;
   if (typeof r.on !== "boolean") return "These settings are not complete.";
   if (!whole(r.size, 1, PRO.most)) return "Give the size of a pack as a whole number.";
   if (!whole(r.most, r.size, r.size * CREDITS.mostPacks) || r.most % r.size) return `The most credits at a time are a whole number of packs, up to ${CREDITS.mostPacks}.`;
+  if (!whole(r.days, CREDITS.leastDays, CREDITS.mostDays)) return `Credits last a whole number of days, from ${CREDITS.leastDays} to ${CREDITS.mostDays}.`;
   const costs = {} as Record<Feature, number>;
   for (const f of FEATURES) {
     const n = Object.hasOwn(given, f) ? given[f] : null;
     if (!whole(n, 0, CREDITS.mostCost)) return `What a use takes is a whole number from 0 to ${CREDITS.mostCost}.`;
     costs[f] = n;
   }
-  return { on: r.on, size: r.size, most: r.most, costs };
+  return { on: r.on, size: r.size, most: r.most, days: r.days, costs };
 }
 
 // ---------------------------------------------------------------- Stripe
@@ -326,13 +329,13 @@ export async function proApi(env: ProEnv, url: URL, c: Caller, what: string, b: 
     case "credits": {
       const usd = b.pay === "usd", offer = await offerFor(env, c), sale = usd ? offer?.sub : offer?.once, zh = b.lang === "zh", credits = b.credits;
       if (!offer || !sale || !sellsCredits(sale)) throw new ProError(404, "Credits cannot be bought at the moment.");
-      const { size, most } = offer.pack;
+      const { size, most, days } = offer.pack;
       if (!Number.isInteger(credits) || (credits as number) < size || (credits as number) > most || (credits as number) % size) throw new ProError(400, "Choose how many credits.");
       const [n] = await all<{ n: number }>(db, "SELECT count(*) AS n FROM credit_orders WHERE user_id = ? AND at > ?", user, now - DAY);
       if (n.n >= PRO.perDay) throw new ProError(429, "Too many orders today. Try again tomorrow.");
       const id = random(20), price = ((credits as number) / size) * sale.credits * 100;
-      await all(db, "INSERT INTO credit_orders (id, user_id, at, credits, price, currency) VALUES (?, ?, ?, ?, ?, ?)", id, user, now, credits, price, usd ? "usd" : "cny");
-      const s = await payOnce(env, url.origin, c, { id, price, usd, zh, part: "credits", name: zh ? `Nichedawn 点数 ${credits} 点，${CREDITS.days} 天内有效` : `Nichedawn, ${credits} credits, good for ${CREDITS.days} days`, words: zh ? `付款后 ${CREDITS.days} 天内有效，过期作废` : `They are good for ${CREDITS.days} days after you pay` }, now);
+      await all(db, "INSERT INTO credit_orders (id, user_id, at, credits, price, currency, days) VALUES (?, ?, ?, ?, ?, ?, ?)", id, user, now, credits, price, usd ? "usd" : "cny", days);
+      const s = await payOnce(env, url.origin, c, { id, price, usd, zh, part: "credits", name: zh ? `Nichedawn 点数 ${credits} 点，${days} 天内有效` : `Nichedawn, ${credits} credits, good for ${days} days`, words: zh ? `付款后 ${days} 天内有效，过期作废` : `They are good for ${days} days after you pay` }, now);
       await all(db, "UPDATE credit_orders SET session = ? WHERE id = ?", s.id, id);
       return { url: s.url };
     }
@@ -421,7 +424,7 @@ export async function saveSale(env: ProEnv, v: unknown, admin: string, now: numb
   if ((sale.on || sale.sub.on) && !(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET)) throw new ProError(409, "Add the keys of Stripe first: nobody could pay.");
   await all(db, "INSERT INTO settings (key, value, at) VALUES ('pro', ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at", JSON.stringify(sale), now);
   saleKept.delete(db);
-  await all(db, "INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, 'pro-sale', ?)", now, admin, `yuan ${sold(sale)}, dollars ${sold(sale.sub)}, credits ${sale.pack.on ? "on" : "off"}`);
+  await all(db, "INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, 'pro-sale', ?)", now, admin, `yuan ${sold(sale)}, dollars ${sold(sale.sub)}, credits ${sale.pack.on ? "on" : "off"} for ${sale.pack.days} days`);
   return adminPro(env, now);
 }
 

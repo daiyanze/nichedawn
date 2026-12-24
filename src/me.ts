@@ -228,8 +228,8 @@ export type ProPlan = "day" | "month" | "year";
 /** What the administrator sets, for the payment in yuan and (sub) for the card in US dollars: a subscription, or a day, 30 days or a year paid once. credits: the price of one pack of them (pack.size). on: anybody with a login can buy it; until then only an administrator. The prices are whole yuan and dollars. off: what is not sold, to nobody; not there when all is. */
 export interface ProPrices { credits: number; day: number; month: number; year: number; off?: ProSold[] }
 export type ProSold = "credits" | ProPlan;
-/** on: credits are open to everybody, in place of single days of Pro; until then only an administrator can see and buy them. They are sold in packs of `size`, up to `most` at a time. costs: what one use of a feature takes; 0: credits do not pay for it. */
-export interface CreditPack { on: boolean; size: number; most: number; costs: Record<Feature, number> }
+/** on: credits are open to everybody, in place of single days of Pro; until then only an administrator can see and buy them. They are sold in packs of `size`, up to `most` at a time. days: how long those bought from now on last. costs: what one use of a feature takes; 0: credits do not pay for it. */
+export interface CreditPack { on: boolean; size: number; most: number; days: number; costs: Record<Feature, number> }
 export interface ProSale extends ProPrices { on: boolean; sub: ProPrices & { on: boolean }; pack: CreditPack }
 /** What one person can buy now; null: not this way. off also names what this person is not offered: credits before they are open, single days after that. open: everybody can. */
 export interface ProOffer { once: (ProPrices & { open: boolean }) | null; sub: (ProPrices & { open: boolean }) | null; pack: CreditPack }

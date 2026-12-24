@@ -36,6 +36,14 @@ export const send = createSender({ loader: data, fetch: ((url: string, init?: Re
 /** fetch(), tied the same way to the page drawing when it is called (the data API, a CSV). */
 export const request = (url: string, init: RequestInit = {}) => fetch(url, { signal: pageSignal(), ...init }).then(seen);
 
+/** An answer of the Worker, or what it said was wrong. */
+export async function ask<T>(url: string): Promise<T> {
+  const r = await request(url);
+  const body = (await r.json().catch(() => ({}))) as T & { error?: string };
+  if (!r.ok) throw new Error(body.error ?? `HTTP ${r.status}`);
+  return body;
+}
+
 /** 1,234 below ten thousand, 12.3k above. */
 export const fmt = (n: number | null | undefined) => {
   const v = Math.round(n ?? 0);
@@ -47,6 +55,9 @@ export const fmt = (n: number | null | undefined) => {
 export const feedKey = async () => (me.peek().login === "on" && me.peek().user ? (await load<AccountPage>("/api/account")).feed : "");
 
 export const q = encodeURIComponent;
+
+/** The day `n` days ago, as 2026-12-24. */
+export const ago = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 
 /** The tab's title: "<page> | Nichedawn", the name alone with none, or exactly t when whole. */
 export const title = (t?: string, whole = false) => (document.title = whole && t ? t : t ? `${t} | Nichedawn` : "Nichedawn");

@@ -1,18 +1,22 @@
 /**
  * Judge each scanned term: GO (start building now), WATCH (look by hand) or SKIP, with the reasons.
  *
- * The rules come from what was observed in the store in 2026-11/12:
- * - Timing decides. On the WhatsApp sound-sticker wave, extensions published on day 0 to 1 reached
- *   6,000 to 30,000 users in about two weeks; ones 4+ days late stayed under 110. "Remove Google
- *   Sidebar" (9 days after the feature) got 4,000 in 15 days; later copies got 8 to 17.
- * - A relevant extension with 10,000+ users on page 1 means the term is taken.
- * - If followers cannot grow, the wave is closed even when the leader is big
- *   ("MakerWorld to <printer>": leader 5,000 in 50 days, followers 2 to 61 users after 3 to 11 days).
- * - Many new entrants with almost no users is generated spam (bank statement, wcag 2.2, table list).
- * - A crowded category is late (usage meters: about ten each, top 3,000 to 5,000).
+ * Version 2 of the rules (JUDGE.rule), since December 2026: what decides is whether new extensions with the term are
+ * being installed, not how new the term is. It comes from a replay of 48 weekly scans over the year before, 1,405 terms:
+ * of the extensions launched in the 30 days after a term was called GO or WATCH by these rules, 13 of 102 reached 1,000
+ * users; after a SKIP, 27 of 740. User counts of past days had to be estimated from today's by even growth, so read the
+ * difference as a direction, not as a promise.
+ * - A new extension is growing when it has the term in its name, 100+ users and 10+ of them a day since launch.
+ * - Without one, being early was worth nothing: of 87 launches into terms at most 14 days old, 1 reached 1,000 users.
+ * - With one, launches did as well up to day 45 of a wave as in its first two weeks (13%), and half as well after that.
+ * - An extension from before the wave with 10,000+ users means the term is taken. This one is not backed by the replay: it
+ *   is kept because common words always have something new growing under them.
+ * - Many new entrants with almost no users is generated spam (bank statement, wcag 2.2, table list), unless two grow.
  * - One publisher with 0 users is noise, not a wave ("brief", "sport" on 2026-12-15).
  * - Some categories are off-limits: downloaders, DRM, social exports (terms of service risk), VPN/ad block.
  * - Things the owner cannot test (hardware, a specific printer) need a human decision.
+ *
+ * Version 1 skipped every term more than 14 days old, and called next to nothing.
  */
 import { JUDGE as J, NEEDS_DEVICE, OFF_LIMITS } from "./config";
 import { entrants } from "./check";
@@ -24,6 +28,12 @@ const pace = (r: Row) => r.users / Math.max(r.age ?? 0, 1);
 export function has(term: string, words: string[]): string[] {
   const t = ` ${term.toLowerCase()} `;
   return words.filter((w) => t.includes(` ${w}`) || (t.includes(w) && w.includes(" ")));
+}
+
+/** The publishers with a new extension that is growing: the term in its name, J.growUsers users and J.followerPace a day. `small` leaves out those at J.takenUsers. */
+export function growers(ents: Row[], small = false): number {
+  const g = ents.filter((r) => r.reln && r.users >= J.growUsers && pace(r) >= J.followerPace && !(small && r.users >= J.takenUsers));
+  return new Set(g.map((r) => r.pub || r.site || r.id || r.name)).size;
 }
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
@@ -40,6 +50,10 @@ export function judge(s: Stat): Verdict {
   const lpace = leader ? pace(leader) : 0;
   const total = users.reduce((a, b) => a + b, 0);
   const reasons: string[] = [];
+  // beside an extension of the wave that already has 10,000 users, others must grow too
+  const growing = growers(ents), beside = growers(ents, true);
+  const old = s.big_rel > ents.filter((r) => r.users >= J.takenUsers).length;
+  const taken = old || (s.big_rel > 0 && !beside);
 
   const parts = earlyParts(waveDays, lpace, fpace, ents.length);
   const out = (verdict: VerdictKind, score: number): Verdict => ({
@@ -47,7 +61,7 @@ export function judge(s: Stat): Verdict {
     score: r1(score),
     term: q,
     reasons: reasons.join("; "),
-    status: statusOf({ big: s.big_rel, reasons: reasons.join("; "), entrants: ents.length, age: waveDays, pace: lpace }),
+    status: statusOf({ big: taken ? s.big_rel : 0, reasons: reasons.join("; "), entrants: ents.length, age: waveDays, pace: lpace, growing }),
     early: earlyScore(waveDays, lpace, fpace, ents.length),
     s_early: parts.early,
     s_growth: parts.growth,
@@ -61,15 +75,17 @@ export function judge(s: Stat): Verdict {
     best_follower_pace: r1(fpace),
     max_users_relevant: s.max_rel,
     n_10k_plus: s.big_rel,
+    growing,
+    rule: J.rule,
   });
 
   // hard stops
-  let hit = has(q, OFF_LIMITS);
+  const hit = has(q, OFF_LIMITS);
   if (hit.length) {
     reasons.push("off-limits category: " + hit.join(", "));
     return out("SKIP", 0);
   }
-  if (s.big_rel > 0) {
+  if (taken) {
     reasons.push(`taken: ${s.big_rel} relevant extension(s) with ${J.takenUsers}+ users`);
     return out("SKIP", 0);
   }
@@ -78,63 +94,33 @@ export function judge(s: Stat): Verdict {
     return out("SKIP", 0);
   }
   const median = [...users].sort((a, b) => a - b)[Math.floor(users.length / 2)];
-  if (ents.length >= J.spamMinEntrants && median < J.spamMedianUsers) {
+  const spam = ents.length >= J.spamMinEntrants && median < J.spamMedianUsers;
+  if (spam && growing < J.growPublishers) {
     reasons.push(`spam pattern: ${ents.length} entrants, median users ${median}`);
-    return out("SKIP", 0);
-  }
-  if (ents.length >= J.crowdedEntrants && users[0] >= J.crowdedLeader) {
-    reasons.push(`crowded: ${ents.length} entrants, leader ${users[0]}`);
-    return out("SKIP", 0);
-  }
-  if (total < J.minSignalUsers && waveDays > J.lateDays) {
-    reasons.push(`no demand: new entrants total ${total} users after ${waveDays} days`);
     return out("SKIP", 0);
   }
   if (total === 0 && new Set(ents.map((r) => r.site || r.name)).size <= 1) {
     reasons.push("noise: one publisher, 0 users");
     return out("SKIP", 0);
   }
-
-  // timing: the window closes fast
-  if (waveDays > J.freshDays && users[0] >= J.lateLeader) {
-    reasons.push(`late: first entrant ${waveDays} days ago and the leader already has ${users[0]}`);
-    return out("SKIP", 0);
-  }
-  if (waveDays > J.lateDays) {
-    reasons.push(`late: first entrant ${waveDays} days ago`);
-    return out("SKIP", 0);
-  }
-  if (followers.length && fpace < J.followerPace && waveDays > J.freshDays) {
-    reasons.push(`followers stuck (${fpace.toFixed(1)}/day)`);
+  if (!growing) {
+    reasons.push(`nothing growing: no new extension has ${J.growUsers}+ users and gains ${J.followerPace}+ a day`);
     return out("SKIP", 0);
   }
 
-  // score what is left: freshness + leader pace + room for followers
-  let score = (40 * Math.max(0, J.lateDays - waveDays)) / J.lateDays;
+  // people are installing: Build now when nothing speaks against it, Watch with what does otherwise
+  reasons.push(`growing: ${growing} ${growing === 1 ? "publisher" : "publishers"} with ${J.growUsers}+ users and ${J.followerPace}+ a day`);
   reasons.push(`first entrant ${waveDays} days ago`);
-  score += 40 * Math.min(lpace / J.leaderPace, 1);
   reasons.push(`leader ${users[0]} users, ${Math.round(lpace)}/day`);
-  if (!followers.length) {
-    score += 20;
-    reasons.push("no follower yet");
-  } else if (fpace >= J.followerPace) {
-    score += 20;
-    reasons.push(`followers grow too (${Math.round(fpace)}/day)`);
-  }
-
-  let verdict: VerdictKind;
-  if (waveDays <= J.freshDays && (lpace >= J.leaderPace || total >= J.minSignalUsers)) verdict = "GO";
-  else if (score >= 30) verdict = "WATCH";
-  else {
-    verdict = "SKIP";
-    reasons.push("weak signal");
-  }
-  hit = has(q, NEEDS_DEVICE);
-  if (hit.length && verdict === "GO") {
-    verdict = "WATCH";
-    reasons.push("needs a device to test: " + hit.join(", "));
-  }
-  return out(verdict, score);
+  const but: string[] = [];
+  if (growing < J.growPublishers) but.push("only one is growing");
+  if (waveDays > J.lateDays) but.push(`more than ${J.lateDays} days old`);
+  if (s.big_rel > 0) but.push(`one already has ${J.takenUsers}+ users`);
+  if (spam) but.push("most entrants have almost no users");
+  const device = has(q, NEEDS_DEVICE);
+  if (device.length) but.push("needs a device to test: " + device.join(", "));
+  reasons.push(...but);
+  return out(but.length ? "WATCH" : "GO", earlyScore(waveDays, lpace, fpace, ents.length));
 }
 
 const ORDER: Record<VerdictKind, number> = { GO: 0, WATCH: 1, SKIP: 2 };
@@ -145,4 +131,4 @@ export function judgeAll(page1: Stat[]): Verdict[] {
 
 export const COLS: (keyof Verdict)[] = ["verdict", "score", "term", "reasons", "wave_days", "newest_days", "entrants",
   "leader", "leader_pace", "best_follower_pace", "max_users_relevant", "n_10k_plus",
-  "status", "early", "s_early", "s_growth", "s_followers", "tags"];
+  "status", "early", "s_early", "s_growth", "s_followers", "tags", "growing", "rule"];

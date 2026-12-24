@@ -59,6 +59,8 @@ export interface Row {
   rel: boolean;
   reln: boolean;
   site: string | null;
+  /** the publisher's id, when its page was read */
+  pub?: string | null;
 }
 
 /** Statistics for one term over the extensions found for it. */
@@ -100,6 +102,10 @@ export interface Verdict {
   s_followers: number;
   /** tags joined with "|" */
   tags: string;
+  /** publishers with a growing new extension (judge.ts growers) */
+  growing: number;
+  /** the version of the rules that made the call (JUDGE.rule) */
+  rule: number;
 }
 
 /** A candidate term found by the detection step. */
@@ -176,6 +182,6 @@ export interface DayData {
   gaps?: Gap[];
 }
 
-/** index/terms.json: term -> day -> [entrants, users of entrants, leader users, 10k+ on page 1, verdict letter, score]. */
-export type TermIndex = Record<string, Record<string, [number, number, number, number, string, number]>>;
+/** index/terms.json: term -> day -> [entrants, users of entrants, leader users, 10k+ on page 1, verdict letter, score, version of the rules (none: 1)]. */
+export type TermIndex = Record<string, Record<string, [number, number, number, number, string, number, number?]>>;
 

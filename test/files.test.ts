@@ -12,7 +12,7 @@ test("the files nobody's page reads are closed, also under another spelling, and
   }
   expect((await boss.ask("/data/names/0.txt")).status).toBe(200);
   // what the pages and the browser extension read
-  for (const p of ["/data/index/days.json", "/data/devs.json", "/data/listed.bin"])
+  for (const p of ["/data/index/days.json", "/data/listed.bin"])
     expect([p, (await ann.ask(p)).status]).toEqual([p, 200]);
   // downloads are stopped until an administrator starts them
   for (const p of ["/data/runs/2026-12-23/new.csv", "/data/runs/2026-12-23/gaps.json", "/data/export/terms.csv"])

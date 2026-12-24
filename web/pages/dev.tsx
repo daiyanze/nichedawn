@@ -1,50 +1,33 @@
-/** /dev?id=: every extension of one publisher. */
-import type { Dev } from "../../src/devs";
+/** /dev?id=: the extensions of one publisher, a page at a time (src/lists.ts). */
+import type { DevAnswer } from "../../src/lists";
 import type { ItemHit } from "../../src/items";
+import { askRows, dataTable, type Col } from "../components/datatable";
 import { Chip, Icon, plural } from "../components/ui";
-import { fmt, q, request, show, title } from "../lib/site";
-import { devs } from "../lib/devs";
+import { fmt, q, show, title } from "../lib/site";
 
-/** Read with the page's code when a link to it is pointed at. */
-export const reads = () => ["/data/devs.json"];
-
-const iso = (t: number | null) => (t ? new Date(t * 1000).toISOString().slice(0, 10) : "");
-
-/** Every extension of one publisher, from the database; the list's newest ten when the database cannot answer. */
-async function devItems(id: string, d: Dev | undefined): Promise<{ items: Dev["items"]; all: boolean }> {
-  try {
-    const r = await request(`/api/dev?id=${q(id)}`);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const { items } = (await r.json()) as { items: ItemHit[] };
-    return { items: items.map((x) => ({ id: x.id, name: x.name, users: x.users ?? 0, created: x.created ? Date.parse(x.created + "T00:00:00Z") / 1000 : null })), all: true };
-  } catch {
-    return { items: d?.items ?? [], all: false };
-  }
-}
+const cols: Col<ItemHit>[] = [
+  { key: "name", label: "extension", type: "text", cell: (i) => <><Icon id={i.id} /><a class="t" href={`/item?id=${i.id}`} translate="no">{i.name}</a></> },
+  { key: "users", label: "users", type: "num", num: true, cell: (i) => fmt(i.users) },
+  { key: "created", label: "launched", type: "date", cell: (i) => <span class="mono nw">{i.created ?? ""}</span> },
+];
 
 export default async function devPage() {
-  const id = new URLSearchParams(location.search).get("id") ?? "";
-  const d = (await devs()).find((x) => x.id === id);
-  const { items, all } = await devItems(id, d);
-  title(d?.name || "Publisher");
-  if (!items.length) return show(<h1>Publisher</h1>, <p class="meta">No extension of this publisher is known. <a href="/devs">All publishers</a></p>);
-  const n = all ? items.length : d?.n ?? items.length;
-  const recent = d?.recent ?? items.filter((i) => i.created && Date.now() / 1000 - i.created <= 30 * 86400).length;
+  const id = new URLSearchParams(location.search).get("id") ?? "", table = <div></div> as HTMLElement;
+  let d!: DevAnswer;
+  title("Publisher");
+  try {
+    await dataTable<ItemHit>(table, { cols, order: "created", dir: "desc", empty: "No extension passes these filters.", load: askRows<ItemHit, DevAnswer>(`/api/dev?id=${q(id)}`, (a) => { d = a; }) }).ready;
+  } catch (e) {
+    return show(<h1>Publisher</h1>, <p class="err">{(e as Error).message}</p>);
+  }
+  if (!d.total) return show(<h1>Publisher</h1>, <p class="meta">No extension of this publisher is known. <a href="/devs">All publishers</a></p>);
+  if (d.name) title(d.name);
   show(
-    <h1>{d?.name || id} {d?.bulk ? <Chip cls="s-suspected-spam" label="Bulk launches" /> : ""}</h1>,
+    <h1>{d.name || id} {d.bulk ? <Chip cls="s-suspected-spam" label="Bulk launches" /> : ""}</h1>,
     <p class="sub">
-      {fmt(n)} {plural(n, "extension")} in the store, {recent} launched in the last 30 days.
-      {all ? "" : ` The newest ${fmt(items.length)} are shown: the database did not answer.`} <a href="/devs">All publishers</a>
+      {fmt(d.n)} {plural(d.n, "extension")} in the store, {d.recent} launched in the last 30 days.
+      {d.total < d.n ? ` The newest ${fmt(d.total)} are listed.` : ""} <a href="/devs">All publishers</a>
     </p>,
-    <div class="card scroll">
-      <table>
-        <thead><tr><th>extension</th><th class="n">users</th><th>launched</th></tr></thead>
-        <tbody>
-          {items.map((i) => (
-            <tr><td><Icon id={i.id} /><a href={`/item?id=${i.id}`}>{i.name}</a></td><td class="n">{fmt(i.users)}</td><td class="mono">{iso(i.created)}</td></tr>
-          ))}
-        </tbody>
-      </table>
-    </div>,
+    table,
   );
 }

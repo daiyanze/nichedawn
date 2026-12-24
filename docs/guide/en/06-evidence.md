@@ -22,7 +22,7 @@ New listings and Left the store take a window of days, Rising an order; they app
 
 - Click a column name to sort by it.
 - The boxes under the column names filter: words of a name, a smallest and a largest number, or days. A day filter takes `2026`, `2026-12` or `2026-12-05`.
-- Pages of rows are at the bottom.
+- Turn the page at the bottom. Every list on this site has {{pageRows}} rows to a page, and a page is one use of the day: opening the list, turning the page, another order, another filter. Going back to a page you saw within the hour takes none.
 <!--/on-->
 <!--off lists-->
 [Extensions](/items) finds an extension by the words of its name, its id or its store address.

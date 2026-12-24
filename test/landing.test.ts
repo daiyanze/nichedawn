@@ -75,7 +75,7 @@ test("the examples to try: made-up keywords judged by the scan's own rules, one 
   expect(html.match(/<svg class="tchart"/g)?.length).toBe(all.length);
   // the agent: three questions, each with an answer in both languages
   expect(html.match(/<div class="lpans" data-panel="\d"/g)?.length).toBe(3);
-  expect(html).toContain("Build a Chrome extension for the search term &quot;orbit sidebar&quot;.");
+  expect(html).toContain("Build a Chrome extension for the search term &quot;lumen chat export&quot;.");
   expect(html).not.toContain("/app/item?id=sample");
   for (const s of ["Try it: check an idea", "Sample data, made up to show how it works", "Click a row for its trend", "Check your own keyword"]) expect(zh(s)).not.toBeNull();
 });

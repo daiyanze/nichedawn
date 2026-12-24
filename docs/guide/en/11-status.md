@@ -12,9 +12,9 @@ Every term has a status whatever the call: it says what stage the term is in.
 | Status | Meaning |
 | --- | --- |
 | New | the first entrant is at most {{newDays}} days old |
-| Heating | the leader gains {{judge.followerPace}}+ users a day |
+| Heating | the leader or another new extension is growing |
 | Crowded | {{judge.crowdedEntrants}} or more new entrants already |
-| Taken | a relevant extension has {{judge.takenUsers}}+ users |
+| Taken | an extension with {{judge.takenUsers}}+ users holds the term |
 | Suspected spam | many new entrants, almost no users |
 | Dormant | no new entrants, or nothing is growing |
 

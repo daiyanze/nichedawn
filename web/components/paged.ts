@@ -4,7 +4,9 @@
  * the first one as soon as the query is another.
  */
 import { batch, computed, effect, onCleanup, signal, type Signal } from "../../lean";
-import { pageSize } from "./pager";
+
+/** How long typing in a filter has to rest before the rows are asked for: each asking is a use on most lists. */
+export const TYPING_MS = 700;
 
 export interface Paged<A> {
   answer: Signal<A>;
@@ -13,15 +15,14 @@ export interface Paged<A> {
   failed: Signal<string>;
   /** for the bar under a table (pager.tsx drawBar) */
   turn(page: number): void;
-  resize(first: number): void;
 }
 
 /** The address of a page of a query. */
-export const pageQuery = (query: string, page = 0) => `${query}${query ? "&" : ""}size=${pageSize()}${page ? `&page=${page}` : ""}`;
+export const pageQuery = (query: string, page = 0) => (page ? `${query}${query ? "&" : ""}page=${page}` : query);
 
 export function paged<A>(o: { first: A; query: () => string; ask: (query: string) => Promise<A>; /** true while somebody is typing: the request waits for the next letter */ typing?: () => boolean }): Paged<A> {
-  const answer = signal(o.first) as Signal<A>, busy = signal(false), failed = signal(""), size = signal(pageSize()), at = signal({ query: "", page: 0 });
-  const query = computed(o.query), url = computed(() => { size.value; const q = query.value; return pageQuery(q, at.value.query === q ? at.value.page : 0); });
+  const answer = signal(o.first) as Signal<A>, busy = signal(false), failed = signal(""), at = signal({ query: "", page: 0 });
+  const query = computed(o.query), url = computed(() => { const q = query.value; return pageQuery(q, at.value.query === q ? at.value.page : 0); });
   let on = url.peek(), n = 0;
   onCleanup(effect(() => {
     const to = url.value, mine = ++n;
@@ -34,13 +35,12 @@ export function paged<A>(o: { first: A; query: () => string; ask: (query: string
       batch(() => { answer.value = a; failed.value = ""; busy.value = false; });
       back();
     }, (e) => { if (mine === n) batch(() => { failed.value = String((e as Error)?.message ?? e); busy.value = false; }); });
-    const t = setTimeout(read, o.typing?.() ? 250 : 0);
+    const t = setTimeout(read, o.typing?.() ? TYPING_MS : 0);
     onCleanup(() => { clearTimeout(t); n++; });
   }));
   return {
     answer, busy, failed,
     turn: (page) => { at.value = { query: query.peek(), page }; },
-    resize: (first) => batch(() => { size.value = pageSize(); at.value = { query: query.peek(), page: Math.floor(first / pageSize()) }; }),
   };
 }
 

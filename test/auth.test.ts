@@ -24,7 +24,7 @@ describe("the switch", () => {
   test("off, or without its database or key: the data is open, there is no login, and the account addresses stay shut", async () => {
     for (const over of [{ LOGIN: "off" }, { LOGIN: undefined }, { ACCOUNTS: undefined }, { AUTH_SECRET: undefined }] as Partial<Env>[]) {
       const b = site(over).browser();
-      expect((await b.ask("/data/today.json")).status).toBe(200);
+      expect((await b.ask("/api/today")).status).toBe(200);
       expect(await b.json<Me>("/api/me")).toEqual({ login: "off", ways: [], user: null });
       expect((await b.ask("/api/auth/code", { body: { email: "a@x.test" } })).status).toBe(404);
       expect((await b.ask("/api/account")).status).toBe(401);
@@ -33,13 +33,13 @@ describe("the switch", () => {
   });
   test("try: people can log in, and the data stays open", async () => {
     const b = site({ LOGIN: "try" }).browser();
-    expect((await b.ask("/data/today.json")).status).toBe(200);
+    expect((await b.ask("/api/today")).status).toBe(200);
     expect((await b.byCode("a@x.test")).status).toBe(200);
     expect((await b.json<Me>("/api/me")).user?.email).toBe("a@x.test");
   });
   test("on: no data without a login; the shell and /api/me answer anyone", async () => {
     const b = site().browser();
-    const r = await b.ask("/data/today.json");
+    const r = await b.ask("/api/today");
     expect(r.status).toBe(401);
     expect(await r.json()).toMatchObject({ login: true });
     expect((await b.ask("/app/terms")).status).toBe(200);
@@ -56,12 +56,12 @@ describe("a code by mail", () => {
     expect((await b.byCode("Dana@x.test")).status).toBe(200);
     expect(s.mails[0]).toMatchObject({ to: ["dana@x.test"], from: { name: "Nichedawn", email: "mail@nichedawn.com" } } as object);
     expect((await b.json<Me>("/api/me")).user).toMatchObject({ email: "dana@x.test", admin: false });
-    expect((await b.ask("/data/today.json")).status).toBe(200);
+    expect((await b.ask("/api/today")).status).toBe(200);
     await b.ask("/data/index/days.json");
     await s.settle();
     expect(s.rows("SELECT web, token FROM uses")).toEqual([{ web: 2, token: 0 }]);
     expect((await b.ask("/api/auth/sign-out", { body: {} })).status).toBe(200);
-    expect((await b.ask("/data/today.json")).status).toBe(401);
+    expect((await b.ask("/api/today")).status).toBe(401);
   });
   test("in Chinese when the page is", async () => {
     const s = site();
@@ -199,21 +199,21 @@ describe("tokens and the account page", () => {
     await b.byCode("a@x.test");
     const { token, row } = await b.json<{ token: string; row: { id: string } }>("/api/account/token", { body: { name: "  Claude   Code " } });
     const h = { Authorization: `Bearer ${token}` };
-    expect((await out.ask("/data/today.json", { headers: h })).status).toBe(200);
+    expect((await out.ask("/api/today", { headers: h })).status).toBe(200);
     expect((await out.ask("/mcp", { body: { jsonrpc: "2.0", id: 1, method: "ping" }, headers: h })).status).toBe(200);
     expect((await out.ask("/mcp", { body: { jsonrpc: "2.0", id: 1, method: "ping" } })).status).toBe(401);
     // an app that takes an address only; the data does not take a token this way
     expect((await out.ask(`/mcp?k=${token}`, { body: { jsonrpc: "2.0", id: 1, method: "ping" } })).status).toBe(200);
-    expect((await out.ask(`/data/today.json?k=${token}`)).status).toBe(401);
+    expect((await out.ask(`/api/today?k=${token}`)).status).toBe(401);
     expect((await out.ask("/api/account", { headers: h })).status).toBe(401);
     expect(JSON.stringify(s.rows("SELECT * FROM token"))).not.toContain(token);
     const page = await b.json<AccountPage>("/api/account");
     expect(page.tokens).toMatchObject([{ name: "Claude Code", tail: token.slice(-4) }]);
     expect(page.tokens[0].used).toBeGreaterThan(0);
     await b.ask("/api/account/token-revoke", { body: { id: row.id } });
-    expect((await out.ask("/data/today.json", { headers: h })).status).toBe(401);
+    expect((await out.ask("/api/today", { headers: h })).status).toBe(401);
     // a dead token is not made up for by a good cookie
-    expect((await b.ask("/data/today.json", { headers: h })).status).toBe(401);
+    expect((await b.ask("/api/today", { headers: h })).status).toBe(401);
     await s.settle();
     expect(s.rows("SELECT token FROM uses")).toEqual([{ token: 3 }]);
   });
@@ -231,8 +231,8 @@ describe("tokens and the account page", () => {
     expect((await b.json<AccountPage>("/api/account")).feed).toBe(feed);
     expect((await out.ask("/feed.xml")).status).toBe(401);
     expect((await out.ask(`/feed.xml?k=${feed}`)).status).toBe(200);
-    expect((await out.ask(`/data/today.json?k=${feed}`)).status).toBe(401);
-    expect((await out.ask("/data/today.json", { headers: { Authorization: `Bearer ${feed}` } })).status).toBe(401);
+    expect((await out.ask(`/api/today?k=${feed}`)).status).toBe(401);
+    expect((await out.ask("/api/today", { headers: { Authorization: `Bearer ${feed}` } })).status).toBe(401);
     const fresh = await b.json<{ feed: string }>("/api/account/feed", { body: {} });
     expect(fresh.feed).not.toBe(feed);
     expect((await out.ask(`/feed.xml?k=${feed}`)).status).toBe(401);
@@ -266,7 +266,7 @@ describe("tokens and the account page", () => {
     await b.byCode("a@x.test");
     await b.ask("/api/account/token", { body: { name: "t" } });
     await b.ask("/api/account/follow", { body: { add: { t: ["muse export"] } } });
-    await b.ask("/data/today.json");
+    await b.ask("/api/today");
     await s.settle();
     s.raw.exec(`UPDATE session SET "createdAt" = '2020-01-01T00:00:00.000Z'`);
     expect(await b.json<object>("/api/account/delete", { body: {} })).toMatchObject({ again: true });

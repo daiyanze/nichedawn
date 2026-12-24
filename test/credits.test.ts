@@ -1,10 +1,10 @@
 // Credits from the payment to the last one, through the Worker. Stripe is answered here: no network.
 import { describe, expect, test } from "bun:test";
-import { CREDITS, LIMITS, PRO } from "../src/config";
+import { CREDITS, DAYS_LEFT_OPEN, LIMITS, PRO } from "../src/config";
 import { creditsLeft, giveBack, takeCredits } from "../src/credits";
 import { FEATURES, TOOL_OF } from "../src/features";
 import type { AdminHome, AdminPro, AdminUserPage, DayOver, Feature, Me, ProPage, ProSale, UsesToday } from "../src/me";
-import { offerFor, openOffer, soldNow, sweepPro } from "../src/pro";
+import { offerFor, openOffer, soldNow, sweepPro, withDays } from "../src/pro";
 import { creditsAt } from "../web/lib/uses";
 import { pricingFiles } from "../src/pricing";
 import { site } from "./help/site";
@@ -42,7 +42,7 @@ async function open(sale: ProSale = OPEN) {
   const bought = async (credits = 200, how = "usd") => { expect((await buy(credits, how)).status).toBe(200); const x = pay(sessions.at(-1)!); await hook("checkout.session.completed", x); return x; };
   const id = s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'mei@x.test'")[0].id;
   const page = () => mei.json<ProPage>("/api/account/pro"), left = async () => (await page()).credits.left;
-  const read = () => mei.ask("/data/today.json");
+  const read = () => mei.ask("/api/today");
   const refund = (x: Session, who = mei) => who.ask("/api/account/pro-credits-back", { body: { id: x.client_reference_id } });
   /** An order as if it had been paid, without Stripe. */
   const lot = (n: string, credits: number, ends: number) => s.rows("INSERT INTO credit_orders (id, user_id, at, credits, price, currency, state, paid, ends) VALUES (?, ?, 0, ?, 500, 'usd', 'paid', ?, ?)", n, id, credits as never, Date.now() as never, ends as never);
@@ -104,7 +104,7 @@ describe("buying credits", () => {
     await o.bought(200, "yuan");
     expect(o.forms[1]).toMatchObject({ "managed_payments[enabled]": "false", "allowed_payment_method_types[1]": "wechat_pay", "line_items[0][price_data][currency]": "cny", "line_items[0][price_data][unit_amount]": "3300" });
     const { credits, until } = await o.page();
-    expect([credits.left, until, credits.orders.map((r) => [r.price, r.currency, r.ends - r.paid])]).toEqual([800, null, expect.arrayContaining([[15, "usd", CREDITS.days * DAY], [33, "cny", CREDITS.days * DAY]])]);
+    expect([credits.left, until, credits.orders.map((r) => [r.price, r.currency, r.ends - r.paid])]).toEqual([800, null, expect.arrayContaining([[15, "usd", 180 * DAY], [33, "cny", 180 * DAY]])]);
     expect((await o.boss.json<AdminPro>("/api/admin/pro")).credits).toHaveLength(2);
     expect((await o.boss.json<AdminUserPage>(`/api/admin/user?id=${o.id}`)).credits).toBe(800);
   });
@@ -127,7 +127,26 @@ describe("buying credits", () => {
     await sweepPro(o.s.env, Date.now() + 3 * 3600_000);
     expect(await o.left()).toBe(200);
   });
-  test("they never last longer than six months, which have at least 181 days", () => expect(CREDITS.days).toBeLessThanOrEqual(180));
+  test("how long they last is set for what is bought next, never longer than six months, and every page says it", async () => {
+    const o = await open(), set = async (days: unknown) => (await o.boss.ask("/api/admin/pro-sale", { body: { ...OPEN, pack: { ...OPEN.pack, days } } })).status;
+    expect(CREDITS.mostDays).toBeLessThanOrEqual(180); // the shortest six months have 181
+    for (const n of [181, 29, 0, 45.5, "90", null, undefined]) expect([n, await set(n)]).toEqual([n, 400]);
+    await o.bought(200);
+    // on the way to pay when it changes: the days it was sold with
+    await o.buy(400);
+    const waiting = o.sessions.at(-1)!;
+    expect(await set(90)).toBe(200);
+    await o.hook("checkout.session.completed", o.pay(waiting));
+    await o.bought(600);
+    const days = Object.fromEntries((await o.page()).credits.orders.map((r) => [r.credits, (r.ends - r.paid) / DAY]));
+    expect(days).toEqual({ 200: 180, 400: 180, 600: 90 });
+    expect(o.forms.map((f) => f["line_items[0][price_data][product_data][name]"].match(/\d+ days/)![0])).toEqual(["180 days", "180 days", "90 days"]);
+    for (const at of ["/pricing", "/pricing/zh"]) {
+      const t = await (await o.s.browser().ask(at)).text();
+      expect([at, t.match(/\b90 (days|天)/g)!.length, /\b180 (days|天)|DAYS/.test(t)]).toEqual([at, 2, false]);
+    }
+    expect(await withDays({ ...o.s.env, ACCOUNTS: { ...o.s.env.ACCOUNTS! } }, `good for ${DAYS_LEFT_OPEN} days`)).toBe("good for 90 days");
+  });
 });
 
 describe("spending them", () => {
@@ -194,9 +213,9 @@ describe("spending them", () => {
   });
   // every address that is one use of a feature: a new feature with one has to be added
   const AT: Partial<Record<Feature, string>> = {
-    today: "/data/today.json", check: "/api/check?term=tab", term: "/api/stores?term=tab", terms: "/api/terms", extension: `/api/item?id=${"a".repeat(32)}`, compare: `/api/compare?ids=${"a".repeat(32)},${"b".repeat(32)}`,
-    mine: "/api/mine", listing: "/api/listing", search: "/api/items?q=tab", lists: "/api/board?kind=new", publisher: "/api/dev?name=x", ports: "/api/ports", signals: "/api/signals", reports: "/data/weekly.json",
-    record: "/data/record.json", replay: "/data/index/replay.json", following: "/api/follow", feed: "/feed.xml", download: "/data/export/terms.csv", mcp: "/mcp",
+    today: "/api/today", check: "/api/check?term=tab", term: "/api/stores?term=tab", terms: "/api/terms", extension: `/api/item?id=${"a".repeat(32)}`, compare: `/api/compare?ids=${"a".repeat(32)},${"b".repeat(32)}`,
+    mine: "/api/mine", listing: "/api/listing", search: "/api/items?q=tab", lists: "/api/board?kind=new", publisher: "/api/dev?name=x", ports: "/api/ports", signals: "/api/signals", reports: "/api/week",
+    record: "/data/record.json", replay: "/api/replay", following: "/api/follow", feed: "/feed.xml", download: "/data/export/terms.csv", mcp: "/mcp",
   };
   test("with the day's uses and the credits used up every feature stops, on the site, with a token and in an AI app, with a free account and with Pro", async () => {
     // the weekly mail is nothing anybody asks for
@@ -237,14 +256,14 @@ describe("spending them", () => {
     for (const credits of [0, 50]) {
       o.s.rows("DELETE FROM credit_orders");
       if (credits) o.s.rows("INSERT INTO credit_orders (id, user_id, at, credits, price, currency, state, paid, ends) VALUES ('b', ?, 0, ?, 500, 'usd', 'paid', ?, ?)", boss, credits as never, Date.now() as never, (Date.now() + DAY) as never);
-      for (let i = 0; i < 4; i++) expect((await o.boss.ask("/data/today.json")).status).toBe(200);
+      for (let i = 0; i < 4; i++) expect((await o.boss.ask("/api/today")).status).toBe(200);
       const u = await o.boss.json<UsesToday>("/api/account/uses");
       expect([u.admin, u.credits.left]).toEqual([true, credits]);
     }
     expect(o.s.rows("SELECT 1 FROM credit_spends")).toEqual([]);
   });
   test("with real charges on an administrator is counted, charged and stopped like anybody, and can always turn it off", async () => {
-    const o = await open(), id = o.s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'boss@x.test'")[0].id, read = async () => (await o.boss.ask("/data/today.json")).status;
+    const o = await open(), id = o.s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'boss@x.test'")[0].id, read = async () => (await o.boss.ask("/api/today")).status;
     const { token } = await o.boss.json<{ token: string }>("/api/account/token", { body: { name: "t" } }), Authorization = `Bearer ${token}`;
     o.s.rows("INSERT INTO credit_orders (id, user_id, at, credits, price, currency, state, paid, ends) VALUES ('b', ?, 0, 2, 500, 'usd', 'paid', ?, ?)", id, Date.now() as never, (Date.now() + DAY) as never);
     const mine = async () => { const [u, m] = [await o.boss.json<UsesToday>("/api/account/uses"), await o.boss.json<Me>("/api/me")]; return [u.admin, u.credits.left, m.user!.admin, !!m.user!.held]; };
@@ -256,7 +275,7 @@ describe("spending them", () => {
     // the day starts again: one use of a free account, two credits, the end
     expect([await read(), await read(), await read(), await read(), await mine()]).toEqual([200, 200, 200, 429, [false, 0, true, true]]);
     // the same with a token and in an AI app
-    expect((await o.s.browser().ask("/data/today.json", { headers: { Authorization } })).status).toBe(429);
+    expect((await o.s.browser().ask("/api/today", { headers: { Authorization } })).status).toBe(429);
     o.s.rows("INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, date('now'), 'mcp', 5)", id);
     const { result } = await o.s.browser().json<{ result: { isError?: boolean } }>("/mcp", { headers: { Authorization }, body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_days", arguments: {} } } });
     expect(result.isError).toBe(true);

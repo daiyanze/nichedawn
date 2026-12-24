@@ -138,41 +138,38 @@ Every Sunday at 04:00 JST, [`backup.yml`](.github/workflows/backup.yml) exports 
 
 ### Verdicts
 
-The rules in [`src/judge.ts`](src/judge.ts) come from what was observed in the store in 2026-11/12. The first row that fits decides:
+The rules in [`src/judge.ts`](src/judge.ts) ask whether people install the new extensions of a term. One is *growing* when it has the term in its name, launched in the last 120 days, has 100+ users and gained 10+ a day since. The first row that fits decides:
 
 | Check | Result |
 | --- | --- |
 | Off-limits category (downloaders, DRM, VPN/ad block, social scraping) | SKIP |
-| A relevant extension already has 10,000+ users | SKIP, taken |
+| A relevant extension older than 120 days has 10,000+ users, or a new one has and nothing else is growing | SKIP, taken |
 | No new entrants | SKIP, no wave |
-| Eight or more entrants with almost no users | SKIP, generated spam |
-| Ten or more entrants and a leader with 3,000+ users | SKIP, crowded |
-| First entrant more than 14 days old and under 300 users in total | SKIP, no demand |
-| One publisher and no users | SKIP, noise |
-| First entrant more than 4 days old and a leader with 1,000+ users, or more than 14 days old | SKIP, late |
-| More than 4 days old and followers do not grow | SKIP, the wave is closed |
-| 4 days old or less, with a leader gaining 100+ users a day or 300+ users in total | **Build now** (`GO`) |
-| Score of 30 or more | **Watch** (`WATCH`) |
-| Anything else | SKIP, weak signal |
+| Eight or more entrants with almost no users, and fewer than two publishers growing | SKIP, generated spam |
+| Nothing growing | SKIP |
+| Two or more publishers growing, and the first entrant at most 45 days old | **Build now** (`GO`) |
+| At least one growing | **Watch** (`WATCH`) |
 
-The score adds up how early the term is (up to 40), how fast the leader grows (up to 40) and whether followers grow too (up to 20). Terms that need hardware to test are capped at Watch.
+A term is held at Watch when a new extension already has 10,000+ users, when most entrants have almost no users, or when it needs hardware to test.
+
+The rules have a version, `JUDGE.rule` in [`src/config.ts`](src/config.ts): raise it when a change makes other calls. It is written with every verdict (`rule` in `judged.csv` and `briefs.json`, the seventh number in `index/terms.json`; days without it are version 1), and the track record counts each version apart. Published days are never judged again. The staging deploy judges its own copy of the latest day again when that day was judged by an older version, so a change can be seen before it is live.
 
 ### The reading of every term
 
-Next to the verdict, the scan gives every term a status, a 0–100 early score and tags ([`src/score.ts`](src/score.ts)). They are worked out for skipped terms too, so any two terms can be compared. They are the last six columns of `judged.csv` and the D1 table `scores`.
+Next to the verdict, the scan gives every term a status, a 0–100 early score and tags ([`src/score.ts`](src/score.ts)). They are worked out for skipped terms too, so any two terms can be compared. They are in `judged.csv` and the D1 table `scores`.
 
 | Status | Meaning |
 | --- | --- |
-| Taken | a relevant extension has 10,000+ users |
+| Taken | an extension with 10,000+ users holds the term |
 | Suspected spam | many entrants, almost no users |
 | Crowded | ten or more entrants already |
 | New | the first entrant is at most 7 days old |
-| Heating | older, and the leader gains 10+ users a day |
+| Heating | older, and the leader or another new extension is growing |
 | Dormant | no entrants, only noise, or nothing is growing |
 
 | Part of the early score | Points | How |
 | --- | --- | --- |
-| How early (`s_early`) | 0–40 | 40 when the first entrant has just appeared, 0 at day 14 |
+| How early (`s_early`) | 0–40 | 40 when the first entrant has just appeared, 0 at day 45 |
 | Leader growth (`s_growth`) | 0–40 | 40 when the leader gains 100+ users a day, less in proportion |
 | Room for followers (`s_followers`) | 0 or 20 | nobody has followed yet, or the best follower gains 10+ users a day |
 
@@ -388,9 +385,11 @@ Anything that knows which extensions belong to a term can add them. Write rows t
 
 The data as a whole is not handed out. Every extension in an answer of the lists, searches, extension pages and the MCP tools counts as a row, and one person gets so many rows a day, and so many in 30 days, whatever they pay (`capsOf` in [`src/rules.ts`](src/rules.ts), set on `/app/admin/limits`); free accounts behind one connection also share a number. Files under `/data/` that no page needs, the name list among them, answer 404 (`internal` in [`src/features.ts`](src/features.ts)): a new file is closed until it is named there. Downloads belong to no account since migration 0025; the links to files show only while they are open to the reader.
 
+Every list goes out a page at a time ([`src/lists.ts`](src/lists.ts), [`src/boards.ts`](src/boards.ts), [`src/termlist.ts`](src/termlist.ts)): the Worker filters, sorts and cuts it, and a page is `LIST.rows` (50) rows on the site and for AI apps alike. In the extension lists, the keyword lists, publishers, port gaps and warning signs every page asked for is one use of the day, also another order or filter; a browser keeps a page for an hour, so going back to it asks for nothing. Once the day's uses are used up a page takes credits, and with them a free account goes on past its own rows and terms of the day, to the numbers of Pro (`within` in [`src/index.ts`](src/index.ts)).
+
 ### Term brief and prototype prompt
 
-`report` writes `runs/<day>/briefs.json`, one brief per checked term ([`src/brief.ts`](src/brief.ts)): the product the term is about, days since the first entrant and days left before the rules call it late, the five biggest extensions with users, age, rating, last update and publisher, the leader's visible weak points, and the words rivals put next to the term. `/app/term?t=` shows it; for a term no scan has checked, the page falls back to the instant check. Nothing calls a language model: the brief says what the store shows, not what reviews say.
+`report` writes `runs/<day>/briefs.json`, one brief per checked term ([`src/brief.ts`](src/brief.ts)): the product the term is about, days since the first entrant and days left before it is too old for Build now, the five biggest extensions with users, age, rating, last update and publisher, the leader's visible weak points, and the words rivals put next to the term. `/app/term?t=` shows it; for a term no scan has checked, the page falls back to the instant check. Nothing calls a language model: the brief says what the store shows, not what reviews say.
 
 The prototype prompt is the same data in a fixed template, with the limits spelled out (Manifest V3, fewest permissions, no data leaves the browser) and an empty "what makes mine different" section to fill in before running it. The MCP tool `get_brief` returns the brief and the prompt.
 
@@ -416,7 +415,7 @@ To try it locally: `bun run d1 <DATA_DIR> --day <day> --local` fills the local d
 
 ### Store changes (tabs of Extensions)
 
-The New listings, Left the store and Rising tabs of `/app/items` (`?b=new|gone|rising`; `/app/store` redirects there) show three boards of the whole store from `GET /api/board?kind=new|gone|rising` ([`src/boards.ts`](src/boards.ts), D1, cached for an hour). Each board is a table that pages, sorts by any column and filters under each column head; the database does the work, so every row of the window can be reached. The query takes `order`, `dir` (`asc` or `desc`), `page` (from 0), `size` (at most `BOARD.rows`, 100, also the default) and a filter per column as `f.<column>`: words for a name, `min..max` for a number or a day (either end can be left out, and a day can be `2026` or `2026-12`), or one value for the category. The answer gives `matched` (rows that pass the filters) and `facets` (each category with its count). The table itself is [`web/components/datatable.tsx`](web/components/datatable.tsx), with its rules in [`web/lib/tableview.ts`](web/lib/tableview.ts); it keeps the order, page and filters in the address.
+The New listings, Left the store and Rising tabs of `/app/items` (`?b=new|gone|rising`; `/app/store` redirects there) show three boards of the whole store from `GET /api/board?kind=new|gone|rising` ([`src/boards.ts`](src/boards.ts), D1, cached for an hour). Each board is a table that pages, sorts by any column and filters under each column head; the database does the work, so every row of the window can be reached. The query takes `order`, `dir` (`asc` or `desc`), `page` (from 0; a page is `LIST.rows`, 50 rows, and no address can ask for more) and a filter per column as `f.<column>`: words for a name, `min..max` for a number or a day (either end can be left out, and a day can be `2026` or `2026-12`), or one value for the category. The answer gives `matched` (rows that pass the filters) and `facets` (each category with its count). The table itself is [`web/components/datatable.tsx`](web/components/datatable.tsx), with its rules in [`web/lib/tableview.ts`](web/lib/tableview.ts); it keeps the order, page and filters in the address.
 
 - **New listings**: extensions that joined the store's public list in the latest scan, the last 7 or the last 30 scan days, the ones with most users first. Some were made long before they were listed, so the launch date is next to the listing day.
 - **Left the store**: extensions missing from the list since a day in the window, biggest first. Only extensions the scan had read have a name to show; the count covers all of them. One the scan has read again since is not listed.
@@ -426,9 +425,9 @@ The New listings, Left the store and Rising tabs of `/app/items` (`?b=new|gone|r
 
 The build writes these files from the data directory:
 
-- `data/record.json` and `data/index/payoff.json` ([`src/record.ts`](src/record.ts)): the track record. A term is listed from the first day it was Build now or Watch; the scan checks it again once it is 7, 30 and 90 days past that day (at most 60 such terms a day), and the record keeps the leader's users at each point. The payoff table groups the entrants of today's waves by how many days after the first one they launched. The same file works out the days left on a term page: until the first launch is 14 days old, or until the leader reaches 1,000 users at its current pace, whichever is sooner. `/app/record` shows it; the MCP tool `get_record` returns it.
+- `data/record.json` and `data/index/payoff.json` ([`src/record.ts`](src/record.ts)): the track record. A term is listed from the first day it was Build now or Watch; the scan checks it again once it is 7, 30 and 90 days past that day (at most 60 such terms a day), and the record keeps the leader's users at each point, counted apart for each version of the rules. The payoff table groups the entrants of today's waves by how many days after the first one they launched. The same file works out the days left on a term page: until the first launch is 45 days old. `/app/record` shows it; the MCP tool `get_record` returns it.
 - `data/weekly.json` ([`src/weekly.ts`](src/weekly.ts)): over the seven days up to the latest scan, the terms that became Build now or Watch (one line per term), the 15 terms whose leader gained most users (terms held by a 10,000+ extension are left out), and the openings. `/app/week` shows it; the MCP tool `get_week` returns it.
-- `data/devs.json` ([`src/devs.ts`](src/devs.ts)): publishers with two or more extensions in the store. A publisher with `DEVS.bulkLaunches` (5) or more launches in `DEVS.days` (30) and a median under `DEVS.bulkMedianUsers` (20) users is marked as launching in bulk. Only the publisher's id and display name are kept. `/app/devs` lists them in the same kind of table, sorted, filtered and paged in the page, and `/app/dev?id=` shows one; the brief links each rival's publisher.
+- `data/devs.json` ([`src/devs.ts`](src/devs.ts)): publishers with two or more extensions in the store. A publisher with `DEVS.bulkLaunches` (5) or more launches in `DEVS.days` (30) and a median under `DEVS.bulkMedianUsers` (20) users is marked as launching in bulk. Only the publisher's id and display name are kept. `/app/devs` lists them in the same kind of table, sorted, filtered and paged by the Worker (`GET /api/devs`), and `/app/dev?id=` shows one; the brief links each rival's publisher.
 
 ### Alerts
 
@@ -446,9 +445,9 @@ Somebody with an account can turn on a mail that tells, on Mondays, what changed
 
 - the feature is started at `/app/admin/limits`;
 - the sender's name and postal address, typed in on that page: Japanese law wants them in each mail, and they are kept in the settings, not in this repository;
-- the secret `RESEND_KEY`: this mail goes through [Resend](https://resend.com), from the domain of `WEEKLY.from` in [`src/config.ts`](src/config.ts), because Cloudflare Email Service takes transactional mail only.
+- the secret `RESEND_KEY` in the environment `production`: this mail goes through [Resend](https://resend.com), from the domain of `WEEKLY.from` in [`src/config.ts`](src/config.ts), because Cloudflare Email Service takes transactional mail only.
 
-The same page sends a sample to the administrator who presses the button. It goes through Cloudflare, so it works on staging too, where the real mail never goes out.
+The same page sends a sample to the administrator who presses the button. With the key it goes through Resend, which tries the key and the domain before anybody else gets a mail; without one, as always on staging, it goes through Cloudflare.
 
 ### MCP
 
@@ -498,7 +497,7 @@ The addresses in the secret `ADMIN_EMAILS` are administrators once they log in; 
 
 Pro raises the daily limits and takes the sponsors off the page. It is sold in two ways, each opened and priced by an administrator at `/app/admin/pro`: in US dollars by card, as a monthly or yearly subscription or a single day ([`src/prosub.ts`](src/prosub.ts)), and in yuan with Alipay or WeChat Pay, for a day, 30 days or a year, which does not renew itself ([`src/pro.ts`](src/pro.ts)). Each length can be taken off sale there too: the pricing table has a column for a free account and one for each length that is sold. Payment runs on Stripe's pages; Stripe reports it to `/api/stripe`. Until one of the ways is opened there is no `/pricing` page and nothing on the site mentions Pro. Until there are test keys the staging site sells nothing, but still shows the prices to look at: what is open at its `/app/admin/pro`, or both ways while neither is.
 
-Credits ([`src/credits.ts`](src/credits.ts)) are sold both ways too, but only administrators see them until one of them opens credits to everybody at `/app/admin/pro`. Then they are in the prices and the legal pages, beside single days of Pro where those are sold too: a line there that begins with `<!--day-->` or `<!--credits-->` is for while that is sold, with `<!--no-day-->` or `<!--no-credits-->` for while it is not ([`src/legal.ts`](src/legal.ts)). On the staging site they are open from the start. They are spent on their own when a day's uses of a feature are used up: 3 for an instant check or a listing check, 10 for a file, 1 for anything else, none for the feed, until an administrator sets other numbers at `/app/admin/pro`. One statement takes what a use costs or nothing, and a use without an answer gives it back. They are gone 180 days after they were paid: Japan's Payment Services Act has rules for prepaid value that lasts longer than six months, so this number is in the code and not among the settings. Administrators have no limits and so never spend any, until they turn on real charges for their own account on that page: then it is counted, charged and stopped like any other, on the site, with a token and in AI apps, while the admin pages stay open. A bar on every page says that it is on, sets the day's uses back to 0 and turns it off (`unlimited` in [`src/rules.ts`](src/rules.ts)). Whoever has a single day of Pro can still start it once they are off sale.
+Credits ([`src/credits.ts`](src/credits.ts)) are sold both ways too, but only administrators see them until one of them opens credits to everybody at `/app/admin/pro`. Then they are in the prices and the legal pages, beside single days of Pro where those are sold too: a line there that begins with `<!--day-->` or `<!--credits-->` is for while that is sold, with `<!--no-day-->` or `<!--no-credits-->` for while it is not ([`src/legal.ts`](src/legal.ts)). On the staging site they are open from the start. They are spent on their own when a day's uses of a feature are used up: 3 for an instant check or a listing check, 10 for a file, 1 for anything else, none for the feed, until an administrator sets other numbers at `/app/admin/pro`. One statement takes what a use costs or nothing, and a use without an answer gives it back. They are gone 180 days after they were paid, or the 30 to 180 days set on that page: Japan's Payment Services Act has rules for prepaid value that lasts longer than six months. Each order keeps the days it was made with, so a new number is only for credits bought after it. Administrators have no limits and so never spend any, until they turn on real charges for their own account on that page: then it is counted, charged and stopped like any other, on the site, with a token and in AI apps, while the admin pages stay open. A bar on every page says that it is on, sets the day's uses back to 0 and turns it off (`unlimited` in [`src/rules.ts`](src/rules.ts)). Whoever has a single day of Pro can still start it once they are off sale.
 
 ### Removal requests
 
@@ -537,6 +536,7 @@ What it shares with the real site is the code and the data repository, which it 
 - **Databases.** `nichedawn-staging` starts as a copy of the weekly backup, or of the data repository when there is none, and gets the days it lacks with each upload ([`scripts/staging.ts`](scripts/staging.ts)). Run the workflow by hand with `reseed` to fill it anew. `nichedawn-accounts-staging` starts without anybody's account, and new migrations run there first. What is set on the admin pages (limits, prices) is copied from the real site once and can then be changed there; `reseed` copies it again.
 - **Logging in.** A code by e-mail works at once. Google and GitHub need OAuth apps of their own (in the environment `staging`, see [Secrets](#secrets)), so the real site's keys stay off it.
 - **Its counts.** The usage page counts in a dataset of its own, `nichedawn_usage_staging`, and the visitors page shows the visits to `staging.nichedawn.com` only, as the real site's shows only its own.
+- **Its look.** The top right corner of every page is violet with STG on it, `[STG]` before the tab's title and a violet icon ([`src/mark.ts`](src/mark.ts)); the icons in `web/icons-staging` take the place of those of the same name in `web/icons`.
 - **Who gets in.** Whoever the Cloudflare Access application in front of `staging.nichedawn.com` lets in; there is no password. The Worker checks the signature of Access itself, with `ACCESS_TEAM` and `ACCESS_AUD` in `staging.jsonc`, so its `workers.dev` address is closed, and so is everything while those two are empty. Only `/api/stripe` and `/api/health` answer there without it.
 - **What it cannot do** ([`src/staging.ts`](src/staging.ts)). Mail goes to `ADMIN_EMAILS` and `ALERT_EMAIL_TO` only, with "[staging]" before the subject. A Stripe key that is not a test key is ignored. There are no daily jobs.
 

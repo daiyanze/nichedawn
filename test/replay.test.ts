@@ -23,7 +23,7 @@ test("a term is found on the first replayed day it is concentrated in new extens
   expect(r.leaders).toEqual({ n: 1, k1: 1, k10: 1 });
   expect(r.late).toEqual({ n: 1, k1: 1, k10: 0 });
   expect(r.base.n).toBe(4);
-  expect(r.payoff.bands.map((b) => b.n)).toEqual([1, 2, 0, 1]);
+  expect(r.payoff.bands.map((b) => b.n)).toEqual([1, 2, 0, 0, 1]);
 });
 
 test("a term older extensions already carry is not found", () => {

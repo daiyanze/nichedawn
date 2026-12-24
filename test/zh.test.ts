@@ -21,8 +21,8 @@ test("the scan's reasons are translated part by part", () => {
 });
 
 test("two known sentences in one line", () => {
-  expect(zh("First appeared 20 days ago. 1 extension so far; the biggest has 8,000 users and gains about 400 a day. Past the early window: later copies of a term usually stay small."))
-    .toBe("20 天前首次出现。目前 1 个插件；最大的有 8,000 用户，每天约涨 400。已经晚了：后来跟着做的插件通常做不大。");
+  expect(zh("First appeared 20 days ago. 1 extension so far; the biggest has 8,000 users and gains about 400 a day. Past the early window: launches this late did about half as well over the past year."))
+    .toBe("20 天前首次出现。目前 1 个插件；最大的有 8,000 用户，每天约涨 400。已经晚了：过去一年里，这么晚才上架的插件，做大的比例只有早些时候的一半左右。");
 });
 
 test("what is not known stays as it is: names, numbers, new English lines", () => {

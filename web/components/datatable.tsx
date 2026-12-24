@@ -1,7 +1,6 @@
 /**
  * A data table with paging, sorting by any column and a filter under each column head. The rows come from
- * `load`, which gets the view (order, page, filters) and answers one page: from the Worker for the store
- * boards, or from rows already in the page with `localRows`. The view is kept in the address, so a sorted,
+ * `load`, which gets the view (order, page, filters) and answers one page: `askRows` asks the Worker for it. The view is kept in the address, so a sorted,
  * filtered table can be shared and comes back on Back. The rules are in tableview.ts.
  *
  * Written in JSX (lean/jsx-runtime.ts): the table is made once, and what changes is marked where it changes:
@@ -10,11 +9,24 @@
 import { setQuery, signal, type Child, type Signal } from "../../lean";
 import { Html } from "../../lean/jsx-runtime";
 import { daysBetween, rangePicker, typedDay } from "./datepick";
-import { drawBar, pageSize } from "./pager";
+import { drawBar } from "./pager";
+import { TYPING_MS } from "./paged";
+import { LIST } from "../../src/config";
+import { ask } from "../lib/site";
 import { ic } from "./icons";
-import { firstDir, stepFor, viewFromUrl, viewToUrl, type Col, type Page, type TableOpts } from "../lib/tableview";
+import { firstDir, stepFor, viewFromUrl, viewToUrl, type Col, type Page, type TableOpts, type View } from "../lib/tableview";
 
-export { localRows, type Col } from "../lib/tableview";
+export type { Col } from "../lib/tableview";
+
+/** A `load` for a list of the Worker (src/lists.ts, src/boards.ts) at an address: the order, the page and the filters go with it. `got` sees each answer. */
+export const askRows = <R, A extends Page<R> = Page<R>>(address: string, got?: (a: A) => void) => async (v: View): Promise<A> => {
+  const p = new URLSearchParams({ order: v.order, dir: v.dir });
+  if (v.page) p.set("page", String(v.page));
+  for (const [k, x] of Object.entries(v.filter)) p.set(`f.${k}`, x);
+  const a = await ask<A>(`${address}${address.includes("?") ? "&" : "?"}${p}`);
+  got?.(a);
+  return a;
+};
 
 /** A cell's content: JSX as it is, a string as the HTML it holds. */
 const Cell = ({ v }: { v: string | { readonly nodeType: number } }) => (typeof v === "string" ? <Html html={v} /> : (v as Node));
@@ -29,7 +41,7 @@ const clean = (x: string) => (isNum(x) ? x.replace(/,/g, "") : "");
  */
 export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
   const view = viewFromUrl(new URLSearchParams(location.search), o.cols as Col<unknown>[], o.order, o.dir);
-  if (o.startAt !== undefined && !new URLSearchParams(location.search).has("page")) view.page = Math.max(0, Math.floor(o.startAt / pageSize()));
+  if (o.startAt !== undefined && !new URLSearchParams(location.search).has("page")) view.page = Math.max(0, Math.floor(o.startAt / LIST.rows));
   const sortable = (c: Col<R>) => c.sort !== false;
 
   // what the page shows, as signals: each one redraws only the part that reads it
@@ -61,7 +73,7 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
     if (v) view.filter[key] = v; else delete view.filter[key];
     view.page = 0;
     clearTimeout(timer);
-    if (now) redraw(); else timer = window.setTimeout(redraw, 300);
+    if (now) redraw(); else timer = window.setTimeout(redraw, TYPING_MS);
   };
 
   // ---------------------------------------------------------------- the parts
@@ -201,7 +213,7 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
     busy.value = true;
     let p: Page<R>;
     try {
-      p = await o.load({ ...view, filter: { ...view.filter } }, pageSize());
+      p = await o.load({ ...view, filter: { ...view.filter } });
     } catch (e) {
       if (mine === seq) busy.value = false;
       throw e;
@@ -210,7 +222,7 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
     busy.value = false;
     view.page = p.page;
     page.value = p;
-    drawBar(bar, p.matched, p.page, (n) => { view.page = n; redraw(); }, (first) => { view.page = Math.floor(first / pageSize()); redraw(); });
+    drawBar(bar, p.matched, p.page, (n) => { view.page = n; redraw(); });
     if (p.facets && !facets.peek()) facets.value = p.facets;
     o.loaded?.(p, filtered());
     // the first load of a table opened at a row: bring that row into view

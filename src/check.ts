@@ -35,6 +35,7 @@ export function stat(q: string, its: Item[], now = Date.now() / 1000): Stat {
       rel: hasAll(d, qt),
       reln: hasAll(n, qt),
       site: x.site,
+      pub: x.pub?.id ?? null,
     };
   });
   const R = rows.filter((r) => r.rel);

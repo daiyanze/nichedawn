@@ -265,7 +265,7 @@ describe("a single day", () => {
 describe("having it", () => {
   test("its own limits hold, for a token too; whoever used up a login's hears what Pro gives", async () => {
     const { s, mei, boss, bought } = await open();
-    const { rules } = await boss.json<AdminLimits>("/api/admin/limits"), read = () => mei.ask("/data/today.json");
+    const { rules } = await boss.json<AdminLimits>("/api/admin/limits"), read = () => mei.ask("/api/today");
     expect((await boss.ask("/api/admin/limits", { body: { on: true, features: { ...rules.features, today: { visitor: 0, member: 1, pro: 3 } } } })).status).toBe(200);
     await read();
     const over = await read(), b = (await over.json()) as DayOver;
@@ -273,7 +273,7 @@ describe("having it", () => {
     await bought();
     const { token } = await mei.json<{ token: string }>("/api/account/token", { body: { name: "t" } });
     expect((await read()).status).toBe(200);
-    expect((await s.browser().ask("/data/today.json", { headers: { Authorization: `Bearer ${token}` } })).status).toBe(200);
+    expect((await s.browser().ask("/api/today", { headers: { Authorization: `Bearer ${token}` } })).status).toBe(200);
     const last = await read();
     expect([last.status, ((await last.json()) as DayOver).pro]).toEqual([429, null]);
     const u = await mei.json<UsesToday>("/api/account/uses");

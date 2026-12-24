@@ -51,8 +51,8 @@ export async function creditsPaid(db: AccountsDb, id: string, session: string, p
     console.error("credits: an order paid with another amount:", id, amount, currency);
     return { ...o, fresh: false };
   }
-  // they are issued now, and the law counts from here (CREDITS.days)
-  const got = await all(db, "UPDATE credit_orders SET state = 'paid', paid = ?, ends = ?, payment = ?, session = ? WHERE id = ? AND state IN ('open', 'lapsed') RETURNING id", now, now + CREDITS.days * DAY, payment, session, id);
+  // they are issued now, and the law counts from here (CREDITS.mostDays)
+  const got = await all(db, "UPDATE credit_orders SET state = 'paid', paid = ?1, ends = ?1 + days * ?2, payment = ?3, session = ?4 WHERE id = ?5 AND state IN ('open', 'lapsed') RETURNING id", now, DAY, payment, session, id);
   return { ...o, fresh: got.length > 0 };
 }
 

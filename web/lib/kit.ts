@@ -66,7 +66,7 @@ ${rivals}
 ${b.weak.length ? `\n## What they leave open\n${b.weak.map((w) => `- ${w}`).join("\n")}\n` : ""}` },
     { name: "README.md", text: `# ${name}
 
-Starter kit for the Chrome Web Store term "${b.term}", from Nichedawn.${b.days_left ? ` About ${b.days_left} ${b.days_left === 1 ? "day is" : "days are"} left to be early.` : ""}
+Starter kit for the Chrome Web Store term "${b.term}", from Nichedawn.${b.days_left ? ` About ${b.days_left} ${b.days_left === 1 ? "day is" : "days are"} left before it is too old for Build now.` : ""}
 
 ## Start
 1. Open \`chrome://extensions\`, switch on Developer mode, choose "Load unpacked" and pick this folder. The icon and an empty popup appear.

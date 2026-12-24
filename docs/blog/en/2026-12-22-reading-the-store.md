@@ -22,7 +22,7 @@ For each candidate, the scan collects the extensions that carry the phrase and a
 - **Room**: does one of them already own the phrase?
 - **Timing**: how many days ago did the first one launch?
 
-The answers become a call: **Build now**, **Watch** or **Skip**. For example, once a relevant extension has {{judge.takenUsers}} users, the keyword is taken and the call is Skip. Once the first extension is more than {{judge.lateDays}} days old, it is late, and the call is Skip again. The [User Manual](/app/method/verdict) lists every check in the order it runs.
+The answers become a call: **Build now**, **Watch** or **Skip**. For example, once a relevant extension has {{judge.takenUsers}} users, the keyword is taken and the call is Skip. When none of the new extensions is gaining users, the call is Skip again. The [User Manual](/app/method/verdict) lists every check in the order it runs.
 
 Most keywords end as Skip. That is the expected result, since most phrases are already taken, crowded or too old by the time they repeat.
 

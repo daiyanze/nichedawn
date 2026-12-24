@@ -1,6 +1,7 @@
 ---
 title: How early do you have to be?
 description: We replayed a year of new keywords to see whether the first extensions in a wave did better than the later ones
+updated: 2026-12-24
 ---
 When a new product comes out, a wave of extensions for it follows. The usual advice is to be first. We checked that against a year of launches, and being first by a few days made no visible difference. Up to about six weeks after the first one, late extensions did as well as early ones.
 
@@ -32,11 +33,11 @@ The last column is there because an extension launched later has had less time t
 
 If you could only start once the finder had flagged the keyword, the odds were lower. Those extensions reached 1,000 users 2.2% of the time, where 1.4% would be expected.
 
-## Our own rules are stricter than this
+## We changed our rules because of this
 
-Nichedawn calls a keyword Skip when its first extension is more than 14 days old. That rule came from watching a few very fast waves in late 2026. When WhatsApp added sound stickers, for example, extensions launched on the first day or two reached thousands of users within 16 days, and those four or more days late stayed under 110.
+When we wrote this post, Nichedawn called a keyword Skip once its first extension was more than 14 days old. The replay doesn't show a drop at 14 days, so we changed the rules in December 2026.
 
-This replay doesn't show a drop at 14 days. One explanation is that most of its 1,407 keywords are slower than the sticker wave, so a single cut-off doesn't suit both kinds. We haven't changed the rule yet. The calls being recorded now will show whether it is too strict.
+The new ones first ask whether people are installing. A keyword is only called Watch or Build now when at least one new extension with it in the name has {{judge.growUsers}} users and has gained {{judge.followerPace}} or more a day. The time limit is now {{judge.lateDays}} days, which is where the shares in the table above begin to fall. Earlier calls stay as they were published. The full rules, and what they are based on, are in the [User Manual](/app/method/verdict).
 
 ## What the replay can't see
 

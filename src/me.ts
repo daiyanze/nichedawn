@@ -61,9 +61,9 @@ export interface MineFacts {
  */
 export interface Cohort { from: string; to: string; n: number; uncounted: number; below: number | null; median: number | null; top: number | null; category: { n: number; below: number } | null }
 
-/** POST /api/listing (listing.ts). read: the day of what is said about the extension itself; null for a draft. */
+/** POST /api/listing (listing.ts). read: the day of what is said about the extension itself; null for a draft. known: how many of the others have their languages, permissions and privacy policy read. */
 export interface ListingPage {
-  term: string; id: string | null; name: string; summary: string | null; read: string | null; notes: ListingNote[];
+  term: string; id: string | null; name: string; summary: string | null; read: string | null; known: number; notes: ListingNote[];
   others: { id: string; name: string; summary: string | null; users: number; inName: boolean; inSummary: boolean; langs: number | null }[];
 }
 /** One thing the check found. n of `of`: how many of the others do it; yes: whether this one does. mine, theirs: a number, and the middle one of theirs or the limit. */

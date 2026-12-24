@@ -159,7 +159,7 @@ export async function checkListing(db: Db | undefined, b: Record<string, unknown
     }
     const [others, [same]] = await Promise.all([biggest(db, words, { id, publisher }), all<{ n: number }>(db, "SELECT count(*) AS n FROM items WHERE lower(name) = ?1 AND id <> ?2 AND NOT EXISTS (SELECT 1 FROM items_gone g WHERE g.id = items.id AND g.day >= items.read)", me.name.toLowerCase(), id ?? "")]);
     return {
-      term, id, name: me.name, summary: me.summary, read, notes: notesOf(me, others.map(sideOf), words, same.n, now),
+      term, id, name: me.name, summary: me.summary, read, known: others.filter((r) => r.d_read).length, notes: notesOf(me, others.map(sideOf), words, same.n, now),
       others: others.map((r) => ({ id: r.id, name: r.name, summary: r.summary, users: r.users!, inName: uses(r.name, words), inSummary: uses(r.summary, words), langs: r.langs })),
     };
   } catch (e) {

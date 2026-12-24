@@ -161,9 +161,14 @@ describe("the listing check", () => {
     expect(r.others.map((x) => x.users)).toEqual([4000, 3000, 2000, 1000, 50]);
     expect(r.notes.find((n) => n.id === "name")).toEqual({ id: "name", state: "look", yes: false, n: 5, of: 5 });
     expect(r.read).toBeNull();
+    // what the page says when languages and permissions are left out
+    expect([r.known, r.notes.some((n) => n.id === "languages")]).toEqual([0, false]);
+    for (const c of "bcd") t.d.query("INSERT INTO details (id, langs, perms, hosts, read) VALUES (?, 9, '[]', '[]', ?)").run(id(c), day(0));
+    const full = (await (await ask({ ...draft, langs: "2" })).json()) as ListingPage;
+    expect([full.known, full.notes.find((n) => n.id === "languages")]).toEqual([3, { id: "languages", state: "look", mine: 2, theirs: 9, of: 3 }]);
     // a check that did not happen is no use
     expect((await ask({ term: "tab" })).status).toBe(400);
-    expect(t.s.rows<object>("SELECT feature, n FROM feature_uses")).toEqual([{ feature: "listing", n: 1 }]);
+    expect(t.s.rows<object>("SELECT feature, n FROM feature_uses")).toEqual([{ feature: "listing", n: 2 }]);
   });
   test("one in the store is not compared with itself; the scan's reading stands in when the store does not answer", async () => {
     const t = start(() => new Response("", { status: 429 }));

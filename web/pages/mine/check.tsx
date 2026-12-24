@@ -61,6 +61,7 @@ const Result = ({ p }: { p: ListingPage }) => (
     </div>
     <Notes p={p} />
     {p.others.length < LISTING.enough && <p class="meta">{p.others.length ? "Too few extensions with users have this term in their name or summary to compare with" : "No extension with users has this term in its name or summary"}</p>}
+    {p.others.length >= LISTING.enough && p.known < LISTING.enough && <p class="meta">{`Languages, permissions and privacy policies are not compared yet: the scan has read them for ${p.known} of these ${p.others.length} so far`}</p>}
     {p.others.length > 0 && <section class="chkgroup">
       <h2><span>Compared with the biggest for</span> <span translate="no">{p.term}</span></h2>
       <div class="scroll"><table>

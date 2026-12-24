@@ -1223,6 +1223,7 @@ const RULES: Rule[] = [
   [/^Last updated ([\d,]+) days? ago$/, (m) => `上次更新在 ${m[1]} 天前`],
   [/^As the store had it on (\S+)$/, (m) => `${m[1]} 读取的商店页内容`],
   [/^Compares the name, summary, languages and permissions with up to (\d+) of the biggest extensions that have the term in their name or summary\.$/, (m) => `把名字、简介、语言和权限，和名字或简介里有这个词、用户最多的插件比较，最多 ${m[1]} 个。`],
+  [/^Languages, permissions and privacy policies are not compared yet: the scan has read them for (\d+) of these (\d+) so far$/, (m) => `语言、权限和隐私政策还没法比较：这 ${m[2]} 个对照插件里，扫描目前只读到 ${m[1]} 个的这几项`],
   [/^Permissions, languages and privacy policies are kept since 22 December 2026, so some of the others may still be without them\. A part is compared once (\d+) of them are known\.$/, (m) => `权限、语言和隐私政策从 2026 年 12 月 22 日才开始保存，有些对照插件可能还没有这几项。至少知道 ${m[1]} 个时才比较。`],
   [/^Use at most (\d+) words for the term\.$/, (m) => `关键词最多 ${m[1]} 个单词。`],
   // following (src/follow.ts): the lines of what changed

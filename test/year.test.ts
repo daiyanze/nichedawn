@@ -2,11 +2,12 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { blogFiles } from "../src/blog";
+import { weeklyFiles } from "../src/report";
 import worker, { type Env } from "../src/index";
 import { ORIGIN } from "../src/summary";
 import type { Item } from "../src/types";
 import { countYear, type Year } from "../src/year";
-import { facts, shownYears, withYears, yearFile, yearListed, yearFiles, yearPath, yearUrls } from "../src/yearpage";
+import { facts, shownYears, yearFile, yearListed, yearFiles, yearPath, yearUrls } from "../src/yearpage";
 
 const tpl = await Bun.file("web/blog/index.html").text(), landing = await Bun.file("web/landing/index.html").text();
 const at = (day: string) => Date.parse(`${day}T00:00:00Z`) / 1000;
@@ -73,18 +74,25 @@ test("the pages: whole, in both languages, with a picture of their own and links
     expect(existsSync(`web/icons/${image}`), image).toBe(true);
     for (const [, id] of main.matchAll(/href="#([^"]+)"/g)) expect(main).toContain(`id="${id}"`);
   }
-  for (const p of ["/report", "/report/2025", "/report/x", "/report/en/2026"]) expect((await get(p)).status, p).toBe(404);
+  for (const p of ["/report/2025", "/report/x", "/report/en/2026"]) expect((await get(p)).status, p).toBe(404);
   expect((await get("/report/2026/")).headers.get("Location")).toBe("https://x.test/report/2026");
   expect([yearFile("/report/zh/2026"), yearPath("zh", 2026)]).toEqual(["/report/zh/2026.txt", "/report/zh/2026"]);
 });
 
-test("a report that is not open is on the staging site only, and nothing on the real one links to it", () => {
+test("a report that is not open is on the staging site only, and the bar and the footer never name one", () => {
   expect(shownYears([y], true, [])).toEqual([y]);
   expect(shownYears([y], false, [])).toEqual([]);
   expect(shownYears([y], false, [2026])).toEqual([y]);
-  expect(withYears(landing, [y])).toBe(landing);
-  expect(landing).toContain("/report/2026");
-  expect(withYears(landing, [])).not.toContain("/report/");
+  expect(landing).not.toContain("/report/");
+});
+
+test("the list of reports has a shown one first, with the weeks after it", () => {
+  const week = { from: "2026-12-14", to: "2026-12-20", scans: 7, listed: 9, new: 3, gone: 1, checked: 2, go: 0, watch: 0, top: [] };
+  const list = weeklyFiles(tpl, landing, [week], () => false, yearListed([y]))["en/index.txt"];
+  expect(list.indexOf('href="/report/2026"')).toBeGreaterThan(0);
+  expect(list.indexOf('href="/report/2026"')).toBeLessThan(list.indexOf('href="/report/2026-12-20"'));
+  expect(list).toContain('<a href="/report" aria-current="page">');
+  expect(weeklyFiles(tpl, landing, [week], () => false, yearListed([]))["en/index.txt"]).not.toContain('/report/2026"');
 });
 
 test("the blog lists a report that is shown, in both languages and in the feed", () => {
@@ -92,5 +100,5 @@ test("the blog lists a report that is shown, in both languages and in the feed",
   expect(out["en/index.txt"]).toContain('<h2><a href="/report/2026">The 2026 Chrome extension report</a></h2>');
   expect(out["zh/index.txt"]).toContain('<h2><a href="/report/zh/2026">2026 Chrome 插件年度报告</a></h2>');
   expect(out["en/feed.txt"]).toContain(`<link href="${ORIGIN}/report/2026"/>`);
-  expect(blogFiles(tpl, withYears(landing, []), none, yearListed([]))["en/index.txt"]).not.toContain("/report/");
+  expect(blogFiles(tpl, landing, none, yearListed([]))["en/index.txt"]).not.toContain("/report/");
 });

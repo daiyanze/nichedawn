@@ -28,7 +28,7 @@ import { pricingFiles } from "../src/pricing";
 import { recordFiles, recordUrls } from "../src/recordpage";
 import { weeklyFiles, weeklyUrls, type Report } from "../src/report";
 import type { Year } from "../src/year";
-import { shownYears, withYears, yearFiles, yearListed, yearUrls } from "../src/yearpage";
+import { shownYears, yearFiles, yearListed, yearUrls } from "../src/yearpage";
 import type { Payoff, TrackRecord } from "../src/record";
 import { readReports } from "./reports";
 import { patterns, writeRoutes } from "../lean/fsroutes";
@@ -77,7 +77,7 @@ console.log(`docs: ${Object.entries(docs).map(([l, d]) => `${d.length} ${l}`).jo
 const allYears = await Promise.all([...new Bun.Glob("*.json").scanSync("docs/report")].sort().reverse().map(async (f) => JSON.parse(await Bun.file(`docs/report/${f}`).text()) as Year));
 const years = shownYears(allYears, STAGING);
 for (const y of allYears) if (!years.includes(y)) for (const l of ["", "-zh"]) await rm(`public/icons/share-${y.year}${l}.png`, { force: true });
-const landingTpl = withYears(withIcons(await Bun.file("web/landing/index.html").text()), years);
+const landingTpl = withIcons(await Bun.file("web/landing/index.html").text());
 const posts: Posts = { en: toPosts(await readDocs("docs/blog/en", docVars())), zh: toPosts(await readDocs("docs/blog/zh", docVars())) };
 const plainTpl = await Bun.file("web/blog/index.html").text();
 for (const [f, text] of Object.entries(blogFiles(plainTpl, landingTpl, posts, yearListed(years)))) await Bun.write(`public/blog/${f}`, text);
@@ -183,7 +183,7 @@ if (existsSync(join(data, "index"))) {
   const read = async <T>(f: string) => (existsSync(`public/data/${f}`) ? (JSON.parse(await Bun.file(`public/data/${f}`).text()) as T | null) : null);
   const has = (t: string) => hasPage.has(t);
   for (const [f, text] of Object.entries(recordFiles(plainTpl, landingTpl, await read<TrackRecord>("record.json"), await read<Payoff>("index/payoff.json"), has))) await Bun.write(`public/record/${f}`, text);
-  for (const [f, text] of Object.entries(weeklyFiles(plainTpl, landingTpl, reports, has))) await Bun.write(`public/weekly/${f}`, text);
+  for (const [f, text] of Object.entries(weeklyFiles(plainTpl, landingTpl, reports, has, yearListed(years)))) await Bun.write(`public/report/${f}`, text);
   await Bun.write("public/llms.txt", llmsText(manual.en, posts.en, reports, years));
   console.log(`plain pages: ${manual.en.length + manual.zh.length} manual, ${reports.length} weekly report(s)`);
 }

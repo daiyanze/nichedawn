@@ -69,7 +69,7 @@ ${!b.entrants ? say("No extension with it launched in the last 120 days, so ther
     : say(`By the scan's rules, yes: the first new extension launched ${count(b.wave_days ?? 0, "day")} ago.`, `A keyword counts as late after ${J.lateDays} days, or sooner once its biggest new extension has ${num(J.lateLeader)} users.`)}
 <h2>Where do these numbers come from?</h2>
 ${say(`From names, user counts and launch dates on public Chrome Web Store pages, in the scan of ${day}.`, "The store rounds user counts, so small changes do not show.")}
-<p class="facts"><a href="/manual/verdict">How a call is made</a><a href="/record">Track record</a><a href="/weekly">Weekly report</a></p>
+<p class="facts"><a href="/manual/verdict">How a call is made</a><a href="/record">Track record</a><a href="/report">Reports</a></p>
 </section>`;
 }
 

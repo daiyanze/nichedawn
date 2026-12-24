@@ -14,7 +14,7 @@ export const INDEX = { users: 1000, listed: 20_000 };
 /** The weekly report (report.ts): how many keywords it lists, and how young the first extension of one has to be. */
 export const REPORT = { top: 10, newDays: 60 };
 
-/** The yearly reports (yearpage.ts) that are public. One that is not named here is on the staging site only: the build of the real site leaves out its page, its links and its picture. */
+/** The yearly reports (yearpage.ts) that are public. One that is not named here is on the staging site only: the build of the real site leaves out its page, its places in lists and its picture. */
 export const YEARS_OPEN: number[] = [];
 
 /** Well-known host products. The Terms page groups terms by them; the scan itself does not use this list. */

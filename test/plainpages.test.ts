@@ -7,7 +7,7 @@ import { llmsText } from "../src/llms";
 import { manualFile, manualFiles, manualUrls, type Manual } from "../src/manual";
 import type { Payoff, TrackRecord } from "../src/record";
 import { recordFiles, recordUrls } from "../src/recordpage";
-import { span, weeklyFile, weeklyFiles, weeklyUrls, weekEnd, weekReport, weeksOver } from "../src/report";
+import { movedReport, span, weeklyFile, weeklyFiles, weeklyUrls, weekEnd, weekReport, weeksOver } from "../src/report";
 import { ORIGIN } from "../src/summary";
 import { docVars } from "../web/lib/docvars";
 import { zhHref } from "../web/lib/twins";
@@ -100,13 +100,13 @@ test("the manual: a page each and a list in both languages, whose links lead to 
 });
 
 test("a link to a public page as its Chinese address, once", () => {
-  expect(["/blog", "/blog/a-post", "/manual", "/manual/verdict#x", "/record", "/weekly", "/legal/terms", "/app/record", "/manual/zh/start", "/records", "https://status.nichedawn.com"].map(zhHref))
-    .toEqual(["/blog/zh", "/blog/a-post", "/manual/zh", "/manual/zh/verdict#x", "/record/zh", "/weekly/zh", "/legal/zh/terms", "/app/record", "/manual/zh/start", "/records", "https://status.nichedawn.com/zh"]);
+  expect(["/blog", "/blog/a-post", "/manual", "/manual/verdict#x", "/record", "/report", "/legal/terms", "/app/record", "/manual/zh/start", "/records", "https://status.nichedawn.com"].map(zhHref))
+    .toEqual(["/blog/zh", "/blog/a-post", "/manual/zh", "/manual/zh/verdict#x", "/record/zh", "/report/zh", "/legal/zh/terms", "/app/record", "/manual/zh/start", "/records", "https://status.nichedawn.com/zh"]);
 });
 
 describe("the Worker", () => {
   const all = (dir: string, files: Record<string, string>) => Object.entries(files).map(([f, t]) => [`/${dir}/${f}`, t]);
-  const files: Record<string, string> = Object.fromEntries([...all("manual", manualFiles(tpl, landing, manual)), ...all("record", recordFiles(tpl, landing, rec(0), pay, () => true)), ...all("weekly", weeklyFiles(tpl, landing, [report], () => true)), ["/llms.txt", llmsText(manual.en, [], [report])]]);
+  const files: Record<string, string> = Object.fromEntries([...all("manual", manualFiles(tpl, landing, manual)), ...all("record", recordFiles(tpl, landing, rec(0), pay, () => true)), ...all("report", weeklyFiles(tpl, landing, [report], () => true)), ["/llms.txt", llmsText(manual.en, [], [report])]]);
   const env = { ASSETS: { fetch: async (r: Request) => { const f = files[new URL(r.url).pathname]; return f ? new Response(f) : new Response("<app>", { headers: { "Content-Type": "text/html" } }); } } } as unknown as Env;
   const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
   const get = (p: string) => worker.fetch(new Request(`https://x.test${p}`), env, ctx);
@@ -122,8 +122,15 @@ describe("the Worker", () => {
     }
   });
   test("other addresses there are a 404", async () => {
-    for (const p of ["/manual/nothing", "/manual/index", "/manual/en", "/record/x", "/weekly/2026-12-13", "/weekly/x"]) expect((await get(p)).status, p).toBe(404);
-    expect(weeklyFile("/weekly/zh/2026-12-20")).toBe("/weekly/zh/2026-12-20.txt");
+    for (const p of ["/manual/nothing", "/manual/index", "/manual/en", "/record/x", "/report/2026-12-13", "/report/x", "/weekly/x"]) expect((await get(p)).status, p).toBe(404);
+    expect(weeklyFile("/report/zh/2026-12-20")).toBe("/report/zh/2026-12-20.txt");
+  });
+  test("the old addresses of the weekly report lead to the new ones", async () => {
+    for (const [from, to] of [["/weekly", "/report"], ["/weekly/zh", "/report/zh"], ["/weekly/2026-12-20", "/report/2026-12-20"], ["/weekly/zh/2026-12-20/", "/report/zh/2026-12-20"]]) {
+      const r = await get(from);
+      expect([from, r.status, r.headers.get("Location")]).toEqual([from, 301, `https://x.test${to}`]);
+    }
+    expect(movedReport("/weekly/en")).toBeNull();
   });
   test("llms.txt has full addresses", async () => {
     const r = await get("/llms.txt"), text = await r.text();

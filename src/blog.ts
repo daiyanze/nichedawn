@@ -76,7 +76,7 @@ interface Page { lang: BlogLang; path: string; title: string; description: strin
 export const jsonLd = (ld: object): Raw => raw(`<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`);
 
 /** The link of the bar a page belongs to, marked: "page" on its list, "true" below it. */
-const here = (header: string, path: string) => header.replace(/<a href="(\/(?:blog|manual|record|weekly)(?:\/zh)?|\/(?:zh)?#pricing)">/g, (a, root: string) =>
+const here = (header: string, path: string) => header.replace(/<a href="(\/(?:blog|manual|record|report)(?:\/zh)?|\/(?:zh)?#pricing)">/g, (a, root: string) =>
   // the bar leads to the prices on the landing page; the page with all of them is a page below that
   root.endsWith("#pricing") ? (/^\/pricing(\/zh)?$/.test(path) ? a.replace(">", ' aria-current="true">') : a) : (path === root || (path.startsWith(`${root}/`) && !path.startsWith(`${root}/zh`)) ? a.replace(">", ` aria-current="${path === root ? "page" : "true"}">`) : a));
 

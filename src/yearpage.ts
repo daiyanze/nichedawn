@@ -5,7 +5,7 @@
  */
 import { html, raw, type Raw } from "../lean/html";
 import { BLOG_LANGS, jsonLd, page, TAG, type BlogLang } from "./blog";
-import { APP } from "./config";
+import { APP, YEARS_OPEN } from "./config";
 import { tableOf } from "./recordpage";
 import { weeklyPath } from "./report";
 import { ORIGIN } from "./summary";
@@ -42,6 +42,12 @@ export function facts(y: Year) {
     open: !y.last.endsWith("-12-31"),
   };
 }
+
+/** The reports a build shows: all of them on the staging site, on the real one only those that were opened. */
+export const shownYears = (years: Year[], staging: boolean, open = YEARS_OPEN): Year[] => years.filter((y) => staging || open.includes(y.year));
+/** The landing page's template without the links to reports that are not shown; every page takes its footer from there. */
+export const withYears = (landing: string, shown: Year[]): string =>
+  landing.replace(/<li><a href="\/report\/(\d{4})">[^<]*<\/a><\/li>/g, (li, year: string) => (shown.some((y) => y.year === Number(year)) ? li : ""));
 
 // ---------------------------------------------------------------- charts
 

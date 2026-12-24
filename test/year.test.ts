@@ -5,7 +5,7 @@ import worker, { type Env } from "../src/index";
 import { ORIGIN } from "../src/summary";
 import type { Item } from "../src/types";
 import { countYear, type Year } from "../src/year";
-import { facts, yearFile, yearFiles, yearPath, yearUrls } from "../src/yearpage";
+import { facts, shownYears, withYears, yearFile, yearFiles, yearPath, yearUrls } from "../src/yearpage";
 
 const tpl = await Bun.file("web/blog/index.html").text(), landing = await Bun.file("web/landing/index.html").text();
 const at = (day: string) => Date.parse(`${day}T00:00:00Z`) / 1000;
@@ -75,4 +75,13 @@ test("the pages: whole, in both languages, with a picture of their own and links
   for (const p of ["/report", "/report/2025", "/report/x", "/report/en/2026"]) expect((await get(p)).status, p).toBe(404);
   expect((await get("/report/2026/")).headers.get("Location")).toBe("https://x.test/report/2026");
   expect([yearFile("/report/zh/2026"), yearPath("zh", 2026)]).toEqual(["/report/zh/2026.txt", "/report/zh/2026"]);
+});
+
+test("a report that is not open is on the staging site only, and nothing on the real one links to it", () => {
+  expect(shownYears([y], true, [])).toEqual([y]);
+  expect(shownYears([y], false, [])).toEqual([]);
+  expect(shownYears([y], false, [2026])).toEqual([y]);
+  expect(withYears(landing, [y])).toBe(landing);
+  expect(landing).toContain("/report/2026");
+  expect(withYears(landing, [])).not.toContain("/report/");
 });

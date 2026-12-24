@@ -1,5 +1,5 @@
 /**
- * The weekly report: one public page a week (/weekly/<its last day>, Chinese under /weekly/zh/) with the ten new keywords that
+ * The reports (/report): the list of them all, and the weekly one: one public page a week (/report/<its last day>, Chinese under /report/zh/) with the ten new keywords that
  * moved most and a few totals of the store. The app's own week (weekly.ts, /app/week) is the last seven days and holds everything; this is a
  * calendar week, Monday to Sunday, that stays as it was once it is over, and it never holds more than the ten.
  *
@@ -10,7 +10,7 @@ import { html, raw } from "../lean/html";
 import { evidenceOfTerm, reading } from "../web/lib/reading";
 import { termsFromCsv, type Term } from "../web/lib/model";
 import { zh } from "../web/shell/zh";
-import { BLOG_LANGS, jsonLd, page, TAG, type BlogLang } from "./blog";
+import { BLOG_LANGS, jsonLd, page, TAG, type BlogLang, type Listed } from "./blog";
 import { APP, REPORT } from "./config";
 import { manualPath } from "./manual";
 import { CALLS, tableOf, termLink } from "./recordpage";
@@ -77,8 +77,8 @@ export function weekReport(to: string, scans: { day: string; meta: DayMeta; judg
 
 // ---------------------------------------------------------------- the pages
 
-export const WEEKLY = "/weekly";
-export const weeklyPath = (lang: BlogLang, day = "") => WEEKLY + (lang === "en" ? "" : `/${lang}`) + (day && `/${day}`);
+export const REPORTS = "/report";
+export const weeklyPath = (lang: BlogLang, day = "") => REPORTS + (lang === "en" ? "" : `/${lang}`) + (day && `/${day}`);
 
 const n = (v: number) => v.toLocaleString("en-US");
 const s = (v: number, one: string) => `${n(v)} ${one}${v === 1 ? "" : "s"}`;
@@ -93,7 +93,7 @@ export function span(from: string, to: string, lang: BlogLang): string {
 
 const TEXT = {
   en: {
-    name: "Weekly report", lede: "Every week, the ten new Chrome extension keywords that moved most, and what changed in the Chrome Web Store", none: "The first report comes out when this week is over",
+    name: "Reports", lede: "Every week, the ten new Chrome extension keywords that moved most, and what changed in the Chrome Web Store", yearly: "A look back at the whole year, and every week the ten new Chrome extension keywords that moved most", none: "The first report comes out when this week is over",
     title: (w: string) => `New Chrome extension keywords, ${w}`,
     about: (r: Report) => (r.top.length ? `The new keywords in Chrome extension names that moved most: ${r.top.slice(0, 3).map((x) => x.term).join(", ")}${r.top.length > 3 ? " and more" : ""}. ${s(r.new, "new extension")} joined the store.` : `${s(r.new, "new extension")} joined the Chrome Web Store and ${n(r.gone)} left it.`),
     sum: (r: Report) => `${s(r.new, "new extension")} joined the Chrome Web Store this week and ${n(r.gone)} left it. At the end of the week it listed ${n(r.listed)}. The scan judged ${s(r.checked, "keyword")}: ${n(r.go)} Build now, ${n(r.watch)} Watch, the others Skip.`,
@@ -105,7 +105,7 @@ const TEXT = {
     more: "This is the top ten. All keywords, with their trend and who is in them, are in the app.", app: "Open this week in the app", all: "All reports", newer: "Next week", older: "Week before", pager: "More reports",
   },
   zh: {
-    name: "每周报告", lede: "每周一页：变化最大的十个 Chrome 插件新关键词，以及 Chrome 应用商店的变动", none: "本周结束后发布第一份报告",
+    name: "报告", lede: "每周一页：变化最大的十个 Chrome 插件新关键词，以及 Chrome 应用商店的变动", yearly: "全年回顾，以及每周变化最大的十个 Chrome 插件新关键词", none: "本周结束后发布第一份报告",
     title: (w: string) => `Chrome 插件新关键词周报，${w}`,
     about: (r: Report) => (r.top.length ? `本周 Chrome 插件名里变化最大的新关键词：${r.top.slice(0, 3).map((x) => x.term).join("、")}${r.top.length > 3 ? "等" : ""}。商店新增 ${n(r.new)} 个插件。` : `Chrome 应用商店本周新增 ${n(r.new)} 个插件，下架 ${n(r.gone)} 个。`),
     sum: (r: Report) => `本周 Chrome 应用商店新增 ${n(r.new)} 个插件，下架 ${n(r.gone)} 个，周末时共有 ${n(r.listed)} 个。扫描判定了 ${n(r.checked)} 个关键词：“现在做”${n(r.go)} 个，“观察”${n(r.watch)} 个，其余是“跳过”。`,
@@ -120,16 +120,17 @@ const TEXT = {
 
 const both = (day = "") => ({ en: weeklyPath("en", day), zh: weeklyPath("zh", day) });
 
-/** What the build writes, by its place under public/weekly/. `reports` newest first; `has` says which keywords have a page of their own. */
-export function weeklyFiles(tpl: string, landing: string, reports: Report[], has: (term: string) => boolean): Record<string, string> {
+/** What the build writes, by its place under public/report/. `reports` newest first; `has` says which keywords have a page of their own; `years` are the yearly reports (yearpage.ts), which the list puts first. */
+export function weeklyFiles(tpl: string, landing: string, reports: Report[], has: (term: string) => boolean, years?: Record<BlogLang, Listed[]>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const l of BLOG_LANGS) {
-    const w = TEXT[l];
+    const w = TEXT[l], yearly = years?.[l] ?? [], lede = yearly.length ? w.yearly : w.lede;
+    const list = [...yearly, ...reports.map((r) => ({ day: r.to, path: weeklyPath(l, r.to), title: w.title(span(r.from, r.to, l)), description: w.about(r) }))];
     out[`${l}/index.txt`] = page(tpl, landing, {
-      lang: l, path: weeklyPath(l), title: `${w.name} | Nichedawn`, description: w.lede, alternates: both(),
+      lang: l, path: weeklyPath(l), title: `${w.name} | Nichedawn`, description: lede, alternates: both(),
       head: html`<meta property="og:type" content="website">`,
-      main: html`<header class="bghead"><h1>${w.name}</h1><p>${w.lede}</p></header>
-${reports.length ? html`<ul class="bglist">${reports.map((r) => html`<li><time datetime="${r.to}">${r.to}</time><div><h2><a href="${weeklyPath(l, r.to)}">${w.title(span(r.from, r.to, l))}</a></h2><p>${w.about(r)}</p></div></li>`)}</ul>` : html`<p class="bgnone">${w.none}</p>`}`,
+      main: html`<header class="bghead"><h1>${w.name}</h1><p>${lede}</p></header>
+${list.length ? html`<ul class="bglist">${list.map((r) => html`<li><time datetime="${r.day}">${r.day}</time><div><h2><a href="${r.path}">${r.title}</a></h2><p>${r.description}</p></div></li>`)}</ul>` : html`<p class="bgnone">${w.none}</p>`}`,
     });
     reports.forEach((r, i) => {
       const path = weeklyPath(l, r.to), title = w.title(span(r.from, r.to, l)), newer = reports[i - 1], older = reports[i + 1];
@@ -163,8 +164,11 @@ ${newer || older ? html`<nav class="docpager" aria-label="${w.pager}">${step(new
 export const weeklyUrls = (reports: Report[]): { path: string; day?: string }[] =>
   reports.length ? BLOG_LANGS.flatMap((l) => [{ path: weeklyPath(l), day: reports[0].to }, ...reports.map((r) => ({ path: weeklyPath(l, r.to), day: r.to }))]) : [];
 
-/** The file under public/ that answers an address, or null when it is no report's. */
+/** Where an address of the weekly report from before it stood with the others (/weekly, until December 2026) leads now, or null. */
+export const movedReport = (pathname: string): string | null => (/^\/weekly(?:\/zh)?(?:\/\d{4}-\d{2}-\d{2})?\/?$/.test(pathname) ? pathname.replace("/weekly", REPORTS).replace(/\/$/, "") : null);
+
+/** The file under public/ that answers the list's address or a weekly report's, or null. */
 export function weeklyFile(pathname: string): string | null {
-  const m = pathname.match(/^\/weekly(?:\/(zh))?(?:\/(\d{4}-\d{2}-\d{2}))?$/);
-  return m && `${WEEKLY}/${m[1] ?? "en"}/${m[2] ?? "index"}.txt`;
+  const m = pathname.match(/^\/report(?:\/(zh))?(?:\/(\d{4}-\d{2}-\d{2}))?$/);
+  return m && `${REPORTS}/${m[1] ?? "en"}/${m[2] ?? "index"}.txt`;
 }

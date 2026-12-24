@@ -227,7 +227,7 @@ html[lang="zh-CN"] .lpprices>[lang="en"],html:not([lang="zh-CN"]) .lpprices>[lan
 }
 /* a narrow window keeps the links that fit on one line */
 @media (max-width:1100px){.lpnav a:is([href*="#side-panel"],[href="/app/agent"],[href^="https://github.com/"]){display:none}.lptop .cta{white-space:nowrap}}
-@media (max-width:880px){.lpnav a[href^="/weekly"]{display:none}}
+@media (max-width:880px){.lpnav a[href^="/report"]{display:none}}
 @media (max-width:760px){
  /* a phone has room for one link of the bar: the prices, while there are any */
  .lpnav{margin-right:0}.lpnav a:not([href$="#pricing"]){display:none}.lpnav:not(:has([href$="#pricing"])){display:none}.lptop .brand{margin-right:auto}.lpnav a{display:inline-flex;align-items:center;min-height:44px}

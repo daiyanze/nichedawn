@@ -3,7 +3,7 @@
  * file does not know needs a login: a new path is closed until someone opens it here on purpose.
  *
  * Open to everyone: the landing page, the app's shell (it is the same for all and holds no data), the public summaries of
- * the term and extension pages (written into that shell), the form for corrections and removals, the extensions people built (wins.ts), who sponsors the site and the form to become one (closed inside sponsors.ts until it is opened), the link in a mail that stops such mails, the User Manual, the plain page of the track record, the weekly and the yearly report, the blog, the terms and the privacy policy, what Pro costs (pro.ts, not there until it is sold), where Stripe says that something was paid (every message is signed), whether the site is up (/api/health, and /status that leads to the status page), which version of it is up (/api/live), robots.txt, llms.txt, the sitemap, icons, code and styles.
+ * the term and extension pages (written into that shell), the form for corrections and removals, the extensions people built (wins.ts), who sponsors the site and the form to become one (closed inside sponsors.ts until it is opened), the link in a mail that stops such mails, the User Manual, the plain page of the track record, the reports (and their old address, /weekly), the blog, the terms and the privacy policy, what Pro costs (pro.ts, not there until it is sold), where Stripe says that something was paid (every message is signed), whether the site is up (/api/health, and /status that leads to the status page), which version of it is up (/api/live), robots.txt, llms.txt, the sitemap, icons, code and styles.
  */
 import { APP } from "./config";
 
@@ -20,7 +20,7 @@ const FILES = /^\/(manifest\.webmanifest|robots\.txt|sitemap\.xml|llms\.txt|inte
 const FOLDERS = /^\/(docs|icons|icon|panel|blog|legal|manual|record|weekly|report)\/[\w./-]*$/;
 
 /** The first pages of the plain folders. */
-const PLAIN = new Set(["/zh", "/pricing", "/pricing/zh", "/status", "/blog", "/manual", "/record", "/weekly"]);
+const PLAIN = new Set(["/zh", "/pricing", "/pricing/zh", "/status", "/blog", "/manual", "/record", "/report", "/weekly"]);
 
 export function needs(path: string): Need {
   // The file store reads "%2f" and "%64ata" as the letters they stand for, and none of our addresses has a "%":

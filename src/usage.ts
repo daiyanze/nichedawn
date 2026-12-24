@@ -13,7 +13,7 @@ const HOUR = 3600_000;
 const ROBOT = /bot\b|crawl|spider|slurp/i;
 
 /** The feature a request is a use of, as the site's own counts take it: robots are left out. */
-export const featureOf = (req: Request, url: URL): Feature | null => (req.method !== "GET" || ROBOT.test(req.headers.get("User-Agent") ?? "") ? null : useAt(req, url));
+export const featureOf = (req: Request, url: URL): Feature | null => ((req.method !== "GET" && url.pathname !== "/api/listing") || ROBOT.test(req.headers.get("User-Agent") ?? "") ? null : useAt(req, url));
 
 export function used(env: UsageEnv, feature: Feature, tool = "") {
   try { env.USAGE?.writeDataPoint({ indexes: [feature], blobs: [feature, tool] }); } catch (e) { console.error("usage:", e); }

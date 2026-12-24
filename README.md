@@ -53,11 +53,13 @@ The landing page is at `/`; every page of the app lives under `/app`, with Today
 - **Term page** at `/app/term?t=<term>`. One page per term: timing, who is there, what they leave open, the words rivals use, all read off the store data. A trend chart shows one measure day by day (users of new entrants, new entrants, leader users or early score) over a band with the term's status on each scanned day, and lists the days the status changed. Term names across the site lead here.
 - **Prototype prompt.** One button on every brief copies a prompt for a coding agent (Claude Code, Cursor, …) with the term, the rivals and the limits that keep a new extension reviewable.
 - **Wins** at `/app/wins`. Extensions people built from a term found here, sent in by their authors and looked at by an administrator before they are shown, with their users day by day. Open to everybody.
+- **Launch helper** at `/app/launch`. Where to tell people about a new extension, the rules of each place with the day they were read, and a prompt for an AI of your own that helps with the text. It runs in the browser: nothing typed there is sent, and the site calls no AI. The places are a list in [`src/launch.ts`](src/launch.ts). Open to everybody; another page can fill it in with `?name=&words=&term=&link=&site=`.
 - **Openings.** A term is flagged when its biggest extension left the store, has had no update for a year, or is rated under 3.5.
 - **Track record** at `/app/record`. Every term the scan flagged, with its leader's users 7, 30 and 90 days later, hits and misses alike, and a table of what entrants got by how late they launched. Nothing on it is picked by hand.
 - **Replay** at `/app/replay`. The term finder run on the past year from the store as it is today: what it would have found, and what became of it.
 - **Port gaps** at `/app/ports`. Terms with users on Chrome that few or no Firefox add-ons cover, from a daily read of Mozilla's add-ons API.
 - **Warning signs** at `/app/signals`. Big extensions that lose users, ask for new permissions, change publisher name, drop in rating, go a year without an update or are still on Manifest V2.
+- **My extensions** at `/app/mine`. Put your own extensions on a list and see every day how their users compare with the extensions launched in the same days. `/app/mine/check` compares a listing, or a draft that is not in the store yet, with the biggest extensions of its term.
 - **Following** at `/app/following`. Follow terms and extensions and see what changed for them, with a feed of your own list. The scan checks followed terms every day.
 - **This week** at `/app/week`. The last seven days on one page: new Build now and Watch terms, the leaders that grew most, the openings.
 - **Extensions** at `/app/items`. Every extension on four tabs: all of them, new listings, ones that left, and ones gaining users. Look up any extension the scan has read by name, id or store address, and see its user counts over time. Extension lists show each one's icon and the day its user count was read.
@@ -65,7 +67,7 @@ The landing page is at `/`; every page of the app lives under `/app`, with Today
 - **Alerts.** An Atom feed at `/feed.xml`, plus an optional daily Slack message and e-mail, for terms that became Build now or Watch and for new openings.
 - **MCP endpoint and downloads.** `/mcp` lets an AI assistant read the scan and run the instant check, with a personal token; `/app/export` lists every file (CSV and JSON) you can download.
 - **Chrome side panel.** While you search the store, it shows the reading of the term you searched. It lives in [`extension/`](extension/README.md).
-- **Accounts and Pro.** Log in with Google, GitHub or a code by e-mail. Pro raises the daily limits, for a day, a month or a year; the prices are at `/pricing`.
+- **Accounts and Pro.** Log in with Google, GitHub or a code by e-mail. Pro raises the daily limits, for a day, a month or a year; the prices are on the landing page (`/#pricing`), with every limit at `/pricing`.
 - **Shareable filters.** Every filter lives in the URL.
 - **Works like a desktop app.** A fixed window with a rail that folds to icons and can be resized, a command palette (Cmd/Ctrl+K), keyboard shortcuts for every page, and no blank screen between pages. It can be installed as an app from Chrome, Edge or Safari; see [Using the site](#using-the-site).
 - **English and 中文**, picked from the language menu in the rail and kept on the device.
@@ -275,13 +277,14 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests (lean's 
 │   ├── rules.ts          who may use each feature and how often a day (features.ts lists the features)
 │   ├── home.ts           the site's own address, and the redirect from its earlier ones
 │   ├── auth.ts           logging in; account.ts the account API, tokens.ts personal tokens
-│   ├── pro.ts            Pro: buying it, refunds; prosub.ts the subscription, pricing.ts the page with the prices
+│   ├── pro.ts            Pro: buying it, refunds; prosub.ts the subscription, pricing.ts the prices on the landing page and /pricing
 │   ├── admin.ts          the admin pages' answers
 │   ├── today.ts          the lists of the Today page
 │   ├── signals.ts        warning signs on big extensions
 │   ├── amo.ts, stores.ts Firefox add-ons, and the terms open there
 │   ├── follow.ts, follows.ts  what a visitor follows, its feed, and the copy kept with the account
 │   ├── wins.ts           the Wins page: what people send in, and the admin's answers
+│   ├── launch.ts         the launch helper: the places, their rules and the prompts
 │   ├── replay.ts         the term finder run on the past year
 │   ├── summary.ts        the public summary of a term's and an extension's page
 │   ├── blog.ts, manual.ts, report.ts, recordpage.ts, legal.ts, landing.ts, llms.ts  the plain pages the build writes
@@ -478,7 +481,7 @@ The addresses in the secret `ADMIN_EMAILS` are administrators once they log in; 
 
 ### Pro
 
-Pro raises the daily limits and takes the sponsors off the page. It is sold in two ways, each opened and priced by an administrator at `/app/admin/pro`: in US dollars by card, as a monthly or yearly subscription or a single day ([`src/prosub.ts`](src/prosub.ts)), and in yuan with Alipay or WeChat Pay, for a day, 30 days or a year, which does not renew itself ([`src/pro.ts`](src/pro.ts)). Payment runs on Stripe's pages; Stripe reports it to `/api/stripe`. Until one of the ways is opened there is no `/pricing` page and nothing on the site mentions Pro.
+Pro raises the daily limits and takes the sponsors off the page. It is sold in two ways, each opened and priced by an administrator at `/app/admin/pro`: in US dollars by card, as a monthly or yearly subscription or a single day ([`src/prosub.ts`](src/prosub.ts)), and in yuan with Alipay or WeChat Pay, for a day, 30 days or a year, which does not renew itself ([`src/pro.ts`](src/pro.ts)). Each length can be taken off sale there too: the pricing table has a column for a free account and one for each length that is sold. Payment runs on Stripe's pages; Stripe reports it to `/api/stripe`. Until one of the ways is opened there is no `/pricing` page and nothing on the site mentions Pro. The staging site has no real key, so it shows the first prices to look at, and sells nothing.
 
 ### Removal requests
 
@@ -509,16 +512,17 @@ The status page is a Worker of its own, `nichedawn-status` ([`src/status`](src/s
 The branch `develop` has a site of its own, the Worker `nichedawn-staging` ([`staging.jsonc`](staging.jsonc)), to try changes before they go live. [`staging.yml`](.github/workflows/staging.yml) uploads it on every push to `develop`.
 
 1. Branch from `develop` and open the pull request against `develop`. Merged, it is on the staging site a few minutes later.
-2. To go live, open a pull request from `develop` to `main` and merge it with a merge commit. Squashing would make the two branches disagree about what is already in.
+2. To go live, copy `develop` to a branch `go-live` (`git push origin origin/develop:refs/heads/go-live`), open a pull request from it to `main` and merge that with a merge commit. The copy is there because GitHub deletes a merged branch, which must not be `develop`; squashing would make the two branches disagree about what is already in.
 3. An urgent fix can go straight to `main`. Merge `main` back into `develop` afterwards.
 
 What it shares with the real site is the code and the data repository, which it only reads. The rest is its own:
 
-- **Databases.** `nichedawn-staging` starts as a copy of the weekly backup, or of the data repository when there is none, and gets the days it lacks with each upload ([`scripts/staging.ts`](scripts/staging.ts)). Run the workflow by hand with `reseed` to fill it anew. `nichedawn-accounts-staging` starts empty, and new migrations run there first.
-- **Who gets in.** Everything needs the password in the secret `STAGING_PASSWORD`, or `VIEW_PASSWORD` when that is not set (any user name). Without either it stays closed.
-- **What it cannot do** ([`src/staging.ts`](src/staging.ts)). Mail goes to `ADMIN_EMAILS` and `ALERT_EMAIL_TO` only, with "[staging]" before the subject. A Stripe key that is not a test key is ignored. There are no daily jobs, no usage counts, and no login with Google or GitHub: use a code by e-mail.
+- **Databases.** `nichedawn-staging` starts as a copy of the weekly backup, or of the data repository when there is none, and gets the days it lacks with each upload ([`scripts/staging.ts`](scripts/staging.ts)). Run the workflow by hand with `reseed` to fill it anew. `nichedawn-accounts-staging` starts without anybody's account, and new migrations run there first. What is set on the admin pages (limits, prices) is copied from the real site once and can then be changed there; `reseed` copies it again.
+- **Logging in.** A code by e-mail works at once. Google and GitHub need OAuth apps of their own (`STAGING_LOGIN_…` under [Secrets](#secrets)), so the real site's keys stay off staging.
+- **Who gets in.** Whoever the Cloudflare Access application in front of `staging.nichedawn.com` lets in; there is no password. The Worker checks the signature of Access itself, with `ACCESS_TEAM` and `ACCESS_AUD` in `staging.jsonc`, so its `workers.dev` address is closed, and so is everything while those two are empty. Only `/api/stripe` and `/api/health` answer there without it.
+- **What it cannot do** ([`src/staging.ts`](src/staging.ts)). Mail goes to `ADMIN_EMAILS` and `ALERT_EMAIL_TO` only, with "[staging]" before the subject. A Stripe key that is not a test key is ignored. There are no daily jobs and no usage counts.
 
-It has no scan of its own, so between uploads its newest day stands still. An MCP client reaches it with the password as HTTP Basic and its token in the address (`/mcp?k=nd_…`).
+It has no scan of its own, so between uploads its newest day stands still. MCP clients, feed readers and the extension cannot pass Access: try those with `bun run dev`.
 
 ### Secrets
 
@@ -536,8 +540,8 @@ Set under repository **Settings → Secrets and variables → Actions** (needed 
 | `RUN_JOBS_TOKEN` (optional) | a fine-grained GitHub token for this repository with Actions read and write: the admin pages can then start a scan, the Firefox comparison, a site update or a backup |
 | `ANALYTICS_TOKEN` (optional) | a Cloudflare API token with Account Analytics Read and nothing else: the visitors page of the admin then shows the visits Cloudflare Web Analytics counted ([`src/visits.ts`](src/visits.ts)) |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (optional) | taking payments for Pro (see [Pro](#pro)); without them nobody can buy it |
-| `STAGING_PASSWORD` (optional) | the password of the [staging site](#staging); without it that is `VIEW_PASSWORD` |
-| `STAGING_STRIPE_SECRET_KEY`, `STAGING_STRIPE_WEBHOOK_SECRET` (optional) | Stripe's test keys, to try payments on the staging site |
+| `STAGING_LOGIN_GOOGLE_ID`, `STAGING_LOGIN_GOOGLE_SECRET`, `STAGING_LOGIN_GITHUB_ID`, `STAGING_LOGIN_GITHUB_SECRET` (optional) | the same on the staging site, from OAuth apps with the callback addresses `https://staging.nichedawn.com/api/auth/callback/google` and `…/callback/github` |
+| `STAGING_STRIPE_SECRET_KEY`, `STAGING_STRIPE_WEBHOOK_SECRET` (optional) | the keys of a Stripe sandbox, to try payments on the staging site; its webhook goes to `/api/stripe` at the `workers.dev` address |
 | `CWS_KEY`, variables `CWS_ITEM` and `CWS_PUBLISHER` (optional) | sending new versions of the extension to the Chrome Web Store ([how](extension/README.md#publish-a-new-version)) |
 | `DATA_REPO` (variable, optional) | the data repository as `owner/name` (default `daiyanze/nichedawn-data`) |
 

@@ -1,6 +1,6 @@
 /**
  * What the scan takes from the accounts: the terms people follow (src/follows.ts), to check every day, and the extensions on
- * the Wins page (src/wins.ts), to read every day. Only the terms and ids are asked for, not whose they are, and the files are
+ * the Wins page (src/wins.ts) and on people's own lists (src/mine.ts), to read every day. Only the terms and ids are asked for, not whose they are, and the files are
  * not in the data folder, whose files are kept and published. The log of a run can be read by anyone, so it says how many
  * there are and nothing else.
  *
@@ -8,10 +8,11 @@
  */
 import { mkdir } from "node:fs/promises";
 import { FOLLOWED_SQL } from "../src/follows";
+import { MINE_SQL } from "../src/mine";
 import { WINS_SQL } from "../src/wins";
 import { d1 } from "./d1";
 
-const FOLLOWED = ".wrangler/followed.json", WINS = ".wrangler/wins.json";
+const FOLLOWED = ".wrangler/followed.json", WINS = ".wrangler/wins.json", MINE = ".wrangler/mine.json";
 
 const list = async (path: string): Promise<string[]> => {
   const f = Bun.file(path);
@@ -20,6 +21,7 @@ const list = async (path: string): Promise<string[]> => {
 /** The lists `bun run followed` wrote; none when it did not run. */
 export const readFollowed = (path = FOLLOWED) => list(path);
 export const readWins = (path = WINS) => list(path);
+export const readMine = (path = MINE) => list(path);
 
 if (import.meta.main) {
   const ask = async (command: string, what: string): Promise<string[]> => {
@@ -31,9 +33,10 @@ if (import.meta.main) {
       return [];
     }
   };
-  const terms = await ask(FOLLOWED_SQL, "followed terms"), wins = await ask(WINS_SQL, "extensions on the Wins page");
+  const terms = await ask(FOLLOWED_SQL, "followed terms"), wins = await ask(WINS_SQL, "extensions on the Wins page"), mine = await ask(MINE_SQL, "extensions on people's own lists");
   await mkdir(".wrangler", { recursive: true });
   await Bun.write(FOLLOWED, JSON.stringify(terms));
   await Bun.write(WINS, JSON.stringify(wins));
-  console.log(`followed terms: ${terms.length}, extensions on the Wins page: ${wins.length}`);
+  await Bun.write(MINE, JSON.stringify(mine));
+  console.log(`followed terms: ${terms.length}, extensions on the Wins page: ${wins.length}, on people's own lists: ${mine.length}`);
 }

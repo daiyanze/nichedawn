@@ -1,9 +1,11 @@
-// The staging copy: shares nothing with the real site, is never open, mails nobody outside, takes no real money. No network.
+// The staging copy: shares nothing with the real site, opens only through Cloudflare Access, mails nobody outside, takes no real money. No network.
+import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import worker, { type Env } from "../src/index";
 import { sendMail, type MailBinding } from "../src/mail";
-import { staged } from "../src/staging";
-import { backupDays, missing } from "../scripts/staging";
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
+import { staged, stopped } from "../src/staging";
+import { backupDays, missing, settingsSql } from "../scripts/staging";
 
 const config = async (f: string) => (await import(`../${f}`)).default as Record<string, any>;
 const ask = (path: string, env: object, init?: RequestInit) => worker.fetch!(new Request(`https://staging.test${path}`, init) as never, env as Env, { waitUntil() {} } as never);
@@ -20,7 +22,7 @@ describe("staging.jsonc", () => {
       for (const x of copy[list]) expect(real[list].map((y: any) => y[shared])).not.toContain(x[shared]);
     }
     expect(copy.name).not.toBe(real.name);
-    expect(copy.vars).toEqual({ ...real.vars, STAGE: "staging" });
+    expect(copy.vars).toMatchObject({ ...real.vars, STAGE: "staging" });
     expect(copy.triggers.crons).toEqual([]);
     expect(copy.analytics_engine_datasets).toBeUndefined();
     expect(copy.analytics).toBeUndefined();
@@ -28,14 +30,34 @@ describe("staging.jsonc", () => {
 });
 
 describe("the staging site", () => {
-  test("is closed without a password, and asks for it once there is one", async () => {
-    for (const p of ["/", "/robots.txt", "/app", "/api/me"]) expect((await ask(p, { STAGE: "staging" })).status).toBe(503);
-    expect((await ask("/app", { STAGE: "staging", VIEW_PASSWORD: "s" })).status).toBe(401);
+  test("is closed until Access is set up, and to whoever does not come through it", async () => {
+    for (const p of ["/", "/robots.txt", "/app", "/api/me"]) {
+      expect((await ask(p, { STAGE: "staging", VIEW_PASSWORD: "s" })).status).toBe(503);
+      expect((await ask(p, { STAGE: "staging", ACCESS_TEAM: "t", ACCESS_AUD: "a" })).status).toBe(403);
+    }
   });
-  test("hears Stripe, which has no password but signs what it says", async () => {
-    const r = await ask("/api/stripe", { STAGE: "staging", VIEW_PASSWORD: "s" }, { method: "POST", body: "{}" });
-    expect(r.status).toBe(404); // no webhook secret here: the address answered, not the password
-    expect((await ask("/api/stripe/x", { STAGE: "staging", VIEW_PASSWORD: "s" }, { method: "POST" })).status).toBe(401);
+  test("lets in what Access signed for this site and nothing else", async () => {
+    const ours = await generateKeyPair("RS256"), other = await generateKeyPair("RS256");
+    const keys = createLocalJWKSet({ keys: [{ ...(await exportJWK(ours.publicKey)), kid: "1", alg: "RS256" }] });
+    const env = { STAGE: "staging", ACCESS_TEAM: "team", ACCESS_AUD: "aud" };
+    const through = async (o: { iss?: string; aud?: string; exp?: string; key?: CryptoKey }) => {
+      const jwt = await new SignJWT({ email: "me@x.test" }).setProtectedHeader({ alg: "RS256", kid: "1" }).setIssuer(o.iss ?? "https://team.cloudflareaccess.com").setAudience(o.aud ?? "aud").setIssuedAt().setExpirationTime(o.exp ?? "1h").sign(o.key ?? ours.privateKey);
+      return (await stopped(new Request("https://staging.test/app", { headers: { "Cf-Access-Jwt-Assertion": jwt } }), env, keys))?.status ?? "in";
+    };
+    expect(await through({})).toBe("in");
+    expect(await through({ aud: "another site" })).toBe(403);
+    expect(await through({ iss: "https://other.cloudflareaccess.com" })).toBe(403);
+    expect(await through({ exp: "-1h" })).toBe(403);
+    expect(await through({ key: other.privateKey })).toBe(403);
+    expect((await stopped(new Request("https://staging.test/app", { headers: { "Cf-Access-Jwt-Assertion": "x.y.z" } }), env, keys))?.status).toBe(403);
+  });
+  test("hears Stripe, which signs what it says, and tells whether it is up", async () => {
+    const env = { STAGE: "staging", ACCESS_TEAM: "t", ACCESS_AUD: "a" };
+    const r = await ask("/api/stripe", env, { method: "POST", body: "{}" });
+    expect([r.status, await r.json()]).toEqual([404, { error: "Not found." }]); // no webhook secret here: the address itself answered
+    // not asked for real: the answer is kept a few seconds, and test/status.test.ts may run next
+    expect(await stopped(new Request("https://staging.test/api/health"), env)).toBeNull();
+    expect((await ask("/api/stripe/x", env, { method: "POST" })).status).toBe(403);
   });
   test("mails only administrators and the alert address, and says where from", async () => {
     const out: string[] = [];
@@ -59,6 +81,13 @@ describe("the staging site", () => {
 });
 
 describe("its data", () => {
+  test("takes the settings of the admin pages over the ones it has", () => {
+    const db = new Database(":memory:");
+    db.run("CREATE TABLE settings (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID");
+    db.run("INSERT INTO settings VALUES ('rules', '{\"on\":false}', 1)");
+    db.run(settingsSql([{ key: "rules", value: '{"on":true}', at: 2 }, { key: "pro", value: `{"note":"it's"}`, at: 3 }]));
+    expect(db.query("SELECT * FROM settings ORDER BY key").all()).toEqual([{ key: "pro", value: `{"note":"it's"}`, at: 3 }, { key: "rules", value: '{"on":true}', at: 2 }]);
+  });
   test("adds the days it does not have, oldest first", () => {
     expect(missing(["2026-12-22", "2026-12-20", "notes", "2026-12-21"], "2026-12-20")).toEqual(["2026-12-21", "2026-12-22"]);
     expect(missing(["2026-12-22", "2026-12-21"], null)).toEqual(["2026-12-21", "2026-12-22"]);

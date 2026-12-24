@@ -11,6 +11,7 @@
  * /legal/terms and /legal/privacy are made the same way (legal.ts), and so are the pages for readers from a search engine or an AI answer:
  * /manual (manual.ts), /record (recordpage.ts), /weekly (report.ts) and /llms.txt (llms.ts).
  * /api/request takes a publisher's request to have an entry corrected or removed (requests.ts).
+ * /api/mine is the extensions on a person's own list beside those launched in the same days (mine.ts), and /api/listing compares one, or a draft, with the biggest of its term (listing.ts).
  * /api/wins is the extensions people built from a term here, as they sent them in (wins.ts).
  * /pricing says what Pro costs (pricing.ts), and /api/stripe hears from Stripe that it was paid (pro.ts).
  * /api/sponsor* is who sponsors the site, and how to become one (sponsors.ts).
@@ -37,17 +38,19 @@ import { itemSummary, ORIGIN, termSummary, withSummary, type Summary } from "./s
 import { agentMarkdown, TOKEN } from "./agent";
 import { blogFile } from "./blog";
 import { legalFile } from "./legal";
-import { pricingFile, pricingLang, pricingPage } from "./pricing";
-import { isSelling, offerFor, stripeHook, sweepPro, type ProEnv } from "./pro";
+import { landingPrices, pricingFile, pricingLang, pricingPage } from "./pricing";
+import { isSelling, offerFor, openOffer, stripeHook, sweepPro, type ProEnv } from "./pro";
 import { withSelling } from "./selling";
 import { manualFile, MANUAL } from "./manual";
 import { recordFile, RECORD_PAGE } from "./recordpage";
 import { weeklyFile } from "./report";
 import { signals } from "./signals";
 import { sponsorApi, sponsorOverdue, sweepSponsors } from "./sponsors";
-import { storePage } from "./storepage";
+import { busyKey, setBusy, storePage, storeReader } from "./storepage";
 import { mailOff, sweepMailings } from "./mailing";
 import { sweepWins, winsPage } from "./wins";
+import { checkListing, ListingError } from "./listing";
+import { minePage } from "./mine";
 import { overdue, requestApi, sweepRequests } from "./requests";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
 import { featuresOf, useAt } from "./features";
@@ -63,7 +66,7 @@ import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { alarm } from "./alarm";
 import { counted, monitor, sweepTraffic, tally } from "./traffic";
-import { staged, unlocked, type StageEnv } from "./staging";
+import { staged, stopped, type StageEnv } from "./staging";
 import { announce, live, type UpdatesEnv } from "./updates";
 import { featureOf, used } from "./usage";
 import { send, watch, type WatchEnv } from "./watch";
@@ -217,9 +220,6 @@ async function followFeed(req: Request, url: URL, env: Env, ctx: ExecutionContex
 /** One store page for the instant check: names only, as in the daily scan. */
 const detail = async (id: string): Promise<Item | null> => { const x = await storePage(id); return x && { ...x, desc: null }; };
 
-/** Set for CHECK.busyMinutes after the store throttled a check; per Cloudflare location, like the cache. */
-const busyKey = (origin: string) => new Request(`${origin}/_internal/store-busy`);
-
 async function check(raw: string, env: Env, origin: string, ctx?: ExecutionContext): Promise<CheckResult> {
   const term = cleanTerm(raw);
   const index = await json<{ day: string; shards: number }>(env, origin, "/data/names/index.json", { day: "", shards: 0 });
@@ -242,7 +242,7 @@ async function check(raw: string, env: Env, origin: string, ctx?: ExecutionConte
   if (out.busy && !cooling) {
     tally(env)?.add("store");
     console.warn(`store throttled the instant check for "${term}"; no store reads for ${CHECK.busyMinutes} minutes`);
-    saves.push(caches.default.put(busyKey(origin), new Response("1", { headers: { "Cache-Control": `max-age=${CHECK.busyMinutes * 60}` } })));
+    saves.push(setBusy(origin));
   }
   const save = Promise.all(saves);
   if (ctx) ctx.waitUntil(save);
@@ -355,7 +355,7 @@ async function whoWasLimited(req: Request, url: URL, env: Env) {
 async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const away = moved(req);
   if (away) return away;
-  const closed = unlocked(env);
+  const closed = await stopped(req, env);
   if (closed) return closed;
   // On a copy with a password: the install manifest and the app icons say nothing about the data, and a browser
   // fetches them without the password when it installs the site as an app, so they are served before it is asked for.
@@ -366,8 +366,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     const rules = await (await env.ASSETS.fetch(new Request(origin + pathname))).text();
     return new Response(`${rules.trimEnd()}\n\nSitemap: ${origin}/sitemap.xml\n`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
   }
-  // Stripe has no password; it signs its messages (stripe.ts)
-  if (!authorized(req, env) && new URL(req.url).pathname !== "/api/stripe")
+  if (!authorized(req, env))
     return new Response("Password required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="nichedawn"' } });
   const url = new URL(req.url);
   const over = await limited(req, url.pathname, env);
@@ -423,6 +422,19 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   return withCookies(res, caller?.cookies ?? []);
 }
 
+/** The listing check (listing.ts). What was typed comes in the body and is not kept. */
+async function listing(req: Request, url: URL, env: Env): Promise<Response> {
+  const none = { "Cache-Control": "no-store" };
+  if (req.method !== "POST") return Response.json({ error: "Use POST." }, { status: 405, headers: none });
+  const b: unknown = await req.json().catch(() => null);
+  try {
+    return Response.json(await checkListing(env.DB, b && typeof b === "object" ? (b as Record<string, unknown>) : {}, storeReader(env, url.origin)), { headers: none });
+  } catch (e) {
+    if (e instanceof ListingError) return Response.json({ error: e.message }, { status: e.status, headers: none });
+    throw e;
+  }
+}
+
 /** Counts one use of a feature by an MCP call, or says why not. */
 type Spend = (feature: Feature, tool?: string) => Promise<void>;
 
@@ -464,6 +476,8 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
     }
   }
   if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
+  if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
+  if (url.pathname === "/api/listing") return listing(req, url, env);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
   if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
   if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx, spend).map((t) => ({ ...t, run: async (a) => { await spend("mcp", t.name); return t.run(a); } })));
@@ -481,8 +495,9 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname.startsWith("/data/")) return (await file(env, url.origin, url.pathname)) ?? new Response("Not found", { status: 404 });
   // the landing page, and the Chinese one: plain HTML the build wrote (src/landing.ts)
   if (url.pathname === "/" || url.pathname === "/zh") {
-    const page = await env.ASSETS.fetch(new Request(url.origin + (url.pathname === "/" ? "/landing" : "/landing-zh")));
-    return new Response(withSelling(await page.text(), await isSelling(env)).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
+    const zh = url.pathname === "/zh", [page, offer] = await Promise.all([env.ASSETS.fetch(new Request(url.origin + (zh ? "/landing-zh" : "/landing"))), openOffer(env)]);
+    const text = landingPrices(withSelling(await page.text(), !!offer), zh ? "zh" : "en", offer, offer && (await rulesOf(env)).rules);
+    return new Response(text.replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
   }
   // the blog, the manual, the track record, the weekly report, the terms and the privacy policy: pages and a feed the build wrote, with a stand-in for the site's own address in them
   if (/^\/(blog|manual|record|weekly)\//.test(url.pathname) && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\/+$/, "") + url.search, 301);
@@ -496,7 +511,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   const prices = pricingLang(url.pathname);
   if (prices) {
     // before it is sold only an administrator sees the page, so nobody may keep a copy of it
-    const c = await identify(req, url, env, "open").catch(() => null), offer = await offerFor(env, c), frame = offer && (await file(env, url.origin, pricingFile(prices)));
+    const c = await identify(req, url, env, "open").catch(() => null), offer = (await offerFor(env, c)) ?? (await openOffer(env)), frame = offer && (await file(env, url.origin, pricingFile(prices)));
     if (!offer || !frame) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
     const body = pricingPage(withSelling(await frame.text(), await isSelling(env)).replaceAll(ORIGIN, url.origin), prices, offer, (await rulesOf(env)).rules, url.searchParams.get("pay"));
     return withCookies(new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache", ...(offer.once?.open || offer.sub?.open ? {} : { "X-Robots-Tag": "noindex" }) } }), c?.cookies ?? []);

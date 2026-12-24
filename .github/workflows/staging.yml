@@ -1,14 +1,14 @@
 name: staging
 # Uploads the branch develop to the staging site (staging.jsonc; README, "Staging"): on every push to develop, or by hand from that
 # branch. A workflow of its own, not a switch in deploy.yml, so a mistake here cannot reach the real site. It reads the real
-# site's data and writes only to the staging Worker and its two databases.
+# site's data and admin settings and writes only to the staging Worker and its two databases.
 on:
   push:
     branches: [develop]
   workflow_dispatch:
     inputs:
       reseed:
-        description: Empty the scan's staging database and fill it again from the newest backup
+        description: Fill the scan's staging database again from the newest backup, and take the admin settings of the real site again
         type: boolean
         default: false
 concurrency: staging
@@ -43,27 +43,45 @@ jobs:
           RESEED: ${{ inputs.reseed && '--reseed' || '' }}
         run: bun run staging:data data $RESEED
       - name: Bring the staging accounts database up to date
-        # new migrations run here before they ever meet the real accounts
+        # new migrations run here before they ever meet the real accounts; the settings of the admin pages come from the real site
         env:
           SITE_ENV: staging
-        run: bun run accounts
+          RESEED: ${{ inputs.reseed && '--reseed' || '' }}
+        run: bun run accounts $RESEED
       - env:
           SITE_ENV: staging
-        run: bun run staging:deploy
+        run: |
+          set -o pipefail
+          bun run staging:deploy | tee deploy.log
       - name: Give the Worker its keys
-        # only what staging may have: no Google or GitHub login, no key that starts jobs, and Stripe's test keys
+        # only what staging may have: OAuth apps of its own for Google and GitHub, Stripe's test keys, and no key that starts jobs
         env:
-          VIEW_PASSWORD: ${{ secrets.STAGING_PASSWORD || secrets.VIEW_PASSWORD }}
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
           ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+          LOGIN_GOOGLE_ID: ${{ secrets.STAGING_LOGIN_GOOGLE_ID }}
+          LOGIN_GOOGLE_SECRET: ${{ secrets.STAGING_LOGIN_GOOGLE_SECRET }}
+          LOGIN_GITHUB_ID: ${{ secrets.STAGING_LOGIN_GITHUB_ID }}
+          LOGIN_GITHUB_SECRET: ${{ secrets.STAGING_LOGIN_GITHUB_SECRET }}
           STRIPE_SECRET_KEY: ${{ secrets.STAGING_STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STAGING_STRIPE_WEBHOOK_SECRET }}
         run: |
-          [ -n "$VIEW_PASSWORD" ] || echo "::warning::No STAGING_PASSWORD: the staging site stays closed to everybody."
-          for name in VIEW_PASSWORD ADMIN_EMAILS ALERT_EMAIL_TO STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
+          for name in ADMIN_EMAILS ALERT_EMAIL_TO LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
             value="${!name}"
             [ -n "$value" ] || continue
             printf '%s' "$value" | bunx wrangler secret put "$name" -c staging.jsonc
           done
           have=$(bunx wrangler secret list -c staging.jsonc)
           grep -q '"AUTH_SECRET"' <<< "$have" || openssl rand -hex 32 | tr -d '\n' | bunx wrangler secret put AUTH_SECRET -c staging.jsonc
+      - name: Check that it is up, and closed to whoever does not come through Cloudflare Access
+        # at its workers.dev address: Access does not stand in front of it, so this is the Worker's own check (src/staging.ts)
+        run: |
+          site=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          code() { curl -s -m 20 -o /dev/null -w '%{http_code}' "$@"; }
+          for try in 1 2 3 4 5 6; do # a new version takes a moment to reach every machine
+            up=$(code "$site/api/health")
+            shut="$(code "$site/") $(code "$site/data/index/days.json") $(code "$site/api/me") $(code -H 'Cf-Access-Jwt-Assertion: x.y.z' "$site/")"
+            echo "health: $up; without Access: $shut"
+            [ "$up" = 200 ] && [[ "$shut" =~ ^(403 403 403 403|503 503 503 503)$ ]] && { curl -s "$site/api/health"; exit 0; }
+            sleep 5
+          done
+          echo "::error::The staging site does not answer as it should."; exit 1

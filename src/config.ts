@@ -1,5 +1,5 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
-import type { Feature, Limit, Limits, ProPlan, ProSale, SponsorPrices } from "./me";
+import type { Feature, Limit, Limits, ProPlan, ProPrices, ProSale, SponsorPrices } from "./me";
 
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
@@ -36,6 +36,7 @@ export const SCAN = {
   maxNew: 6000, // details read per day at most
   maxTerms: 400, // detected terms checked per day at most
   maxFollowed: 300, // terms people follow checked per day at most, besides the scan's own; past that they take turns
+  maxMine: 300, // extensions on people's own lists (mine.ts) read per day at most
   shardsPerBatch: 4,
   // The store rebuilds its sitemap once a day, on 2026-12-21 between 06:09 and 07:04 JST. A scan that finds the
   // previous day's list reads it again every staleEveryMinutes, for staleMaxMinutes at most.
@@ -167,7 +168,7 @@ export const LOGIN = {
 const DATA = { visitor: 0, member: 5, pro: 100 }, ONCE = { visitor: 0, member: 2, pro: 50 }, READ = { visitor: 0, member: null, pro: null };
 export const LIMITS = {
   first: {
-    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: DATA, extension: READ, search: DATA, lists: { visitor: 0, member: 15, pro: 300 }, publisher: DATA, ports: ONCE, signals: ONCE,
+    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: DATA, extension: READ, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: { visitor: 0, member: 15, pro: 300 }, publisher: DATA, ports: ONCE, signals: ONCE,
     reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, download: { visitor: 0, member: 1, pro: 5 }, mcp: { visitor: 0, member: 5, pro: 150 },
   } as Record<Feature, Limits>,
   most: 100_000, // the highest number that can be set
@@ -214,6 +215,12 @@ export const WINS = {
   keepDays: 90, // one that was not taken is deleted after this
 };
 
+/** My extensions (mine.ts). free, pro: how many somebody can have there until the administrator saves others at /app/admin/limits, most: the highest number there. near: days between two launches that count as the same time. enough: fewer than this say nothing. */
+export const MINE = { free: 1, pro: 20, most: 100, near: 3, enough: 100 };
+
+/** The listing check (listing.ts). others: how many it compares with, out of `found` read. enough: of them, known in one part. nameMax, summaryMax: what Chrome takes (developer.chrome.com/docs/extensions/reference/manifest). */
+export const LISTING = { words: 6, term: 60, found: 60, others: 10, enough: 3, ratings: 5, staleDays: 180, nameMax: 75, summaryMax: 132 };
+
 export const REQUESTS = {
   days: 7, // the promise: handled within this many days
   remindDays: 4, // an open one this old is mentioned to whoever runs the site, once a day
@@ -250,6 +257,8 @@ export const SPONSOR = {
   keepPaidDays: 730, // and one that was shown after this
 };
 
+/** The lengths of Pro that are sold one way, shortest first. */
+export const plansOf = (s: ProPrices): ProPlan[] => (["day", "month", "year"] as const).filter((p) => !s.off?.includes(p));
 /** Nichedawn Pro (pro.ts, prosub.ts). first: the prices, in yuan and (sub) in US dollars, until the administrator saves others at /app/admin/pro, and not sold to anybody else until then. */
 export const PRO = {
   first: { on: false, day: 5, month: 60, year: 528, sub: { on: false, day: 1, month: 9, year: 79 } } as ProSale,

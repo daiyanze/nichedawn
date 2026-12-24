@@ -52,7 +52,7 @@ CREATE INDEX IF NOT EXISTS new_items_id ON new_items (id);
 CREATE INDEX IF NOT EXISTS new_items_day ON new_items (day);
 `;
 
-const lit = (v: unknown) =>
+export const lit = (v: unknown) =>
   v === null || v === undefined || v === "" ? "NULL" : typeof v === "number" ? String(v) : `'${String(v).replaceAll("'", "''")}'`;
 const num = (v: string) => (v === "" || isNaN(Number(v)) ? v : Number(v));
 
@@ -162,7 +162,7 @@ export function removedSql(ids: string[]): string[] {
   return list ? REMOVED_FROM.map((t) => `DELETE FROM ${t} WHERE id IN (${list});`) : [];
 }
 
-/** Every user count the scan read that day: new extensions, the extensions counted for a term, those on the Wins page, and the extra source's. */
+/** Every user count the scan read that day: new extensions, the extensions counted for a term, those on the Wins page and on people's own lists, and the extra source's. */
 export async function readUsers(dataDir: string, day: string): Promise<Map<string, number>> {
   const seen = new Map<string, number>();
   const add = (id: unknown, users: unknown) => {
@@ -175,7 +175,7 @@ export async function readUsers(dataDir: string, day: string): Promise<Map<strin
   if (await refreshFile.exists()) for (const r of parseCsv(await refreshFile.text()).slice(1)) if (r[2] !== "" && r[2] !== undefined) add(r[0], Number(r[2]));
   for (const list of Object.values((await json<Extra>(join(dataDir, "extra", `${day}.json`))) ?? {})) for (const it of list) add(it.id, it.users);
   for (const it of Object.values((await json<Evidence>(join(dataDir, "runs", day, "evidence.json")))?.items ?? {})) add(it.id, it.users);
-  for (const [id, users] of Object.entries((await json<Record<string, number | null>>(join(dataDir, "runs", day, "wins.json"))) ?? {})) add(id, users);
+  for (const f of ["wins.json", "mine.json"]) for (const [id, users] of Object.entries((await json<Record<string, number | null>>(join(dataDir, "runs", day, f))) ?? {})) add(id, users);
   return seen;
 }
 

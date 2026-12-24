@@ -28,7 +28,9 @@
   // src/staging.ts lets mails out to the administrators only
   "send_email": [{ "name": "EMAIL" }],
   // STAGE turns on the rules of src/staging.ts
-  "vars": { "LOGIN": "try", "STAGE": "staging" },
+  // ACCESS_TEAM and ACCESS_AUD: the Cloudflare Access application in front of staging.nichedawn.com. Neither is a secret (its login
+  // page shows both); without them the site stays closed
+  "vars": { "LOGIN": "try", "STAGE": "staging", "ACCESS_TEAM": "damp-feather-2b41", "ACCESS_AUD": "c367c0058cd366cde074a5d282ef57aabdc1a2e251f5bba247d47ce90b5a3f2f" },
   "ratelimits": [
     { "name": "LIMIT_CHECK", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
     { "name": "LIMIT_API", "namespace_id": "2002", "simple": { "limit": 60, "period": 60 } },

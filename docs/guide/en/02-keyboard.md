@@ -27,6 +27,7 @@ Press <kbd>G</kbd>, then a letter. While <kbd>G</kbd> is waiting for the letter,
 | <kbd>G</kbd> <kbd>P</kbd> | Publishers | <kbd>G</kbd> <kbd>L</kbd> | Scan log |
 | <kbd>G</kbd> <kbd>O</kbd> | Port gaps | <kbd>G</kbd> <kbd>M</kbd> | User Manual |
 | <kbd>G</kbd> <kbd>F</kbd> | Following | <kbd>G</kbd> <kbd>S</kbd> | Warning signs |
+| <kbd>G</kbd> <kbd>V</kbd> | My extensions | <kbd>G</kbd> <kbd>U</kbd> | Launch helper |
 
 ## Move through a table
 

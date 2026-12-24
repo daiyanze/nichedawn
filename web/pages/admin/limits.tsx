@@ -12,16 +12,19 @@ const WHO: Record<Who, [head: string, inName: string]> = { visitor: ["Without a 
 /** What the parts of the site are, where the name alone does not say it. */
 const WHAT: Partial<Record<Feature, string>> = {
   today: "The first page", check: "Judging one term now, also from the extension and MCP", term: "The full page of a term. The summary is always open", terms: "Explore and Compare",
-  extension: "The full page of an extension. The summary is always open", lists: "All extensions, new, gone and rising", reports: "Days, this week and scan log", download: "A data file opened from a link", mcp: "Calls by AI apps",
+  extension: "The full page of an extension. The summary is always open", lists: "All extensions, new, gone and rising", reports: "Days, this week and scan log", download: "A data file opened from a link", mcp: "Calls by AI apps", mine: "How many it holds is set under this table", listing: "One extension or draft beside the biggest of its term",
 };
+
+/** The settings to begin with. How many extensions a list holds is there also when nobody saved it yet. */
+const start = (p: AdminLimits): Rules => ({ on: p.rules.on, features: structuredClone(p.rules.features), holds: { ...p.holds } });
 
 export default async function limitsPage() {
   title("Access and limits");
-  const page = signal(await load<AdminLimits>(AT)), draft = signal<Rules>(structuredClone(page.peek().rules)), sure = signal(false);
-  const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(page.value.rules));
+  const page = signal(await load<AdminLimits>(AT)), draft = signal<Rules>(start(page.peek())), sure = signal(false);
+  const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(start(page.value)));
   const set = (part: Partial<Rules>) => { sure.value = false; save.clear(); draft.value = { ...draft.peek(), ...part }; };
   const put = (f: Feature, who: Who, v: Limit) => set({ features: { ...draft.peek().features, [f]: { ...draft.peek().features[f], [who]: v } } });
-  const save = action(() => send<AdminLimits>(AT, draft.peek()), { done: (p) => { data.clear(); page.value = p; draft.value = structuredClone(p.rules); sure.value = false; } });
+  const save = action(() => send<AdminLimits>(AT, draft.peek()), { done: (p) => { data.clear(); page.value = p; draft.value = start(p); sure.value = false; } });
   /** Saving this can stop people who are on the site now. */
   const bites = () => draft.value.on;
   const closed = (who: Who) => FEATURES.filter((f) => draft.value.features[f][who] === 0).length;
@@ -53,6 +56,11 @@ export default async function limitsPage() {
     );
   };
 
+  const Held = ({ who }: { who: "member" | "pro" }) => (
+    <tr><td><b>{WHO[who][0]}</b></td><td><span class="adlimset"><input type="number" min="1" max={page.peek().mostHeld} step="1" inputmode="numeric" aria-label={`Extensions on My extensions, ${WHO[who][1]}`} value={String(draft.peek().holds![who])}
+      onInput={(e: Event) => set({ holds: { ...draft.peek().holds!, [who]: Number((e.target as HTMLInputElement).value) } })} /></span></td></tr>
+  );
+
   show(
     <div class="phead"><h1>Access and limits</h1><span class="meta">{() => (page.value.at ? `Saved ${ago(page.value.at)}` : "Not saved yet: these are first guesses")}</span></div>,
     <div class="adfind"><span class="adseg" role="group" aria-label="What the settings do">
@@ -66,11 +74,15 @@ export default async function limitsPage() {
       <thead><tr><th>Feature</th><th>Without a login</th><th>Logged in</th><th>With Pro</th></tr></thead>
       <tbody>{() => { page.value; return FEATURES.map((f) => <tr><td><b>{FEATURE[f]}</b>{WHAT[f] && <span class="meta">{WHAT[f]}</span>}</td><Cell f={f} who="visitor" /><Cell f={f} who="member" /><Cell f={f} who="pro" /></tr>); }}</tbody>
     </table></div>,
+    <h2>How many extensions fit on My extensions</h2>,
+    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Who</th><th>Extensions</th></tr></thead>
+      <tbody>{() => { page.value; return <><Held who="member" /><Held who="pro" /></>; }}</tbody>
+    </table></div>,
     <div class="adlimbar">
       {() => (sure.value
         ? <><span>{page.value.rules.on ? "This holds for everybody at once. Save it?" : `This starts to stop people: ${closed("visitor")} features will ask for a login. Turn it on?`}</span><button type="button" class="primary" disabled={() => save.busy.value} onClick={() => save.run()}>{page.value.rules.on ? "Yes, save" : "Yes, turn it on"}</button><button type="button" onClick={() => { sure.value = false; }}>Cancel</button></>
         : <><button type="button" class="primary" disabled={() => !changed.value || save.busy.value} onClick={() => { if (bites()) sure.value = true; else void save.run(); }}>Save</button>
-          {changed.value && <button type="button" onClick={() => { save.clear(); draft.value = structuredClone(page.peek().rules); page.value = { ...page.peek() }; }}>Undo the changes</button>}</>)}
+          {changed.value && <button type="button" onClick={() => { save.clear(); draft.value = start(page.peek()); page.value = { ...page.peek() }; }}>Undo the changes</button>}</>)}
       {() => save.error.value && <p class="ferr" role="alert">{save.error.value}</p>}
     </div>,
     <ul class="adlimfoot meta">

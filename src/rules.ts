@@ -8,10 +8,10 @@
  */
 import type { Caller } from "./account";
 import { loginMode, type AccountsDb, type AuthEnv } from "./auth";
-import { LIMITS } from "./config";
+import { LIMITS, MINE } from "./config";
 import { FEATURES } from "./features";
 import { visitor } from "./limit";
-import type { AdminLimits, DayOver, Feature, Limit, Limits, Rules, UsesToday } from "./me";
+import type { AdminLimits, DayOver, Feature, Holds, Limit, Limits, Rules, UsesToday } from "./me";
 import { sha256 } from "./tokens";
 
 const DAY = 86400_000;
@@ -27,7 +27,7 @@ const more = (a: Limit, b: Limit) => a !== b && (a === null || (b !== null && a 
 
 /** Settings as they came from the page, or what is wrong with them. */
 export function readRules(v: unknown): Rules | string {
-  const r = (v && typeof v === "object" ? v : {}) as { on?: unknown; features?: Record<string, { visitor?: unknown; member?: unknown; pro?: unknown }> };
+  const r = (v && typeof v === "object" ? v : {}) as { on?: unknown; features?: Record<string, { visitor?: unknown; member?: unknown; pro?: unknown }>; holds?: unknown };
   if (typeof r.on !== "boolean" || !r.features || typeof r.features !== "object") return "These settings are not complete.";
   const out = {} as Rules["features"];
   for (const f of FEATURES) {
@@ -37,7 +37,12 @@ export function readRules(v: unknown): Rules | string {
     if (more(x.member, x.pro)) return "Somebody with Pro cannot get less than somebody without it.";
     out[f] = { visitor: x.visitor, member: x.member, pro: x.pro };
   }
-  return { on: r.on, features: out };
+  // a page from before there was this setting sends none: the saved one stays (saveRules)
+  if (r.holds === undefined) return { on: r.on, features: out };
+  const h = (r.holds && typeof r.holds === "object" ? r.holds : {}) as { member?: unknown; pro?: unknown }, held = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0 && (n as number) <= MINE.most;
+  if (!held(h.member) || !held(h.pro)) return `My extensions holds a whole number from 1 to ${MINE.most}.`;
+  if (h.member > h.pro) return "Somebody with Pro cannot get less than somebody without it.";
+  return { on: r.on, features: out, holds: { member: h.member, pro: h.pro } };
 }
 
 /** A feature as it was saved. One saved before there was Pro starts with the first number for it, and never with less than a login gives. */
@@ -59,7 +64,7 @@ export async function rulesOf(env: AuthEnv, now = Date.now(), fresh = false): Pr
     const first = unsaved(env);
     // a feature added after the settings were saved starts with its first setting
     const saved = row && (JSON.parse(row.value) as Rules);
-    const k: Kept = { rules: saved ? { on: saved.on, features: each((f) => whole(f, saved.features[f])) } : first, at: row?.at ?? null, read: now };
+    const k: Kept = { rules: saved ? { on: saved.on, features: each((f) => whole(f, saved.features[f])), ...(saved.holds && { holds: saved.holds }) } : first, at: row?.at ?? null, read: now };
     kept.set(db, k);
     return k;
   } catch (e) {
@@ -68,7 +73,11 @@ export async function rulesOf(env: AuthEnv, now = Date.now(), fresh = false): Pr
   }
 }
 
+/** How many extensions fit on somebody's list, as it is set. */
+export const holdsOf = (rules: Rules): Holds => rules.holds ?? { member: MINE.free, pro: MINE.pro };
+
 export async function saveRules(env: AuthEnv, admin: string, rules: Rules, now = Date.now()) {
+  rules = { ...rules, holds: rules.holds ?? holdsOf((await rulesOf(env, now, true)).rules) };
   const db = env.ACCOUNTS!, value = JSON.stringify(rules);
   await db.batch([
     db.prepare("INSERT INTO settings (key, value, at) VALUES ('rules', ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at").bind(value, now),
@@ -173,7 +182,7 @@ export async function limitsPage(env: AuthEnv, now = Date.now()): Promise<AdminL
     all<Row>(db, "SELECT x.feature, x.n, count(*) AS times FROM feature_uses x JOIN user u ON u.id = x.user_id WHERE x.day >= ? AND x.n > 0 AND coalesce(u.role, '') <> 'admin' GROUP BY x.feature, x.n", from),
   ]);
   const of = (rows: Row[], f: Feature) => rows.filter((r) => r.feature === f).map((r): [number, number] => [r.n, r.times]);
-  return { rules: k.rules, at: k.at, days: LIMITS.keepVisitorDays, most: LIMITS.most, resets: nextDay(now), seconds: LIMITS.cacheMs / 1000, used: Object.fromEntries(FEATURES.map((f) => [f, { visitor: of(visitors, f), member: of(members, f) }])) as AdminLimits["used"] };
+  return { rules: k.rules, at: k.at, days: LIMITS.keepVisitorDays, most: LIMITS.most, holds: holdsOf(k.rules), mostHeld: MINE.most, resets: nextDay(now), seconds: LIMITS.cacheMs / 1000, used: Object.fromEntries(FEATURES.map((f) => [f, { visitor: of(visitors, f), member: of(members, f) }])) as AdminLimits["used"] };
 }
 
 /** Once a day (the cron trigger). */

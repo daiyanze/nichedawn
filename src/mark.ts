@@ -1,5 +1,5 @@
 /**
- * What tells the staging site from the real one at a glance: a small violet STG tag in the top right corner of every page, "[STG]" before the
+ * What tells the staging site from the real one at a glance: the top right corner of every page in violet with STG on it, "[STG]" before the
  * title of the tab, and the icon on violet (web/icons-staging, put in by the build). The Worker adds it to a page on its way out, so a
  * new page has it by itself; without STAGE, which only staging.jsonc sets, nothing here does anything.
  */
@@ -8,9 +8,11 @@ interface Stage { STAGE?: string }
 const on = (env: Stage) => env.STAGE === "staging";
 const TAG = "[STG] ", COLOUR = "#7c3aed";
 
-// small and right in the corner, above the buttons of the pages' own top bars; it takes no room and lets every click through
-const CSS = `#stg{position:fixed;z-index:2000;top:0;right:0;padding:0 7px;border-radius:0 0 0 6px;background:${COLOUR};color:#fff;font:600 10px/15px ui-sans-serif,system-ui,sans-serif;letter-spacing:.06em;pointer-events:none;user-select:none;-webkit-user-select:none}
-@media (max-width:860px){#stg{padding:0 5px;font-size:9px;line-height:12px}}
+// the corner itself, cut off at an angle, so that it stays clear of the buttons in the pages' own top bars; it takes no room and lets every click
+// through. On a phone the app's Menu button is the one thing that reaches into it, and moves over a little.
+const CSS = `#stg{position:fixed;z-index:2000;top:0;right:0;width:52px;height:52px;background:${COLOUR};clip-path:polygon(0 0,100% 0,100% 100%);color:#fff;pointer-events:none;user-select:none;-webkit-user-select:none}
+#stg b{position:absolute;top:17px;left:34px;translate:-50% -50%;rotate:45deg;font:700 12px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.04em}
+@media (max-width:860px){.railtop{padding-right:16px}}
 @media (display-mode:window-controls-overlay){#stg{top:env(titlebar-area-height,32px)}}
 @media print{#stg{display:none}}`;
 
@@ -27,7 +29,7 @@ export function unmarked(req: Request, env: Stage): Request {
 
 /** The page with the mark on it; any other answer, and every answer of the real site, as it is. */
 export function mark(req: Request, env: Stage, res: Response): Response {
-  // the side panel is shown in a frame on the landing page, which has the tag already
+  // the side panel is shown in a frame on the landing page, which has the corner already
   if (!on(env) || !res.body || !res.headers.get("Content-Type")?.startsWith("text/html") || new URL(req.url).pathname.startsWith("/panel/")) return res;
   const out = new Response(res.body, res);
   out.headers.delete("ETag");
@@ -39,7 +41,7 @@ export function mark(req: Request, env: Stage, res: Response): Response {
     .on('link[rel="icon"]', own).on('link[rel="apple-touch-icon"]', own)
     // Cloudflare Access lets the manifest through only with the login's cookie
     .on('link[rel="manifest"]', { element(e) { e.setAttribute("crossorigin", "use-credentials"); } })
-    .on("body", { element(e) { e.prepend('<div id="stg" translate="no">STG</div>', { html: true }); } })
+    .on("body", { element(e) { e.prepend('<div id="stg" translate="no"><b>STG</b></div>', { html: true }); } })
     .transform(out);
 }
 

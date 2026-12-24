@@ -18,6 +18,7 @@ import { capsOf, closedTo, hold, isOff, limitOf, rulesOf, setUses, usesToday } f
 import { clearSeen } from "./seen";
 import type { AccountPage, Me, Tongue } from "./me";
 import { ListingError } from "./listing";
+import { makeLinks, myLinks } from "./links";
 import { addMine, dropMine } from "./mine";
 import { storeReader } from "./storepage";
 import { myWins, sendWin, WinError, withdrawWin } from "./wins";
@@ -186,6 +187,7 @@ export async function accountApi(req: Request, url: URL, env: ProEnv, c: Caller,
   if (req.method === "GET" && what === "uses") return done(await usesToday(env, c, await creditsFor(env, c)), c.cookies);
   if (req.method === "GET" && what === "pro") return done(await proApi(env, url, c, "", {}, later), c.cookies);
   if (req.method === "GET" && what === "wins") return done(await myWins(db, id), c.cookies);
+  if (req.method === "GET" && what === "links") return done(await myLinks(db, id), c.cookies);
   if (req.method !== "POST") return fail(405, "Use POST.");
   if (!sameSite(req, url)) return fail(403, "Not from this site.");
   const b = await body(req);
@@ -207,8 +209,10 @@ export async function accountApi(req: Request, url: URL, env: ProEnv, c: Caller,
   }
   switch (what) {
     case "mine-add":
+    case "links-make":
       try {
-        await addMine(env, c, b, storeReader(env, url.origin));
+        if (what === "mine-add") await addMine(env, c, b, storeReader(env, url.origin));
+        else await makeLinks(env, c, b.item);
         return done();
       } catch (e) {
         if (e instanceof ListingError) return fail(e.status, e.message);

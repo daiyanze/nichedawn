@@ -214,7 +214,7 @@ describe("spending them", () => {
   // every address that is one use of a feature: a new feature with one has to be added
   const AT: Partial<Record<Feature, string>> = {
     today: "/api/today", check: "/api/check?term=tab", term: "/api/stores?term=tab", terms: "/api/terms", extension: `/api/item?id=${"a".repeat(32)}`, compare: `/api/compare?ids=${"a".repeat(32)},${"b".repeat(32)}`,
-    mine: "/api/mine", listing: "/api/listing", search: "/api/items?q=tab", lists: "/api/board?kind=new", publisher: "/api/dev?name=x", ports: "/api/ports", signals: "/api/signals", reports: "/api/week",
+    mine: "/api/mine", links: "/api/links", listing: "/api/listing", search: "/api/items?q=tab", lists: "/api/board?kind=new", publisher: "/api/dev?name=x", ports: "/api/ports", signals: "/api/signals", reports: "/api/week",
     record: "/data/record.json", replay: "/api/replay", following: "/api/follow", feed: "/feed.xml", download: "/data/export/terms.csv", mcp: "/mcp",
   };
   test("with the day's uses and the credits used up every feature stops, on the site, with a token and in an AI app, with a free account and with Pro", async () => {

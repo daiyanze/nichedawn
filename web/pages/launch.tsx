@@ -1,9 +1,14 @@
 /** /launch: where to tell people about a new extension, what each place asks, and a prompt for the reader's own AI (src/launch.ts). Open to everybody; nothing typed here leaves the browser. */
-import { kitFrom, launchPrompt, LEFT_OUT, nextLaunchDay, NO_KIT, placesFor, readKit, type Kit, type Place, type When } from "../../src/launch";
+import { idIn } from "../../src/items";
+import { placeOf } from "../../src/linkplaces";
+import { kitFrom, launchPrompt, linkAt, LEFT_OUT, nextLaunchDay, NO_KIT, placesFor, readKit, type Kit, type Place, type When } from "../../src/launch";
 import { bindValue, effect, setQuery, signal, type PageCtx } from "../../lean";
+import type { MyLink } from "../../src/me";
 import { CopyButton } from "../components/copy";
+import { On } from "../components/on";
 import { Help } from "../components/ui";
-import { app, bindTips, kept, show, title } from "../lib/site";
+import { me } from "../lib/me";
+import { app, bindTips, data, kept, load, show, title } from "../lib/site";
 import { lang } from "../shell/i18n";
 
 const PARTS: [When, string][] = [["now", "Do these now"], ["launch", "In the launch week"], ["later", "Later"]];
@@ -26,6 +31,17 @@ export default function launchPage(ctx: PageCtx) {
   const tick = (id: string, on: boolean) => { done.value = on ? [...done.peek(), id] : done.peek().filter((x) => x !== id); };
   const here = nextLaunchDay(Date.now()).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
+  // all of the person's links, whatever is typed here: the extension is looked for in the browser
+  const mine = signal<MyLink[]>([]), { user, closed } = me.peek(), OWN = "/api/account/links";
+  if (user && !closed?.includes("links")) { data.clear(OWN); load<MyLink[]>(OWN).then((l) => { mine.value = l; }, () => { /* the page is whole without them */ }); }
+  const linkOf = (p: Place) => { const id = idIn(link.value); return linkAt(p, id, mine.value.find((l) => l.item === id && l.place === p.id)?.code ?? null, location.origin); };
+  const Link = ({ p }: { p: Place }) => <>{() => {
+    const at = placeOf(p.id), id = idIn(link.value), url = linkOf(p);
+    if (!at || !id) return null;
+    if (!url) return <On f="links"><p class="small"><a href={`/mine/links?id=${id}`}>Get a link that counts its clicks</a></p></On>;
+    return <div class="lnlink"><code translate="no">{url}</code><CopyButton text={() => url} label="Copy link" said="Link copied" /><p class="meta small">{at.direct ? "Goes straight to the store. Only your own Chrome Web Store dashboard shows its views" : "Counts its clicks for you on My extensions"}</p></div>;
+  }}</>;
+
   const One = ({ p }: { p: Place }) => (
     <li class={() => ({ lnone: true, lndone: done.value.includes(p.id) })}>
       <input type="checkbox" id={`ln-${p.id}`} aria-labelledby={`lnn-${p.id}`} checked={done.peek().includes(p.id)} onChange={(e: Event) => tick(p.id, (e.target as HTMLInputElement).checked)} />
@@ -33,9 +49,10 @@ export default function launchPage(ctx: PageCtx) {
         <h3><a id={`lnn-${p.id}`} href={p.url} translate="no">{p.name}</a><span class="meta">{p.cost}</span></h3>
         {p.ahead && <p class="lnahead">{p.ahead}</p>}
         <ul>{p.rules.flatMap((r, i) => [<li>{r}</li>, i === 0 && p.id === "producthunt" && <li>{`That is ${here} where you are`}</li>])}</ul>
+        <Link p={p} />
         <p class="meta small lnsrc"><span>{p.checked ? `Read on ${p.checked}` : "Not confirmed by the site itself"}</span>{p.source.map(([label, url]) => <a href={url}>{label}</a>)}</p>
       </div>
-      <CopyButton text={() => launchPrompt(p, kit(), lang)} label={p.own ? "Copy prep prompt" : "Copy prompt"} said="Prompt copied" />
+      <CopyButton text={() => launchPrompt(p, { ...kit(), link: linkOf(p) ?? kit().link }, lang)} label={p.own ? "Copy prep prompt" : "Copy prompt"} said="Prompt copied" />
     </li>
   );
   const Field = ({ id, label, s, rows, ...more }: { id: string; label: string; s: typeof name; rows?: number; placeholder?: string; inputmode?: string }) => (

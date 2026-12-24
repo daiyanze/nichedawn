@@ -1,16 +1,16 @@
 /**
  * Requests to the site, with the ways they can fail told apart: no network, no token where the site asks for one (401),
  * the instant check's limits (429, one a minute and one a day, shown as "try again later" and never retried by itself), and any other error answer.
- * The data files (/data/...) are static and not rate limited; /api/check is limited to 10 a minute.
+ * The data files (/data/...) are static and not rate limited; /api/check is limited to 10 a minute, the other answers to 60.
  */
-import type { Brief } from "../../src/brief";
 import { readListed } from "../../src/listed";
 import type { CheckResult } from "../../src/live";
-import type { DayMeta, TermIndex } from "../../src/types";
-import { termsFromCsv, type Term, type TermHistory } from "../../web/lib/model";
+import type { NewAnswer } from "../../src/termlist";
+import type { DayMeta } from "../../src/types";
+import type { TermAnswer } from "../../web/lib/model";
 import { CHECKS_PER_MINUTE, INSTALLED, SITE } from "./config";
 
-export type Failure = "offline" | "login" | "busy" | "spent" | "error";
+export type Failure = "offline" | "login" | "busy" | "spent" | "stopped" | "error";
 
 /** Where the token comes from: the panel and the service worker each say once (token.ts). */
 let token: () => Promise<string | null> = async () => null;
@@ -37,8 +37,12 @@ async function get(path: string): Promise<Response> {
   if (!r.ok) {
     let msg = "";
     try {
-      msg = String(((await r.json()) as { error?: unknown }).error ?? "");
-    } catch { /* not JSON */ }
+      const said = (await r.json()) as { error?: unknown; stopped?: boolean };
+      if (said.stopped) throw new ApiError("stopped", r.status);
+      msg = String(said.error ?? "");
+    } catch (e) {
+      if (e instanceof ApiError) throw e; // anything else is no JSON
+    }
     throw new ApiError("error", r.status, msg);
   }
   return r;
@@ -67,9 +71,8 @@ function once<T>(key: string, make: () => Promise<T>): Promise<T> {
 export const forget = () => memo.clear();
 
 export const days = () => once("days", () => json<Record<string, DayMeta>>("/data/index/days.json"));
-export const termIndex = () => once("terms", () => json<TermIndex>("/data/index/terms.json"));
-/** each term's status and early score on each scan day (the band under the trend) */
-export const history = () => once("history", () => json<TermHistory>("/data/index/history.json"));
+/** what the scans say about one term: its latest brief and row, and its readings, status and early score on each scan day */
+export const kept = (term: string) => once(`term:${term}`, () => json<TermAnswer>(`/api/term?t=${encodeURIComponent(term)}`));
 /** every extension in the store, to compare the installed ones with on this computer (installed.ts) */
 export const listed = () => once("listed", async () => {
   const r = await get("/data/listed.bin");
@@ -79,9 +82,13 @@ export const listed = () => once("listed", async () => {
     throw new ApiError("error", r.status, String((e as Error)?.message ?? e));
   }
 });
-export const judged = (day: string) => once(`judged:${day}`, async () =>
-  new Map<string, Term>(termsFromCsv(await (await get(`/data/runs/${day}/judged.csv`)).text()).map((t) => [t.term, t])));
-export const briefs = (day: string) => once(`briefs:${day}`, () => json<Record<string, Brief>>(`/data/runs/${day}/briefs.json`));
+/** the terms the newest scan checked for the first time, and how many they are */
+export const fresh = () => once("new", () => json<NewAnswer>("/api/new"));
+/** only how many, for the badge */
+export const freshCount = async () => (await json<NewAnswer>("/api/new?count=1"));
+
+/** Does the site offer the instant check now? Asked once; when the site does not say, the button is there and the check itself answers. */
+export const checks = () => once("me", () => json<{ off?: string[] }>("/api/me")).then((m) => !m.off?.includes("check"), () => true);
 
 /** Times of the instant checks sent in this panel, to stay under the site's limit without asking it. */
 const sent: number[] = [];

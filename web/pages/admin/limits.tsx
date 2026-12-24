@@ -1,8 +1,9 @@
-/** /admin/limits: who may use each feature and how often a day, for people without a login, with one, and with Pro. Nothing changes before Save. */
-import type { AdminLimits, Feature, Limit, Rules } from "../../../src/me";
+/** /admin/limits: which features run at all (src/switches.ts), who may use each and how often a day, for people without a login, with one, and with Pro. Nothing changes before Save. */
+import type { AdminLimits, Caps, Feature, Limit, Rules } from "../../../src/me";
 import { FEATURES } from "../../../src/features";
 import { action, computed, signal } from "../../../lean";
 import { FEATURE } from "../../lib/features";
+import { touches } from "../../lib/touches";
 import { ago } from "../../lib/when";
 import { data, fmt, load, send, show, title } from "../../lib/site";
 
@@ -11,12 +12,12 @@ type Who = "visitor" | "member" | "pro";
 const WHO: Record<Who, [head: string, inName: string]> = { visitor: ["Without a login", "without a login"], member: ["Logged in", "logged in"], pro: ["With Pro", "with Pro"] };
 /** What the parts of the site are, where the name alone does not say it. */
 const WHAT: Partial<Record<Feature, string>> = {
-  today: "The first page", check: "Judging one term now, also from the extension and MCP", term: "The full page of a term. The summary is always open", terms: "Explore and Compare",
-  extension: "The full page of an extension. The summary is always open", lists: "All extensions, new, gone and rising", reports: "Days, this week and scan log", download: "A data file opened from a link", mcp: "Calls by AI apps", mine: "How many it holds is set under this table", listing: "One extension or draft beside the biggest of its term",
+  today: "The first page", check: "Judging one term now, also from the extension and MCP", term: "The full page of a term. The summary needs no login", terms: "Explore and Compare",
+  extension: "The full page of an extension. The summary needs no login", compare: "Up to 5 extensions side by side. Each set of them is one", lists: "All extensions, new, gone and rising", reports: "Days, this week and scan log", weekly: "One mail a week at most, so only Closed makes a difference. Its sender is set under Mail", download: "A data file opened from a link", mcp: "Calls by AI apps", mine: "How many it holds is set under this table", listing: "One extension or draft beside the biggest of its term",
 };
 
 /** The settings to begin with. How many extensions a list holds is there also when nobody saved it yet. */
-const start = (p: AdminLimits): Rules => ({ on: p.rules.on, features: structuredClone(p.rules.features), holds: { ...p.holds } });
+const start = (p: AdminLimits): Rules => ({ on: p.rules.on, features: structuredClone(p.rules.features), holds: { ...p.holds }, caps: structuredClone(p.caps), off: [...(p.rules.off ?? [])] });
 
 export default async function limitsPage() {
   title("Access and limits");
@@ -25,9 +26,36 @@ export default async function limitsPage() {
   const set = (part: Partial<Rules>) => { sure.value = false; save.clear(); draft.value = { ...draft.peek(), ...part }; };
   const put = (f: Feature, who: Who, v: Limit) => set({ features: { ...draft.peek().features, [f]: { ...draft.peek().features[f], [who]: v } } });
   const save = action(() => send<AdminLimits>(AT, draft.peek()), { done: (p) => { data.clear(); page.value = p; draft.value = start(p); sure.value = false; } });
+  /** Three times Closed is the same as stopped (rules.ts, isOff), so it is said with the switch. */
+  const shut = (f: Feature) => { const x = draft.value.features[f]; return draft.value.on && x.visitor === 0 && x.member === 0 && x.pro === 0; };
+  const stopped = (f: Feature) => draft.value.off!.includes(f);
+  const all = () => FEATURES.filter((f) => stopped(f) || shut(f));
+  const turn = (f: Feature, on: boolean) => set({ off: on ? draft.peek().off!.filter((x) => x !== f) : FEATURES.filter((x) => x === f || draft.peek().off!.includes(x)) });
+  const stops = computed(() => draft.value.off!.filter((f) => !start(page.value).off!.includes(f)));
+  const starts = computed(() => start(page.value).off!.filter((f) => !draft.value.off!.includes(f)));
   /** Saving this can stop people who are on the site now. */
-  const bites = () => draft.value.on;
+  const bites = () => draft.value.on || stops.value.length > 0;
   const closed = (who: Who) => FEATURES.filter((f) => draft.value.features[f][who] === 0).length;
+
+  const List = ({ head, of, code }: { head: string; of: string[]; code?: boolean }) => (of.length
+    ? <div><dt>{head}</dt>{of.map((x) => <dd translate={code ? "no" : undefined}>{x}</dd>)}</div> : null);
+  /** The switch of a feature, and what goes with it once it is off. */
+  const Main = ({ f }: { f: Feature }) => (
+    <td>
+      <b>{FEATURE[f]}</b>{WHAT[f] && <span class="meta">{WHAT[f]}</span>}
+      <label class="adsw"><input type="checkbox" role="switch" aria-label={FEATURE[f]} checked={() => !stopped(f)} onChange={(e: Event) => turn(f, (e.target as HTMLInputElement).checked)} />
+        <span>{() => (stopped(f) ? "Stopped" : shut(f) ? "Closed to everybody, so it counts as stopped" : "Running")}</span></label>
+    </td>
+  );
+  const Gone = ({ f }: { f: Feature }) => {
+    const t = touches(f, all());
+    return (
+      <tr class="adgone"><td colspan="4"><dl>
+        <List head="Pages that close" of={t.pages} /><List head="Also" of={t.also} /><List head="Tools of AI apps" of={t.tools} code />
+      </dl></td></tr>
+    );
+  };
+  const names = (of: Feature[]) => of.map((f) => <b>{FEATURE[f]}</b>);
 
   const Cell = ({ f, who }: { f: Feature; who: Who }) => {
     const now = computed(() => draft.value.features[f][who]), used = who === "pro" ? [] : page.peek().used[f][who];
@@ -61,6 +89,12 @@ export default async function limitsPage() {
       onInput={(e: Event) => set({ holds: { ...draft.peek().holds!, [who]: Number((e.target as HTMLInputElement).value) } })} /></span></td></tr>
   );
 
+  const CapRow = ({ name, what, seen, get, put: write }: { name: string; what: string; seen: () => string | null; get: (c: Caps) => number; put: (c: Caps, n: number) => void }) => (
+    <tr><td><b>{name}</b><span class="meta">{what}</span></td><td><span class="adlimset"><input type="number" min="1" max={page.peek().most} step="1" inputmode="numeric" aria-label={name} value={String(get(draft.peek().caps!))}
+      onInput={(e: Event) => { const caps = structuredClone(draft.peek().caps!); write(caps, Number((e.target as HTMLInputElement).value)); set({ caps }); }} /></span>{() => seen() && <span class="meta">{seen()}</span>}</td></tr>
+  );
+  const most = (n: number) => (n ? `Most by one: ${fmt(n)}` : "Not used yet");
+
   show(
     <div class="phead"><h1>Access and limits</h1><span class="meta">{() => (page.value.at ? `Saved ${ago(page.value.at)}` : "Not saved yet: these are first guesses")}</span></div>,
     <div class="adfind"><span class="adseg" role="group" aria-label="What the settings do">
@@ -72,23 +106,45 @@ export default async function limitsPage() {
       : "Everything is open to everybody and nobody is stopped. Uses are counted, to help you choose the numbers")}</p>,
     <div class="adlist"><table class="adlimits">
       <thead><tr><th>Feature</th><th>Without a login</th><th>Logged in</th><th>With Pro</th></tr></thead>
-      <tbody>{() => { page.value; return FEATURES.map((f) => <tr><td><b>{FEATURE[f]}</b>{WHAT[f] && <span class="meta">{WHAT[f]}</span>}</td><Cell f={f} who="visitor" /><Cell f={f} who="member" /><Cell f={f} who="pro" /></tr>); }}</tbody>
+      <tbody>{() => { page.value; return FEATURES.map((f) => <><tr class={() => ({ adoff: stopped(f) || shut(f) })}><Main f={f} /><Cell f={f} who="visitor" /><Cell f={f} who="member" /><Cell f={f} who="pro" /></tr>{() => (stopped(f) || shut(f)) && <Gone f={f} />}</>); }}</tbody>
     </table></div>,
     <h2>How many extensions fit on My extensions</h2>,
     <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Who</th><th>Extensions</th></tr></thead>
       <tbody>{() => { page.value; return <><Held who="member" /><Held who="pro" /></>; }}</tbody>
     </table></div>,
+    <h2>The most, whatever somebody pays</h2>,
+    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>What</th><th>A day, where nothing else is said</th></tr></thead>
+      <tbody>{() => { page.value; return <>
+        <CapRow name="Different terms shown, without a login" what="Of the 1,000 or so of the last 30 days. One seen twice counts once" seen={() => null} get={(c) => c.terms.visitor} put={(c, n) => { c.terms.visitor = n; }} />
+        <CapRow name="Different terms shown, logged in" what="For one account" seen={() => null} get={(c) => c.terms.member} put={(c, n) => { c.terms.member = n; }} />
+        <CapRow name="Different terms shown, with Pro" what="For one account" seen={() => null} get={(c) => c.terms.pro} put={(c, n) => { c.terms.pro = n; }} />
+        <CapRow name="Different terms shown, one connection" what="All free accounts behind one network address together" seen={() => null} get={(c) => c.terms.network} put={(c, n) => { c.terms.network = n; }} />
+        <CapRow name="Extensions shown, without a login" what="Every row of a list, a search or a page counts. The store has about 420,000" seen={() => most(page.value.rows.visitor)} get={(c) => c.rows.visitor} put={(c, n) => { c.rows.visitor = n; }} />
+        <CapRow name="Extensions shown, logged in" what="For one account" seen={() => most(page.value.rows.member)} get={(c) => c.rows.member} put={(c, n) => { c.rows.member = n; }} />
+        <CapRow name="Extensions shown, with Pro" what="For one account" seen={() => null} get={(c) => c.rows.pro} put={(c, n) => { c.rows.pro = n; }} />
+        <CapRow name="Extensions shown in 30 days, logged in" what="For one account. Against a script that takes a day's share every day" seen={() => null} get={(c) => c.month.member} put={(c, n) => { c.month.member = n; }} />
+        <CapRow name="Extensions shown in 30 days, with Pro" what="For one account. Against a script that takes a day's share every day" seen={() => null} get={(c) => c.month.pro} put={(c, n) => { c.month.pro = n; }} />
+        <CapRow name="Extensions shown, one connection" what="All free accounts behind one network address together" seen={() => most(page.value.rows.network)} get={(c) => c.network} put={(c, n) => { c.network = n; }} />
+        <CapRow name="Instant checks by one person" what="The end also for uses that are paid for one by one" seen={() => null} get={(c) => c.check} put={(c, n) => { c.check = n; }} />
+        <CapRow name="Files downloaded by one person" what="The end also for uses that are paid for one by one" seen={() => null} get={(c) => c.download} put={(c, n) => { c.download = n; }} />
+        <CapRow name="Store pages read for everybody" what="After that, instant checks answer from the last scan. Holds also while uses are only counted" seen={() => `Read today: ${fmt(page.value.live)}`} get={(c) => c.live} put={(c, n) => { c.live = n; }} />
+      </>; }}</tbody>
+    </table></div>,
     <div class="adlimbar">
       {() => (sure.value
-        ? <><span>{page.value.rules.on ? "This holds for everybody at once. Save it?" : `This starts to stop people: ${closed("visitor")} features will ask for a login. Turn it on?`}</span><button type="button" class="primary" disabled={() => save.busy.value} onClick={() => save.run()}>{page.value.rules.on ? "Yes, save" : "Yes, turn it on"}</button><button type="button" onClick={() => { sure.value = false; }}>Cancel</button></>
+        ? <>{() => stops.value.length > 0 && <span class="adnames"><span>Will be stopped</span>{names(stops.value)}</span>}
+          {() => starts.value.length > 0 && <span class="adnames"><span>Will be started</span>{names(starts.value)}</span>}
+          <span>{!draft.value.on || page.value.rules.on ? "This holds for everybody at once. Save it?" : `This starts to stop people: ${closed("visitor")} features will ask for a login. Turn it on?`}</span><button type="button" class="primary" disabled={() => save.busy.value} onClick={() => save.run()}>{!draft.value.on || page.value.rules.on ? "Yes, save" : "Yes, turn it on"}</button><button type="button" onClick={() => { sure.value = false; }}>Cancel</button></>
         : <><button type="button" class="primary" disabled={() => !changed.value || save.busy.value} onClick={() => { if (bites()) sure.value = true; else void save.run(); }}>Save</button>
           {changed.value && <button type="button" onClick={() => { save.clear(); draft.value = start(page.peek()); page.value = { ...page.peek() }; }}>Undo the changes</button>}</>)}
       {() => save.error.value && <p class="ferr" role="alert">{save.error.value}</p>}
     </div>,
     <ul class="adlimfoot meta">
+      <li>A stopped feature is gone for everybody, administrators too, also while uses are only counted. Its numbers are kept for when it runs again</li>
+      <li>The menu, the search, the home page, the manual, the price page and the site map leave a stopped feature out. Elsewhere its links become plain words</li>
       <li>{`The numbers under each setting are of the last ${page.peek().days} days, by one person in one day`}</li>
       <li>{`A saved change holds everywhere within ${page.peek().seconds} seconds`}</li>
-      <li>Administrators are never stopped. To see what others see, open the site in a private window</li>
+      <li>The numbers never stop an administrator. To see what others see, open the site in a private window</li>
       <li>People without a login are told apart by their network address, so an office or a school shares one count</li>
       <li>The limits per minute against scripts stay on, whatever is set here</li>
     </ul>,

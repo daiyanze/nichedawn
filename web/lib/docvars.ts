@@ -3,7 +3,8 @@
  * the pages cannot drift from the rules. The build fills them in (lean/docs.ts); a name not listed here fails it.
  * Also where the sections of the old one-page Method now live. No DOM in this file: the build and the tests read it.
  */
-import { CONTACT, DEVS, LISTING, MINE, JUDGE, LIMITS, LOGIN, MAILING, PRO, RECORD, REFRESH, REQUESTS, WINS, SCAN, TRAFFIC, USER_AGENT, SPONSOR } from "../../src/config";
+import { COMPARE_MAX } from "../../src/compare";
+import { CONTACT, CREDITS, DEVS, LISTING, MINE, JUDGE, LIMITS, LOGIN, MAILING, PRO, RECORD, REFRESH, REQUESTS, WINS, SCAN, TRAFFIC, USER_AGENT, SPONSOR, WEEKLY } from "../../src/config";
 import { NEW_DAYS } from "../../src/score";
 
 const n = (v: number) => v.toLocaleString("en-US");
@@ -14,9 +15,11 @@ export function docVars(): Record<string, string> {
     connections: n(SCAN.connections),
     matchCap: n(SCAN.matchCap),
     followedTerms: n(SCAN.maxFollowed),
+    followedItems: n(SCAN.maxFollowedItems),
     mineNear: n(MINE.near),
     mineEnough: n(MINE.enough),
     listingOthers: n(LISTING.others),
+    compareMax: n(COMPARE_MAX),
     keepRunsDays: n(SCAN.keepRunsDays),
     newDays: n(NEW_DAYS),
     refreshDaily: n(REFRESH.tiers[0][0]),
@@ -31,6 +34,7 @@ export function docVars(): Record<string, string> {
     sessionDays: n(LOGIN.sessionDays),
     usesDays: n(LOGIN.keepUsesDays),
     visitorDays: n(LIMITS.keepVisitorDays),
+    rowsDays: n(LIMITS.monthDays),
     trafficDays: n(TRAFFIC.keepDays),
     requestDays: n(REQUESTS.days),
     requestKeepDays: n(REQUESTS.keepDays),
@@ -44,7 +48,12 @@ export function docVars(): Record<string, string> {
     proStartDays: n(PRO.startDays),
     proLateDays: n(PRO.lateDays),
     proOpenDays: n(PRO.keepOpenDays),
+    creditDays: n(CREDITS.days),
+    creditRefundDays: n(CREDITS.refundDays),
+    creditKeepDays: n(CREDITS.keepDays),
     mailDays: n(MAILING.keepDays),
+    weeklyOffDays: n(WEEKLY.keepOffDays),
+    weeklyShare: `${WEEKLY.share * 100}%`,
     contact: CONTACT,
     issues: "https://github.com/daiyanze/nichedawn/issues/new",
     repo: "https://github.com/daiyanze/nichedawn",

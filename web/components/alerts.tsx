@@ -2,6 +2,7 @@
 import type { Alert } from "../../src/alerts";
 import type { DayData, Gap } from "../../src/types";
 import { Chip, Icon, VERDICT_LABEL } from "./ui";
+import { shut } from "../lib/me";
 import { fmt, q } from "../lib/site";
 
 export const GAP_LABEL: Record<Gap["kind"], [string, string]> = { delisted: ["s-new", "Delisted"], stale: ["s-heating", "Stale leader"], low_rating: ["s-crowded", "Low-rated leader"] };
@@ -22,7 +23,7 @@ export function Gaps({ d }: { d: DayData }) {
     <>
       <h2>Openings</h2>
       <p class="sub" title="The biggest extension of a term left the store, has had no update for a year, or is rated under 3.5. Only extensions the scan has read can show up here.">
-        <a href={`/data/runs/${d.day}/gaps.json`}>gaps.json</a>
+        {!shut("download") && <a href={`/data/runs/${d.day}/gaps.json`}>gaps.json</a>}
       </p>
       <div class="card scroll">
         <table>

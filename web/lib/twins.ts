@@ -11,5 +11,5 @@ export function zhHref(href: string): string {
   if (href === "/blog") return "/blog/zh";
   if (href === STATUS_LINK) return `${href}/zh`;
   if (href === "/" || href.startsWith("/#")) return `/zh${href.slice(1)}`;
-  return href.replace(/^\/(legal|manual|record|weekly|pricing)(?!\/zh(?:[/?#]|$))(?=[/?#]|$)/, "/$1/zh");
+  return href.replace(/^\/(legal|manual|record|report|pricing)(?!\/zh(?:[/?#]|$))(?=[/?#]|$)/, "/$1/zh");
 }

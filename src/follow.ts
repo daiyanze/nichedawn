@@ -2,12 +2,13 @@
  * Following: the terms and extensions a visitor follows are kept in their browser (web/lib/follow.ts) and, once they log
  * in, with their account (follows.ts). The site answers for the list it is given. /api/follow?i= gives the followed extensions with
  * their recent readings (D1), and /follow.xml?t=&i= is an Atom feed of what changed for the list: a term's
- * call, entrants or leader on a scan day (index/terms.json), an extension's user count or its leaving the
- * store. The list travels in the address, so a feed reader can poll it with nothing kept on the server.
+ * call, entrants or leader on a scan day (index/terms.json), an extension's user count, name, summary, version,
+ * permissions or publisher (D1), or its leaving the store. The list travels in the address, so a feed reader can poll it with nothing kept on the server.
  */
 import { APP } from "./config";
 import { toks } from "./check";
-import type { Db } from "./items";
+import { changeText, type ItemChange } from "./change";
+import { missingTable, type Db } from "./items";
 import type { TermIndex } from "./types";
 
 /** At most this many terms and this many extensions in one list. */
@@ -39,6 +40,8 @@ export interface FollowItem {
   gone: string | null;
   /** user counts kept in the last FOLLOW_DAYS + 10 days and the one before them, oldest first */
   readings: { day: string; users: number }[];
+  /** what changed on its page in the last FOLLOW_DAYS + 10 days, oldest first */
+  changes: ItemChange[];
 }
 
 const all = async <T>(db: Db, sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
@@ -48,13 +51,15 @@ export async function followItems(db: Db, ids: string[], today = new Date().toIS
   if (!ids.length) return [];
   const qs = ids.map((_, i) => `?${i + 1}`).join(",");
   const since = new Date(Date.parse(today) - (FOLLOW_DAYS + 10) * 864e5).toISOString().slice(0, 10);
-  const [items, users, gone] = await Promise.all([
-    all<Omit<FollowItem, "gone" | "readings">>(db, `SELECT id, name, users, rating, ratings, category, created, updated, read FROM items WHERE id IN (${qs})`, ...ids),
+  const [items, users, gone, changes] = await Promise.all([
+    all<Omit<FollowItem, "gone" | "readings" | "changes">>(db, `SELECT id, name, users, rating, ratings, category, created, updated, read FROM items WHERE id IN (${qs})`, ...ids),
     // the readings since `since`, and the last one before it so the first change has something to start from
     all<{ id: string; day: string; users: number }>(db,
       `SELECT id, day, users FROM users u WHERE id IN (${qs}) AND (day >= ?${ids.length + 1}
          OR day = (SELECT max(day) FROM users b WHERE b.id = u.id AND b.day < ?${ids.length + 1})) ORDER BY id, day`, ...ids, since),
     all<{ id: string; day: string }>(db, `SELECT id, max(day) AS day FROM items_gone WHERE id IN (${qs}) GROUP BY id`, ...ids),
+    all<ItemChange & { id: string }>(db, `SELECT id, day, kind, before, after FROM changes WHERE id IN (${qs}) AND day >= ?${ids.length + 1} ORDER BY day, kind`, ...ids, since)
+      .catch((e) => { if (missingTable(e)) return []; throw e; }),
   ]);
   const by = new Map(items.map((x) => [x.id, x]));
   const left = new Map(gone.map((g) => [g.id, g.day]));
@@ -63,7 +68,8 @@ export async function followItems(db: Db, ids: string[], today = new Date().toIS
     const x = by.get(id);
     if (!x) continue;
     const g = left.get(id) ?? null;
-    out.push({ ...x, gone: g && g >= x.read ? g : null, readings: users.filter((u) => u.id === id).map((u) => ({ day: u.day, users: u.users })) });
+    out.push({ ...x, gone: g && g >= x.read ? g : null, readings: users.filter((u) => u.id === id).map((u) => ({ day: u.day, users: u.users })),
+      changes: changes.filter((c) => c.id === id).map(({ id: _, ...c }) => c) });
   }
   return out;
 }
@@ -121,7 +127,17 @@ export function termEntries(idx: TermIndex, terms: string[], today: string, keep
   return out;
 }
 
-/** Each change of a followed extension's user count in the last `keep` days, and its leaving the store. */
+/** The title of a change after the extension's name, and what the line under it says. */
+const CHANGED: Record<ItemChange["kind"], (c: ItemChange) => [title: string, text: string]> = {
+  name: (c) => ["renamed", `Before: “${c.before}”`],
+  summary: (c) => ["new summary", `“${c.after}”`],
+  version: (c) => [`version ${c.before} to ${c.after}`, ""],
+  perms: (c) => ["permissions changed", changeText("perms", c.before, c.after)],
+  hosts: (c) => ["sites changed", changeText("hosts", c.before, c.after)],
+  publisher: (c) => ["new publisher name", changeText("publisher", c.before, c.after)],
+};
+
+/** Each change of a followed extension's user count and page in the last `keep` days, and its leaving the store. */
 export function itemEntries(items: FollowItem[], today: string, keep = FOLLOW_DAYS): FollowEntry[] {
   const from = new Date(Date.parse(today) - keep * 864e5).toISOString().slice(0, 10);
   const out: FollowEntry[] = [];
@@ -133,6 +149,11 @@ export function itemEntries(items: FollowItem[], today: string, keep = FOLLOW_DA
       out.push({ day: r.day, kind: "item", key: x.id, path, title: `${x.name}: ${signed(r.users - was.users)} users`,
         text: `${n(was.users)} on ${was.day} to ${n(r.users)} on ${r.day}.` });
     });
+    for (const c of x.changes) {
+      if (c.day < from || !Object.hasOwn(CHANGED, c.kind)) continue;
+      const [what, text] = CHANGED[c.kind](c);
+      out.push({ day: c.day, kind: "item", key: x.id, path, title: `${c.kind === "name" ? c.after : x.name}: ${what}`, text });
+    }
     if (x.gone && x.gone >= from) out.push({ day: x.gone, kind: "item", key: x.id, path, title: `${x.name}: left the store`, text: `Missing from the store's list since ${x.gone}.` });
   }
   return out;

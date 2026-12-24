@@ -1,3 +1,4 @@
+import { On } from "./on";
 import type { PayoffBand } from "../../src/record";
 import { Html, raw, toHtml, type Child } from "../../lean";
 import { ICONS } from "./icons";
@@ -75,7 +76,7 @@ export const Signs = ({ r }: { r: Reading }) => (
 
 /** What became of past launches that were this late: the reference class next to the call. */
 export function Odds({ b, fmt, replay = false }: { b: PayoffBand | null; fmt: (n: number) => string; replay?: boolean }) {
-  const link = replay ? <a href="/replay">Replay</a> : <a href="/record">Track record</a>;
+  const link = <On f={replay ? "replay" : "record"}>{replay ? <a href="/replay">Replay</a> : <a href="/record">Track record</a>}</On>;
   if (!b || b.n < MIN_ODDS) return <p class="odds none"><span>Too few past launches this late to give odds yet.</span>{link}</p>;
   return (
     <p class="odds">

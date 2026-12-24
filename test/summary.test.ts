@@ -1,4 +1,5 @@
 // The public summary of a term and an extension page, and the sitemap. No network.
+import { internal } from "../src/features";
 import { Database } from "bun:sqlite";
 import { beforeEach, describe, expect, test } from "bun:test";
 import { ITEMS_SCHEMA } from "../src/backfill";
@@ -8,6 +9,7 @@ import worker, { type Env } from "../src/index";
 import type { Db, ItemRow } from "../src/items";
 import { limitFor } from "../src/limit";
 import { itemListed, itemSummary, ORIGIN, sitemap, termSummary, withSummary } from "../src/summary";
+import { bySwitch } from "../src/switches";
 import { zh } from "../web/shell/zh";
 
 const O = "https://x.test", ID = "a".repeat(32), DAY = "2026-12-22";
@@ -102,6 +104,16 @@ describe("the Worker", () => {
     return res;
   };
 
+  test("a term's brief, history and readings come one term at a time", async () => {
+    files["/data/index/history.json"] = { "pdf tool": { [DAY]: ["New", 40] }, other: { [DAY]: ["Taken", 1] } };
+    const at = async (p: string) => (await worker.fetch!(new Request(O + p) as never, { ASSETS, DB } as unknown as Env, { waitUntil() {}, passThroughOnException() {} } as never)) as Response;
+    const one = await at("/api/term?t=PDF%20tool");
+    expect([one.status, one.headers.get("X-Rows")]).toEqual([200, null]);
+    expect(await one.json()).toEqual({ day: DAY, brief: JSON.parse(JSON.stringify(brief({ term: "pdf tool" }))), history: { [DAY]: ["New", 40] }, days: { [DAY]: [3, 500, 420, 0, "W", 40] }, row: null } as never);
+    for (const t of ["nothing", "constructor"]) expect(await (await at(`/api/term?t=${t}`)).json()).toEqual({ day: null, brief: null, history: {}, days: {}, row: null } as never);
+    expect((await at("/api/term")).status).toBe(400);
+    for (const p of ["/data/index/history.json", `/data/runs/${DAY}/briefs.json`]) expect([p, internal(p)]).toEqual([p, true]);
+  });
   test("writes the summary, and answers the second visitor from the cache", async () => {
     for (let i = 0; i < 2; i++) expect(await (await get("/app/term?t=PDF%20tool")).text()).toContain("<title>pdf tool: Chrome extension keyword, demand and competition | Nichedawn</title>");
     expect(kept.size).toBe(1);
@@ -121,7 +133,7 @@ describe("the Worker", () => {
   });
   test("a database that fails leaves the shell as it is, without noindex", async () => {
     const page = await (await get(`/app/item?id=${ID}`, { DB: { prepare() { throw new Error("down"); } } })).text();
-    expect(page).toBe(shell);
+    expect(page).toBe(bySwitch(shell, []));
   });
   test("the pages have their own limit", async () => {
     expect(["/app/term", "/app/item", "/app/items", "/app/terms"].map(limitFor)).toEqual(["LIMIT_PAGE", "LIMIT_PAGE", null, null]);

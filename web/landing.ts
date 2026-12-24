@@ -5,6 +5,8 @@
 import { themeButton, watchExternal } from "../lean";
 import type { Me } from "../src/me";
 import { EXTERNAL_REL } from "./lib/links";
+import { bindBarMenu } from "./shell/barmenu";
+import { startTopUp } from "./lib/topup";
 import { bindLangButton, lang, startI18n } from "./shell/i18n";
 
 const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
@@ -15,6 +17,7 @@ themeButton(document.getElementById("theme"), (t) => {
   framed().forEach((f) => { try { f.contentDocument!.documentElement.dataset.theme = t; } catch { /* not loaded yet: it reads the choice itself */ } });
 });
 watchExternal(EXTERNAL_REL);
+bindBarMenu(document.getElementById("barmenu"));
 
 // An extension icon Google no longer has: keep the grey tile, drop the broken-image mark.
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
@@ -30,6 +33,7 @@ if (login) void fetch("/api/me").then((r) => r.json() as Promise<Me>).then((m) =
 // each language has its own address
 bindLangButton(document.getElementById("lang")!, lang, (l) => location.assign(l === "zh" ? "/zh" : "/"));
 startI18n();
+startTopUp();
 
 // ---- the examples to try (src/landing.ts wrote them, with made-up keywords): what is shown follows the clicks
 // one of several: a keyword's reading, an answer to a question

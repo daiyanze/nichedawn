@@ -49,6 +49,18 @@ test("followed extensions with their readings, and what changed", async () => {
   ]);
 });
 
+test("what changed on a followed extension's page is told with its user counts", async () => {
+  const d = db();
+  for (const sql of upsertSql([[id("a"), "Tab Keeper", 900, 4.1, 10, "", "2025-01-01", "", null, "pub2", "Keep tabs", "2026-12-20"]] as never)) d.run(sql);
+  d.run(`INSERT INTO changes (id, day, kind, before, after) VALUES ('${id("a")}','2026-12-18','name','Tab Saver','Tab Keeper'),('${id("a")}','2026-12-18','version','1.0','1.1'),
+    ('${id("a")}','2026-12-19','perms','["storage"]','["storage","tabs"]'),('${id("a")}','2026-10-01','version','0.9','1.0');`);
+  const e = sortEntries(itemEntries(await followItems(d, [id("a")], "2026-12-21"), "2026-12-21"));
+  expect(e.map((x) => [x.title, x.text])).toEqual([
+    ["Tab Keeper: permissions changed", "Added permissions: tabs"], ["Tab Keeper: renamed", "Before: “Tab Saver”"], ["Tab Keeper: version 1.0 to 1.1", ""],
+  ]);
+  expect(e.map((x) => zh(x.title))).toEqual(["Tab Keeper：权限有变", "Tab Keeper：改了名字", "Tab Keeper：版本 1.0 改为 1.1"]);
+});
+
 test("a term's entries: the first check, then only the days that changed", () => {
   const idx: TermIndex = { "chatgpt dots": {
     "2026-12-16": [1, 23, 23, 0, "W", 30], "2026-12-17": [1, 23, 23, 0, "W", 30], "2026-12-18": [2, 90, 64, 0, "S", 0],

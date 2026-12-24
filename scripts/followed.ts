@@ -1,5 +1,5 @@
 /**
- * What the scan takes from the accounts: the terms people follow (src/follows.ts), to check every day, and the extensions on
+ * What the scan takes from the accounts: the terms and extensions people follow (src/follows.ts), to check and read every day, and the extensions on
  * the Wins page (src/wins.ts) and on people's own lists (src/mine.ts), to read every day. Only the terms and ids are asked for, not whose they are, and the files are
  * not in the data folder, whose files are kept and published. The log of a run can be read by anyone, so it says how many
  * there are and nothing else.
@@ -7,7 +7,7 @@
  *   bun run followed [--local]
  */
 import { mkdir } from "node:fs/promises";
-import { FOLLOWED_SQL } from "../src/follows";
+import { FOLLOWED_ITEMS_SQL, FOLLOWED_SQL } from "../src/follows";
 import { MINE_SQL } from "../src/mine";
 import { WINS_SQL } from "../src/wins";
 import { d1 } from "./d1";
@@ -33,10 +33,10 @@ if (import.meta.main) {
       return [];
     }
   };
-  const terms = await ask(FOLLOWED_SQL, "followed terms"), wins = await ask(WINS_SQL, "extensions on the Wins page"), mine = await ask(MINE_SQL, "extensions on people's own lists");
+  const terms = await ask(FOLLOWED_SQL, "followed terms"), wins = await ask(WINS_SQL, "extensions on the Wins page"), mine = await ask(MINE_SQL, "extensions on people's own lists"), items = await ask(FOLLOWED_ITEMS_SQL, "followed extensions");
   await mkdir(".wrangler", { recursive: true });
   await Bun.write(FOLLOWED, JSON.stringify(terms));
   await Bun.write(WINS, JSON.stringify(wins));
-  await Bun.write(MINE, JSON.stringify(mine));
-  console.log(`followed terms: ${terms.length}, extensions on the Wins page: ${wins.length}, on people's own lists: ${mine.length}`);
+  await Bun.write(MINE, JSON.stringify([...new Set([...mine, ...items])])); // one list: the scan does the same with both
+  console.log(`followed terms: ${terms.length}, extensions on the Wins page: ${wins.length}, on people's own lists: ${mine.length}, followed extensions: ${items.length}`);
 }

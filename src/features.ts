@@ -8,27 +8,34 @@ import type { Feature } from "./me";
 /** The answers only one feature asks for: each is one use of it. */
 const USES: Record<string, Feature> = {
   "/api/check": "check", "/api/items": "search", "/api/item": "extension", "/api/board": "lists", "/api/dev": "publisher", "/api/ports": "ports",
-  "/api/signals": "signals", "/api/follow": "following", "/api/mine": "mine", "/api/listing": "listing", "/feed.xml": "feed", "/follow.xml": "feed",
+  "/api/signals": "signals", "/api/follow": "following", "/api/mine": "mine", "/api/listing": "listing", "/api/compare": "compare", "/feed.xml": "feed", "/follow.xml": "feed",
   // every opened term page asks this once; the rest of what it reads is shared with other pages
   "/api/stores": "term",
+  // a list of terms opened; its other pages and views say more=1 (index.ts) and end with the day's terms (seen.ts)
+  "/api/terms": "terms",
   "/data/today.json": "today", "/data/record.json": "record", "/data/index/replay.json": "replay", "/data/weekly.json": "reports",
 };
 const DAY_FILE = /^\/data\/runs\/[\d-]+\/([\w-]+\.\w+)$/;
 
-/** What the files page and a day's page only link to. */
-const TAKEN = ["report.csv", "new.csv", "new.txt", "gaps.json", "summary.md"];
+/** Every term with its readings: the pages ask for the part they show (index.ts). */
+const READINGS = "/data/index/terms.json";
+/** What the files page and a day's page only link to: taking one is a download, however it is asked for. */
+const TAKEN = ["judged.csv", "report.csv", "new.csv", "new.txt", "gaps.json", "summary.md"];
 
 /** In the order the admin's page lists them. */
-export const FEATURES: Feature[] = ["today", "check", "term", "terms", "extension", "mine", "listing", "search", "lists", "publisher", "ports", "signals", "reports", "record", "replay", "following", "feed", "download", "mcp"];
+export const FEATURES: Feature[] = ["today", "check", "term", "terms", "extension", "compare", "mine", "listing", "search", "lists", "publisher", "ports", "signals", "reports", "record", "replay", "following", "feed", "weekly", "download", "mcp"];
 
 /** The feature a request is one use of, if any. MCP is counted by the tool call instead (index.ts). */
 export function useAt(req: Request, url: URL): Feature | null {
   const path = url.pathname;
   // the pages read files of /data/ themselves; one opened from a link is somebody taking the file
   if (path.startsWith("/data/") && req.headers.get("Sec-Fetch-Mode") === "navigate") return "download";
-  // the lists of terms read the same files as Today, and say so
-  if (path.startsWith("/data/") && url.searchParams.get("for") === "terms") return "terms";
-  if (DAY_FILE.exec(path)?.[1] === "day.json") return "reports";
+  if (path === "/api/terms" && url.searchParams.has("more")) return null;
+  // one extension and what is like it, to pick the others from: nothing is compared yet
+  if (path === "/api/compare" && !url.searchParams.get("ids")?.includes(",")) return null;
+  const file = DAY_FILE.exec(path)?.[1];
+  if (path === READINGS || path.startsWith("/data/export/") || (file && TAKEN.includes(file))) return "download";
+  if (file === "day.json") return "reports";
   return Object.hasOwn(USES, path) ? USES[path] : null;
 }
 
@@ -36,15 +43,21 @@ export function useAt(req: Request, url: URL): Feature | null {
 const FILES: Record<string, Feature[]> = {
   // part of an extension's page, whose use /api/item already counts
   "/api/firefox": ["extension"],
+  // the parts the pages and the side panel show of the files that nobody gets whole (index.ts)
+  "/api/term": ["term"],
+  "/api/new": ["term"],
+  "/api/marks": ["today"],
+  "/api/readings": ["following"],
+  "/api/suggest": ["following"],
+  // the terms alone, which the public pages list as well
+  "/api/names": ["today", "terms", "term", "following", "reports"],
   "/data/index/days.json": FEATURES,
-  "/data/index/terms.json": ["today", "terms", "term", "following", "reports", "download"],
-  "/data/index/latest.csv": ["terms"],
-  "/data/index/history.json": ["term"],
+  [READINGS]: ["download"],
   "/data/index/payoff.json": ["term", "record"],
   "/data/devs.json": ["publisher"],
   "/data/feed.json": ["feed", "download"],
 };
-const DAY_FILES: Record<string, Feature[]> = { "day.json": ["reports", "download"], "judged.csv": ["today", "terms", "term", "download"], "briefs.json": ["term"] };
+const DAY_FILES: Record<string, Feature[]> = { "day.json": ["reports", "download"] };
 
 /** The features an address belongs to. None: it stays closed to whoever is not logged in (gate.ts). */
 export function featuresOf(path: string): Feature[] {
@@ -52,7 +65,7 @@ export function featuresOf(path: string): Feature[] {
   if (Object.hasOwn(USES, path)) return [USES[path]];
   if (Object.hasOwn(FILES, path)) return FILES[path];
   const file = DAY_FILE.exec(path)?.[1];
-  if (file) return Object.hasOwn(DAY_FILES, file) ? DAY_FILES[file] : TAKEN.includes(file) ? ["reports", "download"] : [];
+  if (file) return Object.hasOwn(DAY_FILES, file) ? DAY_FILES[file] : TAKEN.includes(file) ? ["download"] : [];
   return path.startsWith("/data/export/") ? ["download"] : [];
 }
 
@@ -65,9 +78,31 @@ const LISTED = "/data/listed.bin";
  */
 export const internal = (path: string) => /%|\\|\/\//.test(path) || (path.startsWith("/data/") && path !== LISTED && !featuresOf(path).length);
 
+/** The answers made of rows about extensions, picked by whoever asks: asked often enough they add up to the whole store, so their rows are counted (rules.ts). */
+const ROWS = new Set(["/api/board", "/api/items", "/api/item", "/api/compare", "/api/dev", "/api/follow", "/api/firefox", "/api/stores", "/api/term", "/follow.xml"]);
+export const givesRows = (path: string) => ROWS.has(path);
+/** The tools of the MCP server that tell about one term, counted like a term on the site (seen.ts). */
+export const TERM_TOOLS = new Set(["get_term", "get_brief"]);
+/** What each tool of the MCP server belongs to. One that is not here only says which days there are. */
+export const TOOL_OF: Record<string, Feature> = {
+  get_day: "reports", get_week: "reports", get_term: "term", get_brief: "term", get_record: "record", get_alerts: "feed", find_extension: "search",
+  get_store_activity: "lists", list_extensions: "lists", get_extension: "extension", compare_extensions: "compare", get_other_stores: "ports", check_term: "check",
+};
+/** The rows of the tools of the MCP server. */
+export const ROW_TOOLS = new Set(["find_extension", "get_store_activity", "list_extensions", "get_extension", "compare_extensions", "get_other_stores", "get_brief"]);
+/** The header an answer says its rows in, inside the Worker only. */
+export const ROWS_HEADER = "X-Rows";
+/** How many extensions an answer tells about: everything in it that carries an extension's id. */
+export function rowsIn(v: unknown): number {
+  if (!v || typeof v !== "object") return 0;
+  let n = !Array.isArray(v) && /^[a-p]{32}$/.test(String((v as { id?: unknown }).id ?? "")) ? 1 : 0;
+  for (const x of Object.values(v)) n += rowsIn(x);
+  return n;
+}
+
 /** A page of the app (its address from the app's root), and the features it is for: open to whoever may use one of them. */
 const PAGES: Record<string, Feature[]> = {
-  "/": ["today"], "/check": ["check"], "/term": ["term"], "/terms": ["terms"], "/trends": ["terms"], "/item": ["extension"], "/items": ["lists", "search"], "/store": ["lists"],
+  "/": ["today"], "/check": ["check"], "/term": ["term"], "/terms": ["terms"], "/trends": ["terms"], "/item": ["extension"], "/compare": ["compare"], "/items": ["lists", "search"], "/store": ["lists"],
   "/dev": ["publisher"], "/devs": ["publisher"], "/ports": ["ports"], "/signals": ["signals"], "/stats": ["reports"], "/week": ["reports"],
   "/record": ["record"], "/replay": ["replay"], "/following": ["following"], "/mine": ["mine"], "/mine/check": ["listing"], "/export": ["download", "feed"], "/agent": ["mcp"],
 };

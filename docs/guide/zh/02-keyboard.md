@@ -17,17 +17,56 @@ description: 命令面板、页面快捷键和左栏里的设置
 
 先按 <kbd>G</kbd>，再按一个字母。按下 <kbd>G</kbd> 之后，左栏每一行旁边会显示对应的字母。
 
-| 按键 | 页面 | 按键 | 页面 |
-| --- | --- | --- | --- |
-| <kbd>G</kbd> <kbd>T</kbd> | 今日 | <kbd>G</kbd> <kbd>R</kbd> | 战绩 |
-| <kbd>G</kbd> <kbd>E</kbd> | 探索 | <kbd>G</kbd> <kbd>Y</kbd> | 回放 |
-| <kbd>G</kbd> <kbd>W</kbd> | 本周 | <kbd>G</kbd> <kbd>N</kbd> | 成果 |
-| <kbd>G</kbd> <kbd>C</kbd> | 查一个想法 | <kbd>G</kbd> <kbd>I</kbd> | Agent |
-| <kbd>G</kbd> <kbd>X</kbd> | 插件 | <kbd>G</kbd> <kbd>A</kbd> | 提醒与数据 |
-| <kbd>G</kbd> <kbd>P</kbd> | 发布者 | <kbd>G</kbd> <kbd>L</kbd> | 扫描记录 |
-| <kbd>G</kbd> <kbd>O</kbd> | 移植空位 | <kbd>G</kbd> <kbd>M</kbd> | 说明书 |
-| <kbd>G</kbd> <kbd>F</kbd> | 关注 | <kbd>G</kbd> <kbd>S</kbd> | 风险信号 |
-| <kbd>G</kbd> <kbd>V</kbd> | 我的插件 | <kbd>G</kbd> <kbd>U</kbd> | 发布助手 |
+| 按键 | 页面 |
+| --- | --- |
+<!--on today-->
+| <kbd>G</kbd> <kbd>T</kbd> | 今日 |
+<!--/on-->
+<!--on terms-->
+| <kbd>G</kbd> <kbd>E</kbd> | 探索 |
+<!--/on-->
+<!--on reports-->
+| <kbd>G</kbd> <kbd>W</kbd> | 本周 |
+<!--/on-->
+<!--on check-->
+| <kbd>G</kbd> <kbd>C</kbd> | 查一个想法 |
+<!--/on-->
+<!--on lists|search-->
+| <kbd>G</kbd> <kbd>X</kbd> | 插件 |
+<!--/on-->
+<!--on publisher-->
+| <kbd>G</kbd> <kbd>P</kbd> | 发布者 |
+<!--/on-->
+<!--on ports-->
+| <kbd>G</kbd> <kbd>O</kbd> | 移植空位 |
+<!--/on-->
+<!--on following-->
+| <kbd>G</kbd> <kbd>F</kbd> | 关注 |
+<!--/on-->
+<!--on mine-->
+| <kbd>G</kbd> <kbd>V</kbd> | 我的插件 |
+<!--/on-->
+<!--on record-->
+| <kbd>G</kbd> <kbd>R</kbd> | 战绩 |
+<!--/on-->
+<!--on replay-->
+| <kbd>G</kbd> <kbd>Y</kbd> | 回放 |
+<!--/on-->
+| <kbd>G</kbd> <kbd>N</kbd> | 成果 |
+<!--on mcp-->
+| <kbd>G</kbd> <kbd>I</kbd> | Agent |
+<!--/on-->
+<!--on feed|download-->
+| <kbd>G</kbd> <kbd>A</kbd> | 提醒<!--on download-->与数据<!--/on--> |
+<!--/on-->
+<!--on reports-->
+| <kbd>G</kbd> <kbd>L</kbd> | 扫描记录 |
+<!--/on-->
+| <kbd>G</kbd> <kbd>M</kbd> | 说明书 |
+<!--on signals-->
+| <kbd>G</kbd> <kbd>S</kbd> | 风险信号 |
+<!--/on-->
+| <kbd>G</kbd> <kbd>U</kbd> | 发布助手 |
 
 ## 在表格里移动
 

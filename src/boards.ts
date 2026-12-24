@@ -7,7 +7,7 @@
  * last 90 days about weekly and any other about monthly, so the two readings are days or weeks apart
  * and the board gives the gain a day next to the gain, to compare extensions read at different gaps.
  */
-import { ItemError, type Db } from "./items";
+import { ensureTables, ItemError, missingTable, type Db } from "./items";
 
 export const BOARD = {
   rows: 100,
@@ -32,6 +32,8 @@ export interface GoneRow { day: string; id: string; name: string; users: number 
 export interface AllRow {
   id: string; name: string; users: number | null; rating: number | null; ratings: number | null; category: string | null;
   created: string | null; updated: string | null; read: string; gone: string | null;
+  /** the store page says it offers in-app purchases: the developer declares it, so "no" is "not declared". unknown: not read since the scan keeps it */
+  iap: "yes" | "no" | "unknown";
 }
 export interface RisingRow {
   id: string; name: string; created: string | null;
@@ -73,7 +75,7 @@ export const BOARD_COLS: Record<BoardKind, Record<string, ColType>> = {
   new: { name: "text", users: "num", category: "cat", created: "date", day: "date", read: "date" },
   gone: { name: "text", users: "num", category: "cat", created: "date", updated: "date", read: "date", day: "date" },
   rising: { name: "text", users: "num", gain: "num", growth: "num", pace: "num", before_day: "date", day: "date", created: "date" },
-  all: { name: "text", users: "num", rating: "num", ratings: "num", category: "cat", created: "date", updated: "date", read: "date", gone: "date" },
+  all: { name: "text", users: "num", rating: "num", ratings: "num", category: "cat", created: "date", updated: "date", read: "date", gone: "date", iap: "cat" },
 };
 
 /**
@@ -120,7 +122,7 @@ function condition(col: string, type: ColType, raw: string, at: number): { sql: 
  * One page of a board's rows. `base` selects every row of the window, with the columns named as in
  * BOARD_COLS, and takes its own values as ?1..; the filters and the order are put around it.
  */
-async function page<R>(db: Db, kind: BoardKind, base: string, baseValues: unknown[], q: BoardQuery, order: string, tie: string) {
+async function page<R>(db: Db, kind: BoardKind, base: string, baseValues: unknown[], q: BoardQuery, order: string, tie: string, counted: Record<string, [string, number][]> = {}) {
   const cols = BOARD_COLS[kind];
   const size = Math.max(1, Math.min(BOARD.rows, Math.floor(q.size ?? BOARD.rows)));
   const key = q.order && q.order in cols ? q.order : order;
@@ -139,7 +141,7 @@ async function page<R>(db: Db, kind: BoardKind, base: string, baseValues: unknow
   const rows = await all<R>(db, `SELECT * FROM (${base}) WHERE ${cond} ORDER BY ${key} ${dir === "asc" ? "ASC" : "DESC"} NULLS LAST, ${tie} LIMIT ${size} OFFSET ${at * size}`, ...values);
   const facets: Record<string, [string, number][]> = {};
   for (const [k, t] of Object.entries(cols))
-    if (t === "cat") facets[k] = (await all<{ v: string; n: number }>(db, `SELECT ${k} AS v, COUNT(*) AS n FROM (${base}) WHERE ${k} IS NOT NULL AND ${k} != '' GROUP BY ${k} ORDER BY n DESC, v LIMIT 200`, ...baseValues)).map((x) => [x.v, x.n]);
+    if (t === "cat") facets[k] = counted[k] ?? (await all<{ v: string; n: number }>(db, `SELECT ${k} AS v, COUNT(*) AS n FROM (${base}) WHERE ${k} IS NOT NULL AND ${k} != '' GROUP BY ${k} ORDER BY n DESC, v LIMIT 200`, ...baseValues)).map((x) => [x.v, x.n]);
   return { all: n?.total ?? 0, matched, page: at, size, order: key, dir, facets, rows };
 }
 
@@ -204,10 +206,16 @@ export async function risingBoard(db: Db, sort: RisingSort, q: BoardQuery = {}):
  */
 export async function allBoard(db: Db, q: BoardQuery = {}): Promise<Board<AllRow>> {
   const latest = await latestDay(db);
+  // counted from its own small table: over the whole list it would be looked up once for every extension of the store
+  const marks = () => all<{ yes: number | null; no: number | null; store: number }>(db, "SELECT SUM(iap = 1) AS yes, SUM(iap = 0) AS no, (SELECT COUNT(*) FROM items) AS store FROM iap");
+  // deployed before the first scan that keeps it: made empty
+  const [m] = await marks().catch(async (e) => { if (!missingTable(e)) throw e; await ensureTables(db); return marks(); });
+  const yes = m.yes ?? 0, no = m.no ?? 0, iap = ([["yes", yes], ["no", no], ["unknown", Math.max(0, m.store - yes - no)]] as [string, number][]).filter(([, n]) => n);
   // g.day >= i.read: an extension the scan has read since it went missing is listed again
-  const base = `SELECT i.id, i.name, i.users, i.rating, i.ratings, i.category, i.created, i.updated, i.read, g.day AS gone
-    FROM items i LEFT JOIN items_gone g ON g.id = i.id AND g.day >= i.read`;
-  const rest = await page<AllRow>(db, "all", base, [], q, "users", "id");
+  const base = `SELECT i.id, i.name, i.users, i.rating, i.ratings, i.category, i.created, i.updated, i.read, g.day AS gone,
+      CASE p.iap WHEN 1 THEN 'yes' WHEN 0 THEN 'no' ELSE 'unknown' END AS iap
+    FROM items i LEFT JOIN items_gone g ON g.id = i.id AND g.day >= i.read LEFT JOIN iap p ON p.id = i.id`;
+  const rest = await page<AllRow>(db, "all", base, [], q, "users", "id", { iap });
   return { kind: "all", latest, from: null, total: rest.all, ...rest };
 }
 

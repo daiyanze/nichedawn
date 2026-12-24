@@ -1,5 +1,6 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
-import type { Feature, Limit, Limits, ProPlan, ProPrices, ProSale, SponsorPrices } from "./me";
+import { FEATURES } from "./features";
+import type { Caps, Feature, Limit, Limits, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices } from "./me";
 
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
@@ -13,6 +14,9 @@ export const INDEX = { users: 1000, listed: 20_000 };
 
 /** The weekly report (report.ts): how many keywords it lists, and how young the first extension of one has to be. */
 export const REPORT = { top: 10, newDays: 60 };
+
+/** The yearly reports (yearpage.ts) that are public. One that is not named here is on the staging site only: the build of the real site leaves out its page, its places in lists and its picture. */
+export const YEARS_OPEN: number[] = [];
 
 /** Well-known host products. The Terms page groups terms by them; the scan itself does not use this list. */
 export const HOSTS: string[] = ["chatgpt", "claude", "gemini", "grok", "notebooklm", "copilot", "perplexity", "deepseek", "meta ai", "muse", "claude duet", "codex", "claude code", "cursor", "antigravity", "opencode", "google flow", "veo", "sora", "google vids", "ai mode", "ai studio", "manus", "lovable", "kimi", "qwen", "mistral", "whatsapp", "youtube", "twitter", "instagram", "tiktok", "linkedin", "reddit", "discord", "twitch", "netflix", "spotify", "amazon", "shopify", "temu", "etsy", "ebay", "figma", "canva", "notion", "github", "gmail", "google docs", "google sheets", "google meet", "google maps", "google drive", "google calendar", "zoom", "slack", "teams", "telegram", "facebook", "threads", "bluesky", "pinterest", "substack", "medium", "upwork", "indeed", "stripe", "quickbooks", "salesforce", "hubspot", "jira", "trello", "airtable", "obsidian", "kindle", "udemy", "coursera", "duolingo", "chess.com", "roblox", "steam", "tradingview", "polymarket", "binance", "zillow", "airbnb", "booking", "vinted", "mercari", "rakuten", "shein", "aliexpress", "tiktok shop", "suno", "midjourney", "elevenlabs", "heygen", "kling", "runway", "hugging face", "ollama", "openrouter", "mcp", "agent"];
@@ -37,6 +41,7 @@ export const SCAN = {
   maxTerms: 400, // detected terms checked per day at most
   maxFollowed: 300, // terms people follow checked per day at most, besides the scan's own; past that they take turns
   maxMine: 300, // extensions on people's own lists (mine.ts) read per day at most
+  maxFollowedItems: 300, // extensions people follow read per day at most, the most followed first
   shardsPerBatch: 4,
   // The store rebuilds its sitemap once a day, on 2026-12-21 between 06:09 and 07:04 JST. A scan that finds the
   // previous day's list reads it again every staleEveryMinutes, for staleMaxMinutes at most.
@@ -168,9 +173,16 @@ export const LOGIN = {
 const DATA = { visitor: 0, member: 5, pro: 100 }, ONCE = { visitor: 0, member: 2, pro: 50 }, READ = { visitor: 0, member: null, pro: null };
 export const LIMITS = {
   first: {
-    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: DATA, extension: READ, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: { visitor: 0, member: 15, pro: 300 }, publisher: DATA, ports: ONCE, signals: ONCE,
-    reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, download: { visitor: 0, member: 1, pro: 5 }, mcp: { visitor: 0, member: 5, pro: 150 },
+    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: DATA, extension: READ, compare: DATA, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: { visitor: 0, member: 15, pro: 300 }, publisher: DATA, ports: ONCE, signals: ONCE,
+    reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, weekly: { visitor: 0, member: null, pro: null }, download: { visitor: 0, member: 0, pro: 1 }, mcp: { visitor: 0, member: 5, pro: 150 },
   } as Record<Feature, Limits>,
+  // stopped for everybody until the administrator starts them (switches.ts)
+  off: ["download", "weekly"] as Feature[],
+  // what nobody gets past in a day, whatever they pay (rules.ts). rows: extensions handed out by the lists, searches and pages;
+  // terms: how many different terms the lists show (seen.ts), of the 1,000 or so of the last 30 days;
+  // the store has about 420,000 extensions, of which 30,000 have 1,000 users or more. month: the same for one account in monthDays days. network: the same for all free accounts behind one connection. check, download: uses. live: store pages read for everybody together
+  caps: { rows: { visitor: 500, member: 500, pro: 2000 }, month: { member: 5000, pro: 15_000 }, terms: { visitor: 60, member: 200, pro: 400, network: 800 }, network: 5000, check: 100, download: 20, live: 5000 } as Caps,
+  monthDays: 30,
   most: 100_000, // the highest number that can be set
   cacheMs: 20_000, // how long a Worker keeps the settings before it reads them again
   keepVisitorDays: 14, // counts of people without a login
@@ -197,6 +209,16 @@ export const MAILING = {
   body: 10_000, // letters
   templates: 50,
   keepDays: 180, // who got what is deleted after this
+};
+/** The weekly mail (weeklymail.ts). */
+export const WEEKLY = {
+  // a name of its own under the domain, set up at Resend: what happens to this mail does not touch the login codes
+  from: { name: "Nichedawn", address: "weekly@news.nichedawn.com" },
+  days: 3, // Monday to Wednesday: later than that a week is old news
+  perRun: 100, // people a day. Resend's free plan sends 100 a day, and one run of a Worker may ask D1 1,000 times (about 8 for each person)
+  share: 0.05, // a user count that moved by this share in the week is news
+  leastUsers: 10, // and by this many users at least
+  keepOffDays: 40, // that somebody had asked for it is kept this long after they turned it off
 };
 /**
  * Our own extension's id in the Chrome Web Store, "" until it has one. The Wins page shows it apart from what people sent
@@ -259,9 +281,14 @@ export const SPONSOR = {
 
 /** The lengths of Pro that are sold one way, shortest first. */
 export const plansOf = (s: ProPrices): ProPlan[] => (["day", "month", "year"] as const).filter((p) => !s.off?.includes(p));
+export const sellsCredits = (s: ProPrices) => !s.off?.includes("credits");
 /** Nichedawn Pro (pro.ts, prosub.ts). first: the prices, in yuan and (sub) in US dollars, until the administrator saves others at /app/admin/pro, and not sold to anybody else until then. */
 export const PRO = {
-  first: { on: false, day: 5, month: 60, year: 528, sub: { on: false, day: 1, month: 9, year: 79 } } as ProSale,
+  first: {
+    on: false, credits: 33, day: 5, month: 60, year: 528, sub: { on: false, credits: 5, day: 1, month: 9, year: 79 },
+    // an instant check can read pages of the store and a file is a copy of a list, so they take more. Feed readers ask by themselves, all day: they must not spend anything
+    pack: { on: false, size: 200, most: 2000, costs: { ...(Object.fromEntries(FEATURES.map((f) => [f, 1])) as Record<Feature, number>), check: 3, listing: 3, download: 10, feed: 0, weekly: 0 } },
+  } as ProSale,
   days: { day: 1, month: 30, year: 365 } as Record<ProPlan, number>,
   refundDays: 7, // the promise: the whole price back within this many days, as long as no day went past the free limits
   startDays: 7, // a single day is started within this many days of paying, or it is gone; until then it can be sent back
@@ -271,6 +298,17 @@ export const PRO = {
   perDay: 10, // orders one person can start in 24 hours
   keepOpenDays: 30, // an order nobody paid is deleted after this
   most: 100_000, // the highest price that can be set
+};
+
+/** Credits (credits.ts). Their prices and what a use takes are set at /app/admin/pro, next to those of Pro. */
+export const CREDITS = {
+  // Japan's Payment Services Act leaves out prepaid value that can only be used within six months of being issued (Article 4 and Article 4,
+  // paragraph 2 of its Cabinet Order). The shortest six months have 181 days, so this must not grow, and no page sets it
+  days: 180,
+  refundDays: 7, // the whole price back within this many days, as long as none of them was spent
+  mostPacks: 100, // in one order, whatever is set
+  mostCost: 1000, // the most one use can be set to take
+  keepDays: 30, // what they were spent on is deleted this long after they are gone
 };
 
 /** Counting the site's own answers (traffic.ts). */

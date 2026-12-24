@@ -27,6 +27,9 @@ export const TAG = { en: "en", zh: "zh-CN" };
 export interface Post extends DocFile { day: string; updated: string }
 export type Posts = Record<BlogLang, Post[]>;
 
+/** A page of the site that is no post but stands in the blog's list and feed among them (the yearly report). */
+export interface Listed { day: string; path: string; title: string; description: string }
+
 const WORDS = {
   en: { blog: "Blog", lede: "How Nichedawn works and what the daily scan of the Chrome Web Store shows", none: "Nothing here yet", updated: "Updated", md: "Markdown", edit: "Edit on GitHub", newer: "Newer", older: "Older", more: "More posts", all: "All posts", feed: "Atom feed" },
   zh: { blog: "博客", lede: "Nichedawn 怎么运作，以及每天扫描 Chrome 应用商店看到了什么", none: "还没有文章", updated: "更新于", md: "Markdown", edit: "在 GitHub 上编辑", newer: "较新", older: "较早", more: "更多文章", all: "全部文章", feed: "Atom 订阅源" },
@@ -67,17 +70,17 @@ export function frame(landing: string, lang: BlogLang): { header: string; footer
   return { header: cut(/<header class="lptop">[\s\S]*?<\/header>/, "header"), footer: cut(/<footer class="foot">[\s\S]*?<\/footer>/, "footer").replace("{{lookouts}}", lookoutsSvg) };
 }
 
-interface Page { lang: BlogLang; path: string; title: string; description: string; main: Raw; head: Raw; alternates: Partial<Record<BlogLang, string>>; /** room for columns beside the text (the manual) */ wide?: boolean }
+interface Page { lang: BlogLang; path: string; title: string; description: string; main: Raw; head: Raw; alternates: Partial<Record<BlogLang, string>>; /** room for columns beside the text (the manual) */ wide?: boolean; /** the picture a shared link shows, when it is not the site's own */ image?: { path: string; alt: string }; /** stands at addresses that name nothing (lost.ts): it has none of its own to give */ lost?: boolean }
 
 /** Facts about a page for search engines, as a script tag (schema.org). */
 export const jsonLd = (ld: object): Raw => raw(`<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`);
 
 /** The link of the bar a page belongs to, marked: "page" on its list, "true" below it. */
-const here = (header: string, path: string) => header.replace(/<a href="(\/(?:blog|manual|record|weekly)(?:\/zh)?|\/(?:zh)?#pricing)">/g, (a, root: string) =>
+const here = (header: string, path: string) => header.replace(/<a href="(\/(?:blog|manual|record|report)(?:\/zh)?|\/(?:zh)?#pricing)">/g, (a, root: string) =>
   // the bar leads to the prices on the landing page; the page with all of them is a page below that
   root.endsWith("#pricing") ? (/^\/pricing(\/zh)?$/.test(path) ? a.replace(">", ' aria-current="true">') : a) : (path === root || (path.startsWith(`${root}/`) && !path.startsWith(`${root}/zh`)) ? a.replace(">", ` aria-current="${path === root ? "page" : "true"}">`) : a));
 
-/** One page, of the blog or of legal.ts, manual.ts, recordpage.ts and report.ts: the template (web/blog/index.html) with everything filled in. ORIGIN stands for the site's address, which the Worker knows. */
+/** One page, of the blog or of legal.ts, manual.ts, recordpage.ts, report.ts and yearpage.ts: the template (web/blog/index.html) with everything filled in. ORIGIN stands for the site's address, which the Worker knows. */
 export function page(tpl: string, landing: string, p: Page): string {
   const other = BLOG_LANGS.filter((l) => p.alternates[l]);
   const { header, footer } = frame(landing, p.lang);
@@ -85,12 +88,14 @@ export function page(tpl: string, landing: string, p: Page): string {
     lang: TAG[p.lang], header: here(header, p.path), footer, main: p.main.value, cls: p.wide ? "bg wide" : "bg",
     // where the language menu leads: this page in the other language, or that language's list
     goto: JSON.stringify(Object.fromEntries(BLOG_LANGS.map((l) => [l, p.alternates[l] ?? blogPath(l)]))).replace(/"/g, "&quot;"),
-    head: html`<title>${p.title}</title>
+    head: p.lost ? html`<title>${p.title}</title>
+<meta name="description" content="${p.description}">
+${p.head}`.value : html`<title>${p.title}</title>
 <meta name="description" content="${p.description}">
 <meta property="og:title" content="${p.title}">
 <meta property="og:description" content="${p.description}">
 <meta property="og:url" content="${ORIGIN + p.path}">
-${shareHead(p.lang, ORIGIN)}<link rel="canonical" href="${ORIGIN + p.path}">
+${shareHead(p.lang, ORIGIN, p.image)}<link rel="canonical" href="${ORIGIN + p.path}">
 ${other.length > 1 ? other.map((l) => html`<link rel="alternate" hreflang="${TAG[l]}" href="${ORIGIN + p.alternates[l]!}">
 `) : null}${other.length > 1 && html`<link rel="alternate" hreflang="x-default" href="${ORIGIN + p.alternates.en!}">
 `}${p.path.startsWith(BLOG) ? html`<link rel="alternate" type="application/atom+xml" title="Nichedawn ${WORDS[p.lang].blog}" href="${blogPath(p.lang)}/feed.xml">
@@ -101,13 +106,17 @@ ${other.length > 1 ? other.map((l) => html`<link rel="alternate" hreflang="${TAG
 
 export const time = (day: string) => html`<time datetime="${day}">${day}</time>`;
 
-function listPage(tpl: string, landing: string, posts: Posts, lang: BlogLang): string {
-  const w = WORDS[lang];
+/** Posts and listed pages in one list, newest first; a listed page stands above the posts of its day. */
+const entries = (posts: Posts, lang: BlogLang, also: Listed[]): (Listed & { post?: Post })[] =>
+  [...also, ...posts[lang].map((p) => ({ day: p.day, path: blogPath(lang, p.slug), title: p.title, description: p.description, post: p }))].sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));
+
+function listPage(tpl: string, landing: string, posts: Posts, lang: BlogLang, also: Listed[]): string {
+  const w = WORDS[lang], list = entries(posts, lang, also);
   return page(tpl, landing, {
     lang, path: blogPath(lang), title: `${w.blog} | Nichedawn`, description: w.lede, alternates: { en: blogPath("en"), zh: blogPath("zh") },
     head: html`<meta property="og:type" content="website">`,
     main: html`<header class="bghead"><h1>${w.blog}</h1><p>${w.lede}</p></header>
-${posts[lang].length ? html`<ul class="bglist">${posts[lang].map((p) => html`<li>${time(p.day)}<div><h2><a href="${blogPath(lang, p.slug)}">${p.title}</a></h2><p>${p.description}</p></div></li>`)}</ul>` : html`<p class="bgnone">${w.none}</p>`}
+${list.length ? html`<ul class="bglist">${list.map((p) => html`<li>${time(p.day)}<div><h2><a href="${p.path}">${p.title}</a></h2><p>${p.description}</p></div></li>`)}</ul>` : html`<p class="bgnone">${w.none}</p>`}
 <p class="bgfeed"><a href="${blogPath(lang)}/feed.xml">${w.feed}</a></p>`,
   });
 }
@@ -139,16 +148,16 @@ ${newer || older ? html`<nav class="docpager" aria-label="${w.more}">${step(newe
 }
 
 /** The Atom feed of one language: every post with its whole text. */
-export function blogFeed(posts: Posts, lang: BlogLang): string {
-  const at = (day: string) => `${day}T00:00:00Z`, list = posts[lang], self = ORIGIN + blogPath(lang);
+export function blogFeed(posts: Posts, lang: BlogLang, also: Listed[] = []): string {
+  const at = (day: string) => `${day}T00:00:00Z`, list = entries(posts, lang, also), self = ORIGIN + blogPath(lang);
   // a reader shows the text away from the site, where an address from the root leads nowhere
   const body = (p: Post) => markdown(p.text, { dropTitle: true, link: link(lang) }).html.replace(/(<(?:a|img) (?:href|src)=")\//g, `$1${ORIGIN}/`);
-  const newest = list.map((p) => p.updated || p.day).sort().pop();
+  const newest = list.map((p) => p.post?.updated || p.day).sort().pop();
   return html`${raw('<?xml version="1.0" encoding="utf-8"?>')}
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="${TAG[lang]}"><title>Nichedawn ${WORDS[lang].blog}</title><id>${self}/feed.xml</id>
 <link rel="self" href="${self}/feed.xml"/><link href="${self}"/><author><name>Nichedawn</name></author>
 <updated>${newest ? at(newest) : "1970-01-01T00:00:00Z"}</updated>
-${list.map((p) => html`<entry><id>${self}/${p.slug}</id><title>${p.title}</title><published>${at(p.day)}</published><updated>${at(p.updated || p.day)}</updated><link href="${self}/${p.slug}"/><summary>${p.description}</summary><content type="html">${body(p)}</content></entry>
+${list.map((p) => html`<entry><id>${ORIGIN}${p.path}</id><title>${p.title}</title><published>${at(p.day)}</published><updated>${at(p.post?.updated || p.day)}</updated><link href="${ORIGIN}${p.path}"/><summary>${p.description}</summary>${p.post && html`<content type="html">${body(p.post)}</content>`}</entry>
 `)}</feed>
 `.value;
 }
@@ -157,11 +166,11 @@ ${list.map((p) => html`<entry><id>${self}/${p.slug}</id><title>${p.title}</title
  * Everything the build writes for the blog, by its place under public/blog/. Pages are kept as .txt: the asset store
  * redirects .html names and answers a missing one with the app shell, and the Worker has to tell a missing post.
  */
-export function blogFiles(tpl: string, landing: string, posts: Posts): Record<string, string> {
+export function blogFiles(tpl: string, landing: string, posts: Posts, also: Partial<Record<BlogLang, Listed[]>> = {}): Record<string, string> {
   const out: Record<string, string> = {};
   for (const l of BLOG_LANGS) {
-    out[`${l}/index.txt`] = listPage(tpl, landing, posts, l);
-    out[`${l}/feed.txt`] = blogFeed(posts, l);
+    out[`${l}/index.txt`] = listPage(tpl, landing, posts, l, also[l] ?? []);
+    out[`${l}/feed.txt`] = blogFeed(posts, l, also[l]);
     posts[l].forEach((p, i) => { out[`${l}/${p.slug}.txt`] = postPage(tpl, landing, posts, l, i); out[`${l}/${p.slug}.md`] = p.text; });
   }
   return out;

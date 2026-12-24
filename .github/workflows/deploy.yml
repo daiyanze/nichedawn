@@ -36,6 +36,8 @@ jobs:
       # taking payments for Pro (src/pro.ts); without them nobody can buy it
       STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
       STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+      # sends the weekly mail (src/weeklymail.ts); without it none goes out
+      RESEND_KEY: ${{ secrets.RESEND_KEY }}
       # reads the visitor counts for the admin pages (src/visits.ts), together with the account id above
       ANALYTICS_TOKEN: ${{ secrets.ANALYTICS_TOKEN }}
     steps:
@@ -100,7 +102,7 @@ jobs:
         # the watchdog's alert channels (src/watch.ts: without them it can only write to the Worker's log) and the ways to log in (src/auth.ts)
         if: steps.gate.outputs.go == 'true'
         run: |
-          for name in SLACK_WEBHOOK_URL ALERT_EMAIL_TO LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET ADMIN_EMAILS RUN_JOBS_TOKEN STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET ANALYTICS_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+          for name in SLACK_WEBHOOK_URL ALERT_EMAIL_TO LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET ADMIN_EMAILS RUN_JOBS_TOKEN STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET RESEND_KEY ANALYTICS_TOKEN CLOUDFLARE_ACCOUNT_ID; do
             value="${!name}"
             [ -n "$value" ] && printf '%s' "$value" | bunx wrangler secret put "$name"
           done

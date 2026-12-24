@@ -6,6 +6,7 @@
  * Every snippet is built from the site's own address, so a copy of the site hands out its own. Where the site asks for a
  * login, each carries the person's token too (made on /agent or the account page), or a word in its place.
  */
+import type { Feature } from "./me";
 
 /** One way to add the server: the app, where it goes, and what to run or paste. */
 export interface Client {
@@ -68,25 +69,27 @@ About it: Nichedawn scans the Chrome Web Store every day for search terms that a
 }
 
 /** Things worth asking once the server is in, from the quick to the whole build. */
-export const ASKS: string[] = [
-  "Use nichedawn: what should I build this week? Give me the top three terms and why.",
-  "Use nichedawn to check the term \"gemini export\". Is it worth building, and who is there already?",
-  "Get the nichedawn brief for the best GO term today and build a first version of the extension from its prompt.",
-  "With nichedawn, list extensions created this month that already have 1,000+ users.",
-  "Which big extensions left the Chrome Web Store this week? Use nichedawn and tell me who could take their users.",
+const ASK: [needs: Feature, text: string][] = [
+  ["reports", "Use nichedawn: what should I build this week? Give me the top three terms and why."],
+  ["check", "Use nichedawn to check the term \"gemini export\". Is it worth building, and who is there already?"],
+  ["term", "Get the nichedawn brief for the best GO term today and build a first version of the extension from its prompt."],
+  ["lists", "With nichedawn, list extensions created this month that already have 1,000+ users."],
+  ["lists", "Which big extensions left the Chrome Web Store this week? Use nichedawn and tell me who could take their users."],
 ];
+/** Without those that need a tool that is stopped (switches.ts). */
+export const asks = (off: readonly Feature[] = []): string[] => ASK.filter(([f]) => !off.includes(f)).map(([, text]) => text);
 
 /** /agent.md: the same guide as plain Markdown, for an agent given only a link. */
-export function agentMarkdown(origin: string, tools: { name: string; description: string }[], token = ""): string {
+export function agentMarkdown(origin: string, tools: { name: string; description: string }[], token = "", off: readonly Feature[] = []): string {
   const fence = (lang: string, s: string) => "```" + lang + "\n" + s + "\n```";
   const ways = clients(origin, token).map((c) => `### ${c.name}\n\n${c.kind === "file" ? `In \`${c.where}\`:\n\n${fence(c.text.startsWith("{") ? "json" : "toml", c.text)}` : c.kind === "run" ? fence("sh", c.text) : `In ${c.where}:\n\n${fence("", c.text)}`}`);
   return `# Nichedawn for AI agents
 
-Nichedawn scans the Chrome Web Store every day for search terms that are just starting, and calls each one GO (build now), WATCH (look by hand) or SKIP. Its MCP server lets an agent read the scan, check any term and look up any extension.
+Nichedawn scans the Chrome Web Store every day for search terms that are just starting, and calls each one GO (build now), WATCH (look by hand) or SKIP. Its MCP server lets an agent read the scan${off.includes("check") ? "" : ", check any term"}${off.includes("extension") && off.includes("search") ? "" : ", look up any extension"}.
 
 - URL: ${mcpUrl(origin)}
 - Transport: Streamable HTTP (one JSON answer per POST). ${token ? `Every request needs a personal token: log in on ${origin}/app/account to make one` : "No sign-in, no API key"}.
-- Limit: 60 requests a minute, 10 term checks a minute.
+- Limit: 60 requests a minute${off.includes("check") ? "" : ", 10 term checks a minute"}.
 
 ## Install it yourself (for agents)
 
@@ -102,6 +105,6 @@ ${tools.map((t) => `- \`${t.name}\`: ${t.description}`).join("\n")}
 
 ## What to ask
 
-${ASKS.map((a) => `- ${a}`).join("\n")}
+${asks(off).map((a) => `- ${a}`).join("\n")}
 `;
 }

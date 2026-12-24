@@ -122,7 +122,9 @@ export default async function usersPage(ctx: PageCtx) {
     const stopped = u.days.at(-1)?.limited ?? 0, times = u.usual ? Math.round(u.today / u.usual) : 0;
     const rows: [string, string][] = [
       ["Last used", u.last ? ago(u.last) : "Not yet"], ["Requests today", fmt(u.today)], ["Stopped by the limit", fmt(stopped)],
-      ["Tokens", String(u.tokens)], ["Devices logged in", String(u.sessions)], ...(u.pro ? [["Pro until", new Date(u.pro).toISOString().slice(0, 10)] as [string, string]] : []),
+      ["Extensions shown today", u.rows.limit === null ? fmt(u.rows.today) : `${fmt(u.rows.today)} / ${fmt(u.rows.limit)}`],
+      ["Extensions shown in 30 days", u.rows.monthLimit === null ? fmt(u.rows.month) : `${fmt(u.rows.month)} / ${fmt(u.rows.monthLimit)}`],
+      ["Tokens", String(u.tokens)], ["Devices logged in", String(u.sessions)], ...(u.credits ? [["Credits left", fmt(u.credits)] as [string, string]] : []), ...(u.pro ? [["Pro until", new Date(u.pro).toISOString().slice(0, 10)] as [string, string]] : []),
     ];
     return (
       <>

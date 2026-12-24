@@ -236,18 +236,21 @@ export async function planRefresh(c: Ctx) {
   return { refresh: ids.length };
 }
 
-/** One line of runs/<day>/details.jsonl: an extension's Details with the rating and publisher name read with them. */
+/** One line of runs/<day>/details.jsonl: an extension's Details with the rating, names and summary read with them. */
 export interface DetailLine extends Details {
   id: string;
   rating: number | null;
   ratings: number | null;
   pubName: string | null;
+  /** its name and summary, to notice when they change (scripts/d1.ts) */
+  name: string | null;
+  summary: string | null;
 }
 
 /** Keep the Details of a batch's pages apart from its Items (tmp/<run>/<kind>-more/<k>.json). */
 async function putMore(c: Ctx, kind: Kind, k: number, res: (Item | null | undefined)[]) {
   const lines: DetailLine[] = [];
-  for (const v of res) if (v?.more) lines.push({ id: v.id, ...v.more, rating: v.rating ?? null, ratings: v.nr ?? null, pubName: v.pub?.name ?? null });
+  for (const v of res) if (v?.more) lines.push({ id: v.id, ...v.more, rating: v.rating ?? null, ratings: v.nr ?? null, pubName: v.pub?.name ?? null, name: v.name || null, summary: v.desc || null });
   await putJson(c.store, tmp(c, `${kind}-more`, `${k}.json`), lines);
 }
 
@@ -512,7 +515,7 @@ export async function findTerms(c: Ctx, nDetails: number) {
       else need.add(i);
     }
   }
-  // the extensions on the Wins page and on people's own lists are read every day
+  // the extensions on the Wins page, on people's own lists and followed by somebody are read every day
   for (const id of [...(c.wins ?? []), ...(c.mine ?? [])]) if (snap.has(id) && !fresh.has(id)) { need.add(id); delete kept[id]; }
   await c.store.putText(tmp(c, "need.txt"), [...need].join("\n"));
   await putJson(c.store, tmp(c, "kept.json"), kept);

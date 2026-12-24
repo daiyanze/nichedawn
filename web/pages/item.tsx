@@ -1,9 +1,13 @@
 /** /item?id=: one extension, with the user counts kept for it. Read from the Worker (src/items.ts). */
+import { On } from "../components/on";
+import { stopped } from "../lib/stopped";
+import { COMPARE_MAX } from "../../src/compare";
 import { REFRESH } from "../../src/config";
 import { Complaints } from "../components/complaints";
+import { Iap, IAP_NOTE, iapWord } from "../components/iap";
 import { FollowButton } from "../components/follow";
 import { everyDays } from "../../src/refresh";
-import { change } from "../../src/change";
+import { around, change, changeText } from "../../src/change";
 import { ratingFall } from "../../src/signals";
 import type { Change, ItemPage, TermSeen } from "../../src/items";
 import { usersChart } from "../components/itemchart";
@@ -13,7 +17,8 @@ import { NotLoaded, underSummary } from "../components/summary";
 import { storePage } from "../lib/links";
 import { app, bindTips, fmt, q, show, summaryOf, title } from "../lib/site";
 import { HitTable, ask, t } from "../components/extension";
-import { changeText, permRows, siteAccess } from "../lib/perms";
+import { compareHref, tray } from "../lib/tray";
+import { permRows, siteAccess } from "../lib/perms";
 
 const asked = () => new URLSearchParams(location.search).get("id") ?? "";
 
@@ -50,7 +55,7 @@ export default async function itemPage() {
     return show(
       <h1>Extension</h1>,
       <p class="err">{(e as Error).message}</p>,
-      <p class="meta"><Facts>{[<a href="/items">Search extensions</a>, /^[a-p]{32}$/.test(id) && <a href={storePage(id)}>Store page</a>]}</Facts></p>,
+      <p class="meta"><Facts>{[!stopped("search") && <a href="/items">Search extensions</a>, /^[a-p]{32}$/.test(id) && <a href={storePage(id)}>Store page</a>]}</Facts></p>,
     );
   }
   // an answer cached before a field was added (an hour at most) lacks it: those parts are then left out
@@ -100,10 +105,12 @@ export default async function itemPage() {
         </h1>
       </div>
       <div class="right">
-        <FollowButton kind="i" id={x.id} />
+        <On f="following"><FollowButton kind="i" id={x.id} /></On>
+        {/* with the ones ticked before, while there is room */}
+        <On f="compare"><a class="btn" href={() => compareHref([...tray.value.map((y) => y.id).filter((y) => y !== x.id).slice(0, COMPARE_MAX - 1), x.id])}>Compare</a></On>
         {p.gone ? "" : <a class="btn" href={storePage(x.id)}>Store page</a>}
         {x.site ? <a class="btn" href={`https://${x.site}`} translate="no">{x.site}</a> : ""}
-        <a class="btn" href={`/items?q=${q(x.name.split(/\s+/).slice(0, 2).join(" "))}`}>Similar names</a>
+        {!stopped("search") && <a class="btn" href={`/items?q=${q(x.name.split(/\s+/).slice(0, 2).join(" "))}`}>Similar names</a>}
       </div>
     </div>,
     <p class="sub"><Facts>{[x.summary && <span translate="no">{x.summary}</span>, x.category && <span translate="no">{x.category}</span>]}</Facts></p>,
@@ -139,11 +146,12 @@ export default async function itemPage() {
           {d?.mv ? <tr><th>Manifest</th><td>{`Manifest V${d.mv}`}</td></tr> : null}
           {d?.size ? <tr><th>Size</th><td class="mono">{d.size}</td></tr> : null}
           {d?.langs ? <tr><th>Languages</th><td>{fmt(d.langs)}</td></tr> : null}
+          <tr><th>In-app purchases</th><td><Iap v={iapWord(p.iap)} /> <Help>{IAP_NOTE}</Help></td></tr>
           {d?.support || d?.privacy ? <tr><th>Links</th><td><Facts>{[d.support && <a href={d.support}>Support</a>, d.privacy && <a href={d.privacy}>Privacy policy</a>]}</Facts></td></tr> : null}
           <tr><th>Last read</th><td class="mono">{x.read}</td></tr>
           <tr><th>ID</th><td class="mono" translate="no">{x.id}</td></tr>
           {p.gone ? null : <tr><th>Store page</th><td><a href={storePage(x.id)} translate="no">{storePage(x.id)}</a></td></tr>}
-          <tr><th>Is it yours?</th><td><Facts>{[<a href={`/mine?add=${x.id}`}>Add to My extensions</a>, <a href={`/removal?id=${x.id}`}>Correct or remove this entry</a>]}</Facts></td></tr>
+          <tr><th>Is it yours?</th><td><Facts>{[!stopped("mine") && <a href={`/mine?add=${x.id}`}>Add to My extensions</a>, <a href={`/removal?id=${x.id}`}>Correct or remove this entry</a>]}</Facts></td></tr>
         </tbody>
       </table>
     </div>,
@@ -160,11 +168,15 @@ export default async function itemPage() {
       </div>
     </>,
     p.changes.length > 0 && <>
-      <h2>Changes</h2>
+      <h2>Changes <Help>{`What differed between two readings of its store page, on the day the scan saw it, which can be up to ${REFRESH.cycleDays} days after it happened.`} The user counts are the last ones read by then; they show what happened around a change, not that the change caused it.</Help></h2>
       <div class="card scroll">
         <table>
-          <thead><tr><th>day</th><th>change</th></tr></thead>
-          <tbody>{p.changes.map((c) => <tr><td class="mono nw">{c.day}</td><td>{changeText(c.kind, c.before, c.after)}</td></tr>)}</tbody>
+          <thead><tr><th>day</th><th>change</th><th class="n">users a week before</th><th class="n">that day</th><th class="n">a week after</th></tr></thead>
+          <tbody>{p.changes.map((c, i, a) => {
+            // the counts once for the changes of one day
+            const users = a[i - 1]?.day === c.day ? [null, null, null] : around(h, c.day, p.latest && p.latest.day > x.read ? p.latest.day : x.read);
+            return <tr><td class="mono nw">{c.day}</td><td>{changeText(c.kind, c.before, c.after)}</td>{users.map((n) => <td class="n">{n === null ? "" : n.toLocaleString("en-US")}</td>)}</tr>;
+          })}</tbody>
         </table>
       </div>
     </>,

@@ -23,6 +23,8 @@ export interface CheckDeps {
   names(): Promise<{ day: string; rows: NameRow[] }>;
   /** read one extension's store page; null when it cannot be read, StoreBusy when the store is throttling. Leave out to use catalog numbers only. */
   detail?: (id: string) => Promise<Item | null>;
+  /** the day's pages are read: no page is read, and the answer says so if it wanted any */
+  spent?: boolean;
   now: number;
 }
 
@@ -42,6 +44,8 @@ export interface CheckResult {
   partial: boolean;
   /** true when the store throttled the reads (or had shortly before): numbers are the scan's readings */
   busy: boolean;
+  /** true when pages were wanted but the day's reads for everybody are used up: numbers are the scan's readings */
+  capped?: true;
   gap: Gap | null;
   brief: Brief;
   rows: { id: string; name: string; users: number; age: number | null; updated_days: number | null }[];
@@ -97,8 +101,8 @@ export async function checkTerm(raw: string, deps: CheckDeps): Promise<CheckResu
   }
   // never read first, then the oldest readings; the rest keep the reading they have
   want.sort((a, b) => (a.item ? 1 : 0) - (b.item ? 1 : 0) || (a.item?.read ?? "").localeCompare(b.item?.read ?? ""));
-  const todo = want.slice(0, CHECK.maxLive);
-  for (const r of want.slice(CHECK.maxLive)) if (r.item) items[r.id] = r.item;
+  const most = deps.spent ? 0 : CHECK.maxLive, todo = want.slice(0, most);
+  for (const r of want.slice(most)) if (r.item) items[r.id] = r.item;
   let failed = 0, read = 0, busy = false;
   await pool(todo, CHECK.connections, async (r) => {
     let x: Item | null = null;
@@ -119,7 +123,7 @@ export async function checkTerm(raw: string, deps: CheckDeps): Promise<CheckResu
   const verdict = judge(s);
   return {
     term, day, verdict, brief: makeBrief(s, items, verdict, deps.now), matched: hits.length, counted, read, failed,
-    partial: counted < hits.length, busy,
+    partial: counted < hits.length, busy, ...(deps.spent && want.length > 0 && { capped: true as const }),
     gap: staleLeader(s, items, deps.now),
     rows: s.rows.filter((r) => r.rel).sort((a, b) => b.users - a.users).slice(0, CHECK.rows).map((r) => {
       const u = items[r.id!]?.updated;

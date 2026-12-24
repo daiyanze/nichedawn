@@ -18,7 +18,7 @@ Every term has a status whatever the call: it says what stage the term is in.
 | Suspected spam | many new entrants, almost no users |
 | Dormant | no new entrants, or nothing is growing |
 
-A niche usually moves from New to Heating, then to Crowded or Taken. The Lanes view of [Explore](./04-explore.md) shows terms in that order.
+A niche usually moves from New to Heating, then to Crowded or Taken.<!--on terms--> The Lanes view of [Explore](./04-explore.md) shows terms in that order.<!--/on-->
 
 ## Early score (0–100) {#score}
 
@@ -30,7 +30,7 @@ Three parts added up, for every term. Skipped terms have a score too, so any two
 | Leader growth | 0–40 | 40 when the leader gains {{judge.leaderPace}}+ users a day, less in proportion below that |
 | Room for followers | 0 or 20 | nobody has followed yet, or the best follower gains {{judge.followerPace}}+ users a day |
 
-A high score means early and people are installing. It does not promise an outcome: the [Track record](/record) shows what happened to earlier calls.
+A high score means early and people are installing. It does not promise an outcome<!--on record-->: the [Track record](/record) shows what happened to earlier calls<!--/on-->.
 
 ## Tags
 

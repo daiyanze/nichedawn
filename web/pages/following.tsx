@@ -1,18 +1,20 @@
 /** /following: the terms and extensions this visitor follows, what changed for them, and the feed of it. The list is kept in this browser, and with the account of who is logged in. */
+import { On } from "../components/on";
+import { stopped } from "../lib/stopped";
 import type { TermIndex } from "../../src/types";
 import { itemEntries, sortEntries, termDays, termEntries, type FollowEntry, type FollowItem } from "../../src/follow";
 import { toast } from "../../lean";
 import { CopyButton } from "../components/copy";
-import { TermBox, TermCards } from "../components/suggest";
+import { readOffers, TermBox, TermCards } from "../components/suggest";
 import { Help, Icon, VerdictChip } from "../components/ui";
 import { feedUrl, following, settled, toggleFollow, type Followed } from "../lib/follow";
 import { me } from "../lib/me";
-import { TERMS, DAYS } from "../lib/files";
+import { DAYS } from "../lib/files";
 import { termOf } from "../lib/suggest";
 import { feedKey, fmt, load, q, redraw, request, show, title } from "../lib/site";
 
 /** Read with the page's code when a link to it is pointed at. */
-export const reads = () => [TERMS, DAYS];
+export const reads = () => [DAYS];
 
 /** With this many terms the page is their list alone; the box still offers others. */
 const ENOUGH = 5;
@@ -24,9 +26,10 @@ export default async function followingPage() {
   // just logged in, or a term just added: the account's list first
   await settled();
   const f = following.peek(), mine = !!me.peek().user;
-  const [idx, days, got] = await Promise.all([
-    load<TermIndex>(TERMS).catch(() => ({} as TermIndex)),
+  const [idx, days, offers, got] = await Promise.all([
+    f.t.length ? load<TermIndex>(`/api/readings?t=${f.t.map(q).join(",")}`).catch(() => ({} as TermIndex)) : Promise.resolve({} as TermIndex),
     load<Record<string, unknown>>(DAYS).catch(() => ({} as Record<string, unknown>)),
+    readOffers().catch(() => []),
     f.i.length ? request(`/api/follow?i=${f.i.join(",")}`).then((r) => (r.ok ? r.json() as Promise<{ items: FollowItem[] }> : { items: [] })).catch(() => ({ items: [] as FollowItem[] })) : Promise.resolve({ items: [] as FollowItem[] }),
   ]);
   const today = Object.keys(days).sort().pop() ?? new Date().toISOString().slice(0, 10);
@@ -57,16 +60,16 @@ export default async function followingPage() {
     <div class="phead">
       <div>
         <h1>Following{mine
-          ? <Help>The terms and extensions you follow, kept with your account: the same on every device where you log in. Follow one with the Follow button on its page. The daily scan checks the terms you follow, from the next scan on; one that no extension uses yet has no reading until the first appears. The feed below gives the same changes to a feed reader; its address holds the list as it is now, so copy it again when you change the list.</Help>
-          : <Help>The terms and extensions you follow, kept in this browser only: no account, nothing stored on the site. Follow one with the Follow button on its page. The feed below gives the same changes to a feed reader; its address holds your list, so it keeps working in any reader.</Help>}</h1>
+          ? <Help>The terms and extensions you follow, kept with your account: the same on every device where you log in. Follow one with the Follow button on its page. The daily scan checks the terms you follow, from the next scan on; one that no extension uses yet has no reading until the first appears.{stopped("feed") ? "" : " The feed below gives the same changes to a feed reader; its address holds the list as it is now, so copy it again when you change the list."}</Help>
+          : <Help>The terms and extensions you follow, kept in this browser only: no account, nothing stored on the site. Follow one with the Follow button on its page.{stopped("feed") ? "" : " The feed below gives the same changes to a feed reader; its address holds your list, so it keeps working in any reader."}</Help>}</h1>
       </div>
-      <TermBox idx={idx} onPick={add} />
+      <TermBox offers={offers} onPick={add} />
     </div>
   );
   // above the lists, so that a star stays under the pointer while the lists below it grow
-  const offers = f.t.length < ENOUGH ? <TermCards idx={idx} onPick={(t) => add(t, "card")} /> : null;
+  const cards = f.t.length < ENOUGH ? <TermCards offers={offers} onPick={(t) => add(t, "card")} /> : null;
   if (!f.t.length && !f.i.length) {
-    return show(head, offers, <div class="card"><p>You follow nothing yet.</p><p class="meta">Press the star of a term above, type a term, or open a term or an extension and press <b>Follow</b>. Its changes then show here: a new call, more entrants, a leader that grows, an extension that gains users or leaves the store.</p></div>);
+    return show(head, cards, <div class="card"><p>You follow nothing yet.</p><p class="meta">Press the star of a term above, type a term, or open a term or an extension and press <b>Follow</b>. Its changes then show here: a new call, more entrants, a leader that grows, an extension that gains users or leaves the store.</p></div>);
   }
 
   const key = await feedKey(), feed = () => feedUrl(following.value, key);
@@ -108,11 +111,12 @@ export default async function followingPage() {
 
   show(
     head,
-    offers,
+    cards,
     <div class="fbar">
       <span class="meta">{() => `${fmt(following.value.t.length)} terms, ${fmt(following.value.i.length)} extensions`}</span>
-      <CopyButton text={feed} label="Copy feed address" said="Feed address copied" />
-      <a class="btn" href={feed}>Open the feed</a>
+      <On f="feed"><CopyButton text={feed} label="Copy feed address" said="Feed address copied" />
+      <a class="btn" href={feed}>Open the feed</a></On>
+      {mine && !me.peek().closed?.includes("weekly") && <On f="weekly"><a class="btn" href="/account#mails">Get it by mail once a week</a></On>}
     </div>,
     <h2>Changes in 30 days</h2>,
     changes.length ? <div class="card"><ul class="changes">{changes.map((e) => <Change e={e} />)}</ul></div> : <p class="meta">Nothing changed in 30 days.</p>,

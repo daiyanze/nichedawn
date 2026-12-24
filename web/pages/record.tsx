@@ -1,4 +1,6 @@
 /** /record: what became of every term the scan flagged, and what launching late costs. */
+import { On } from "../components/on";
+import { stopped } from "../lib/stopped";
 import type { Checkpoint, Payoff, TrackRecord } from "../../src/record";
 import { Chip, Help, plural, VERDICT_LABEL } from "../components/ui";
 import { fmt, load, q, show, title } from "../lib/site";
@@ -24,7 +26,9 @@ function BandsTable({ p }: { p: Payoff }) {
 /** What launching late costs: the payoff bands, with where they come from. Nothing when no band has a launch. */
 function Pay({ p }: { p: Payoff | null }) {
   if (!p || !p.bands.some((b) => b.n)) return null;
-  const from = p.from
+  const from = p.from && stopped("replay")
+    ? `From ${fmt(p.waves)} ${plural(p.waves, "wave")} of the past year, with today’s user counts. Extensions younger than 30 days are left out.`
+    : p.from
     ? <>From {fmt(p.waves)} {plural(p.waves, "wave")} of the past year in the <a href="/replay">Replay</a>, with today’s user counts. Extensions younger than 30 days are left out.</>
     : `From ${fmt(p.waves ?? 0)} ${plural(p.waves ?? 0, "wave")} in the scan of ${p.day}: terms with two or more new extensions and no 10,000+ one. Extensions younger than a week are left out.`;
   return (
@@ -45,7 +49,7 @@ export default async function recordPage() {
   ]);
   title("Track record");
   const head = <h1>Track record<Help>A term is listed from the first day the scan called it Build now or Watch and is read again 7, 30 and 90 days later, whether it grew or not. The count is the users of its biggest new extension.</Help></h1>;
-  const see = <p class="meta">Calls made by the daily scan and read again later. For the past year before the scan began, see the <a href="/replay">Replay</a>.</p>;
+  const see = <On f="replay" or={<p class="meta">Calls made by the daily scan and read again later.</p>}><p class="meta">Calls made by the daily scan and read again later. For the past year before the scan began, see the <a href="/replay">Replay</a>.</p></On>;
   if (!r) return show(head, see, <Pay p={p} />, <div class="card"><p>No term has been flagged yet.</p></div>);
   const cell = (c: Checkpoint, k: "k1" | "k10") => (c.measured ? `${c[k]} of ${c.measured}` : "");
   const lines = (v: "GO" | "WATCH") => r.checkpoints[v].map((c) => (

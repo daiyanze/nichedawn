@@ -2,7 +2,9 @@
  * Who may use what, and how often a day: the settings of /app/admin/limits, kept in the accounts database and read by every
  * request for data. Each feature (features.ts) has one setting for people without a login, one for those with one, and one
  * for those who pay (pro.ts).
- * While the rules are off nothing is closed and nobody is stopped: uses are counted, so that the numbers can be chosen by
+ * Each feature has a main switch too (off): a stopped one is there for nobody, administrators included, whatever its numbers say and
+ * whether the rules are on or not. What the site then hides is in switches.ts.
+ * While the rules are off nothing else is closed and nobody is stopped: uses are counted, so that the numbers can be chosen by
  * what people really do. This works on top of gate.ts: an address that belongs to no feature stays closed without a login,
  * and the account and admin addresses are not subject to any setting here. The limits per minute (limit.ts) stay as they are.
  */
@@ -11,8 +13,9 @@ import { loginMode, type AccountsDb, type AuthEnv } from "./auth";
 import { LIMITS, MINE } from "./config";
 import { FEATURES } from "./features";
 import { visitor } from "./limit";
-import type { AdminLimits, DayOver, Feature, Holds, Limit, Limits, Rules, UsesToday } from "./me";
+import type { AdminLimits, Caps, CreditsLeft, DayOver, Feature, Holds, Limit, Limits, OverCredits, Rules, UsesToday } from "./me";
 import { sha256 } from "./tokens";
+import { liveToday } from "./traffic";
 
 const DAY = 86400_000;
 export const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
@@ -20,14 +23,14 @@ const all = async <T>(db: AccountsDb, sql: string, ...v: unknown[]) => (await db
 const each = (of: (f: Feature) => Limits) => Object.fromEntries(FEATURES.map((f) => [f, of(f)])) as Rules["features"];
 
 /** What holds until the administrator saves something: nobody is stopped; with LOGIN "on" all of it needs a login, without limits. */
-export const unsaved = (env: AuthEnv): Rules => (loginMode(env) === "on" ? { on: true, features: each(() => ({ visitor: 0, member: null, pro: null })) } : { on: false, features: each((f) => LIMITS.first[f]) });
+export const unsaved = (env: AuthEnv): Rules => (loginMode(env) === "on" ? { on: true, features: each(() => ({ visitor: 0, member: null, pro: null })) } : { on: false, features: each((f) => LIMITS.first[f]), off: LIMITS.off });
 
 const isLimit = (v: unknown): v is Limit => v === null || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= LIMITS.most);
 const more = (a: Limit, b: Limit) => a !== b && (a === null || (b !== null && a > b));
 
 /** Settings as they came from the page, or what is wrong with them. */
 export function readRules(v: unknown): Rules | string {
-  const r = (v && typeof v === "object" ? v : {}) as { on?: unknown; features?: Record<string, { visitor?: unknown; member?: unknown; pro?: unknown }>; holds?: unknown };
+  const r = (v && typeof v === "object" ? v : {}) as { on?: unknown; off?: unknown; features?: Record<string, { visitor?: unknown; member?: unknown; pro?: unknown }>; holds?: unknown; caps?: unknown };
   if (typeof r.on !== "boolean" || !r.features || typeof r.features !== "object") return "These settings are not complete.";
   const out = {} as Rules["features"];
   for (const f of FEATURES) {
@@ -37,12 +40,33 @@ export function readRules(v: unknown): Rules | string {
     if (more(x.member, x.pro)) return "Somebody with Pro cannot get less than somebody without it.";
     out[f] = { visitor: x.visitor, member: x.member, pro: x.pro };
   }
+  const caps = r.caps === undefined ? undefined : readCaps(r.caps);
+  if (typeof caps === "string") return caps;
+  const off = r.off;
+  if (off !== undefined && !(Array.isArray(off) && off.every((f) => FEATURES.includes(f)))) return "These settings are not complete.";
+  const rest = { ...(caps && { caps }), ...(off && { off: FEATURES.filter((f) => (off as Feature[]).includes(f)) }) };
   // a page from before there was this setting sends none: the saved one stays (saveRules)
-  if (r.holds === undefined) return { on: r.on, features: out };
+  if (r.holds === undefined) return { on: r.on, features: out, ...rest };
   const h = (r.holds && typeof r.holds === "object" ? r.holds : {}) as { member?: unknown; pro?: unknown }, held = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0 && (n as number) <= MINE.most;
   if (!held(h.member) || !held(h.pro)) return `My extensions holds a whole number from 1 to ${MINE.most}.`;
   if (h.member > h.pro) return "Somebody with Pro cannot get less than somebody without it.";
-  return { on: r.on, features: out, holds: { member: h.member, pro: h.pro } };
+  return { on: r.on, features: out, holds: { member: h.member, pro: h.pro }, ...rest };
+}
+
+function readCaps(v: unknown): Caps | string {
+  const c = (v && typeof v === "object" ? v : {}) as Record<string, unknown>, r = (c.rows && typeof c.rows === "object" ? c.rows : {}) as Record<string, unknown>;
+  // a page from before there was a limit for the month or for terms sends none
+  const m = (c.month && typeof c.month === "object" ? c.month : LIMITS.caps.month) as Record<string, unknown>;
+  const t = (c.terms && typeof c.terms === "object" ? c.terms : LIMITS.caps.terms) as Record<string, unknown>;
+  const caps = { rows: { visitor: r.visitor, member: r.member, pro: r.pro }, month: { member: m.member, pro: m.pro }, terms: { visitor: t.visitor, member: t.member, pro: t.pro, network: t.network }, network: c.network, check: c.check, download: c.download, live: c.live } as Caps;
+  const { rows, month, terms, network, check, download, live } = caps;
+  if (![rows.visitor, rows.member, rows.pro, month.member, month.pro, terms.visitor, terms.member, terms.pro, terms.network, network, check, download, live].every((n) => isLimit(n) && n)) return `Give a whole number from 1 to ${LIMITS.most}.`;
+  if (rows.visitor > rows.member || terms.visitor > terms.member) return "Somebody with a login cannot get less than somebody without one.";
+  if (rows.member > rows.pro || terms.member > terms.pro) return "Somebody with Pro cannot get less than somebody without it.";
+  if (month.member > month.pro) return "Somebody with Pro cannot get less than somebody without it.";
+  if (month.member < rows.member || month.pro < rows.pro) return `${LIMITS.monthDays} days cannot get less than one day.`;
+  if (network < rows.member || terms.network < terms.member) return "One connection cannot get less than one account.";
+  return caps;
 }
 
 /** A feature as it was saved. One saved before there was Pro starts with the first number for it, and never with less than a login gives. */
@@ -64,7 +88,7 @@ export async function rulesOf(env: AuthEnv, now = Date.now(), fresh = false): Pr
     const first = unsaved(env);
     // a feature added after the settings were saved starts with its first setting
     const saved = row && (JSON.parse(row.value) as Rules);
-    const k: Kept = { rules: saved ? { on: saved.on, features: each((f) => whole(f, saved.features[f])), ...(saved.holds && { holds: saved.holds }) } : first, at: row?.at ?? null, read: now };
+    const k: Kept = { rules: saved ? { on: saved.on, features: each((f) => whole(f, saved.features[f])), ...(saved.holds && { holds: saved.holds }), ...(saved.caps && { caps: saved.caps }), ...(saved.off && { off: saved.off }) } : first, at: row?.at ?? null, read: now };
     kept.set(db, k);
     return k;
   } catch (e) {
@@ -76,20 +100,53 @@ export async function rulesOf(env: AuthEnv, now = Date.now(), fresh = false): Pr
 /** How many extensions fit on somebody's list, as it is set. */
 export const holdsOf = (rules: Rules): Holds => rules.holds ?? { member: MINE.free, pro: MINE.pro };
 
+/** True once the pages of the store read today for everybody together reach the day's end. It guards the store, so it holds while uses are only counted too. A count that cannot be read stops nobody. */
+export async function liveSpent(env: Partial<AuthEnv>, now = Date.now()): Promise<boolean> {
+  if (!env.ACCOUNTS) return false;
+  const [{ rules }, read] = await Promise.all([rulesOf(env as AuthEnv, now), liveToday(env as AuthEnv, now)]);
+  return read !== null && read >= capsOf(rules).live;
+}
+
+/** What nobody gets past in a day, as it is set. Caps saved before there was one of them have its first number. */
+export const capsOf = (rules: Rules): Caps => ({ ...LIMITS.caps, ...rules.caps });
+
 export async function saveRules(env: AuthEnv, admin: string, rules: Rules, now = Date.now()) {
-  rules = { ...rules, holds: rules.holds ?? holdsOf((await rulesOf(env, now, true)).rules) };
+  const had = (await rulesOf(env, now, true)).rules;
+  rules = { ...rules, holds: rules.holds ?? holdsOf(had), ...((rules.caps ?? had.caps) && { caps: rules.caps ?? had.caps }), off: rules.off ?? had.off ?? [] };
+  const flipped = FEATURES.filter((f) => rules.off!.includes(f) !== !!had.off?.includes(f));
   const db = env.ACCOUNTS!, value = JSON.stringify(rules);
   await db.batch([
     db.prepare("INSERT INTO settings (key, value, at) VALUES ('rules', ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at").bind(value, now),
     db.prepare("INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, 'limits', ?)").bind(now, admin, rules.on ? "on" : "off"),
+    ...flipped.map((f) => db.prepare("INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, 'switch', ?)").bind(now, admin, `${f}:${rules.off!.includes(f) ? "stopped" : "started"}`)),
   ] as unknown as D1PreparedStatement[]);
   kept.set(db, { rules, at: now, read: now });
 }
 
-/** 0: closed. null: as often as they like, which an administrator always may. */
-export const limitOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (!rules.on || c?.person.role === "admin" ? null : rules.features[f][!c ? "visitor" : c.pro ? "pro" : "member"]);
+/** Whether a feature is stopped for everybody: by its switch, or because the numbers in force leave it to nobody. */
+export const isOff = (rules: Rules, f: Feature): boolean => {
+  const { visitor, member, pro } = rules.features[f];
+  return !!rules.off?.includes(f) || (rules.on && visitor === 0 && member === 0 && pro === 0);
+};
+/** The stopped features as they are now. A site without accounts has no settings. */
+export const offNow = async (env: Partial<AuthEnv>): Promise<Feature[]> => {
+  if (!env.ACCOUNTS || loginMode(env as AuthEnv) === "off") return [];
+  const { rules } = await rulesOf(env as AuthEnv);
+  return FEATURES.filter((f) => isOff(rules, f));
+};
+
+const capSet = (rules: Rules, f: Feature): Limit => (f === "check" || f === "download" ? capsOf(rules)[f] : null);
+/** The most uses of a feature one person gets in a day, those paid for one by one included. null: there is no such end. */
+export const capOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (!rules.on || c?.person.role === "admin" ? null : capSet(rules, f));
 /** What is set for this person, also while the rules only count. */
-export const setFor = (rules: Rules, f: Feature, who: "admin" | "pro" | "member"): Limit => (who === "admin" ? null : rules.features[f][who]);
+export const setFor = (rules: Rules, f: Feature, who: "admin" | "pro" | "member" | "visitor"): Limit => {
+  if (isOff(rules, f)) return 0;
+  if (who === "admin") return null;
+  const l = rules.features[f][who], cap = capSet(rules, f);
+  return more(l, cap) ? cap : l;
+};
+/** 0: closed. null: as often as they like, which an administrator always may, unless it is stopped. */
+export const limitOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (isOff(rules, f) ? 0 : !rules.on || c?.person.role === "admin" ? null : setFor(rules, f, !c ? "visitor" : c.pro ? "pro" : "member"));
 export const closedTo = (rules: Rules, c: Caller | null): Feature[] => FEATURES.filter((f) => limitOf(rules, f, c) === 0);
 
 /** The MCP server is closed to whoever brings no token. */
@@ -105,23 +162,55 @@ export function network(ip: string): string {
 
 /** One use by one caller, counted before the answer is made, so that many requests at once cannot pass the limit. */
 export class Use {
-  private constructor(private db: AccountsDb, private table: "feature_uses" | "visitor_uses", private who: string, private day: string, private feature: Feature) {}
+  private constructor(private db: AccountsDb, private table: "feature_uses" | "visitor_uses", private who: string, private day: string, private feature: Feature | "rows" | "network") {}
 
-  static async of(req: Request, env: AuthEnv, c: Caller | null, feature: Feature, now = Date.now()) {
+  static async of(req: Request, env: AuthEnv, c: Caller | null, feature: Feature | "rows" | "network", now = Date.now()) {
     const day = dayOf(now);
     return c ? new Use(env.ACCOUNTS!, "feature_uses", c.person.id, day, feature)
       : new Use(env.ACCOUNTS!, "visitor_uses", (await sha256(`${env.AUTH_SECRET}:visitor:${day}:${network(visitor(req))}`)).slice(0, 32), day, feature);
   }
   private get key() { return this.table === "feature_uses" ? "user_id" : "visitor"; }
 
-  /** Counts it; false when `limit` uses are counted already. */
-  async take(limit: Limit): Promise<boolean> {
-    const rows = await all(this.db, `INSERT INTO ${this.table} (${this.key}, day, feature, n) VALUES (?1, ?2, ?3, 1)
-      ON CONFLICT (${this.key}, day, feature) DO UPDATE SET n = n + 1 WHERE ?4 IS NULL OR n < ?4 RETURNING n`, this.who, this.day, this.feature, limit);
+  /** Counts it, or `by` at once; false when `limit` are counted already. */
+  async take(limit: Limit, by = 1): Promise<boolean> {
+    const rows = await all(this.db, `INSERT INTO ${this.table} (${this.key}, day, feature, n) VALUES (?1, ?2, ?3, ?5)
+      ON CONFLICT (${this.key}, day, feature) DO UPDATE SET n = n + excluded.n WHERE ?4 IS NULL OR n < ?4 RETURNING n`, this.who, this.day, this.feature, limit, by);
     return rows.length > 0;
   }
   /** Takes the count back: there was no answer. */
   async undo() { await all(this.db, `UPDATE ${this.table} SET n = n - 1 WHERE ${this.key} = ? AND day = ? AND feature = ? AND n > 0`, this.who, this.day, this.feature); }
+}
+
+/** Rows used up: how many there are, and until when. month: it is those of LIMITS.monthDays days. terms: it is the different terms (seen.ts). */
+export interface RowsOver { limit: number; resets: number; month?: true; terms?: true }
+
+/** Whether somebody's rows of the last LIMITS.monthDays days, today included, are used up; then until the first day on which enough of them are out of that time. */
+async function monthOver(db: AccountsDb, user: string, limit: number, now: number): Promise<RowsOver | null> {
+  const days = await all<{ day: string; n: number }>(db, "SELECT day, n FROM feature_uses WHERE user_id = ? AND day >= ? AND feature = 'rows' ORDER BY day", user, dayOf(now - (LIMITS.monthDays - 1) * DAY));
+  let sum = days.reduce((a, d) => a + d.n, 0);
+  if (sum < limit) return null;
+  for (const d of days) if ((sum -= d.n) < limit) return { limit, resets: Date.parse(d.day) + LIMITS.monthDays * DAY, month: true };
+  return { limit, resets: nextDay(now), month: true };
+}
+
+/**
+ * Counts the rows of an answer that is ready to go out. Gives what is used up already, or null: it may go.
+ * The answer that crosses the line still goes, so nobody loses half a page. Free accounts also count together by their connection, so
+ * that ten of them do not get ten times as much; not where the connection is not the person's own (`shared`: AI apps, feed readers).
+ * A count that cannot be written stops nobody.
+ */
+export async function takeRows(req: Request, env: AuthEnv, rules: Rules, c: Caller | null, n: number, shared: boolean, now = Date.now()): Promise<RowsOver | null> {
+  if (n <= 0) return null;
+  const free = !rules.on || c?.person.role === "admin", caps = capsOf(rules), own = caps.rows[!c ? "visitor" : c.pro ? "pro" : "member"];
+  try {
+    const over = c && !free ? await monthOver(env.ACCOUNTS!, c.person.id, caps.month[c.pro ? "pro" : "member"], now) : null;
+    if (over) return over;
+    if (!(await (await Use.of(req, env, c, "rows", now)).take(free ? null : own, n))) return { limit: own, resets: nextDay(now) };
+    if (c && !c.pro && !shared && !free && !(await (await Use.of(req, env, null, "network", now)).take(caps.network, n))) return { limit: caps.network, resets: nextDay(now) };
+  } catch (e) {
+    console.error("count:", e);
+  }
+  return null;
 }
 
 /** The day of the counts is the UTC day: when the next one begins. */
@@ -129,31 +218,50 @@ export const nextDay = (now: number) => (Math.floor(now / DAY) + 1) * DAY;
 
 /** The words for somebody who has used up a day's uses. */
 export const overText = (limit: number) => `That was all for today: ${limit} a day. It starts again at 00:00 UTC.`;
-export function dayOver(rules: Rules, feature: Feature, c: Caller | null, now = Date.now()): Response {
-  const limit = limitOf(rules, feature, c) ?? 0, resets = nextDay(now);
-  const { member, pro } = rules.features[feature];
-  const body: DayOver = { error: overText(limit), feature, limit, resets, member: c ? null : { limit: member }, pro: c && !c.pro && more(pro, limit) ? { limit: pro } : null };
+/** The same for the rows. */
+export const rowsText = ({ limit, resets, month, terms }: RowsOver) => (terms
+  ? `That was all for today: the lists and pages give ${limit} different terms a day. It starts again at 00:00 UTC.`
+  : month
+  ? `That was all for now: the lists and pages give ${limit} extensions in ${LIMITS.monthDays} days. It goes on at 00:00 UTC on ${dayOf(resets)}.`
+  : `That was all for today: the lists and pages give ${limit} extensions a day. It starts again at 00:00 UTC.`);
+export function dayOver(rules: Rules, feature: Feature, c: Caller | null, now = Date.now(), credits: OverCredits | null = null): Response {
+  const limit = limitOf(rules, feature, c) ?? 0, cap = capOf(rules, feature, c), member = setFor(rules, feature, "member"), pro = setFor(rules, feature, "pro");
+  return over({ error: overText(limit), feature, limit, resets: nextDay(now), member: c ? null : { limit: member }, pro: c && !c.pro && more(pro, limit) ? { limit: pro } : null, credits, ...(cap !== null && limit >= cap && { cap: true }) }, now);
+}
+/** The 429 for the uses nobody gets past. */
+export function capOver(rules: Rules, feature: Feature, c: Caller | null, limit: number, now = Date.now()): Response {
+  return over({ error: overText(limit), feature, limit, resets: nextDay(now), member: null, pro: null, cap: true }, now);
+}
+/** The 429 for rows (takeRows) or terms (takeTerms) used up. */
+export function rowsOver(rules: Rules, feature: Feature, c: Caller | null, o: RowsOver, now = Date.now()): Response {
+  const caps = capsOf(rules), rows = o.terms ? caps.terms : caps.rows, pro = o.month ? caps.month.pro : rows.pro;
+  return over({ error: rowsText(o), feature, limit: o.limit, resets: o.resets, member: c ? null : { limit: rows.member }, pro: c && !c.pro && pro > o.limit ? { limit: pro } : null, cap: true, ...(o.terms ? { terms: true } : { rows: true }), ...(o.month && { month: true }) }, now);
+}
+function over(body: DayOver, now: number): Response {
+  const { resets } = body;
   return Response.json(body, { status: 429, headers: { "Retry-After": String(Math.ceil((resets - now) / 1000)), "Cache-Control": "no-store" } });
 }
 
 /** /api/account/uses: what one person has used today, next to what a login gives. */
-export async function usesToday(env: AuthEnv, c: Caller, now = Date.now()): Promise<UsesToday> {
+export async function usesToday(env: AuthEnv, c: Caller, credits: CreditsLeft, now = Date.now()): Promise<UsesToday> {
   const [{ rules }, rows] = await Promise.all([
     rulesOf(env, now),
     all<{ feature: string; n: number }>(env.ACCOUNTS!, "SELECT feature, n FROM feature_uses WHERE user_id = ? AND day = ?", c.person.id, dayOf(now)),
   ]);
-  const features = FEATURES.map((id) => ({ id, used: rows.find((r) => r.feature === id)?.n ?? 0, limit: setFor(rules, id, c.pro ? "pro" : "member") }));
-  return { features, inForce: rules.on, admin: c.person.role === "admin", pro: !!c.pro, resets: nextDay(now) };
+  const features = FEATURES.map((id) => ({ id, used: rows.find((r) => r.feature === id)?.n ?? 0, limit: setFor(rules, id, c.pro ? "pro" : "member"), most: capSet(rules, id) }));
+  return { features, inForce: rules.on, admin: c.person.role === "admin", pro: !!c.pro, resets: nextDay(now), credits };
 }
 
-/** The last day since `from` on which somebody used a feature more often than a free account may, or null. The number is the one a free account has now. */
+/** The last day since `from` on which somebody used a feature more often than a free account may, or null. What credits paid for is not Pro's and does not count. The number is the one a free account has now. */
 export async function pastFree(env: AuthEnv, c: Caller, from: number, now = Date.now()): Promise<string | null> {
   const [{ rules }, rows] = await Promise.all([
     rulesOf(env, now),
-    all<{ day: string; feature: Feature; n: number }>(env.ACCOUNTS!, "SELECT day, feature, n FROM feature_uses WHERE user_id = ? AND day >= ? AND n > 0 ORDER BY day DESC", c.person.id, dayOf(from)),
+    all<{ day: string; feature: Feature; n: number }>(env.ACCOUNTS!, `SELECT day, feature, n - (SELECT count(DISTINCT s.use) FROM credit_spends s WHERE s.user_id = f.user_id AND s.feature = f.feature AND date(s.at / 1000, 'unixepoch') = f.day) AS n
+      FROM feature_uses f WHERE user_id = ? AND day >= ? AND n > 0 ORDER BY day DESC`, c.person.id, dayOf(from)),
   ]);
-  const free: Caller = { ...c, pro: null };
-  return rows.find((r) => FEATURES.includes(r.feature) && more(r.n, limitOf(rules, r.feature, free)))?.day ?? null;
+  // of a feature stopped since then the numbers that wait still count; one left to nobody has none to go by
+  const free: Caller = { ...c, pro: null }, set: Rules = { ...rules, off: [] };
+  return rows.find((r) => FEATURES.includes(r.feature) && !isOff(set, r.feature) && more(r.n, limitOf(set, r.feature, free)))?.day ?? null;
 }
 
 /**
@@ -176,13 +284,15 @@ export async function setUses(env: AuthEnv, user: string, feature: unknown, n: u
 export async function limitsPage(env: AuthEnv, now = Date.now()): Promise<AdminLimits> {
   const db = env.ACCOUNTS!, from = dayOf(now - (LIMITS.keepVisitorDays - 1) * DAY);
   type Row = { feature: Feature; n: number; times: number };
-  const [k, visitors, members] = await Promise.all([
+  const [k, visitors, members, live] = await Promise.all([
     rulesOf(env, now, true),
     all<Row>(db, "SELECT feature, n, count(*) AS times FROM visitor_uses WHERE day >= ? AND n > 0 GROUP BY feature, n", from),
     all<Row>(db, "SELECT x.feature, x.n, count(*) AS times FROM feature_uses x JOIN user u ON u.id = x.user_id WHERE x.day >= ? AND x.n > 0 AND coalesce(u.role, '') <> 'admin' GROUP BY x.feature, x.n", from),
+    liveToday(env, now),
   ]);
+  const mostRows = (rows: Row[], f: string) => Math.max(0, ...rows.filter((r) => (r.feature as string) === f).map((r) => r.n));
   const of = (rows: Row[], f: Feature) => rows.filter((r) => r.feature === f).map((r): [number, number] => [r.n, r.times]);
-  return { rules: k.rules, at: k.at, days: LIMITS.keepVisitorDays, most: LIMITS.most, holds: holdsOf(k.rules), mostHeld: MINE.most, resets: nextDay(now), seconds: LIMITS.cacheMs / 1000, used: Object.fromEntries(FEATURES.map((f) => [f, { visitor: of(visitors, f), member: of(members, f) }])) as AdminLimits["used"] };
+  return { rules: k.rules, at: k.at, days: LIMITS.keepVisitorDays, most: LIMITS.most, holds: holdsOf(k.rules), mostHeld: MINE.most, caps: capsOf(k.rules), rows: { visitor: mostRows(visitors, "rows"), member: mostRows(members, "rows"), network: mostRows(visitors, "network") }, live: live ?? 0, resets: nextDay(now), seconds: LIMITS.cacheMs / 1000, used: Object.fromEntries(FEATURES.map((f) => [f, { visitor: of(visitors, f), member: of(members, f) }])) as AdminLimits["used"] };
 }
 
 /** Once a day (the cron trigger). */

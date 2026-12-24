@@ -4,13 +4,14 @@
  * The site is public. A copy that sets the secret VIEW_PASSWORD makes every request need it: HTTP Basic with any
  * user name, or "Authorization: Bearer <password>" for clients that cannot do Basic (MCP clients, scripts).
  *
- * Besides the files: /api/check?term= (the instant check, live.ts), /api/items?q=, /api/item?id= and /api/dev?id=
+ * Besides the files: /api/terms and its like (terms and what the scans say about them, a page at a time: termlist.ts), /api/check?term= (the instant check, live.ts), /api/items?q=, /api/item?id= and /api/dev?id=
  * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/stores?term= and /api/ports (what Firefox has under a term, and the terms open there, from D1: stores.ts), /api/firefox?id= (an extension's Firefox version and its low ratings: twin.ts), /feed.xml (alerts, alerts.ts), /api/signals (warning signs on big extensions, signals.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
  * /app/term and /app/item come with a public summary written in (summary.ts), and /sitemap.xml lists them.
  * /blog is plain HTML and an Atom feed the build made from Markdown (blog.ts).
  * /legal/terms and /legal/privacy are made the same way (legal.ts), and so are the pages for readers from a search engine or an AI answer:
- * /manual (manual.ts), /record (recordpage.ts), /weekly (report.ts) and /llms.txt (llms.ts).
+ * /manual (manual.ts), /record (recordpage.ts), /report (report.ts; /report/<year>: yearpage.ts) and /llms.txt (llms.ts).
  * /api/request takes a publisher's request to have an entry corrected or removed (requests.ts).
+ * /api/compare?ids= is a few extensions side by side (compare.ts).
  * /api/mine is the extensions on a person's own list beside those launched in the same days (mine.ts), and /api/listing compares one, or a draft, with the biggest of its term (listing.ts).
  * /api/wins is the extensions people built from a term here, as they sent them in (wins.ts).
  * /pricing says what Pro costs (pricing.ts), and /api/stripe hears from Stripe that it was paid (pro.ts).
@@ -30,32 +31,42 @@ import { loginMode, type AuthEnv } from "./auth";
 import { prototypePrompt, type Brief } from "./brief";
 import { APP, CHECK, CONTACT } from "./config";
 import { allBoard, board, boardQuery } from "./boards";
+import { compare, COMPARE_MAX } from "./compare";
 import { devItems, ensureTables, iconUrl, itemBrief, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
 import { authorized, needs, OPEN_FILE, PANEL_PAGE, refusal } from "./gate";
 import { checkTerm, CheckError, cleanTerm, type CheckDeps, type CheckResult } from "./live";
+import { termsFromCsv, type Term, type TermAnswer, type TermHistory } from "../web/lib/model";
 import { limited, SUMMARY_PAGE, type LimitEnv } from "./limit";
 import { itemSummary, ORIGIN, termSummary, withSummary, type Summary } from "./summary";
 import { agentMarkdown, TOKEN } from "./agent";
 import { blogFile } from "./blog";
 import { legalFile } from "./legal";
-import { landingPrices, pricingFile, pricingLang, pricingPage } from "./pricing";
-import { isSelling, offerFor, openOffer, stripeHook, sweepPro, type ProEnv } from "./pro";
+import { landingPrices, PRICING, pricingFile, pricingLang, pricingPage } from "./pricing";
+import { creditsOpen, isSelling, offerFor, openOffer, overCredits, saleNow, stripeHook, sweepPro, type ProEnv } from "./pro";
 import { withSelling } from "./selling";
-import { manualFile, MANUAL } from "./manual";
+import { bySwitch, homeOf, sitemapWithout, stoppedPath, withoutLinks } from "./switches";
+import { isAppPage, lostFile, wantsLostPage } from "./lost";
+import { frontMatter, type DocEntry } from "../lean/markdown";
+import { manualAgain, manualFile, manualSource, MANUAL } from "./manual";
 import { recordFile, RECORD_PAGE } from "./recordpage";
-import { weeklyFile } from "./report";
+import { movedReport, weeklyFile } from "./report";
+import { yearFile } from "./yearpage";
 import { signals } from "./signals";
 import { sponsorApi, sponsorOverdue, sweepSponsors } from "./sponsors";
 import { busyKey, setBusy, storePage, storeReader } from "./storepage";
 import { mailOff, sweepMailings } from "./mailing";
+import { sendWeekly, sweepWeekly } from "./weeklymail";
 import { sweepWins, winsPage } from "./wins";
 import { checkListing, ListingError } from "./listing";
 import { minePage } from "./mine";
 import { overdue, requestApi, sweepRequests } from "./requests";
-import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
-import { featuresOf, internal, useAt } from "./features";
-import type { Feature, Rules } from "./me";
-import { dayOver, limitOf, mcpNeedsToken, overText, rulesOf, sweepVisitors, Use } from "./rules";
+import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termDays, termEntries } from "./follow";
+import { featuresOf, givesRows, internal, ROW_TOOLS, ROWS_HEADER, rowsIn, TERM_TOOLS, TOOL_OF, useAt } from "./features";
+import type { Feature, OverCredits, Rules } from "./me";
+import { giveBack, takeCredits } from "./credits";
+import { capOf, capOver, dayOver, limitOf, liveSpent, mcpNeedsToken, offNow, overText, rowsOver, rowsText, rulesOf, sweepVisitors, takeRows, Use, type RowsOver } from "./rules";
+import { sweepSeen, takeTerms } from "./seen";
+import { handed, marksPage, newOnes, offers, SHOWN, termsPage, type NewAnswer } from "./termlist";
 import { health } from "./healthz";
 import { digest } from "./digest";
 import { HOME, moved, STATUS_PAGE } from "./home";
@@ -77,6 +88,8 @@ export interface Env extends WatchEnv, LimitEnv, AuthEnv, AdminEnv, ProEnv, Upda
   VIEW_PASSWORD?: string;
   /** "off": the instant check reads no store pages and answers from the catalog only */
   LIVE_CHECK?: string;
+  /** Resend's key, for the weekly mail (weeklymail.ts); without it none goes out */
+  RESEND_KEY?: string;
   /** the scan's D1 database; without it the extension lookups answer 503 */
   DB?: Db;
 }
@@ -88,7 +101,7 @@ async function cached(req: Request, ctx: ExecutionContext | undefined, make: () 
   if (hit) return hit;
   const body = await make();
   if (body === null) return Response.json({ error: "The scan has not read this extension." }, { status: 404 });
-  const res = Response.json(body, { headers: { "Cache-Control": `max-age=${seconds(body)}` } });
+  const res = Response.json(body, { headers: { "Cache-Control": `max-age=${seconds(body)}`, [ROWS_HEADER]: String(rowsIn(body)) } });
   const save = caches.default.put(key, res.clone());
   if (ctx) ctx.waitUntil(save);
   else await save;
@@ -108,6 +121,7 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
     if (url.pathname === "/api/ports") return await cached(req, ctx, () => ports(db), (b) => ((b as { rows: unknown[] }).rows.length ? 3600 : EMPTY_SECONDS));
     if (url.pathname === "/api/firefox") return await cached(req, ctx, () => firefoxOf(db, url.searchParams.get("id") ?? ""), (b) => { const f = (b as Awaited<ReturnType<typeof firefoxOf>>).firefox; return f?.ratings && !f.low ? EMPTY_SECONDS : 86400; });
     if (url.pathname === "/api/dev") return await cached(req, ctx, async () => ({ items: await devItems(db, url.searchParams.get("id") ?? "") }));
+    if (url.pathname === "/api/compare") return await cached(req, ctx, () => compare(db, url.searchParams.get("ids") ?? ""));
     if (url.pathname === "/api/signals") return await cached(req, ctx, () => signals(db, new Date().toISOString().slice(0, 10)));
     if (url.pathname === "/api/follow") return await cached(req, ctx, async () => ({ items: await followItems(db, parseFollow(url.searchParams).ids) }));
     return await cached(req, ctx, () => itemPage(db, url.searchParams.get("id") ?? ""));
@@ -159,13 +173,88 @@ async function briefOf(env: Env, origin: string, term: string): Promise<{ brief:
   return Object.hasOwn(briefs, term) ? { brief: briefs[term], day } : null;
 }
 
+const TERM_ANSWERS = new Set(["/api/term", "/api/terms", "/api/marks", "/api/new", "/api/readings", "/api/suggest", "/api/names"]);
+/** The lists of a deploy, read out of their files once while the Worker lives: a page of one is asked for again and again. */
+const readLists = new WeakMap<Fetcher, Map<string, Promise<unknown>>>();
+function kept<T>(env: Env, key: string, make: () => Promise<T>): Promise<T> {
+  const had = readLists.get(env.ASSETS) ?? new Map<string, Promise<unknown>>();
+  readLists.set(env.ASSETS, had);
+  let p = had.get(key) as Promise<T> | undefined;
+  if (!p) {
+    // a few days at most, or somebody paging through the past fills the memory
+    if (had.size >= 12) had.delete(had.keys().next().value!);
+    had.set(key, (p = make()));
+    // what could not be read is read again the next time
+    p.then((v) => { if (!v || (typeof v === "object" && !Object.keys(v).length)) had.delete(key); }, () => had.delete(key));
+  }
+  return p;
+}
+const readings = (env: Env, origin: string) => kept(env, "terms.json", () => json<TermIndex>(env, origin, "/data/index/terms.json", {}));
+/** The terms of one scan, or without a day every term as of its latest scan; null when there is no such list. */
+const listOf = (env: Env, origin: string, day?: string) => kept(env, day ?? "latest", async (): Promise<Term[] | null> => {
+  const f = await file(env, origin, day ? `/data/runs/${day}/judged.csv` : "/data/index/latest.csv");
+  return f && termsFromCsv(await f.text());
+});
+const scanDays = async (env: Env, origin: string) => Object.keys(await kept(env, "days.json", () => json<Record<string, DayMeta>>(env, origin, "/data/index/days.json", {}))).sort();
+
+/**
+ * What the scans say about terms, a part at a time (termlist.ts), since the files with all of it go to nobody (features.ts):
+ * /api/terms, a page of the Explore lists; /api/marks, of those on Today; /api/term?t=, one term: its brief, its days and its row;
+ * /api/new?day=, the terms first checked that day; /api/readings?t=a,b, the days of the terms somebody follows; /api/suggest?q=&t=a,b, terms to
+ * follow that are not among these; /api/names, only what the terms are. `show` counts the terms that go out.
+ */
+async function termAnswer(url: URL, env: Env, show: ShowTerms): Promise<Response | RowsOver> {
+  const { origin, pathname, searchParams: p } = url, headers = { "Cache-Control": "private, max-age=600" };
+  const bad = (error: string, status = 400) => Response.json({ error }, { status });
+  const idx = await readings(env, origin);
+  if (pathname === "/api/names") return Response.json(Object.keys(idx).sort(), { headers });
+  if (pathname === "/api/readings") {
+    const days = parseFollow(p).terms.map((t) => [t, termDays(idx, t)] as const).filter(([, d]) => Object.keys(d).length);
+    return (await show(days.map(([t]) => t), false)) ?? Response.json(Object.fromEntries(days), { headers });
+  }
+  if (pathname === "/api/suggest") {
+    const list = offers(idx, p.get("q") ?? "", parseFollow(p).terms);
+    // a box that offers nothing more is no reason to take the page away
+    return Response.json((await show(list.map((x) => x.term), false)) ? [] : list, { headers });
+  }
+  if (pathname === "/api/term") {
+    const term = (p.get("t") ?? "").trim().toLowerCase();
+    if (!term) return bad("Give a term.");
+    const [got, history, latest] = await Promise.all([briefOf(env, origin, term), json<TermHistory>(env, origin, "/data/index/history.json", {}), listOf(env, origin)]);
+    const body: TermAnswer = {
+      day: got?.day ?? null, brief: got?.brief ?? null, history: Object.hasOwn(history, term) ? history[term] : {},
+      days: Object.hasOwn(idx, term) ? idx[term] : {}, row: latest?.find((t) => t.term === term) ?? null,
+    };
+    const over = Object.keys(body.days).length ? await show([term], false) : null;
+    return over ?? Response.json(body, { headers: { ...headers, [ROWS_HEADER]: String(rowsIn(body)) } });
+  }
+  const days = await scanDays(env, origin), latest = days[days.length - 1];
+  if (pathname === "/api/marks") {
+    const scans = await Promise.all(days.slice(-SHOWN.scans).reverse().map(async (day) => ({ day, terms: (await listOf(env, origin, day)) ?? [] })));
+    const body = marksPage(p, scans, latest, idx);
+    return (await show(handed(body), false)) ?? Response.json(body, { headers });
+  }
+  const all = p.get("scope") === "all", day = p.get("day") || latest;
+  if (!day) return bad("No finished scan yet.", 404);
+  if (!all && !days.includes(day)) return bad("No scan that day.", 404);
+  if (pathname === "/api/new") {
+    const list = newOnes(idx, day, (await listOf(env, origin, day)) ?? []), body: NewAnswer = { day, n: list.length, terms: p.has("count") ? [] : list.slice(0, SHOWN.fresh) };
+    return (await show(body.terms.map((t) => t.term), false)) ?? Response.json(body, { headers });
+  }
+  const before = days[days.indexOf(day) - 1];
+  const [list, was] = await Promise.all([listOf(env, origin, all ? undefined : day), !all && before ? listOf(env, origin, before) : null]);
+  if (!list) return bad("The terms of that scan are not kept any more.", 404);
+  const body = termsPage(p, list, was, idx);
+  return (await show(handed(body), false)) ?? Response.json(body, { headers });
+}
+
 /**
  * /app/term?t= and /app/item?id=: the app shell with the public summary in it (summary.ts), the same for every visitor.
  * The summary is kept an hour, the shell is not, so a deploy shows at once. When the data cannot be read the shell goes
  * out as it is, without telling search engines to drop the page.
  */
-async function summaryPage(url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
-  const shell = await (await env.ASSETS.fetch(new Request(url.origin + APP))).text();
+async function summaryPage(req: Request, url: URL, env: Env, ctx: ExecutionContext, off: Feature[]): Promise<Response> {
+  const shell = bySwitch(await (await env.ASSETS.fetch(new Request(url.origin + APP))).text(), off);
   const answer = (body: string) => new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
   const isTerm = url.pathname.startsWith(`${APP}/term`);
   // as the pages read their address (web/pages/term.tsx, item.tsx)
@@ -173,9 +262,9 @@ async function summaryPage(url: URL, env: Env, ctx: ExecutionContext): Promise<R
   try {
     const key = new Request(`${url.origin}/_internal/summary/${isTerm ? "term" : "item"}?v=2&lang=${lang}&of=${encodeURIComponent(what)}`);
     const hit = await caches.default.match(key);
-    if (hit) return answer(withSummary(shell, (await hit.json()) as Summary, url.origin));
-    let s: Summary | null = null;
-    if (isTerm) {
+    let s = hit ? ((await hit.json()) as Summary) : null;
+    if (hit) { /* made within the hour */ }
+    else if (isTerm) {
       const b = what ? await briefOf(env, url.origin, what) : null;
       s = b && termSummary(b.brief, b.day, lang);
     } else {
@@ -183,12 +272,22 @@ async function summaryPage(url: URL, env: Env, ctx: ExecutionContext): Promise<R
       const x = await itemBrief(env.DB, what);
       s = x && itemSummary(x);
     }
-    if (s) ctx.waitUntil(caches.default.put(key, Response.json(s, { headers: { "Cache-Control": "max-age=3600" } })));
-    return answer(withSummary(shell, s, url.origin));
+    if (s && !hit) ctx.waitUntil(caches.default.put(key, Response.json(s, { headers: { "Cache-Control": "max-age=3600" } })));
+    // the small extensions search engines are told to leave are nine in ten of the store: read one by one they would be a way
+    // around every login, so a connection gets a day's rows of them. The pages meant to be found are never counted
+    if (s && !s.index && !isTerm && loginMode(env) !== "off" && (await takeRows(req, env, (await rulesOf(env)).rules, null, 1, false)) !== null) s = null;
+    return answer(withoutLinks(withSummary(shell, s, url.origin), off, url.origin));
   } catch (e) {
     console.error("summary:", e);
     return answer(shell);
   }
+}
+
+const nothing = () => new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+/** A file as a browser asked for it. The asset store answers a missing one with the app shell: that is a 404. */
+async function asset(req: Request, env: Env): Promise<Response> {
+  const r = await env.ASSETS.fetch(req);
+  return (r.headers.get("Content-Type") ?? "").startsWith("text/html") ? nothing() : r;
 }
 
 /** A data file the build wrote, or null when it is not there (the assets answer a missing file with the app shell). */
@@ -212,7 +311,7 @@ async function followFeed(req: Request, url: URL, env: Env, ctx: ExecutionContex
     try { items = await followItems(env.DB, ids, today); } catch (e) { if (!missingTable(e)) throw e; }
   }
   const body = followAtom(sortEntries([...termEntries(idx, terms, today), ...itemEntries(items, today)]), url.origin, url.toString());
-  const res = new Response(body, { headers: { "Content-Type": "application/atom+xml; charset=utf-8", "Cache-Control": "max-age=3600" } });
+  const res = new Response(body, { headers: { "Content-Type": "application/atom+xml; charset=utf-8", "Cache-Control": "max-age=3600", [ROWS_HEADER]: String(items.length) } });
   ctx.waitUntil(caches.default.put(key, res.clone()));
   return res;
 }
@@ -227,10 +326,11 @@ async function check(raw: string, env: Env, origin: string, ctx?: ExecutionConte
   const key = new Request(`${origin}/api/check?term=${encodeURIComponent(term)}&day=${index.day}&live=${env.LIVE_CHECK ?? "on"}`);
   const hit = await caches.default.match(key);
   if (hit) return hit.json();
-  const cooling = !!(await caches.default.match(busyKey(origin)));
+  const cooling = !!(await caches.default.match(busyKey(origin))), spent = !cooling && env.LIVE_CHECK !== "off" && (await liveSpent(env));
   const deps: CheckDeps = {
     now: Date.now() / 1000,
     detail: env.LIVE_CHECK === "off" || cooling ? undefined : detail,
+    spent,
     async names() {
       const parts = await Promise.all(Array.from({ length: index.shards }, async (_, k) => (await file(env, origin, `/data/names/${k}.txt`))?.text() ?? ""));
       return { day: index.day, rows: parts.flatMap(parseNames) };
@@ -238,7 +338,8 @@ async function check(raw: string, env: Env, origin: string, ctx?: ExecutionConte
   };
   const out = await checkTerm(term, deps);
   if (cooling) out.busy = true;
-  const saves = [caches.default.put(key, Response.json(out, { headers: { "Cache-Control": `max-age=${out.partial || out.busy ? CHECK.partialCacheSeconds : CHECK.cacheSeconds}` } }))];
+  if (out.read) tally(env)?.add("live", out.read);
+  const saves = [caches.default.put(key, Response.json(out, { headers: { "Cache-Control": `max-age=${out.partial || out.busy || out.capped ? CHECK.partialCacheSeconds : CHECK.cacheSeconds}` } }))];
   if (out.busy && !cooling) {
     tally(env)?.add("store");
     console.warn(`store throttled the instant check for "${term}"; no store reads for ${CHECK.busyMinutes} minutes`);
@@ -250,13 +351,15 @@ async function check(raw: string, env: Env, origin: string, ctx?: ExecutionConte
   return out;
 }
 
+/** A check answered from the last scan alone, since the site has read enough of the store today, takes no credits. */
+const worth = <T extends object>(r: T, spent?: Spent | null): T => { if ((r as { capped?: boolean }).capped) spent?.unpay(); return r; };
 /** `spend` counts an instant check for the person too: it costs the same as one made on the site. */
-function tools(env: Env, origin: string, ctx?: ExecutionContext, spend?: Spend): Tool[] {
-  const judge = async (raw: string) => { const t = cleanTerm(raw); await spend?.("check"); return check(t, env, origin, ctx); };
+function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext, spend?: Spend): Tool[] {
+  const judge = async (raw: string) => { const t = cleanTerm(raw); const spent = await spend?.("check"); return worth(await check(t, env, origin, ctx), spent); };
   const days = () => json<Record<string, DayMeta>>(env, origin, "/data/index/days.json", {});
   const str = (v: unknown) => (typeof v === "string" ? v : "");
-  const term = { type: "string", description: "A search term, e.g. \"claude export\"" };
-  return [
+  const term = { type: "string", description: "A search term, e.g. \"claude export\"" }, checks = !off.includes("check");
+  const all: Tool[] = [
     { name: "list_days", description: "The scanned days with their counts (new extensions, terms checked, GO, WATCH, top term).",
       inputSchema: { type: "object", properties: {} }, run: days },
     { name: "get_day", description: "One day's GO and WATCH terms with reasons and entrants, plus the day's openings (delisted or stale leaders). Defaults to the latest day.",
@@ -272,15 +375,16 @@ function tools(env: Env, origin: string, ctx?: ExecutionContext, spend?: Spend):
       inputSchema: { type: "object", properties: { term }, required: ["term"] },
       async run(a) {
         const byDay = (await json<TermIndex>(env, origin, "/data/index/terms.json", {}))[str(a.term).toLowerCase().trim()];
-        if (!byDay) throw new Error("The scan has not checked this term. Use check_term.");
+        if (!byDay) throw new Error(`The scan has not checked this term.${checks ? " Use check_term." : ""}`);
         return Object.entries(byDay).sort().map(([day, [entrants, users, leader_users, n_10k_plus, v, score]]) =>
           ({ day, entrants, users, leader_users, n_10k_plus, verdict: { G: "GO", W: "WATCH", S: "SKIP" }[v] ?? v, score }));
       } },
-    { name: "get_brief", description: "The one-page brief of a term (timing, the biggest extensions with it, what they leave open, words rivals use) and a ready prompt for a coding agent to build a first version. Uses the latest scan, or the instant check for a term no scan has checked.",
+    { name: "get_brief", description: `The one-page brief of a term (timing, the biggest extensions with it, what they leave open, words rivals use) and a ready prompt for a coding agent to build a first version. Uses the latest scan${checks ? ", or the instant check for a term no scan has checked" : ""}.`,
       inputSchema: { type: "object", properties: { term }, required: ["term"] },
       async run(a) {
         const t = cleanTerm(str(a.term));
         const day = Object.keys((await json<TermIndex>(env, origin, "/data/index/terms.json", {}))[t] ?? {}).sort().pop();
+        if (!day && !checks) throw new Error("The scan has not checked this term.");
         const brief = (day && (await json<Record<string, Brief>>(env, origin, `/data/runs/${day}/briefs.json`, {}))[t]) || (await judge(t)).brief;
         return { day: day ?? null, brief, prompt: prototypePrompt(brief) };
       } },
@@ -297,10 +401,10 @@ function tools(env: Env, origin: string, ctx?: ExecutionContext, spend?: Spend):
       { name: "get_store_activity", description: "The whole store's movements: extensions that joined the store's list (kind new), ones missing from it (kind gone), each over 1, 7 or 30 scan days, biggest first; or extensions whose latest user count is above the one before (kind rising), by users gained or by growth rate.",
         inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["new", "gone", "rising"] }, days: { type: "number", description: "1, 7 or 30 (new and gone)" }, sort: { type: "string", enum: ["gain", "rate"], description: "rising only" } }, required: ["kind"] },
         run: (a: Record<string, unknown>) => board(env.DB!, str(a.kind), a.days === undefined ? "" : String(a.days), str(a.sort)) },
-      { name: "list_extensions", description: "Every extension the scan has read, as a list to sort and filter: 100 a page, the biggest first unless another order is given. Filters: name (words it holds), category (exact), and ranges written min..max with either end left out for users, rating, ratings, and for the days created, updated, read and gone (a day can be 2026, 2026-12 or 2026-12-05; gone is the day an extension went missing from the store). Example: {\"filter\": {\"users\": \"1000..\", \"created\": \"2026-11..\", \"updated\": \"..2025\"}}. The answer gives how many match and the counts by category.",
+      { name: "list_extensions", description: "Every extension the scan has read, as a list to sort and filter: 100 a page, the biggest first unless another order is given. Filters: name (words it holds), category (exact), and ranges written min..max with either end left out for users, rating, ratings, and for the days created, updated, read and gone, and iap (yes, no or unknown: whether the store page says it offers in-app purchases, which the developer declares, so no is not the same as free) (a day can be 2026, 2026-12 or 2026-12-05; gone is the day an extension went missing from the store). Example: {\"filter\": {\"users\": \"1000..\", \"created\": \"2026-11..\", \"updated\": \"..2025\"}}. The answer gives how many match and the counts by category.",
         inputSchema: { type: "object", properties: {
           filter: { type: "object", description: "Column name to filter value", additionalProperties: { type: "string" } },
-          order: { type: "string", enum: ["name", "users", "rating", "ratings", "category", "created", "updated", "read", "gone"] },
+          order: { type: "string", enum: ["name", "users", "rating", "ratings", "category", "created", "updated", "read", "gone", "iap"] },
           dir: { type: "string", enum: ["asc", "desc"] }, page: { type: "number", description: "From 0" } } },
         run: (a: Record<string, unknown>) => allBoard(env.DB!, {
           order: str(a.order) || undefined, dir: a.dir === "asc" ? "asc" : a.dir === "desc" ? "desc" : undefined, page: Number(a.page) || 0,
@@ -312,6 +416,9 @@ function tools(env: Env, origin: string, ctx?: ExecutionContext, spend?: Spend):
           if (!page) throw new Error("The scan has not read this extension.");
           return page;
         } },
+      { name: "compare_extensions", description: `Up to ${COMPARE_MAX} extensions side by side: users now and over a week, a month and a year of readings, rating and ratings gained, launch and update days, permissions and sites, and whether the store page says it offers in-app purchases (iap: the developer declares it; false means not declared, not free; null means not read yet).`,
+        inputSchema: { type: "object", properties: { ids: { type: "array", items: { type: "string" }, description: "The 32-letter extension ids" } }, required: ["ids"] },
+        run: (a: Record<string, unknown>) => compare(env.DB!, (Array.isArray(a.ids) ? a.ids : [a.ids]).map(String).join(",")) },
     ] satisfies Tool[]) : []),
     ...(env.DB ? ([
       { name: "get_other_stores", description: "What another browser's store (Firefox for now) has under a term of the Chrome scan: how many extensions carry the term, the biggest one and its users, and whether the term is open there (Chrome's leader has 1,000+ users, the other store has nothing with 100). Without a term: every term open in another store, the biggest Chrome leader first.",
@@ -321,6 +428,8 @@ function tools(env: Env, origin: string, ctx?: ExecutionContext, spend?: Spend):
     { name: "check_term", description: "Judge any term now with the scan's rules: verdict, score, reasons and the biggest extensions that have the term in their name.",
       inputSchema: { type: "object", properties: { term }, required: ["term"] }, run: (a) => judge(str(a.term)) },
   ];
+  // a tool of a stopped feature is not there
+  return all.filter((t) => !off.includes(TOOL_OF[t.name]));
 }
 
 /** The Durable Object behind /api/live (wrangler.jsonc). */
@@ -330,7 +439,7 @@ export default {
   fetch: (req: Request, given: Env, ctx: ExecutionContext): Promise<Response> => {
     const env = staged(given);
     if (env.UPDATES) ctx.waitUntil(announce(env));
-    return counted(req, env, ctx, (e) => respond(req, e, ctx));
+    return counted(req, env, ctx, async (e) => orLostPage(req, e, await respond(req, e, ctx)));
   },
   /** The cron trigger (wrangler.jsonc): is today's scan in the database (watch.ts), and did the site do well since yesterday (traffic.ts)? */
   async scheduled(_event: ScheduledController, given: Env, ctx: ExecutionContext): Promise<void> {
@@ -338,12 +447,25 @@ export default {
     ctx.waitUntil(watch(env));
     ctx.waitUntil(digest(env, (path, fallback) => json(env, HOME, path, fallback)));
     if (!env.ACCOUNTS) return;
-    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS), sweepSponsors(env), sweepPro(env), sweepWins(env.ACCOUNTS)]));
+    ctx.waitUntil(sendWeekly(env, (path, fallback) => json(env, HOME, path, fallback)));
+    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepSeen(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS), sweepWeekly(env.ACCOUNTS), sweepSponsors(env), sweepPro(env), sweepWins(env.ACCOUNTS)]));
     ctx.waitUntil(sponsorOverdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(overdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(monitor(env, "24h").then((m) => alarm(m)).then((note) => note && send(env, note)));
   },
 } satisfies ExportedHandler<Env>;
+
+/** The answer as it is, or for a person in a browser the page that says so in place of a bare "Not found" (lost.ts). */
+async function orLostPage(req: Request, env: Env, res: Response): Promise<Response> {
+  if (!wantsLostPage(req, res)) return res;
+  const { origin, pathname } = new URL(req.url), page = await file(env, origin, lostFile(pathname)).catch(() => null);
+  if (!page) return res;
+  const headers = new Headers(res.headers);
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set("Cache-Control", "no-store");
+  headers.append("Vary", "Accept");
+  return new Response(await dress(env, await page.text(), origin, await offNow(env)), { status: 404, headers });
+}
 
 /** Counts a request the limit per minute stopped, when it says who sent it. */
 async function whoWasLimited(req: Request, url: URL, env: Env) {
@@ -361,7 +483,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   // fetches them without the password when it installs the site as an app, so they are served before it is asked for.
   if (req.method === "GET" && OPEN_FILE.test(new URL(req.url).pathname)) {
     const { origin, pathname } = new URL(req.url);
-    if (pathname !== "/robots.txt" || env.VIEW_PASSWORD) return env.ASSETS.fetch(req);
+    if (pathname !== "/robots.txt" || env.VIEW_PASSWORD) return asset(req, env);
     // a sitemap is named by its full address, which only the request knows
     const rules = await (await env.ASSETS.fetch(new Request(origin + pathname))).text();
     return new Response(`${rules.trimEnd()}\n\nSitemap: ${origin}/sitemap.xml\n`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
@@ -374,6 +496,10 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     ctx.waitUntil(whoWasLimited(req, url, env).catch((e) => console.error("count:", e)));
     return over;
   }
+  // what is stopped for everybody is there for nobody (switches.ts). The app's pages say so themselves, but for its first one
+  const off = await offNow(env), as = useAt(req, url);
+  if (!url.pathname.startsWith(`${APP}/`) && (stoppedPath(url.pathname, off) || (as && off.includes(as)))) return stoppedAnswer(req, url.pathname);
+  if (url.pathname === APP && off.includes("today")) return Response.redirect(url.origin + APP + homeOf(off), 302);
   // who may read this (gate.ts), and how often a day (rules.ts). The account's own addresses are not subject to the rules
   const need = needs(url.pathname), data = need === "login" || need === "feed", now = Date.now();
   let caller: Caller | null = null, rules: Rules | null = null;
@@ -385,7 +511,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     // while the rules are off anybody may read; who is logged in is only counted, so no trouble with an account may stop the answer
     caller = await identify(req, url, env, need).catch((e) => { if (rules!.on) throw e; console.error("identify:", e); return null; });
     if (rules.on) {
-      const of = featuresOf(url.pathname), as = useAt(req, url), may = (f: Feature) => limitOf(rules!, f, caller) !== 0;
+      const of = featuresOf(url.pathname), may = (f: Feature) => limitOf(rules!, f, caller) !== 0;
       // a token that stopped working is told so, also where nobody needs one
       if (!caller && (givenToken(req, url, need) || !of.some(may) || (as && !may(as)))) return refusal(need, url.pathname, url.origin, false);
       if (caller && ((of.length && !of.some(may)) || (as && !may(as)))) return Response.json({ error: "This part of the site is closed at the moment." }, { status: 403, headers: { "Cache-Control": "no-store" } });
@@ -394,34 +520,90 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   if (data && internal(url.pathname) && caller?.person.role !== "admin") return Response.json({ error: "Not found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
   if (caller && data) ctx.waitUntil(count(env.ACCOUNTS!, caller).catch((e) => console.error("count:", e)));
 
-  /** Counts one use for whoever asks. False: the day's uses are used up. A count that cannot be written stops nobody. */
-  const spend = async (feature: Feature): Promise<{ ok: boolean; undo: () => void }> => {
-    const free = { ok: true, undo: () => {} };
+  /** Counts one use for whoever asks. Once the day's uses are used up it takes credits (credits.ts), up to the most of a day. ok false: neither is left. A count that cannot be written stops nobody. */
+  const spend = async (feature: Feature): Promise<Spent> => {
+    const free = { ok: true, undo: () => {}, unpay: () => {} };
     if (!rules) return free;
     const limit = limitOf(rules, feature, caller), use = await Use.of(req, env, caller, feature, now);
     const failed = (e: unknown) => { console.error("count:", e); return true; };
-    if (limit === null) { const took = use.take(null).catch(failed); ctx.waitUntil(took); return { ok: true, undo: () => ctx.waitUntil(took.then(() => use.undo()).catch(failed)) }; }
-    const ok = await use.take(limit).catch(failed);
-    if (!ok && caller) ctx.waitUntil(countLimited(env, caller, now).catch(failed));
-    return { ok, undo: () => ctx.waitUntil(use.undo().catch(failed)) };
+    if (limit === null) { const took = use.take(null).catch(failed); ctx.waitUntil(took); return { ...free, undo: () => ctx.waitUntil(took.then(() => use.undo()).catch(failed)) }; }
+    const undo = () => ctx.waitUntil(use.undo().catch(failed));
+    if (await use.take(limit).catch(failed)) return { ...free, undo };
+    const most = capOf(rules, feature, caller), more = !!caller && (most === null || limit < most);
+    if (more) {
+      const db = env.ACCOUNTS!, cost = (await saleNow(env, now)).pack.costs[feature];
+      if (cost) {
+        // counted first, so nobody is asked for credits where the most of a day is reached
+        if (!(await use.take(most).catch(failed))) { ctx.waitUntil(countLimited(env, caller!, now).catch(failed)); return { ...free, ok: false, cap: most! }; }
+        const paid = await takeCredits(db, caller!.person.id, feature, cost, now).catch((e) => { failed(e); return null; });
+        if (paid) {
+          let back = false;
+          const unpay = () => { if (!back) ctx.waitUntil(giveBack(db, paid).catch(failed)); back = true; };
+          return { ok: true, undo: () => { undo(); unpay(); }, unpay };
+        }
+        await use.undo().catch(failed);
+      }
+    }
+    if (caller) ctx.waitUntil(countLimited(env, caller, now).catch(failed));
+    return { ...free, ok: false, credits: more ? await overCredits(env, caller!, feature, now) : null };
   };
   /** For a tool of the MCP server: the use, or an error the agent can read. */
   const tool = async (feature: Feature, name = "") => {
     if (rules && limitOf(rules, feature, caller) === 0) throw new Error(caller ? "This is closed at the moment." : `This needs a personal token from ${url.origin}${APP}/account.`);
-    if (!(await spend(feature)).ok) throw new Error(overText(limitOf(rules!, feature, caller)!) + (caller?.pro ? ` Not enough? Write to ${CONTACT} and say how many you need.` : ""));
+    const got = await spend(feature), c = got.credits;
+    if (!got.ok) throw new Error(overText(got.cap ?? limitOf(rules!, feature, caller)!) + (c?.sold ? ` To go on now, buy credits at ${url.origin}${PRICING}: one more takes ${c.cost}${c.left ? `, and ${c.left} ${c.left === 1 ? "is" : "are"} left` : ""}.` : "") + (caller?.pro ? ` Not enough? Write to ${CONTACT} and say how many you need.` : ""));
     if (feature === "mcp") used(env, feature, name);
+    return got;
+  };
+
+  /** The same for the extensions a tool of the MCP server hands out. AI apps ask from their own servers, so the connection says nothing about the person. */
+  const read = async (n: number) => {
+    const cap = rules && (await takeRows(req, env, rules, caller, n, true, now));
+    if (cap !== null) throw new Error(rowsText(cap));
   };
 
   // a robot is held to the limits like anybody, but its reading is not somebody using the site
-  const feature = data ? useAt(req, url) : null, seen = featureOf(req, url), spent = feature && (rules?.on || seen) ? await spend(feature) : null;
+  const feature = data ? as : null, seen = featureOf(req, url), spent = feature && (rules?.on || seen) ? await spend(feature) : null;
   // a file opened from a link has no page to say it on: back to the page of the files, which does
   if (spent && !spent.ok && feature === "download") return withCookies(new Response(null, { status: 303, headers: { Location: `${APP}/export?over=1`, "Cache-Control": "no-store" } }), caller?.cookies ?? []);
-  if (spent && !spent.ok) return withCookies(dayOver(rules!, feature!, caller, now), caller?.cookies ?? []);
-  const res = await answer(req, url, env, ctx, caller, tool);
+  if (spent && !spent.ok) return withCookies(spent.cap ? capOver(rules!, feature!, caller, spent.cap, now) : dayOver(rules!, feature!, caller, now, spent.credits ?? null), caller?.cookies ?? []);
+  /** Null: these terms may go out. For a tool of the MCP server the connection is not the person's own. */
+  const terms: ShowTerms = async (list, shared) => {
+    const cap = rules && (await takeTerms(req, env, rules, caller, list, shared, now));
+    if (!cap) return null;
+    if (caller) ctx.waitUntil(countLimited(env, caller, now).catch((e) => console.error("count:", e)));
+    return cap;
+  };
+  const answered = await answer(req, url, env, ctx, caller, off, tool, read, terms, spent);
+  if (!(answered instanceof Response)) {
+    spent?.undo();
+    return withCookies(rowsOver(rules!, feature ?? "terms", caller, answered, now), caller?.cookies ?? []);
+  }
+  let res = answered;
+  if (data && givesRows(url.pathname) && res.ok) {
+    const cap = rules && (await takeRows(req, env, rules, caller, Math.max(1, Number(res.headers.get(ROWS_HEADER))), need === "feed", now));
+    if (cap !== null) {
+      spent?.undo();
+      if (caller) ctx.waitUntil(countLimited(env, caller, now).catch((e) => console.error("count:", e)));
+      return withCookies(rowsOver(rules!, feature ?? "lists", caller, cap, now), caller?.cookies ?? []);
+    }
+    res = new Response(res.body, res);
+    res.headers.delete(ROWS_HEADER);
+  }
   if (!res.ok && res.status !== 304) spent?.undo();
   else if (seen) used(env, seen);
   return withCookies(res, caller?.cookies ?? []);
 }
+
+/** What an address of a stopped feature says: that it is, to a program; to a person who opened it, that nothing is there. */
+function stoppedAnswer(req: Request, path: string): Response {
+  if (req.headers.get("Sec-Fetch-Mode") === "navigate" || !/^\/(api|data|mcp|feed\.xml|follow\.xml)(\/|$)/.test(path)) return nothing();
+  return Response.json({ error: "This part of the site is closed at the moment.", stopped: true }, { status: 403, headers: { "Cache-Control": "no-store" } });
+}
+
+/** A page or text the build wrote, as it is now: with the prices while Pro is sold, without what is stopped, and with the site's own address. */
+const dress = async (env: Env, text: string, origin: string, off: Feature[]) =>
+  withoutLinks(bySwitch(withSelling(text, await isSelling(env)), off), off, ORIGIN).replaceAll(ORIGIN, origin);
 
 /** The listing check (listing.ts). What was typed comes in the body and is not kept. */
 async function listing(req: Request, url: URL, env: Env): Promise<Response> {
@@ -436,8 +618,12 @@ async function listing(req: Request, url: URL, env: Env): Promise<Response> {
   }
 }
 
+/** Counts the terms of an answer; what it gives is why they may not go out. */
+type ShowTerms = (terms: string[], shared: boolean) => Promise<RowsOver | null>;
 /** Counts one use of a feature by an MCP call, or says why not. */
-type Spend = (feature: Feature, tool?: string) => Promise<void>;
+type Spend = (feature: Feature, tool?: string) => Promise<Spent>;
+/** One use. undo: there was no answer, so it does not count and its credits come back. unpay: only the credits do. credits: when it is not ok, what they could do. cap: it is not ok because this many are the most of a day, credits or not. */
+interface Spent { ok: boolean; cap?: number; undo: () => void; unpay: () => void; credits?: OverCredits | null }
 
 /** The plain page that says the same as a page of the app, if there is one: the address search engines should keep. */
 function publicTwin(path: string): string | null {
@@ -446,16 +632,28 @@ function publicTwin(path: string): string | null {
   return m && MANUAL + (m[1] ?? "");
 }
 
+/** The page every address of the app begins with, its rail without what is stopped. A browser that has this very one is told so. */
+async function shell(req: Request, url: URL, env: Env, off: Feature[]): Promise<Response> {
+  const r = await env.ASSETS.fetch(new Request(req.url, { method: "GET" })), headers = new Headers(r.headers), was = headers.get("ETag");
+  const tag = was && `W/"${was.replace(/^W\/|"/g, "")}-${off.join("-") || "all"}"`;
+  if (tag) headers.set("ETag", tag);
+  if (tag && r.ok && req.headers.get("If-None-Match") === tag) return new Response(null, { status: 304, headers });
+  headers.delete("Content-Length");
+  return new Response(bySwitch(await r.text(), off), { status: r.status, headers });
+}
+
 /** The app shell. It holds no words until its script has run, and the same nothing at every address: search engines are led to the plain page, or told to leave it. */
-async function appShell(req: Request, url: URL, env: Env): Promise<Response> {
-  const r = await env.ASSETS.fetch(req), res = new Response(r.body, r), twin = publicTwin(url.pathname.replace(/\/$/, ""));
+async function appShell(req: Request, url: URL, env: Env, off: Feature[]): Promise<Response> {
+  // no page there: the same shell, which draws the page that says so. Asked for afresh, or a browser that has it would be told 304
+  if (!isAppPage(url.pathname)) return new Response(await (await shell(new Request(url.origin + APP), url, env, off)).text(), { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+  const res = await shell(req, url, env, off), twin = publicTwin(url.pathname.replace(/\/$/, ""));
   if (twin) res.headers.set("Link", `<${url.origin + twin}>; rel="canonical"`);
   else res.headers.set("X-Robots-Tag", "noindex");
   return res;
 }
 
 /** The answer to a request that was let in. */
-async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null, spend: Spend): Promise<Response> {
+async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, caller: Caller | null, off: Feature[], spend: Spend, read: (rows: number) => Promise<void>, terms: ShowTerms, spent: Spent | null): Promise<Response | RowsOver> {
   if (url.pathname === "/api/health") return health(env, async () => Object.keys(await json<Record<string, unknown>>(env, url.origin, "/data/index/days.json", {})).sort().pop());
   if (url.pathname === "/status") return Response.redirect(STATUS_PAGE, 302);
   if (url.pathname === "/api/live") return live(req, url, env);
@@ -467,63 +665,98 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname === "/api/stripe") return stripeHook(req, env, (p) => ctx.waitUntil(p));
   if (url.pathname === "/api/mail-off") return mailOff(req, url, env);
   if (caller && (url.pathname === "/api/account" || url.pathname.startsWith("/api/account/"))) return accountApi(req, url, env, caller, (p) => ctx.waitUntil(p));
-  if (caller && url.pathname.startsWith("/api/admin/")) return adminApi(req, url, env, caller);
+  if (caller && url.pathname.startsWith("/api/admin/")) return adminApi(req, url, env, caller, (path, fallback) => json(env, url.origin, path, fallback));
   if (url.pathname === "/api/check") {
     try {
-      return Response.json(await check(url.searchParams.get("term") ?? "", env, url.origin, ctx));
+      return Response.json(worth(await check(url.searchParams.get("term") ?? "", env, url.origin, ctx), spent));
     } catch (e) {
       if (e instanceof CheckError) return Response.json({ error: e.message }, { status: 400 });
       throw e;
     }
   }
-  if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
+  if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/compare" || url.pathname === "/api/board" || url.pathname === "/api/dev" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/ports" || url.pathname === "/api/follow" || url.pathname === "/api/signals") return items(req, url, env, ctx);
+  if (TERM_ANSWERS.has(url.pathname)) return termAnswer(url, env, terms);
   if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
   if (url.pathname === "/api/listing") return listing(req, url, env);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
   if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
-  if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, ctx, spend).map((t) => ({ ...t, run: async (a) => { await spend("mcp", t.name); return t.run(a); } })));
+  if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, off, ctx).map((t) => ({ ...t, run: async (a) => {
+    // a call that fails costs nothing: neither itself nor the check inside it
+    const uses: Spent[] = [], count: Spend = async (f, name) => { const u = await spend(f, name); uses.push(u); return u; };
+    try {
+      await count("mcp", t.name);
+      const out = await tools(env, url.origin, off, ctx, count).find((x) => x.name === t.name)!.run(a);
+      if (ROW_TOOLS.has(t.name)) await read(Math.max(1, rowsIn(out)));
+      const over = TERM_TOOLS.has(t.name) && (await terms([String(a.term).trim().toLowerCase()], true));
+      if (over) throw new Error(rowsText(over));
+      return out;
+    } catch (e) {
+      for (const u of uses) u.undo();
+      throw e;
+    }
+  } })));
   if (url.pathname === "/agent.md")
-    return new Response(agentMarkdown(url.origin, tools(env, url.origin, ctx), (await mcpNeedsToken(env)) ? TOKEN : ""), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
+    return new Response(agentMarkdown(url.origin, tools(env, url.origin, off, ctx), (await mcpNeedsToken(env)) ? TOKEN : "", off), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
   if (url.pathname === "/feed.xml")
     return new Response(atom(await json<Alert[]>(env, url.origin, "/data/feed.json", []), url.origin), { headers: { "Content-Type": "application/atom+xml; charset=utf-8" } });
   // the addresses for search engines, written by the build (scripts/build.ts) with a stand-in for the site's own address
   if (url.pathname === "/sitemap.xml") {
     const map = await file(env, url.origin, "/data/sitemap.xml");
     if (!map) return new Response("Not found", { status: 404 });
-    return new Response(withSelling(await map.text(), await isSelling(env)).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "max-age=3600" } });
+    return new Response(sitemapWithout(withSelling(await map.text(), await isSelling(env)), off, ORIGIN).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "max-age=3600" } });
   }
   // a missing data file is a 404, not the app shell
   if (url.pathname.startsWith("/data/")) return (await file(env, url.origin, url.pathname)) ?? new Response("Not found", { status: 404 });
   // the landing page, and the Chinese one: plain HTML the build wrote (src/landing.ts)
   if (url.pathname === "/" || url.pathname === "/zh") {
     const zh = url.pathname === "/zh", [page, offer] = await Promise.all([env.ASSETS.fetch(new Request(url.origin + (zh ? "/landing-zh" : "/landing"))), openOffer(env)]);
-    const text = landingPrices(withSelling(await page.text(), !!offer), zh ? "zh" : "en", offer, offer && (await rulesOf(env)).rules);
-    return new Response(text.replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
+    const text = landingPrices(await dress(env, await page.text(), url.origin, off), zh ? "zh" : "en", offer, offer && (await rulesOf(env)).rules);
+    return new Response(text, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
   }
-  // the blog, the manual, the track record, the weekly report, the terms and the privacy policy: pages and a feed the build wrote, with a stand-in for the site's own address in them
-  if (/^\/(blog|manual|record|weekly)\//.test(url.pathname) && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\/+$/, "") + url.search, 301);
-  const plain = legalFile(url.pathname) ?? manualFile(url.pathname) ?? recordFile(url.pathname) ?? weeklyFile(url.pathname);
+  // the blog, the manual, the track record, the weekly and the yearly report, the terms and the privacy policy: pages and a feed the build wrote, with a stand-in for the site's own address in them
+  const moved = movedReport(url.pathname);
+  if (moved) return Response.redirect(url.origin + moved + url.search, 301);
+  if (/^\/(blog|manual|record|report)\//.test(url.pathname) && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\/+$/, "") + url.search, 301);
+  const plain = legalFile(url.pathname, url.pathname.startsWith("/legal/") && (await creditsOpen(env))) ?? manualFile(url.pathname) ?? recordFile(url.pathname) ?? weeklyFile(url.pathname) ?? yearFile(url.pathname);
   const post = plain ? { file: plain, type: "text/html; charset=utf-8" } : url.pathname === "/llms.txt" ? { file: "/llms.txt", type: "text/plain; charset=utf-8" } : blogFile(url.pathname);
   if (post) {
     const page = await file(env, url.origin, post.file);
     if (!page) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
-    return new Response(withSelling(await page.text(), await isSelling(env)).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": post.type, "Cache-Control": "public, max-age=0, must-revalidate" } });
+    let text = await page.text();
+    // the build wrote the manual with everything running: its words are made again from the Markdown when something is not
+    const doc = off.length ? manualSource(url.pathname) : null, md = doc && (await file(env, url.origin, doc.file));
+    if (md) {
+      const words = bySwitch(await md.text(), off);
+      if (!frontMatter(words).meta.title) return nothing();
+      text = manualAgain(text, doc.lang, words);
+    }
+    return new Response(await dress(env, text, url.origin, off), { headers: { "Content-Type": post.type, "Cache-Control": "public, max-age=0, must-revalidate" } });
   }
   const prices = pricingLang(url.pathname);
   if (prices) {
     // before it is sold only an administrator sees the page, so nobody may keep a copy of it
     const c = await identify(req, url, env, "open").catch(() => null), offer = (await offerFor(env, c)) ?? (await openOffer(env)), frame = offer && (await file(env, url.origin, pricingFile(prices)));
     if (!offer || !frame) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
-    const body = pricingPage(withSelling(await frame.text(), await isSelling(env)).replaceAll(ORIGIN, url.origin), prices, offer, (await rulesOf(env)).rules, url.searchParams.get("pay"));
+    const body = pricingPage(await dress(env, await frame.text(), url.origin, off), prices, offer, (await rulesOf(env)).rules, url.searchParams.get("pay"));
     return withCookies(new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache", ...(offer.once?.open || offer.sub?.open ? {} : { "X-Robots-Tag": "noindex" }) } }), c?.cookies ?? []);
   }
-  if (SUMMARY_PAGE.test(url.pathname)) return summaryPage(url, env, ctx);
+  if (SUMMARY_PAGE.test(url.pathname) && !stoppedPath(url.pathname, off)) return summaryPage(req, url, env, ctx, off);
   // the app lives under /app: every address there is the app shell, which draws the page in the browser
-  if (url.pathname === APP || url.pathname.startsWith(APP + "/")) return appShell(req, url, env);
+  if (url.pathname === APP || url.pathname.startsWith(APP + "/")) return appShell(req, url, env, off);
   // the extension's side panel as a page (scripts/build.ts), shown in a frame by the landing page. The asset store keeps
   // an HTML file under its name without ".html" and answers the full name with a redirect, which would land on nothing
   if (url.pathname === PANEL_PAGE) return env.ASSETS.fetch(new Request(url.origin + PANEL_PAGE.replace(/\.html$/, ""), { headers: req.headers }));
-  // a file (app.js, an icon, a guide page's Markdown) is itself; any other address is nothing, not the app shell
-  if (/\.[a-z0-9]+$/i.test(url.pathname)) return env.ASSETS.fetch(req);
-  return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  // the guide as the app and an agent read it
+  if (/^\/docs\/\w+\/[\w-]+\.(md|json)$/.test(url.pathname)) {
+    const doc = await asset(new Request(req.url), env);
+    if (!doc.ok) return doc;
+    if (!off.length) return new Response(bySwitch(await doc.text(), off), doc);
+    const text = bySwitch(await doc.text(), off), list = url.pathname.endsWith(".json");
+    // a page whose title is gone was about nothing else
+    if (!list && !frontMatter(text).meta.title) return nothing();
+    return new Response(list ? JSON.stringify((JSON.parse(text) as DocEntry[]).filter((d) => d.title)) : text, { headers: { "Content-Type": doc.headers.get("Content-Type") ?? "text/plain; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
+  }
+  // a file (app.js, an icon) is itself; any other address is nothing, not the app shell
+  if (/\.[a-z0-9]+$/i.test(url.pathname)) return asset(req, env);
+  return nothing();
 }

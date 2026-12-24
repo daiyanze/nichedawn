@@ -1,7 +1,7 @@
 ---
 title: Terms of use
 description: What you agree to when you use Nichedawn
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 By using Nichedawn, or by making an account on it, you agree to these terms. If you do not agree, please do not use it.
 
@@ -17,12 +17,12 @@ The site is offered as it is, without a warranty of any kind. It may change, pau
 
 ## Fair use
 
-You may use the pages, the downloads, the feeds, the agent connection (MCP) and the extension for your own work, paid work included. You may quote numbers and calls; please name Nichedawn as the source.
+You may use the pages, the feeds, the agent connection (MCP) and the extension for your own work, paid work included. You may quote numbers and calls; please name Nichedawn as the source.
 
 Please do not:
 
 - republish or resell the data as a whole, or a large part of it
-- get around the request limits, or put load on the site that keeps others out
+- copy the data piece by piece, by a script or with several accounts, or get around the request limits, or put load on the site that keeps others out
 - try to break into the site or into someone else's account
 
 ## Your account
@@ -55,17 +55,34 @@ A few places on the site, and the page of its code on GitHub, can hold a sponsor
 
 Pro gives your account higher daily limits and hides sponsors on the site. This part applies when you buy it.
 
-- The pricing page says what it costs and what you get. There are two ways to pay: by card in US dollars, for a subscription or a single day, or once in yuan with Alipay or WeChat Pay.
+<!--day-->- The pricing page says what it costs and what you get. There are two ways to pay: by card in US dollars, for a subscription or a single day, or once in yuan with Alipay or WeChat Pay.
+<!--credits-->- The pricing page says what it costs and what you get. There are two ways to pay: by card in US dollars, as a subscription, or once in yuan with Alipay or WeChat Pay.
 - A subscription starts when the first payment is confirmed, and renews itself every month or year at the price you subscribed for until you cancel it. Cancel on the account page or at Link at any time: it then runs to the end of what you paid. 
 - What you pay for in US dollars is sold by Link, a company of Stripe, and Link's terms, shown when you pay, apply to the payment. Buyers in China cannot pay this way.
 - If a payment for a subscription fails, Pro goes on for {{proLateDays}} days while Stripe tries again. If we change the price of a subscription you have, we write to you at least 30 days before.
-- A payment in yuan, or for a single day, is made once, before Pro starts, and does not renew itself.
+<!--day-->- A payment in yuan, or for a single day, is made once, before Pro starts, and does not renew itself.
+<!--credits-->- A payment in yuan is made once, before Pro starts, and does not renew itself.
 - 30 days and a year start when the payment is confirmed. Days you buy while you still have some are added to the end.
-- A single day starts when you start it on the account page, and lasts 24 hours. Start it within {{proStartDays}} days of paying: after that it is gone. You can have its price back within those days as long as you have not started it.
+<!--day-->- A single day starts when you start it on the account page, and lasts 24 hours. Start it within {{proStartDays}} days of paying: after that it is gone. You can have its price back within those days as long as you have not started it.
+<!--credits-->- Single days are no longer sold. One you have starts when you start it on the account page, and lasts 24 hours. Start it within {{proStartDays}} days of paying: after that it is gone. You can have its price back within those days as long as you have not started it.
 - If you are not happy with 30 days, a year or a new subscription, ask for your money back on the account page within {{proRefundDays}} days of your first payment for it. You get the whole price as long as you have not used Pro: on no day since it started did you use a feature more often than a free account may, by the numbers on the pricing page. Pro then ends at once.
 - If we stop Pro, or close your account although you kept to these terms, you get back the price of the days that are left. When you delete the account yourself, or it is closed because it broke these terms, Pro ends with it.
+- The lists and pages of extensions also have an end for each day and for {{rowsDays}} days, all together, and so does the number of different terms you are shown in a day. They are on the pricing page. They are there against copying the whole data, and hold with Pro too.
 - A daily limit may change while you have Pro. If one goes down and you no longer want it, write to {{contact}} for the price of the days that are left.
 - Who sells it for yuan is on the page [特定商取引法に基づく表記](/legal/commerce).
+<!--credits-->
+<!--credits-->## Credits
+<!--credits-->
+<!--credits-->Credits let you go on when you have used up a day's uses of a feature. You can buy them with a free account and with Pro. This part applies when you buy them.
+<!--credits-->
+<!--credits-->- The pricing page says what they cost and how many one use of each feature takes. You pay once, by card in US dollars, where Link is the seller, or in yuan with Alipay or WeChat Pay.
+<!--credits-->- The uses your account has for the day always go first. After them each use takes its credits by itself, also one made by an app or a script with your token. A use that gets no answer takes none.
+<!--credits-->- They are good for {{creditDays}} days from the moment the payment is confirmed. What is left then is gone, without money back. The ones that end first are used first.
+<!--credits-->- Credits do not lift the most that one account can use or read in a day. That limit keeps the site up for everybody and the data from being copied as a whole.
+<!--credits-->- If you change your mind, ask for your money back on the account page within {{creditRefundDays}} days of paying. You get the whole price of that purchase as long as none of its credits was spent. After that there is no money back for a change of mind.
+<!--credits-->- They belong to your account. They cannot be passed on, sold or turned into money, and they are good for nothing but this site.
+<!--credits-->- What a use takes may change. If it goes up and you no longer want the credits you have, write to {{contact}} for the price of the ones that are left.
+<!--credits-->- If we stop credits, or close your account although you kept to these terms, you get back the price of the ones that are left. When you delete the account yourself, or it is closed because it broke these terms, they are gone with it.
 
 ## The code and the data
 

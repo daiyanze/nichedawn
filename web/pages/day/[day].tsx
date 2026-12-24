@@ -8,6 +8,7 @@ import { Gaps } from "../../components/alerts";
 import { dayPicker } from "../../components/datepick";
 import { Tiles, type Days } from "../../components/scanlog";
 import { DAYS } from "../../lib/files";
+import { shut } from "../../lib/me";
 
 const DAY = /^\d{4}-\d\d-\d\d$/;
 /** Read with the page's code when a link to it is pointed at. */
@@ -125,7 +126,7 @@ export default async function dayPage({ params: { day } }: PageCtx) {
     </div>,
     <Gaps d={d} />,
     <h2>Verdicts</h2>,
-    <p class="meta">
+    !shut("download") && <p class="meta">
       <Facts>{[
         <a href={run("judged.csv")}>judged.csv</a>, <a href={run("report.csv")}>report.csv</a>, <a href={run("summary.md")}>summary.md</a>,
         <a href={run("new.csv")}>new extensions</a>, <a href={run("new.txt")}>new ids</a>,

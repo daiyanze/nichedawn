@@ -88,4 +88,17 @@ describe("the files the scan wrote", () => {
       expect(db.query("SELECT leader FROM judged ORDER BY term").all()).toEqual([{ leader: "Other (1, 2d)" }, { leader: "" }]);
     } finally { await rm(dir, { recursive: true }); }
   });
+  test("a day read into D1 notices a new name before the re-read replaces the old one", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "renamed-"));
+    try {
+      const st = new DirStore(dir), db = new Database(":memory:");
+      await st.putText("runs/2026-12-21/day.json", JSON.stringify({ day: "2026-12-21", meta: {}, cats: {}, entrants: {} }));
+      await st.putText("runs/2026-12-21/refresh.csv", csv([["id", "name", "users", "rating", "ratings", "category", "created", "updated", "site", "publisher", "summary", "read"], [B, "New", 9, "", "", "x", "2026-12-01", "", "", "", "Same", "2026-12-21"]]));
+      await st.putText("runs/2026-12-21/details.jsonl", JSON.stringify({ id: B, name: "New", summary: "Same" }));
+      db.exec(SCHEMA + ITEMS_SCHEMA + `INSERT INTO items (id, name, summary, read) VALUES ('${B}', 'Old', 'Same', '2026-12-10');`);
+      db.exec(await daySql(dir, "2026-12-21"));
+      expect(db.query("SELECT kind, before, after FROM changes").all()).toEqual([{ kind: "name", before: "Old", after: "New" }]);
+      expect(db.query("SELECT name, users, read FROM items").all()).toEqual([{ name: "New", users: 9, read: "2026-12-21" }]);
+    } finally { await rm(dir, { recursive: true }); }
+  });
 });

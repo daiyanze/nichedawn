@@ -4,7 +4,7 @@
  */
 import { sameSite, type Caller } from "./account";
 import type { AccountsDb, AuthEnv } from "./auth";
-import { ADMIN } from "./config";
+import { ADMIN, LIMITS } from "./config";
 import { nearlyFull, tooManyErrors } from "./alarm";
 import { FEATURES } from "./features";
 import { missingTable, type Db } from "./items";
@@ -14,11 +14,14 @@ import { endSubs } from "./prosub";
 import { isBanned } from "./tokens";
 import { monitor, rangeOf } from "./traffic";
 import { countOpen, handle, listRequests, reread, RequestError } from "./requests";
-import { limitsPage, nextDay, readRules, rulesOf, saveRules, setFor, setUses } from "./rules";
+import { capsOf, limitsPage, nextDay, readRules, rulesOf, saveRules, setFor, setUses } from "./rules";
+import { clearSeen } from "./seen";
+import { creditsLeft } from "./credits";
 import { adminPro, countPro, proDone, ProError, proUntil, saveSale, type ProEnv } from "./pro";
 import { checkLink, countSponsors, handleSponsor, listSponsors, SponsorError } from "./sponsors";
-import { testMail } from "./digest";
+import { testMail, type Read } from "./digest";
 import { mailApi, MailError } from "./mailing";
+import { weeklyApi } from "./weeklymail";
 import { tokyoDay, type WatchEnv } from "./watch";
 import { countWins, handleWin, listWins, WinError } from "./wins";
 import { usage, type UsageEnv } from "./usage";
@@ -80,7 +83,7 @@ async function users(db: AccountsDb, url: URL, now: number, limit: number): Prom
 
 async function one(env: AuthEnv, id: string, now: number): Promise<AdminUserPage | null> {
   const db = env.ACCOUNTS!, day = dayOf(now), { usual, odd } = await measure(db, now);
-  const [{ rules }, [r], tokens, sessions, days, used, log, pro] = await Promise.all([
+  const [{ rules }, [r], tokens, sessions, days, used, log, pro, credits, [seen]] = await Promise.all([
     rulesOf(env, now, true),
     all<Row>(db, `SELECT ${COLS} FROM user u WHERE u.id = ?`, day, id),
     all<AdminUserPage["tokenList"][number]>(db, "SELECT name, tail, used FROM token WHERE user_id = ? AND kind = 'full' ORDER BY created DESC", id),
@@ -88,11 +91,12 @@ async function one(env: AuthEnv, id: string, now: number): Promise<AdminUserPage
     all<AdminUserPage["days"][number]>(db, "SELECT day, web, token, limited FROM uses WHERE user_id = ? AND day > ? ORDER BY day", id, dayOf(now - ADMIN.userDays * 86400_000)),
     all<{ id: string; n: number; today: number }>(db, "SELECT feature AS id, sum(n) AS n, sum(CASE WHEN day = ? THEN n ELSE 0 END) AS today FROM feature_uses WHERE user_id = ? AND day > ? GROUP BY feature", day, id, dayOf(now - ADMIN.userDays * 86400_000)),
     all<AdminUserPage["log"][number]>(db, "SELECT l.at, l.what, u.email AS admin FROM admin_log l LEFT JOIN user u ON u.id = l.admin WHERE l.target = ? ORDER BY l.at DESC LIMIT 5", id),
-    proUntil(db, id, now),
+    proUntil(db, id, now), creditsLeft(db, id, now),
+    all<{ n: number }>(db, "SELECT coalesce(sum(n), 0) AS n FROM feature_uses WHERE user_id = ? AND feature = 'rows' AND day > ?", id, dayOf(now - LIMITS.monthDays * 86400_000)),
   ]);
   if (!r) return null;
   const features = FEATURES.map((f) => { const x = used.find((u) => u.id === f); return { id: f, n: x?.n ?? 0, today: x?.today ?? 0, limit: setFor(rules, f, r.role === "admin" ? "admin" : pro ? "pro" : "member") }; }).sort((a, b) => b.today - a.today || b.n - a.n);
-  return { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, features, inForce: rules.on, pro, resets: nextDay(now), log };
+  return { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, features, inForce: rules.on, rows: { today: used.find((u) => u.id === "rows")?.today ?? 0, limit: r.role === "admin" ? null : capsOf(rules).rows[pro ? "pro" : "member"], month: seen.n, monthLimit: r.role === "admin" ? null : capsOf(rules).month[pro ? "pro" : "member"] }, pro, credits: credits.left, resets: nextDay(now), log };
 }
 
 /** What the scan's database says; a table that is not there yet is empty. */
@@ -152,9 +156,9 @@ const cell = (v: unknown) => {
 };
 const iso = (ms: number | null) => (ms ? new Date(ms).toISOString() : "");
 
-async function mailed(env: AdminEnv, c: Caller, what: string, b: Record<string, unknown>, now: number) {
+async function mailed(env: AdminEnv, c: Caller, what: string, b: Record<string, unknown>, read: Read, now: number) {
   try {
-    return done(await mailApi(env, c.person, what, b, now));
+    return done(await (what.startsWith("mail-weekly") ? weeklyApi(env, c.person, what, b, read, now) : mailApi(env, c.person, what, b, now)));
   } catch (e) {
     if (e instanceof MailError) return fail(e.status, e.message);
     throw e;
@@ -171,7 +175,7 @@ async function stepped(run: () => Promise<object>) {
   }
 }
 
-export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller, now = Date.now()): Promise<Response> {
+export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller, read: Read, now = Date.now()): Promise<Response> {
   const db = env.ACCOUNTS!, what = url.pathname.slice("/api/admin/".length);
   if (req.method === "GET") {
     if (what === "home") return done(await home(env, now));
@@ -190,7 +194,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
       const { where, args } = await matching(db, url, now);
       return done({ ids: (await all<{ id: string }>(db, `SELECT u.id FROM user u WHERE ${where} ORDER BY u."createdAt" DESC, u.id`, ...args)).map((r) => r.id) });
     }
-    if (what === "mail" || what === "mail-one") return mailed(env, c, what, Object.fromEntries(url.searchParams), now);
+    if (what === "mail" || what === "mail-one" || what === "mail-weekly") return mailed(env, c, what, Object.fromEntries(url.searchParams), read, now);
     if (what === "user") {
       const u = await one(env, url.searchParams.get("id") ?? "", now);
       return u ? done(u) : fail(404, "No such user.");
@@ -210,7 +214,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     const r = await testMail(env);
     return "error" in r ? fail(502, r.error) : done(r);
   }
-  if (what.startsWith("mail-")) return mailed(env, c, what, (b ?? {}) as Record<string, unknown>, now);
+  if (what.startsWith("mail-")) return mailed(env, c, what, (b ?? {}) as Record<string, unknown>, read, now);
   if (what === "limits") {
     const rules = readRules(b);
     if (typeof rules === "string") return fail(400, rules);
@@ -243,6 +247,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     case "user-uses": {
       const r = await setUses(env, id, b?.feature, b?.n, now);
       if (typeof r === "string") return fail(400, r);
+      if (b?.feature === "all") await clearSeen(env, id, now);
       await log(r.log).all();
       return done((await one(env, id, now))!);
     }

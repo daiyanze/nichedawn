@@ -77,6 +77,7 @@ html[lang="zh-CN"] .checks .cn::before{content:"需要 "}
 .nav a[aria-current]{background:var(--row-on);color:var(--text-primary);font-weight:500;box-shadow:0 0 0 1px var(--line),0 1px 1px rgb(0 0 0/.04)}
 .navn{margin-left:auto;font-size:12px;font-weight:400;color:var(--text-secondary);font-variant-numeric:tabular-nums}.navn:empty{display:none}
 /* the way into the installed app (install.ts): an icon button beside Search; its steps open in a small box under it */
+.offbtn.offbtn.offbtn{display:none}
 .install{padding:0;width:28px;justify-content:center;flex:none;background:none;color:var(--text-secondary)}.install:hover{background:var(--row-h);color:var(--text-primary)}.install[hidden]{display:none}
 .howto{position:fixed;inset:auto;margin:0;width:280px;box-sizing:border-box;padding:14px 16px;border:0;border-radius:var(--r-card);background:var(--raised);color:var(--text-primary);
  box-shadow:0 1px 2px rgb(0 0 0/6%),0 0 0 1px rgb(0 0 0/5%),0 8px 24px rgb(0 0 0/12%)}
@@ -660,7 +661,7 @@ ul.changes .mono{margin-right:.5rem}
 .set{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 40px;margin-top:26px;padding-top:22px;border-top:1px solid var(--grid)}
 .setname h2{margin:0;font-size:14px;font-weight:600;line-height:22px}.setname p{margin:4px 0 0;font-size:12px;line-height:1.6;color:var(--text-secondary)}
 .setrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;min-height:48px;box-sizing:border-box;padding:6px 0}.setrow+.setrow{border-top:1px solid var(--grid)}
-.set>div:last-child>:first-child{margin-top:-13px}.setrow small{display:block;font-size:12px;color:var(--text-secondary)}
+.set>div:last-child>:first-child{margin-top:-13px}.wksend{display:grid;gap:12px;justify-items:start}.wksend label{display:grid;gap:4px;width:100%;font-size:13px}.wksend input{width:100%;box-sizing:border-box;min-height:36px}.setrow small{display:block;font-size:12px;color:var(--text-secondary)}
 /* what is left of each feature today: a bar that empties */
 .setpage .lefts{width:100%;border-collapse:collapse}.lefts :is(th,td){height:36px;padding:0 0 0 16px;border:0;border-bottom:1px solid var(--grid);font-weight:400;text-align:left;color:var(--text-primary);background:none;white-space:nowrap}.lefts tr:last-child :is(th,td){border-bottom:0}
 .setpage .lefts th{position:static;box-shadow:none;padding-left:0;font-size:13px}.lefts td.n{text-align:right}.lefts td.meta{width:1%;color:var(--text-secondary)}.lefts .bar{width:45%}.lefts .meter{display:block;width:100%;margin:0}
@@ -669,8 +670,8 @@ ul.changes .mono{margin-right:.5rem}
 .leftfree{flex-wrap:nowrap;border-top:1px solid var(--grid)}.leftfree>span:first-child{display:flex;flex-wrap:wrap;gap:2px 16px}.leftfree .meta{flex:none}
 @media (max-width:860px){.lefts .bar{width:26%}.lefts :is(th,td){height:40px}.lefts td{padding-left:10px}}
 .lgover .acts{margin:16px 0}.lgover .acts .btn{min-height:44px}.lgmore{display:flex;flex-wrap:wrap;gap:2px 8px;margin:16px 0}.lgmore a{color:inherit;text-decoration:underline;text-underline-offset:2px}
-.prbuy{align-items:center;gap:16px}.prbuy b{font-weight:500;font-variant-numeric:tabular-nums}.prdo{display:flex;gap:12px;align-items:center;white-space:nowrap}.prdo .btn{flex:none;box-sizing:border-box;min-height:36px;font-size:13px;text-decoration-line:none}.prready{max-width:640px}
-form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{display:flex;gap:8px}
+.prbuy{align-items:center;gap:16px}.setrow.crbuy{border-bottom:0;padding-bottom:0}.crslide{display:block;width:100%;height:44px;margin:0;accent-color:var(--text-primary);cursor:pointer}.prbuy b{font-weight:500;font-variant-numeric:tabular-nums}.prdo{display:flex;gap:12px;align-items:center;white-space:nowrap}.prdo .btn{flex:none;box-sizing:border-box;min-height:36px;font-size:13px;text-decoration-line:none}.prready{max-width:640px}
+form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{display:flex;align-items:center;gap:8px}
 .setpage button{min-height:32px}.setway{display:flex;align-items:center;gap:10px}
 .setpage button.quiet{align-items:center;margin:0;background:none;padding:0;color:var(--text-secondary)}.setpage button.quiet:hover{color:var(--text-primary);text-decoration:underline}.setpage button.red{color:var(--spam)}
 .setpage button.danger,.setpage button.danger:hover{background:var(--spam);color:var(--surface-1)}
@@ -803,6 +804,10 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
 @media (min-width:861px){.adusers.adreq.on{grid-template-columns:minmax(0,1fr) 400px}}
 .adlimits td{vertical-align:top}.adlist .adlimits td{height:auto;padding-block:12px}.adlimits td:first-child{white-space:normal;min-width:180px}.adlimits b{display:block;font-weight:500}.adlimits .meta{display:block;margin-top:4px;font-size:12px}
 .adlimwho{display:none}.adlimset{display:flex;gap:8px;align-items:center;min-height:32px}.adlimset input{width:84px;min-height:32px;box-sizing:border-box;font:inherit;padding:0 10px;border:1px solid var(--axis);border-radius:var(--r-ctl);background:var(--surface-1);color:inherit;font-variant-numeric:tabular-nums}.adlimnote{margin:0 0 16px;max-width:68ch;line-height:1.6}
+.adsw{display:inline-flex;align-items:center;gap:8px;margin-top:8px;min-height:24px;font-size:13px;cursor:pointer}.adsw input{appearance:none;flex:none;position:relative;width:32px;height:18px;margin:0;border-radius:9px;background:var(--axis);cursor:pointer;transition:background .15s ease-out}.adsw input::before{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--surface-1);transition:transform .15s ease-out}
+.adsw input:checked{background:var(--accent)}.adsw input:checked::before{transform:translateX(14px)}.adoff .adlimset,.adoff .adlimset~.meta{opacity:.5}.adlist .adlimits tr.adoff td{border-bottom:0}
+.adlimits .adgone td{padding-block:0 16px;white-space:normal}.adgone dl{display:flex;flex-wrap:wrap;gap:12px 32px;margin:0;padding:12px 16px;border-radius:12px;background:var(--surface-2);font-size:13px;line-height:1.6}.adgone dl>div{max-width:52ch}.adgone dt{color:var(--text-secondary);font-size:12px}.adgone dd{margin:0}
+.adnames{display:inline-flex;flex-wrap:wrap;gap:4px 12px}.adnames b{font-weight:500}
 .adlimbar{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 0;background:var(--surface-1);border-top:1px solid var(--grid)}.adlimbar .ferr{margin:0}.adlimfoot{margin:16px 0 0;padding-left:18px;font-size:13px;line-height:1.7}
 .lgover{max-width:420px}.lgover h1{margin:0 0 16px}.lgused{display:flex;justify-content:space-between;gap:16px;margin:0 0 8px;padding:12px 0;border-block:1px solid var(--grid)}.lgover .lgcard{margin-top:32px}.lgover .lghead h1{font-size:20px}
 .mlpick{display:inline-flex;align-items:center;gap:10px}.mlpick input{margin:0;flex:none;width:16px;height:16px;accent-color:var(--text-primary)}.btn.primary,.btn.primary:hover{background:var(--accent);color:var(--on-accent)}
@@ -836,6 +841,7 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
  .adpanes{grid-template-columns:minmax(0,1fr)}.adranks button,.adkeys button,.adpanes .linkbtn{min-height:44px}.adstats{display:grid;grid-template-columns:1fr 1fr;margin-left:0}.adstats>*{min-width:0}.adstats p{margin:0}
  .adsteps .gt,.adruns :is(th,td):nth-child(3){display:none}.adsteps :is(th,td):is(:nth-child(4),:nth-child(5)){display:none}.adruns :is(th,td):nth-child(4){display:none}.adlist .adruns td:last-child,.adruns .chipst{white-space:normal}
  .adlimits thead{display:none}.adlimits tr{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0;border-bottom:1px solid var(--grid)}.adlist .adlimits td{padding:0;border:0}.adlimits td:first-child{grid-column:1/-1}.adlimwho{display:block;margin-bottom:4px;font-size:12px;color:var(--text-secondary)}
+ .adlimits tr.adoff{border-bottom:0;padding-bottom:12px}.adlimits tr.adgone{display:block;padding:0 0 16px}.adsw{min-height:44px;margin-top:0}
  .adlimset{flex-wrap:wrap}.adlimset :is(.selbtn,input){min-height:44px}
  .adside{inset:0;width:100%;border-radius:0;padding:16px}.adsideX{width:44px;min-height:44px;top:6px;right:6px}
  .mlpick,.mlpage :is(button,.btn,.mlback){min-height:44px}.mlx,.mlmarks button{width:44px}.mlrow{grid-template-columns:76px minmax(0,1fr)}.mltable :is(th,td):nth-child(3){display:none}.mltable .mlcut{display:none}.adlist .mltable td{white-space:normal}.mlrow input,#mlbody{font-size:16px}
@@ -889,4 +895,42 @@ span.spologo:empty{background:var(--pill)}
 @media (max-width:860px){
  .spohero,.spoform,.spotwo,.spostats{grid-template-columns:minmax(0,1fr)}.spohero{padding:32px 0 56px}.sposteps ol{grid-template-columns:minmax(0,1fr)}.sposide{position:static}.spolist li{grid-template-columns:72px minmax(0,1fr);gap:8px 16px;align-items:start}.spolist li>.spocost{grid-column:2}.spowhere{width:72px;height:47px}.spocost a{min-height:44px}:root[data-bare] .pagescroll{padding-inline:20px}
  .spobar{padding:10px 0;gap:8px 16px}.spobar>.btn{display:none}.spobar nav{gap:16px}.spopic{grid-template-columns:minmax(0,1fr)}.spopic .sporail{display:none}.adspo.on .adlist{display:none}.adspan{grid-template-columns:minmax(0,1fr)}.adspan>span:empty{display:none}.adspan .hours span:nth-child(even){display:none}.spotabs button{min-height:44px}
+}
+/* an address that names nothing, in the app and outside it (src/lostart.ts) */
+.lost{display:flex;flex-direction:column;align-items:center;padding:clamp(40px,12vh,120px) 0 64px;text-align:center}
+.lostart{width:min(400px,78%);height:auto;margin-bottom:40px}
+.lost h1{margin:0;font-size:28px;line-height:1.3;font-weight:500;letter-spacing:-.02em;text-wrap:balance}html[lang="zh-CN"] .lost h1{font-weight:600;letter-spacing:0}
+.lost p{margin:8px 0 0;font-size:15px;line-height:1.6;color:var(--text-secondary);text-wrap:balance}
+.lost .lostgo{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:24px}.lostgo :is(a,button){cursor:pointer}#app .lostgo :is(a,button){min-height:36px;padding:0 16px}
+@media (max-width:860px){#app .lostgo :is(a,button){min-height:44px}}
+
+/* ticking extensions to compare (components/tick.tsx): the box before a name, and the bar with the ones ticked */
+.tick{display:inline-flex;align-items:center;margin:-6px 2px -6px -6px;padding:6px;vertical-align:middle}.tick input{margin:0;width:14px;height:14px;opacity:.55}
+.tick input:is(:checked,:hover,:focus-visible){opacity:1}tr:hover .tick input{opacity:1}
+.panel{position:relative}
+.cmpdock{position:absolute;z-index:20;left:24px;right:24px;bottom:16px;display:flex;justify-content:center;pointer-events:none}.cmpdock[hidden]{display:none}
+.cmpbar{pointer-events:auto;box-sizing:border-box;max-width:100%;display:flex;align-items:center;gap:16px;padding:8px 8px 8px 12px;border-radius:12px;background:var(--raised);box-shadow:0 0 0 1px var(--line),0 8px 24px rgb(0 0 0/.18)}
+.cmpbar ul{display:flex;gap:4px 12px;min-width:0;margin:0;padding:0;list-style:none}.cmpbar li{display:flex;align-items:center;min-width:0}.cmpbar .ico{margin:0 6px 0 0}
+.cmpname{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmpbar li button,.cmphead button{flex:none;width:24px;height:24px;min-height:0;padding:0;justify-content:center;background:none;color:var(--text-secondary)}:is(.cmpbar li,.cmphead) button:hover{background:var(--pill-h);color:var(--text-primary)}:is(.cmpbar li,.cmphead) button svg{width:12px;height:12px}
+.cmpgo{display:flex;align-items:center;gap:8px;flex:none;white-space:nowrap}
+.cmpbar .primary{background:var(--accent);color:var(--on-accent)}.cmpbar .primary:disabled{opacity:.5}
+.panel:has(.cmpdock:not([hidden])) #app{padding-bottom:96px}body:has(.cmpdock:not([hidden])) #toast{bottom:84px}
+/* side by side (/compare): a column for each extension */
+.cmp table{table-layout:fixed}.cmp thead td{width:160px}.cmp thead :is(td,th){border-bottom:0;padding:0 8px 8px;background:var(--surface-1);white-space:normal;vertical-align:top;position:sticky;top:0;z-index:2}
+.cmphead{display:flex;align-items:center;gap:8px}.cmphead .ico{margin:0}.cmphead .t{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--text-primary);font-weight:600;text-decoration:none}.cmphead .t:hover{text-decoration:underline}
+.cmp tbody th{position:static;box-shadow:none;border-bottom:1px solid var(--grid);background:none;white-space:normal;font-weight:400;color:var(--text-secondary);vertical-align:top}
+.cmp tbody th{overflow-wrap:anywhere}.cmp tr:last-child>th[scope=row]{border-bottom:0}.cmpn{display:none}
+.cmp tbody td{vertical-align:top;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.cmp th small{display:block;font-size:12px;line-height:1.35}.cmp th .mono+small{margin-top:2px}
+.cmp .cmpg th{padding-top:24px;color:var(--text-primary);font-weight:600;font-size:14px}.cmp svg{display:block;max-width:100%}.cmp .stars svg{max-width:none}
+.cmpbig{font-size:18px;font-weight:500}.cmpfind{margin-top:24px}.cmpfind input{width:280px;max-width:100%}
+@media (min-width:1100px){.cmp.scroll{overflow:visible}}
+@media (pointer:coarse){.tick{margin:-12px -4px -12px -12px;padding:14px 12px}.tick input{width:18px;height:18px;opacity:1}.cmpbar li button,.cmphead button{width:36px;height:44px}}
+@media (max-width:860px){
+ .cmpdock{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom))}.cmpbar{width:100%;justify-content:space-between;gap:8px}.cmpname{display:none}.cmpbar ul{gap:2px}
+ /* no room for a column of labels: each lies over its own cells, and stays in view when the cells are pushed sideways */
+ .cmp table,.cmp :is(thead,tbody){display:block}.cmp table{width:max-content;min-width:100%}.cmp tr{display:grid;grid-template-columns:repeat(var(--n),max(150px,calc((100vw - 48px)/var(--n))))}
+ .cmp thead td,.cmp .cmpn td:first-child{display:none}.cmp thead th{position:static}.cmphead{flex-wrap:wrap;gap:4px 8px}.cmphead .t{order:1;flex:1 0 100%}.cmphead button{margin-left:auto}
+ .cmpn td{border-bottom:0;color:var(--text-primary);font-weight:500}.cmpn span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmp tbody th{grid-column:1/-1;border-bottom:0;padding-bottom:0}.cmp tbody th>span{position:sticky;left:8px;display:inline-block;max-width:calc(100vw - 64px)}.cmp tbody td{padding-top:2px}.cmp tr:last-child>td{border-bottom:1px solid var(--grid)}
+ .cmpfind input{width:100%}
 }

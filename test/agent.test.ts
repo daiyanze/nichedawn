@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { agentMarkdown, ASKS, clients, installPrompt } from "../src/agent";
+import { agentMarkdown, asks, clients, installPrompt } from "../src/agent";
 
 const O = "https://nichedawn.example.dev";
 
@@ -40,5 +40,5 @@ test("agent.md has the prompt, every app, the tools and the asks", () => {
   expect(md).toContain(installPrompt(O));
   for (const c of clients(O)) expect(md).toContain(`### ${c.name}`);
   expect(md).toContain("- `list_days`: The scanned days.");
-  for (const a of ASKS) expect(md).toContain(a);
+  for (const a of asks()) expect(md).toContain(a);
 });

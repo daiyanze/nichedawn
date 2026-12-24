@@ -22,13 +22,16 @@ import { readDocs, writeDocs } from "../lean/docs";
 import { blogFiles, blogUrls, toPosts, type Posts } from "../src/blog";
 import { legalFiles, legalUrls, type Legal } from "../src/legal";
 import { llmsText } from "../src/llms";
+import { lostFiles } from "../src/lost";
 import { manualFiles, manualUrls, type Manual } from "../src/manual";
 import { pricingFiles } from "../src/pricing";
 import { recordFiles, recordUrls } from "../src/recordpage";
 import { weeklyFiles, weeklyUrls, type Report } from "../src/report";
+import type { Year } from "../src/year";
+import { shownYears, yearFiles, yearListed, yearUrls } from "../src/yearpage";
 import type { Payoff, TrackRecord } from "../src/record";
 import { readReports } from "./reports";
-import { writeRoutes } from "../lean/fsroutes";
+import { patterns, writeRoutes } from "../lean/fsroutes";
 import { docVars } from "../web/lib/docvars";
 import { withIcons } from "../web/components/icons";
 import { historyIndex, latestRows } from "../web/lib/model";
@@ -53,8 +56,9 @@ const web = await Bun.build({ entrypoints: ["web/app.ts", "web/landing.ts", "web
 const shell = withIcons(await Bun.file("web/index.html").text()), css = await Bun.file("web/app.css").text();
 const code = await Promise.all(web.outputs.filter((o) => !/\/(landing|blog)\.js$/.test(o.path)).map(async (o) => `${o.path.split("/").pop()} ${Bun.hash(await o.arrayBuffer())}`));
 const build = Bun.hash([...code.sort(), css, shell].join("\n")).toString(36);
+// __PAGES__: which addresses under /app are pages; any other is a 404 (src/lost.ts)
 // node:* is Cloudflare's own (nodejs_compat), not a stand-in from the bundler
-const worker = await Bun.build({ entrypoints: ["src/index.ts"], outdir: "dist", target: "browser", external: ["node:*"], conditions: ["workerd", "worker"], format: "esm", minify: true, define: { __BUILD__: JSON.stringify(build), ...(STAGING && { __HOME__: JSON.stringify("https://staging.nichedawn.com") }) }, sourcemap: "linked" });
+const worker = await Bun.build({ entrypoints: ["src/index.ts"], outdir: "dist", target: "browser", external: ["node:*"], conditions: ["workerd", "worker"], format: "esm", minify: true, define: { __BUILD__: JSON.stringify(build), __PAGES__: JSON.stringify((await patterns("web/pages")).filter((p) => !/^\/admin(\/|$)/.test(p))), ...(STAGING && { __HOME__: JSON.stringify("https://staging.nichedawn.com") }) }, sourcemap: "linked" });
 for (const r of [worker, web]) if (!r.success) { for (const l of r.logs) console.error(l); process.exit(1); }
 // the page shell names its icons; the drawings come from web/components/icons.ts
 await Bun.write("public/index.html", shell.replace('name="build" content=""', `name="build" content="${build}"`));
@@ -69,10 +73,14 @@ await cp("web/icons", "public/icons", { recursive: true });
 const docs = await writeDocs({ src: "docs/guide", out: "public/docs", vars: docVars() });
 console.log(`docs: ${Object.entries(docs).map(([l, d]) => `${d.length} ${l}`).join(", ")}`);
 // the blog: docs/blog/<lang>/*.md made into HTML (src/blog.ts), in the landing page's bar and footer
+// the yearly reports' figures, newest first; one that is not public yet is left out of the real site (config.YEARS_OPEN)
+const allYears = await Promise.all([...new Bun.Glob("*.json").scanSync("docs/report")].sort().reverse().map(async (f) => JSON.parse(await Bun.file(`docs/report/${f}`).text()) as Year));
+const years = shownYears(allYears, STAGING);
+for (const y of allYears) if (!years.includes(y)) for (const l of ["", "-zh"]) await rm(`public/icons/share-${y.year}${l}.png`, { force: true });
 const landingTpl = withIcons(await Bun.file("web/landing/index.html").text());
 const posts: Posts = { en: toPosts(await readDocs("docs/blog/en", docVars())), zh: toPosts(await readDocs("docs/blog/zh", docVars())) };
 const plainTpl = await Bun.file("web/blog/index.html").text();
-for (const [f, text] of Object.entries(blogFiles(plainTpl, landingTpl, posts))) await Bun.write(`public/blog/${f}`, text);
+for (const [f, text] of Object.entries(blogFiles(plainTpl, landingTpl, posts, yearListed(years)))) await Bun.write(`public/blog/${f}`, text);
 if (existsSync("docs/blog/img")) await cp("docs/blog/img", "public/blog/img", { recursive: true });
 console.log(`blog: ${posts.en.length} en, ${posts.zh.length} zh`);
 // the terms and the privacy policy: docs/legal/<lang>/*.md in the same frame (src/legal.ts)
@@ -80,9 +88,13 @@ const legal: Legal = { en: await readDocs("docs/legal/en", docVars()), zh: await
 for (const [f, text] of Object.entries(legalFiles(plainTpl, landingTpl, legal))) await Bun.write(`public/legal/${f}`, text);
 // what Pro costs (src/pricing.ts): the frame, the Worker fills it in
 for (const [f, text] of Object.entries(pricingFiles(plainTpl, landingTpl))) await Bun.write(`public/pricing/${f}`, text);
+// the page for an address that names nothing (src/lost.ts)
+for (const [f, text] of Object.entries(lostFiles(plainTpl, landingTpl))) await Bun.write(`public/lost/${f}`, text);
 // the User Manual once more as plain pages (src/manual.ts)
 const manual: Manual = { en: await readDocs("docs/guide/en", docVars()), zh: await readDocs("docs/guide/zh", docVars()) };
 for (const [f, text] of Object.entries(manualFiles(plainTpl, landingTpl, manual))) await Bun.write(`public/manual/${f}`, text);
+// the yearly report (src/yearpage.ts)
+for (const [f, text] of Object.entries(yearFiles(plainTpl, landingTpl, years))) await Bun.write(`public/report/${f}`, text);
 // the plain pages made from the scan's data, filled in below: the track record and the weekly reports, linking the keywords that have a page
 let reports: Report[] = [];
 const hasPage = new Set<string>();
@@ -135,7 +147,7 @@ if (existsSync(join(data, "index"))) {
   const mapItems = [...known.values()].filter((x) => itemListed(x) && (!snap.size || snap.has(x.id))).sort((a, b) => (b.users ?? 0) - (a.users ?? 0)).map((x) => x.id);
   for (const t of mapTerms) hasPage.add(t.term);
   reports = (await readReports(data)).all;
-  const plain = [...manualUrls(manual), ...recordUrls(dayData[dayData.length - 1]?.day), ...weeklyUrls(reports), ...blogUrls(posts), ...legalUrls(legal)];
+  const plain = [...manualUrls(manual), ...recordUrls(dayData[dayData.length - 1]?.day), ...weeklyUrls(reports), ...yearUrls(years), ...blogUrls(posts), ...legalUrls(legal)];
   await Bun.write("public/data/sitemap.xml", sitemap(mapTerms, mapItems, plain));
   console.log(`sitemap: ${mapTerms.length} terms, ${mapItems.length} extensions`);
   // the home page: platforms, what is rising, old needs left open and what moved on the latest scan
@@ -171,8 +183,8 @@ if (existsSync(join(data, "index"))) {
   const read = async <T>(f: string) => (existsSync(`public/data/${f}`) ? (JSON.parse(await Bun.file(`public/data/${f}`).text()) as T | null) : null);
   const has = (t: string) => hasPage.has(t);
   for (const [f, text] of Object.entries(recordFiles(plainTpl, landingTpl, await read<TrackRecord>("record.json"), await read<Payoff>("index/payoff.json"), has))) await Bun.write(`public/record/${f}`, text);
-  for (const [f, text] of Object.entries(weeklyFiles(plainTpl, landingTpl, reports, has))) await Bun.write(`public/weekly/${f}`, text);
-  await Bun.write("public/llms.txt", llmsText(manual.en, posts.en, reports));
+  for (const [f, text] of Object.entries(weeklyFiles(plainTpl, landingTpl, reports, has, yearListed(years)))) await Bun.write(`public/report/${f}`, text);
+  await Bun.write("public/llms.txt", llmsText(manual.en, posts.en, reports, years));
   console.log(`plain pages: ${manual.en.length + manual.zh.length} manual, ${reports.length} weekly report(s)`);
 }
 

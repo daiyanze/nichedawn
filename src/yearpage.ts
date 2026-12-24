@@ -4,7 +4,7 @@
  * page; the words around them were written for 2026, and test/year.test.ts checks what they claim.
  */
 import { html, raw, type Raw } from "../lean/html";
-import { BLOG_LANGS, jsonLd, page, TAG, type BlogLang } from "./blog";
+import { BLOG_LANGS, jsonLd, page, TAG, type BlogLang, type Listed } from "./blog";
 import { APP, YEARS_OPEN } from "./config";
 import { tableOf } from "./recordpage";
 import { weeklyPath } from "./report";
@@ -281,6 +281,10 @@ ${tableOf(w.staleCols(y), y.stale.map((s, i) => [w.size(s.from, SIZES[i + 1]), n
 /** What the build writes, by its place under public/report/. */
 export const yearFiles = (tpl: string, landing: string, years: Year[]): Record<string, string> =>
   Object.fromEntries(years.flatMap((y) => BLOG_LANGS.map((l) => [`${l}/${y.year}.txt`, yearHtml(tpl, landing, y, l)])));
+
+/** The reports as the blog lists them. */
+export const yearListed = (years: Year[]): Record<BlogLang, Listed[]> =>
+  Object.fromEntries(BLOG_LANGS.map((l) => [l, years.map((y) => ({ day: y.day, path: yearPath(l, y.year), title: TEXT[l].title(y), description: TEXT[l].lede(y) }))])) as Record<BlogLang, Listed[]>;
 
 /** Their addresses for the sitemap. */
 export const yearUrls = (years: Year[]): { path: string; day?: string }[] => years.flatMap((y) => BLOG_LANGS.map((l) => ({ path: yearPath(l, y.year), day: y.day })));

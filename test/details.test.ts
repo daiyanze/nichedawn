@@ -6,7 +6,8 @@ import { details, HOSTS_MAX, manifest, parseItems } from "../src/cws";
 import { itemPage, type Db } from "../src/items";
 import type { DetailLine } from "../src/pipeline";
 import { detailsSql, parseDetails, removedSql, SCHEMA } from "../scripts/d1";
-import { changeText, permRows, siteAccess } from "../web/lib/perms";
+import { around, changeText } from "../src/change";
+import { permRows, siteAccess } from "../web/lib/perms";
 import { zh } from "../web/shell/zh";
 
 const id = (c: string) => c.repeat(32);
@@ -86,7 +87,7 @@ function db(): Db & { run(sql: string): void } {
 
 const line = (x: Partial<DetailLine>): DetailLine => ({
   id: id("a"), version: "1.0", size: "1MiB", langs: 1, mv: 3, perms: ["storage"], hosts: [], optional: [], related: [id("b"), id("z")],
-  minChrome: null, support: null, privacy: null, iap: null, rating: 4.5, ratings: 10, pubName: "Team", ...x,
+  minChrome: null, support: null, privacy: null, iap: null, rating: 4.5, ratings: 10, pubName: "Team", name: "Ad Blocker", summary: null, ...x,
 });
 
 test("D1 keeps the latest details, a change when the version, permissions or sites differ, and ratings when their number moves", async () => {
@@ -107,6 +108,34 @@ test("D1 keeps the latest details, a change when the version, permissions or sit
   // taken out on request: its details go too
   d.run(removedSql([id("a")]).join("\n"));
   expect(await itemPage(d, id("a"))).toBeNull();
+});
+
+test("a new name or summary is a change once, however the page was read, and items keeps the new one", async () => {
+  const d = db();
+  for (const s of upsertSql([[id("a"), "Ad Blocker", 5000, 4.5, 10, "", "", "", "", "pub1", "Blocks ads", "2026-12-01"]])) d.run(s);
+  const day = (n: string, x: Partial<DetailLine>) => d.run(detailsSql(n, [line({ summary: "Blocks ads", ...x })]).join("\n"));
+  day("2026-12-02", {});
+  day("2026-12-03", { name: "Ad Blocker's Best", summary: "Blocks ads and trackers" });
+  day("2026-12-03", { name: "Ad Blocker's Best", summary: "Blocks ads and trackers" });
+  day("2026-12-04", { name: "Ad Blocker's Best", summary: "Blocks ads and trackers" });
+  day("2026-12-05", { name: null, summary: null }); // not read: no change, and nothing lost
+  const p = (await itemPage(d, id("a")))!;
+  expect(p.changes).toEqual([
+    { day: "2026-12-03", kind: "name", before: "Ad Blocker", after: "Ad Blocker's Best" },
+    { day: "2026-12-03", kind: "summary", before: "Blocks ads", after: "Blocks ads and trackers" },
+  ]);
+  expect([p.item.name, p.item.summary, p.item.read]).toEqual(["Ad Blocker's Best", "Blocks ads and trackers", "2026-12-01"]);
+  // an older day run again late says nothing
+  day("2026-12-02", {});
+  expect((await itemPage(d, id("a")))!.changes.filter((c) => c.kind === "name")).toHaveLength(1);
+  expect(zh(changeText("name", "A", "B"))).toBe("名字从“A”改为“B”");
+});
+
+test("the users around a change: the last count read by each day, nothing before the first or past the last reading", () => {
+  const h = [{ day: "2026-12-01", users: 100 }, { day: "2026-12-10", users: 200 }, { day: "2026-12-16", users: 260 }];
+  expect(around(h, "2026-12-10", "2026-12-20")).toEqual([100, 200, 260]);
+  expect(around(h, "2026-12-05", "2026-12-20")).toEqual([null, 100, 200]);
+  expect(around(h, "2026-12-15", "2026-12-20")).toEqual([100, 200, null]);
 });
 
 test("without the new tables: no details, nothing else breaks", async () => {

@@ -4,7 +4,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { termDays, termEntries } from "../src/follow";
-import { FOLLOWED_SQL, followedTerms } from "../src/follows";
+import { FOLLOWED_ITEMS_SQL, FOLLOWED_SQL, followedTerms } from "../src/follows";
 import type { Followed, Me } from "../src/me";
 import { findTerms } from "../src/pipeline";
 import { getJson, DirStore } from "../src/store";
@@ -58,6 +58,9 @@ describe("the list of an account", () => {
     await people[2][0].ask(FOLLOW, { body: { add: { t: ["spam"] } } });
     s.raw.exec("UPDATE user SET banned = 1 WHERE email = 'c@x.test'");
     expect(s.rows<object>(FOLLOWED_SQL)).toEqual([{ term: "zoom notes" }, { term: "muse export" }]);
+    // the extensions the same way, for the scan to read
+    s.raw.exec(`INSERT INTO follows (user_id, kind, key, at) SELECT id, 'i', '${"b".repeat(32)}', 1 FROM user; INSERT INTO follows (user_id, kind, key, at) SELECT id, 'i', '${"d".repeat(32)}', 1 FROM user WHERE email = 'c@x.test'`);
+    expect(s.rows<object>(FOLLOWED_ITEMS_SQL)).toEqual([{ item: "b".repeat(32) }, { item: "a".repeat(32) }]);
   });
 });
 

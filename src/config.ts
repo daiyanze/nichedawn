@@ -41,6 +41,7 @@ export const SCAN = {
   maxTerms: 400, // detected terms checked per day at most
   maxFollowed: 300, // terms people follow checked per day at most, besides the scan's own; past that they take turns
   maxMine: 300, // extensions on people's own lists (mine.ts) read per day at most
+  maxFollowedItems: 300, // extensions people follow read per day at most, the most followed first
   shardsPerBatch: 4,
   // The store rebuilds its sitemap once a day, on 2026-12-21 between 06:09 and 07:04 JST. A scan that finds the
   // previous day's list reads it again every staleEveryMinutes, for staleMaxMinutes at most.

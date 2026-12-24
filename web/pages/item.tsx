@@ -5,7 +5,7 @@ import { REFRESH } from "../../src/config";
 import { Complaints } from "../components/complaints";
 import { FollowButton } from "../components/follow";
 import { everyDays } from "../../src/refresh";
-import { change } from "../../src/change";
+import { around, change, changeText } from "../../src/change";
 import { ratingFall } from "../../src/signals";
 import type { Change, ItemPage, TermSeen } from "../../src/items";
 import { usersChart } from "../components/itemchart";
@@ -15,7 +15,7 @@ import { NotLoaded, underSummary } from "../components/summary";
 import { storePage } from "../lib/links";
 import { app, bindTips, fmt, q, show, summaryOf, title } from "../lib/site";
 import { HitTable, ask, t } from "../components/extension";
-import { changeText, permRows, siteAccess } from "../lib/perms";
+import { permRows, siteAccess } from "../lib/perms";
 
 const asked = () => new URLSearchParams(location.search).get("id") ?? "";
 
@@ -162,11 +162,15 @@ export default async function itemPage() {
       </div>
     </>,
     p.changes.length > 0 && <>
-      <h2>Changes</h2>
+      <h2>Changes <Help>{`What differed between two readings of its store page, on the day the scan saw it, which can be up to ${REFRESH.cycleDays} days after it happened.`} The user counts are the last ones read by then; they show what happened around a change, not that the change caused it.</Help></h2>
       <div class="card scroll">
         <table>
-          <thead><tr><th>day</th><th>change</th></tr></thead>
-          <tbody>{p.changes.map((c) => <tr><td class="mono nw">{c.day}</td><td>{changeText(c.kind, c.before, c.after)}</td></tr>)}</tbody>
+          <thead><tr><th>day</th><th>change</th><th class="n">users a week before</th><th class="n">that day</th><th class="n">a week after</th></tr></thead>
+          <tbody>{p.changes.map((c, i, a) => {
+            // the counts once for the changes of one day
+            const users = a[i - 1]?.day === c.day ? [null, null, null] : around(h, c.day, p.latest && p.latest.day > x.read ? p.latest.day : x.read);
+            return <tr><td class="mono nw">{c.day}</td><td>{changeText(c.kind, c.before, c.after)}</td>{users.map((n) => <td class="n">{n === null ? "" : n.toLocaleString("en-US")}</td>)}</tr>;
+          })}</tbody>
         </table>
       </div>
     </>,

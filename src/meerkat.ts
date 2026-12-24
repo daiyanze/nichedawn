@@ -37,10 +37,13 @@ function head(c: Coat, x: number, y: number, { tilt = 0, x: lx = 0, y: ly = 0, e
     (yawn ? `<ellipse cx="${mx}" cy="${r1(dy - 3.3)}" rx="1.8" ry="2.1" fill="#7d2410"/><ellipse cx="${mx}" cy="${r1(dy - 2.3)}" rx="1.1" ry=".8" fill="#ff9a8a"/>`
       : mouth === "smile" ? `<path d="M${r1(mx - 1.3)} ${r1(dy - 3.4)}q1.3 1.3 2.6 0" fill="none" stroke="${INK}" stroke-width=".7" stroke-linecap="round"/>` : "") + `</g>`;
 }
-/** Body and belly up to the chin at `h`: `w` to each side at the ground, narrower at the shoulders. */
+/**
+ * Body and belly up to the chin at `h`: `w` to each side at the ground, narrower at the shoulders. The neck runs on up
+ * behind the head and is narrow enough to stay behind it when the head tilts, so no corner of it shows beside the chin.
+ */
 const body = (c: Coat, h = H, w = 8.4) => {
-  const n = r1(w * 0.64);
-  return `<path d="M${-w} -3C${-w} ${r1(-h * 0.58)} ${r1(-n - 1)} ${-h + 4} ${-n} ${-h - 2}H${n}C${r1(n + 1)} ${-h + 4} ${w} ${r1(-h * 0.58)} ${w} -3a${w} 3.4 0 0 1 ${-2 * w} 0z" fill="${c.body}"/>` +
+  const n = r1(Math.min(w * 0.6, 5));
+  return `<path d="M${-w} -3C${-w} ${r1(-h * 0.58)} ${r1(-n - 1)} ${-h + 4} ${-n} ${-h - 2}V${-h - 6}H${n}V${-h - 2}C${r1(n + 1)} ${-h + 4} ${w} ${r1(-h * 0.58)} ${w} -3a${w} 3.4 0 0 1 ${-2 * w} 0z" fill="${c.body}"/>` +
     `<ellipse cx="0" cy="${r1(-h * 0.44)}" rx="${r1(w * 0.55)}" ry="${r1(h * 0.34)}" fill="${c.belly}"/>`;
 };
 const tail = (c: Coat, d = "M-6 -3q-13 2.6 -18 -7") => `<path d="${d}" fill="none" stroke="${c.body}" stroke-width="3.6" stroke-linecap="round"/>`;
@@ -59,7 +62,7 @@ export const stand = (c: Coat, look: Look) => tail(c) + body(c) + both(hang(c)) 
 /** Upright, one paw held out at what it sees. */
 export const point = (c: Coat, look: Look) => tail(c) + reach(c) + body(c) + `<g transform="scale(-1 1)">${hang(c)}</g>` + head(c, 0, -H, look);
 /** Sitting down with a tile in its paws. */
-export const sit = (c: Coat, look: Look) => tail(c, "M-8 -3q-9 2 -12 -7") + body(c, 19, 9.8) + head(c, 0, -19, look) + tile(0, -9, 9.4, 8) + both(paw(c, 5.2, -8.6, 24));
+export const sit = (c: Coat, look: Look) => tail(c, "M-8 -3q-9 2 -12 -7") + body(c, 19, 9) + head(c, 0, -19, look) + tile(0, -9, 9.4, 8) + both(paw(c, 5.2, -8.6, 24));
 /** Upright at night, a tile lit up in its paws. */
 export const watch = (c: Coat, look: Look) => `<g fill="#f6e8cd"><circle cy="-21" r="24" opacity=".12"/><circle cy="-21" r="15" opacity=".16"/></g>` + tail(c) + body(c) + head(c, 0, -H, look) +
   tile(0, -21.4, 9.4, 5, "#fff6df") + both(paw(c, 5.2, -20.8, 22));

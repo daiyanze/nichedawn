@@ -15,6 +15,9 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main' # started by hand from another branch it would put that one live; develop has staging.yml
     runs-on: ubuntu-latest
+    environment: # its secrets come before the repository's of the same name (README, "Secrets")
+      name: production
+      url: https://nichedawn.com
     env:
       RUN_FACTS: ${{ github.workspace }}/run-facts.json
       DATA_REPO: ${{ vars.DATA_REPO || 'daiyanze/nichedawn-data' }}

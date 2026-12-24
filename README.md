@@ -376,7 +376,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests (lean's 
 
 The build also writes `data/index/history.json` (term, then day, then status and early score) from each day's `judged.csv`; the term page's status band reads one term of it through `/api/term`; it also writes `latest.csv` (every term as of its latest scan). None of these, nor `briefs.json`, `judged.csv` and `index/terms.json`, is handed out whole: the Worker filters and sorts them and gives a page at a time ([`src/termlist.ts`](src/termlist.ts)), and counts how many different terms one person is shown in a day ([`src/seen.ts`](src/seen.ts)).
 
-D1 tables: `days`, `judged`, `scores` (status, early score and tags of each term), `report`, `new_items`, `entrants`, `gaps`, `extra_items` for the extra data source, `items` (one row per extension: filled by the backfill, then kept current by each day's new extensions and re-reads), `items_gone` (ids that left the store, with the day), `users` (an extension's user count, one row each time it changed), `icons` (the address of an extension's icon on Google's image server; the picture itself is never stored), `details`, `changes` and `ratings` (the rest of an extension's page, and how it moved: name, summary, permissions, version, publisher), `store_items` and `term_stores` (Firefox add-ons, and what Firefox has under each term), `removed` (see [Removal requests](#removal-requests)) and `runs` (each run of the workflows). Accounts have a database of their own (see [Accounts](#accounts)).
+D1 tables: `days`, `judged`, `scores` (status, early score and tags of each term), `report`, `new_items`, `entrants`, `gaps`, `extra_items` for the extra data source, `items` (one row per extension: filled by the backfill, then kept current by each day's new extensions and re-reads), `items_gone` (ids that left the store, with the day), `users` (an extension's user count, one row each time it changed), `icons` (the address of an extension's icon on Google's image server; the picture itself is never stored), `details`, `changes` and `ratings` (the rest of an extension's page, and how it moved: name, summary, permissions, version, publisher), `tallies` and `places` (the store counted once after each day's import, so that pages do not walk all of `items`: D1 bills rows read), `name_terms` (how many extension names carry each term, counted after the import), `store_items` and `term_stores` (Firefox add-ons, and what Firefox has under each term), `removed` (see [Removal requests](#removal-requests)) and `runs` (each run of the workflows). Accounts have a database of their own (see [Accounts](#accounts)).
 
 ### Extra data source
 
@@ -496,9 +496,9 @@ The addresses in the secret `ADMIN_EMAILS` are administrators once they log in; 
 
 ### Pro
 
-Pro raises the daily limits and takes the sponsors off the page. It is sold in two ways, each opened and priced by an administrator at `/app/admin/pro`: in US dollars by card, as a monthly or yearly subscription or a single day ([`src/prosub.ts`](src/prosub.ts)), and in yuan with Alipay or WeChat Pay, for a day, 30 days or a year, which does not renew itself ([`src/pro.ts`](src/pro.ts)). Each length can be taken off sale there too: the pricing table has a column for a free account and one for each length that is sold. Payment runs on Stripe's pages; Stripe reports it to `/api/stripe`. Until one of the ways is opened there is no `/pricing` page and nothing on the site mentions Pro. Until there are test keys, the staging site has none, so it shows the first prices to look at, and sells nothing.
+Pro raises the daily limits and takes the sponsors off the page. It is sold in two ways, each opened and priced by an administrator at `/app/admin/pro`: in US dollars by card, as a monthly or yearly subscription or a single day ([`src/prosub.ts`](src/prosub.ts)), and in yuan with Alipay or WeChat Pay, for a day, 30 days or a year, which does not renew itself ([`src/pro.ts`](src/pro.ts)). Each length can be taken off sale there too: the pricing table has a column for a free account and one for each length that is sold. Payment runs on Stripe's pages; Stripe reports it to `/api/stripe`. Until one of the ways is opened there is no `/pricing` page and nothing on the site mentions Pro. Until there are test keys the staging site sells nothing, but still shows the prices to look at: what is open at its `/app/admin/pro`, or both ways while neither is.
 
-Credits ([`src/credits.ts`](src/credits.ts)) are sold both ways too, but only administrators see them until one of them opens credits to everybody at `/app/admin/pro`. That takes the single day off sale and puts credits into the prices and the legal pages, where a line that begins with `<!--day-->` or `<!--credits-->` is for only one of the two times ([`src/legal.ts`](src/legal.ts)). On the staging site they are open from the start. They are spent on their own when a day's uses of a feature are used up: 3 for an instant check or a listing check, 10 for a file, 1 for anything else, none for the feed, until an administrator sets other numbers at `/app/admin/pro`. One statement takes what a use costs or nothing, and a use without an answer gives it back. They are gone 180 days after they were paid: Japan's Payment Services Act has rules for prepaid value that lasts longer than six months, so this number is in the code and not among the settings. Administrators have no limits and so never spend any: try it with a second account. Whoever has a single day of Pro can still start it after credits are opened.
+Credits ([`src/credits.ts`](src/credits.ts)) are sold both ways too, but only administrators see them until one of them opens credits to everybody at `/app/admin/pro`. Then they are in the prices and the legal pages, beside single days of Pro where those are sold too: a line there that begins with `<!--day-->` or `<!--credits-->` is for while that is sold, with `<!--no-day-->` or `<!--no-credits-->` for while it is not ([`src/legal.ts`](src/legal.ts)). On the staging site they are open from the start. They are spent on their own when a day's uses of a feature are used up: 3 for an instant check or a listing check, 10 for a file, 1 for anything else, none for the feed, until an administrator sets other numbers at `/app/admin/pro`. One statement takes what a use costs or nothing, and a use without an answer gives it back. They are gone 180 days after they were paid: Japan's Payment Services Act has rules for prepaid value that lasts longer than six months, so this number is in the code and not among the settings. Administrators have no limits and so never spend any, until they turn on real charges for their own account on that page: then it is counted, charged and stopped like any other, on the site, with a token and in AI apps, while the admin pages stay open. A bar on every page says that it is on, sets the day's uses back to 0 and turns it off (`unlimited` in [`src/rules.ts`](src/rules.ts)). Whoever has a single day of Pro can still start it once they are off sale.
 
 ### Removal requests
 
@@ -535,31 +535,44 @@ The branch `develop` has a site of its own, the Worker `nichedawn-staging` ([`st
 What it shares with the real site is the code and the data repository, which it only reads. The rest is its own:
 
 - **Databases.** `nichedawn-staging` starts as a copy of the weekly backup, or of the data repository when there is none, and gets the days it lacks with each upload ([`scripts/staging.ts`](scripts/staging.ts)). Run the workflow by hand with `reseed` to fill it anew. `nichedawn-accounts-staging` starts without anybody's account, and new migrations run there first. What is set on the admin pages (limits, prices) is copied from the real site once and can then be changed there; `reseed` copies it again.
-- **Logging in.** A code by e-mail works at once. Google and GitHub need OAuth apps of their own (`STAGING_LOGIN_…` under [Secrets](#secrets)), so the real site's keys stay off staging.
+- **Logging in.** A code by e-mail works at once. Google and GitHub need OAuth apps of their own (in the environment `staging`, see [Secrets](#secrets)), so the real site's keys stay off it.
+- **Its counts.** The usage page counts in a dataset of its own, `nichedawn_usage_staging`, and the visitors page shows the visits to `staging.nichedawn.com` only, as the real site's shows only its own.
 - **Who gets in.** Whoever the Cloudflare Access application in front of `staging.nichedawn.com` lets in; there is no password. The Worker checks the signature of Access itself, with `ACCESS_TEAM` and `ACCESS_AUD` in `staging.jsonc`, so its `workers.dev` address is closed, and so is everything while those two are empty. Only `/api/stripe` and `/api/health` answer there without it.
-- **What it cannot do** ([`src/staging.ts`](src/staging.ts)). Mail goes to `ADMIN_EMAILS` and `ALERT_EMAIL_TO` only, with "[staging]" before the subject. A Stripe key that is not a test key is ignored. There are no daily jobs and no usage counts.
+- **What it cannot do** ([`src/staging.ts`](src/staging.ts)). Mail goes to `ADMIN_EMAILS` and `ALERT_EMAIL_TO` only, with "[staging]" before the subject. A Stripe key that is not a test key is ignored. There are no daily jobs.
 
 It has no scan of its own, so between uploads its newest day stands still. MCP clients, feed readers and the extension cannot pass Access: try those with `bun run dev`.
 
 ### Secrets
 
-Set under repository **Settings → Secrets and variables → Actions** (needed only to run the scheduled scan and deploy in your own fork).
+They are needed only to run the scheduled scan and deploy in your own fork. The real site and staging have a GitHub environment each, `production` and `staging`: the same names there, with values of their own. What both use, and what belongs to no site, is a secret of the repository.
+
+**In both environments** (**Settings → Environments**, then the environment):
+
+| Name | Needed for |
+| --- | --- |
+| `LOGIN_GOOGLE_ID`, `LOGIN_GOOGLE_SECRET`, `LOGIN_GITHUB_ID`, `LOGIN_GITHUB_SECRET` (optional) | logging in with Google and GitHub (see [Accounts](#accounts)): an OAuth app for each site, staging's with the callback addresses `https://staging.nichedawn.com/api/auth/callback/google` and `…/callback/github` |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (optional) | taking payments for Pro (see [Pro](#pro)); without them nobody can buy it. On staging the test keys of a Stripe sandbox, whose webhook goes to `/api/stripe` at the `workers.dev` address |
+| `ANALYTICS_TOKEN` (optional) | a Cloudflare API token with Account Analytics Read and nothing else: the visitors page of the admin then shows the visits Cloudflare Web Analytics counted for that site's own address ([`src/visits.ts`](src/visits.ts)) |
+
+Never set one of these for the whole repository as well: a name the environment `staging` lacks would come from there, with the real site's value. [`staging.yml`](.github/workflows/staging.yml) then leaves it out and warns.
+
+**In the environment `production` only:**
+
+| Name | Needed for |
+| --- | --- |
+| `RUN_JOBS_TOKEN` (optional) | a fine-grained GitHub token for this repository with Actions read and write: the admin pages can then start a scan, the Firefox comparison, a site update or a backup |
+| `RESEND_KEY` (optional) | sending the weekly mail (see [Weekly mail](#weekly-mail)) |
+| `SLACK_WEBHOOK_URL` (optional) | daily alerts to Slack |
+| `VIEW_PASSWORD` + variable `KEEP_PASSWORD=true` (optional) | keeps a copy private: every page and answer then needs the password (HTTP Basic with any user name, or `Authorization: Bearer <password>`). Without `KEEP_PASSWORD` the deploy removes any password and anybody can open the site |
+
+**For the repository** (**Settings → Secrets and variables → Actions**):
 
 | Name | Needed for |
 | --- | --- |
 | `DATA_REPO_TOKEN` | fine-grained token with Contents read/write on the data repository only; the scan fails without it |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Workers Scripts Edit and D1 Edit (plus Workers R2 Storage Edit for the weekly backup); without them D1 and deploy are skipped |
-| `VIEW_PASSWORD` + variable `KEEP_PASSWORD=true` (optional) | keeps a copy private: every page and answer then needs the password (HTTP Basic with any user name, or `Authorization: Bearer <password>`). Without `KEEP_PASSWORD` the deploy removes any password and anybody can open the site |
-| `SLACK_WEBHOOK_URL` (optional) | daily alerts to Slack |
-| `ALERT_EMAIL_TO` (optional) | daily alerts by e-mail (see [Alerts](#alerts)) |
-| `LOGIN_GOOGLE_ID`, `LOGIN_GOOGLE_SECRET`, `LOGIN_GITHUB_ID`, `LOGIN_GITHUB_SECRET` (optional) | logging in with Google and GitHub (see [Accounts](#accounts)) |
 | `ADMIN_EMAILS` (optional) | who becomes an administrator, separated by commas |
-| `RUN_JOBS_TOKEN` (optional) | a fine-grained GitHub token for this repository with Actions read and write: the admin pages can then start a scan, the Firefox comparison, a site update or a backup |
-| `ANALYTICS_TOKEN` (optional) | a Cloudflare API token with Account Analytics Read and nothing else: the visitors page of the admin then shows the visits Cloudflare Web Analytics counted ([`src/visits.ts`](src/visits.ts)) |
-| `RESEND_KEY` (optional) | sending the weekly mail (see [Weekly mail](#weekly-mail)) |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (optional) | taking payments for Pro (see [Pro](#pro)); without them nobody can buy it |
-| `STAGING_LOGIN_GOOGLE_ID`, `STAGING_LOGIN_GOOGLE_SECRET`, `STAGING_LOGIN_GITHUB_ID`, `STAGING_LOGIN_GITHUB_SECRET` (optional) | the same on the staging site, from OAuth apps with the callback addresses `https://staging.nichedawn.com/api/auth/callback/google` and `…/callback/github` |
-| `STAGING_STRIPE_SECRET_KEY`, `STAGING_STRIPE_WEBHOOK_SECRET` (optional) | the keys of a Stripe sandbox, to try payments on the staging site; its webhook goes to `/api/stripe` at the `workers.dev` address |
+| `ALERT_EMAIL_TO` (optional) | daily alerts by e-mail (see [Alerts](#alerts)) |
 | `CWS_KEY`, variables `CWS_ITEM` and `CWS_PUBLISHER` (optional) | sending new versions of the extension to the Chrome Web Store ([how](extension/README.md#publish-a-new-version)) |
 | `DATA_REPO` (variable, optional) | the data repository as `owner/name` (default `daiyanze/nichedawn-data`) |
 

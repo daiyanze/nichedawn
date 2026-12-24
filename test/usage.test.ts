@@ -36,6 +36,13 @@ describe("counting", () => {
 });
 
 describe("reading it back", () => {
+  test("each site reads the dataset its own configuration writes to", async () => {
+    for (const [file, STAGE] of [["wrangler.jsonc", undefined], ["staging.jsonc", "staging"]] as const) {
+      const seen: AnalyticsSQLQuery[] = [], c = (await import(`../${file}`)).default as { analytics_engine_datasets: { dataset: string }[] };
+      await usage({ USAGE_SQL: sql([], seen), STAGE }, "24h");
+      expect(seen[0]!.query).toContain(`analyticsEngine.${c.analytics_engine_datasets[0]!.dataset} WHERE`);
+    }
+  });
   const NOW = Date.parse("2026-12-22T08:30:00Z"), hour = (ago: number) => Math.floor(NOW / 3600_000 - ago) * 3600;
   test("by feature and tool, the most used first; unknown names and other hours are left out", async () => {
     const seen: AnalyticsSQLQuery[] = [];

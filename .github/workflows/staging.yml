@@ -15,7 +15,35 @@ concurrency: staging
 permissions:
   contents: read
 jobs:
+  repository:
+    # A job without an environment sees the repository's own secrets only. A name found here would reach the staging job too when
+    # the environment staging lacks it, and could then be the real site's key: that job leaves such a name alone.
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      names: ${{ steps.set.outputs.names }}
+    steps:
+      - id: set
+        env:
+          LOGIN_GOOGLE_ID: ${{ secrets.LOGIN_GOOGLE_ID != '' }}
+          LOGIN_GOOGLE_SECRET: ${{ secrets.LOGIN_GOOGLE_SECRET != '' }}
+          LOGIN_GITHUB_ID: ${{ secrets.LOGIN_GITHUB_ID != '' }}
+          LOGIN_GITHUB_SECRET: ${{ secrets.LOGIN_GITHUB_SECRET != '' }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY != '' }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET != '' }}
+          ANALYTICS_TOKEN: ${{ secrets.ANALYTICS_TOKEN != '' }}
+        run: |
+          names=""
+          for name in LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET ANALYTICS_TOKEN; do
+            [ "${!name}" = true ] && names="$names $name"
+          done
+          echo "names=$names" >> "$GITHUB_OUTPUT"
   staging:
+    needs: repository
+    environment:
+      name: staging
+      url: https://staging.nichedawn.com
     if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -54,20 +82,28 @@ jobs:
           set -o pipefail
           bun run staging:deploy | tee deploy.log
       - name: Give the Worker its keys
-        # only what staging may have: OAuth apps of its own for Google and GitHub, Stripe's test keys, and no key that starts jobs
+        # only what staging may have: OAuth apps of its own for Google and GitHub, Stripe's test keys, a token
+        # to read its visits with (src/visits.ts asks for this site's address only), and no key that starts jobs.
+        # Without a value of its own a name keeps the key the Worker has
         env:
+          REPOSITORY: ${{ needs.repository.outputs.names }}
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
           ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
-          LOGIN_GOOGLE_ID: ${{ secrets.STAGING_LOGIN_GOOGLE_ID }}
-          LOGIN_GOOGLE_SECRET: ${{ secrets.STAGING_LOGIN_GOOGLE_SECRET }}
-          LOGIN_GITHUB_ID: ${{ secrets.STAGING_LOGIN_GITHUB_ID }}
-          LOGIN_GITHUB_SECRET: ${{ secrets.STAGING_LOGIN_GITHUB_SECRET }}
-          STRIPE_SECRET_KEY: ${{ secrets.STAGING_STRIPE_SECRET_KEY }}
-          STRIPE_WEBHOOK_SECRET: ${{ secrets.STAGING_STRIPE_WEBHOOK_SECRET }}
+          LOGIN_GOOGLE_ID: ${{ secrets.LOGIN_GOOGLE_ID }}
+          LOGIN_GOOGLE_SECRET: ${{ secrets.LOGIN_GOOGLE_SECRET }}
+          LOGIN_GITHUB_ID: ${{ secrets.LOGIN_GITHUB_ID }}
+          LOGIN_GITHUB_SECRET: ${{ secrets.LOGIN_GITHUB_SECRET }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          ANALYTICS_TOKEN: ${{ secrets.ANALYTICS_TOKEN }}
         run: |
-          for name in ADMIN_EMAILS ALERT_EMAIL_TO LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
+          for name in ADMIN_EMAILS ALERT_EMAIL_TO CLOUDFLARE_ACCOUNT_ID LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET ANALYTICS_TOKEN; do
             value="${!name}"
             [ -n "$value" ] || continue
+            if [[ " $REPOSITORY " == *" $name "* ]]; then
+              echo "::warning::$name is also a secret of the whole repository, so this may be the real site's: left as it is on staging. Keep it in the environments only."
+              continue
+            fi
             printf '%s' "$value" | bunx wrangler secret put "$name" -c staging.jsonc
           done
           have=$(bunx wrangler secret list -c staging.jsonc)

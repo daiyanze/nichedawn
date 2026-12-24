@@ -1,5 +1,5 @@
 /**
- * What people use: one data point in Workers Analytics Engine (dataset nichedawn_usage) for each use of a feature, and the
+ * What people use: one data point in Workers Analytics Engine (dataset nichedawn_usage, nichedawn_usage_staging on staging) for each use of a feature, and the
  * counts read back for the usage page of the admin. A point holds the feature's name and, for MCP, the tool's: nothing of who
  * asked, what they searched for or which address they opened. Nothing in this file may break an answer.
  */
@@ -7,7 +7,7 @@ import type { MonitorRange, AdminUsage, Feature } from "./me";
 import { FEATURES, useAt } from "./features";
 import { spanOf } from "./traffic";
 
-export interface UsageEnv { USAGE?: AnalyticsEngineDataset; USAGE_SQL?: AnalyticsSQLBinding }
+export interface UsageEnv { USAGE?: AnalyticsEngineDataset; USAGE_SQL?: AnalyticsSQLBinding; STAGE?: string }
 
 const HOUR = 3600_000;
 const ROBOT = /bot\b|crawl|spider|slurp/i;
@@ -21,15 +21,15 @@ export function used(env: UsageEnv, feature: Feature, tool = "") {
 
 type Row = { hour: number | string; feature: string; tool: string; n: number | string };
 // COUNT(*) is of all uses, also when Analytics Engine kept only a sample of them: this SQL API weighs the rows itself
-const SQL = `SELECT toUnixTimestamp(toStartOfHour(timestamp)) AS hour, blob1 AS feature, blob2 AS tool, COUNT(*) AS n
-FROM events.analyticsEngine.nichedawn_usage WHERE timestamp >= $start GROUP BY hour, feature, tool`;
+const sql = (dataset: string) => `SELECT toUnixTimestamp(toStartOfHour(timestamp)) AS hour, blob1 AS feature, blob2 AS tool, COUNT(*) AS n
+FROM events.analyticsEngine.${dataset} WHERE timestamp >= $start GROUP BY hour, feature, tool`;
 
 /** /api/admin/usage. ready: false when the counts could not be read, or there is nothing to read them with. */
 export async function usage(env: UsageEnv, range: MonitorRange, now = Date.now()): Promise<AdminUsage> {
   const { hours, step, first } = spanOf(range, now);
   let rows: Row[] | null = null;
   try {
-    rows = (await env.USAGE_SQL?.query<Row>({ query: SQL, params: { start: new Date(first * HOUR).toISOString() } }))?.data ?? null;
+    rows = (await env.USAGE_SQL?.query<Row>({ query: sql(env.STAGE === "staging" ? "nichedawn_usage_staging" : "nichedawn_usage"), params: { start: new Date(first * HOUR).toISOString() } }))?.data ?? null;
   } catch (e) {
     console.error("usage:", e);
   }

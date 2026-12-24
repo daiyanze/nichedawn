@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // The staging copy of the site: what is on the branch develop, uploaded by .github/workflows/staging.yml (README, "Staging").
   // The same as wrangler.jsonc but for what must not be shared with the real site: its own Worker, its own two databases and
-  // its own counts, no daily jobs, and no Analytics Engine. test/staging.test.ts compares the two files.
+  // its own counts, and no daily jobs. test/staging.test.ts compares the two files.
   "name": "nichedawn-staging",
   "main": "dist/index.js",
   "no_bundle": true,
@@ -37,6 +37,9 @@
     { "name": "LIMIT_PAGE", "namespace_id": "2003", "simple": { "limit": 120, "period": 60 } },
     { "name": "LIMIT_LOGIN", "namespace_id": "2004", "simple": { "limit": 20, "period": 60 } }
   ],
+  // src/usage.ts reads the dataset of the site it runs on
+  "analytics_engine_datasets": [{ "binding": "USAGE", "dataset": "nichedawn_usage_staging" }],
+  "analytics": { "binding": "USAGE_SQL" },
   "triggers": { "crons": [] },
   "observability": { "enabled": true }
 }

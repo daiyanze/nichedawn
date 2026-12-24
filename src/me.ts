@@ -12,9 +12,9 @@ export type Limit = number | null;
 export interface Rules { on: boolean; features: Record<Feature, Limits>; off?: Feature[]; holds?: Holds; caps?: Caps }
 /**
  * What nobody gets past in a day, whatever they pay; not saved yet: LIMITS.caps in config.ts. rows: how many extensions the lists, searches
- * and pages hand to one person. terms: how many different terms (seen.ts), network for all free accounts behind one connection. month: rows in LIMITS.monthDays days for one account. network: the same for all free accounts behind one connection. check, download: uses by one person. live: pages of the store read for everybody together.
+ * and pages hand to one person. terms: how many different terms (seen.ts), network for all free accounts behind one connection. month: rows in LIMITS.monthDays days for one account. network: the same for all free accounts behind one connection. check, download: uses by one person. live: pages of the store read for everybody together. codes: login codes mailed to everybody in any 24 hours.
  */
-export interface Caps { rows: { visitor: number; member: number; pro: number }; month: { member: number; pro: number }; terms: { visitor: number; member: number; pro: number; network: number }; network: number; check: number; download: number; live: number }
+export interface Caps { rows: { visitor: number; member: number; pro: number }; month: { member: number; pro: number }; terms: { visitor: number; member: number; pro: number; network: number }; network: number; check: number; download: number; live: number; codes: number }
 /** How many extensions fit on a list of My extensions (mine.ts), with a login and with Pro. Not saved yet: MINE in config.ts. */
 export interface Holds { member: number; pro: number }
 /** For somebody without a login, with one, and with Pro. */
@@ -27,7 +27,7 @@ export interface OverCredits { cost: number; left: number; sold: boolean }
 export type Tongue = "en" | "zh";
 
 /** The answer of /api/me. closed: the features this person may not use now. off: those stopped for everybody, which the site does not speak of. mcpToken: the MCP server wants a personal token. sold: this person can buy Pro. selling: everybody can. pro: until when this person has it, in ms. */
-export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; follows: Followed; lang: Tongue | null; pro: number | null } | null; closed?: Feature[]; off?: Feature[]; mcpToken?: boolean; sold?: boolean; selling?: boolean }
+export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; /** an administrator with real charges on: held to the limits like anybody */ held?: true; follows: Followed; lang: Tongue | null; pro: number | null } | null; closed?: Feature[]; off?: Feature[]; mcpToken?: boolean; sold?: boolean; selling?: boolean }
 
 /** The answer of /api/account. */
 export interface AccountPage {
@@ -150,8 +150,8 @@ export interface AdminVisits extends Record<VisitList, { name: string; n: number
   visits: number; views: number; was: { visits: number; views: number }; online: number; points: number[]; seen: number[];
 }
 
-/** /api/admin/limits. at: when the settings were saved, null when they never were. days, used: of the last days, how many times somebody used a feature n times in one day, as [n, times]. rows: the most rows one of them was given in a day. live: store pages read today. seconds: how long until the settings hold everywhere. */
-export interface AdminLimits { rules: Rules; at: number | null; days: number; most: number; holds: Holds; mostHeld: number; caps: Caps; rows: { visitor: number; member: number; network: number }; live: number; resets: number; seconds: number; used: Record<Feature, { visitor: [number, number][]; member: [number, number][] }> }
+/** /api/admin/limits. at: when the settings were saved, null when they never were. days, used: of the last days, how many times somebody used a feature n times in one day, as [n, times]. rows: the most rows one of them was given in a day. live: store pages read today. codes: login codes asked for in the last 24 hours. seconds: how long until the settings hold everywhere. */
+export interface AdminLimits { rules: Rules; at: number | null; days: number; most: number; holds: Holds; mostHeld: number; caps: Caps; rows: { visitor: number; member: number; network: number }; live: number; codes: number; resets: number; seconds: number; used: Record<Feature, { visitor: [number, number][]; member: [number, number][] }> }
 
 /** /api/admin/home. today: the runs since midnight in Tokyo. waiting: how many things each page has to look at. people.week, people.token: who used the site, or a token, in the last 7 days. */
 export interface AdminHome {

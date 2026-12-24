@@ -42,7 +42,7 @@ import { agentMarkdown, TOKEN } from "./agent";
 import { blogFile } from "./blog";
 import { legalFile } from "./legal";
 import { landingPrices, PRICING, pricingFile, pricingLang, pricingPage } from "./pricing";
-import { creditsOpen, isSelling, offerFor, openOffer, overCredits, saleNow, stripeHook, sweepPro, type ProEnv } from "./pro";
+import { isSelling, offerFor, openOffer, overCredits, saleNow, soldNow, stripeHook, sweepPro, type ProEnv } from "./pro";
 import { withSelling } from "./selling";
 import { bySwitch, homeOf, sitemapWithout, stoppedPath, withoutLinks } from "./switches";
 import { isAppPage, lostFile, wantsLostPage } from "./lost";
@@ -717,7 +717,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   const moved = movedReport(url.pathname);
   if (moved) return Response.redirect(url.origin + moved + url.search, 301);
   if (/^\/(blog|manual|record|report)\//.test(url.pathname) && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\/+$/, "") + url.search, 301);
-  const plain = legalFile(url.pathname, url.pathname.startsWith("/legal/") && (await creditsOpen(env))) ?? manualFile(url.pathname) ?? recordFile(url.pathname) ?? weeklyFile(url.pathname) ?? yearFile(url.pathname);
+  const plain = (url.pathname.startsWith("/legal/") ? legalFile(url.pathname, await soldNow(env)) : null) ?? manualFile(url.pathname) ?? recordFile(url.pathname) ?? weeklyFile(url.pathname) ?? yearFile(url.pathname);
   const post = plain ? { file: plain, type: "text/html; charset=utf-8" } : url.pathname === "/llms.txt" ? { file: "/llms.txt", type: "text/plain; charset=utf-8" } : blogFile(url.pathname);
   if (post) {
     const page = await file(env, url.origin, post.file);

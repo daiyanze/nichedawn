@@ -3,8 +3,8 @@
  * in US dollars (prosub.ts), and what is here, in yuan. This one is bought for a day, 30 days or a year, once,
  * with Alipay or WeChat Pay on a page of Stripe's, and does not renew itself: neither of the two can be charged again.
  * Credits (credits.ts) are paid once too, in yuan or by card in US dollars, where Managed Payments sells them like a subscription.
- * Until an administrator opens credits to everybody (CreditPack.on) nobody else sees them, and a single day of Pro is sold in their place.
- * Whoever has such a day starts it by hand within PRO.startDays days, also once they are sold no more, and it then lasts 24 hours.
+ * What is ticked at /app/admin/pro is sold, each thing by itself; credits need one switch more (CreditPack.on): until it is on only administrators see them.
+ * Whoever has a single day starts it by hand within PRO.startDays days, also once they are sold no more, and it then lasts 24 hours.
  *
  * An order is written down before anybody is sent to Stripe. That it was paid we hear in three ways, and each settles it once:
  * Stripe tells us (/api/stripe, signed), the person comes back to the account page, or the daily run asks for what is still open.
@@ -106,9 +106,9 @@ export async function saleNow(env: ProEnv, now = Date.now()): Promise<ProSale> {
 }
 /** What is sold one way, for the log of the administrators. */
 const sold = (s: ProPrices & { on: boolean }) => (s.on ? (s.off ? SOLD.filter((p) => !s.off!.includes(p)).join(" ") : "on") : "off");
-/** Single days and credits take turns: what this person is not offered is off, like what is not sold at all. */
+/** Credits that are not open yet are off for everybody else, like what is not sold at all. */
 function asOffer({ sub, pack, ...once }: ProSale, all: boolean): ProOffer | null {
-  const not: ProSold[] = pack.on ? ["day"] : all ? [] : ["credits"];
+  const not: ProSold[] = pack.on || all ? [] : ["credits"];
   const way = ({ on, off, ...prices }: ProPrices & { on: boolean }) => (on || all ? { ...prices, ...offOf([...(off ?? []), ...not]), open: on } : null);
   return once.on || sub.on || all ? { once: way(once), sub: way(sub), pack } : null;
 }
@@ -116,16 +116,21 @@ export const offersCredits = (o: ProOffer | null) => !!o && ((!!o.once && sellsC
 
 /**
  * What anybody can buy now, for the prices on the landing page and the links to them. Kept for a few seconds: every plain page asks.
- * The staging site, which sells nothing without test keys, shows the first prices, so that these places can be looked at there.
+ * The staging site, which sells nothing without test keys, shows them all the same, so that these places can be looked at there: what is
+ * open at its /app/admin/pro, or both ways while neither is.
  */
 export async function openOffer(env: ProEnv, now = Date.now()): Promise<ProOffer | null> {
   const db = env.ACCOUNTS;
   if (!db || loginMode(env) === "off") return null;
-  if (!env.STRIPE_SECRET_KEY) return env.STAGE === "staging" ? asOffer({ ...PRO.first, on: true, sub: { ...PRO.first.sub, on: true }, pack: { ...PRO.first.pack, on: true } }, false) : null;
-  return asOffer(await saleNow(env, now), false);
+  if (!env.STRIPE_SECRET_KEY && env.STAGE !== "staging") return null;
+  const sale = await saleNow(env, now);
+  return asOffer(env.STRIPE_SECRET_KEY || sale.on || sale.sub.on ? sale : { ...sale, on: true, sub: { ...sale.sub, on: true } }, false);
 }
-/** Whether credits are there for everybody: until then no page that everybody reads speaks of them (legal.ts). */
-export const creditsOpen = async (env: ProEnv, now = Date.now()) => offersCredits(await openOffer(env, now));
+/** Whether everybody can buy a single day, and credits: the legal pages speak only of what is sold (legal.ts). */
+export async function soldNow(env: ProEnv, now = Date.now()): Promise<{ day: boolean; credits: boolean }> {
+  const o = await openOffer(env, now);
+  return { day: [o?.once, o?.sub].some((s) => s && plansOf(s).includes("day")), credits: offersCredits(o) };
+}
 /** Whether anybody can buy it now, for the links to the prices. */
 export const isSelling = async (env: ProEnv, now = Date.now()) => !!(await openOffer(env, now));
 /** What somebody can buy: each way anybody once it is open, before that an administrator. null: nothing. */
@@ -156,7 +161,7 @@ export function readSale(v: unknown): ProSale | string {
   const pack = readPack(r.pack);
   if (typeof pack === "string") return pack;
   const out: ProSale = { on: r.on, credits: r.credits, day: r.day, month: r.month, year: r.year, ...offOf(r.off), sub: { on: sub.on, credits: sub.credits, day: sub.day, month: sub.month, year: sub.year, ...offOf(sub.off) }, pack };
-  if ([out, out.sub].some((x) => x.on && SOLD.every((p) => p === (pack.on ? "day" : "credits") || x.off?.includes(p)))) return "Sell at least one thing, or leave this way to administrators.";
+  if ([out, out.sub].some((x) => x.on && SOLD.every((p) => (p === "credits" && !pack.on) || x.off?.includes(p)))) return "Sell at least one thing, or leave this way to administrators.";
   return out;
 }
 

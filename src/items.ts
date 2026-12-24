@@ -9,6 +9,7 @@
  */
 import { ITEMS_SCHEMA } from "./backfill";
 import { change } from "./change";
+import { recentSince } from "./namecounts";
 import { grams } from "./terms";
 export { change };
 
@@ -275,15 +276,30 @@ export function nameTerms(name: string): string[] {
   return [...runs.sort((a, b) => a.split(" ").length - b.split(" ").length), ...single].slice(0, KEYWORDS_MAX);
 }
 
-/** For each term, how many names carry it and how many of those launched in the last 90 days: one pass over the table. */
+const marks = (v: unknown[]) => v.map((_, i) => `?${i + 1}`).join(",");
+/** What the scan counted for these terms (namecounts.ts); a term without an entry is in one name only. null before its first count. */
+async function countsOf(db: Db, terms: string[]): Promise<Map<string, { names: number; recent: number }> | null> {
+  const rows = await maybe(all<{ term: string; names: number; recent: number }>(db, `SELECT term, names, recent FROM name_terms WHERE term IN ('', ${marks(terms)})`, ...terms));
+  return rows.some((r) => r.term === "") ? new Map(rows.map((r) => [r.term, r])) : null;
+}
+
+/** For each term, how many names carry it and how many of those launched in the last 90 days: as the scan counted them (namecounts.ts), and before its first count by one pass over the table. */
 async function keywordsOf(db: Db, x: ItemRow): Promise<Keyword[]> {
   const terms = nameTerms(x.name);
   if (!terms.length) return [];
-  const since = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+  const since = recentSince();
+  const some = marks(terms);
+  const known = () => maybe(all<{ term: string }>(db, `SELECT DISTINCT term FROM judged WHERE term IN (${some})`, ...terms));
+  const counts = await countsOf(db, terms);
+  if (counts) {
+    const has = new Set((await known()).map((c) => c.term));
+    // no row: this name is the only one with it
+    return terms.map((term) => ({ term, names: counts.get(term)?.names ?? 1, recent: counts.get(term)?.recent ?? ((x.created ?? "") >= since ? 1 : 0), checked: has.has(term) }));
+  }
   const cols = terms.map((_, i) => `sum(instr(lower(name), ?${i + 2}) > 0) AS n${i}, sum(instr(lower(name), ?${i + 2}) > 0 AND created >= ?1) AS r${i}`).join(", ");
   const [[row], checked] = await Promise.all([
     all<Record<string, number | null>>(db, `SELECT ${cols} FROM items`, since, ...terms),
-    maybe(all<{ term: string }>(db, `SELECT DISTINCT term FROM judged WHERE term IN (${terms.map((_, i) => `?${i + 1}`).join(",")})`, ...terms)),
+    known(),
   ]);
   const has = new Set(checked.map((c) => c.term));
   return terms.map((term, i) => ({ term, names: row?.[`n${i}`] ?? 0, recent: row?.[`r${i}`] ?? 0, checked: has.has(term) })).filter((k) => k.names > 0);
@@ -291,15 +307,35 @@ async function keywordsOf(db: Db, x: ItemRow): Promise<Keyword[]> {
 
 /** Extensions in the same category, from other publishers, with one of the longer words of its name. */
 export async function similarOf(db: Db, x: ItemRow): Promise<ItemHit[]> {
-  const words = [...grams(x.name)].filter((t) => !t.includes(" ")).slice(0, 6);
+  let words = [...grams(x.name)].filter((t) => !t.includes(" ")).slice(0, 6);
+  if (!words.length) return [];
+  // a word no other name has would be looked for through the whole category
+  const counts = await countsOf(db, words);
+  if (counts) words = words.filter((w) => counts.has(w));
   if (!words.length) return [];
   const any = words.map((_, i) => `instr(lower(name), ?${i + 4}) > 0`).join(" OR ");
-  return all<ItemHit>(db, `SELECT ${HIT} FROM items WHERE id <> ?1 AND (?2 IS NULL OR category = ?2) AND (?3 IS NULL OR publisher IS NOT ?3) AND (${any})
+  // written out, not "?2 IS NULL OR": so it walks the category's own extensions from the biggest down, not the whole store's
+  return all<ItemHit>(db, `SELECT ${HIT} FROM items WHERE id <> ?1 AND ${x.category ? "category = ?2" : "?2 IS NULL"} AND (?3 IS NULL OR publisher IS NOT ?3) AND (${any})
     ORDER BY users DESC LIMIT ${SIMILAR_MAX}`, x.id, x.category, x.publisher, ...words);
+}
+
+/** What the scan counted over the whole store (TALLY_SQL), as tallies[what][value]; null before the first scan that counts. */
+export async function talliesOf(db: Db): Promise<Record<string, Record<string, number>> | null> {
+  const rows = await maybe(all<{ what: string; value: string; n: number }>(db, "SELECT what, value, n FROM tallies"));
+  if (!rows.length) return null;
+  const out: Record<string, Record<string, number>> = {};
+  for (const r of rows) (out[r.what] ??= {})[r.value] = r.n;
+  return out;
 }
 
 async function rankOf(db: Db, x: ItemRow, users: number | null): Promise<Rank | null> {
   if (users === null) return null;
+  const counted = (await talliesOf(db))?.counted;
+  if (counted) {
+    const ahead = async (category: string) => (await all<{ n: number }>(db, "SELECT coalesce(sum(n), 0) AS n FROM places WHERE category = ?1 AND users > ?2", category, users))[0].n;
+    const [store, cat] = await Promise.all([ahead(""), x.category ? ahead(x.category) : null]);
+    return { store: store + 1, storeOf: counted[""] ?? 0, cat: cat === null ? null : cat + 1, catOf: cat === null ? null : counted[x.category!] ?? 0 };
+  }
   const [[s], [c]] = await Promise.all([
     all<{ above: number; n: number }>(db, "SELECT (SELECT count(*) FROM items WHERE users > ?1) AS above, (SELECT count(*) FROM items WHERE users IS NOT NULL) AS n", users),
     x.category

@@ -7,7 +7,7 @@ import { isAdmin } from "./auth";
 import { addresses, type MailBinding } from "./mail";
 import type { ProEnv } from "./stripe";
 
-export interface StageEnv extends ProEnv { VIEW_PASSWORD?: string; ACCESS_TEAM?: string; ACCESS_AUD?: string }
+export interface StageEnv extends ProEnv { VIEW_PASSWORD?: string; RESEND_KEY?: string; ACCESS_TEAM?: string; ACCESS_AUD?: string }
 
 /** The Worker's settings as the rest of the code may see them. The real site's come back as they are. */
 export function staged<E extends StageEnv>(env: E): E {
@@ -21,7 +21,8 @@ export function staged<E extends StageEnv>(env: E): E {
   };
   // a test key says so (sk_test_, rk_test_); anything else is not used
   const STRIPE_SECRET_KEY = /^[a-z]+_test_/.test(env.STRIPE_SECRET_KEY ?? "") ? env.STRIPE_SECRET_KEY : undefined;
-  return { ...env, EMAIL, STRIPE_SECRET_KEY, VIEW_PASSWORD: undefined };
+  // the weekly mail is for real people
+  return { ...env, EMAIL, STRIPE_SECRET_KEY, RESEND_KEY: undefined, VIEW_PASSWORD: undefined };
 }
 
 /** Open without Access: Stripe signs its messages (stripe.ts), and whether the site is up says nothing about it. */

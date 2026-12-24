@@ -4,7 +4,7 @@
  * Also where the sections of the old one-page Method now live. No DOM in this file: the build and the tests read it.
  */
 import { COMPARE_MAX } from "../../src/compare";
-import { CONTACT, CREDITS, DEVS, LISTING, MINE, JUDGE, LIMITS, LOGIN, MAILING, PRO, RECORD, REFRESH, REQUESTS, WINS, SCAN, TRAFFIC, USER_AGENT, SPONSOR } from "../../src/config";
+import { CONTACT, CREDITS, DEVS, LISTING, MINE, JUDGE, LIMITS, LOGIN, MAILING, PRO, RECORD, REFRESH, REQUESTS, WINS, SCAN, TRAFFIC, USER_AGENT, SPONSOR, WEEKLY } from "../../src/config";
 import { NEW_DAYS } from "../../src/score";
 
 const n = (v: number) => v.toLocaleString("en-US");
@@ -52,6 +52,8 @@ export function docVars(): Record<string, string> {
     creditRefundDays: n(CREDITS.refundDays),
     creditKeepDays: n(CREDITS.keepDays),
     mailDays: n(MAILING.keepDays),
+    weeklyOffDays: n(WEEKLY.keepOffDays),
+    weeklyShare: `${WEEKLY.share * 100}%`,
     contact: CONTACT,
     issues: "https://github.com/daiyanze/nichedawn/issues/new",
     repo: "https://github.com/daiyanze/nichedawn",

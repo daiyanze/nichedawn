@@ -174,10 +174,10 @@ const DATA = { visitor: 0, member: 5, pro: 100 }, ONCE = { visitor: 0, member: 2
 export const LIMITS = {
   first: {
     today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: DATA, extension: READ, compare: DATA, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: { visitor: 0, member: 15, pro: 300 }, publisher: DATA, ports: ONCE, signals: ONCE,
-    reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, download: { visitor: 0, member: 0, pro: 1 }, mcp: { visitor: 0, member: 5, pro: 150 },
+    reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, weekly: { visitor: 0, member: null, pro: null }, download: { visitor: 0, member: 0, pro: 1 }, mcp: { visitor: 0, member: 5, pro: 150 },
   } as Record<Feature, Limits>,
   // stopped for everybody until the administrator starts them (switches.ts)
-  off: ["download"] as Feature[],
+  off: ["download", "weekly"] as Feature[],
   // what nobody gets past in a day, whatever they pay (rules.ts). rows: extensions handed out by the lists, searches and pages;
   // terms: how many different terms the lists show (seen.ts), of the 1,000 or so of the last 30 days;
   // the store has about 420,000 extensions, of which 30,000 have 1,000 users or more. month: the same for one account in monthDays days. network: the same for all free accounts behind one connection. check, download: uses. live: store pages read for everybody together
@@ -209,6 +209,16 @@ export const MAILING = {
   body: 10_000, // letters
   templates: 50,
   keepDays: 180, // who got what is deleted after this
+};
+/** The weekly mail (weeklymail.ts). */
+export const WEEKLY = {
+  // a name of its own under the domain, set up at Resend: what happens to this mail does not touch the login codes
+  from: { name: "Nichedawn", address: "weekly@news.nichedawn.com" },
+  days: 3, // Monday to Wednesday: later than that a week is old news
+  perRun: 100, // people a day. Resend's free plan sends 100 a day, and one run of a Worker may ask D1 1,000 times (about 8 for each person)
+  share: 0.05, // a user count that moved by this share in the week is news
+  leastUsers: 10, // and by this many users at least
+  keepOffDays: 40, // that somebody had asked for it is kept this long after they turned it off
 };
 /**
  * Our own extension's id in the Chrome Web Store, "" until it has one. The Wins page shows it apart from what people sent
@@ -277,7 +287,7 @@ export const PRO = {
   first: {
     on: false, credits: 33, day: 5, month: 60, year: 528, sub: { on: false, credits: 5, day: 1, month: 9, year: 79 },
     // an instant check can read pages of the store and a file is a copy of a list, so they take more. Feed readers ask by themselves, all day: they must not spend anything
-    pack: { on: false, size: 200, most: 2000, costs: { ...(Object.fromEntries(FEATURES.map((f) => [f, 1])) as Record<Feature, number>), check: 3, listing: 3, download: 10, feed: 0 } },
+    pack: { on: false, size: 200, most: 2000, costs: { ...(Object.fromEntries(FEATURES.map((f) => [f, 1])) as Record<Feature, number>), check: 3, listing: 3, download: 10, feed: 0, weekly: 0 } },
   } as ProSale,
   days: { day: 1, month: 30, year: 365 } as Record<ProPlan, number>,
   refundDays: 7, // the promise: the whole price back within this many days, as long as no day went past the free limits

@@ -14,6 +14,7 @@ import { HOME } from "./home";
 import { addresses, letter, sendMail, wordsFor } from "./mail";
 import type { AdminMail, AdminMailing, AdminMailingPage, MailDraft, MailPerson, MailStep, MailTemplate, Tongue, Versions, Words } from "./me";
 import { hmac, random } from "./tokens";
+import { setWeekly } from "./weeklymail";
 
 export interface MailingEnv extends AuthEnv { ALERT_EMAIL_TO?: string }
 export class MailError extends Error { constructor(public status: number, message: string) { super(message); } }
@@ -24,10 +25,12 @@ const DAY = 86400_000;
 
 // ---------------------------------------------------------------- turning these mails off
 
-/** The key in a mail's link: whose it is, and a signature only this site can make. It turns these mails off and nothing else. */
-const sign = async (secret: string, id: string) => (await hmac(secret, `mails:${id}`)).slice(0, 32);
-async function offLinks(secret: string, id: string) {
-  const k = `${encodeURIComponent(id)}.${await sign(secret, id)}`;
+/** mails: what an administrator writes. weekly: the weekly mail (weeklymail.ts). */
+type Kind = "mails" | "weekly";
+/** The key in a mail's link: whose it is, and a signature only this site can make. It turns mails of this kind off and nothing else. */
+const sign = async (secret: string, id: string, kind: Kind) => (await hmac(secret, `${kind}:${id}`)).slice(0, 32);
+export async function offLinks(secret: string, id: string, kind: Kind = "mails") {
+  const k = `${encodeURIComponent(id)}.${await sign(secret, id, kind)}${kind === "weekly" ? "&of=weekly" : ""}`;
   return { page: `${HOME}${APP}/mail-off?k=${k}`, press: `${HOME}/api/mail-off?k=${k}` };
 }
 
@@ -38,8 +41,9 @@ export const setMails = (db: AccountsDb, id: string, on: boolean, now = Date.now
 export async function mailOff(req: Request, url: URL, env: AuthEnv): Promise<Response> {
   const say = (status: number, body: object) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
   if (req.method !== "POST") return say(405, { error: "Use POST." });
-  const k = url.searchParams.get("k") ?? "", dot = k.lastIndexOf("."), id = k.slice(0, dot);
-  if (!env.ACCOUNTS || !env.AUTH_SECRET || dot < 1 || k.slice(dot + 1) !== (await sign(env.AUTH_SECRET, id))) return say(404, { error: "This link is not complete. Copy all of it from the mail." });
+  const k = url.searchParams.get("k") ?? "", dot = k.lastIndexOf("."), id = k.slice(0, dot), kind: Kind = url.searchParams.get("of") === "weekly" ? "weekly" : "mails";
+  if (!env.ACCOUNTS || !env.AUTH_SECRET || dot < 1 || k.slice(dot + 1) !== (await sign(env.AUTH_SECRET, id, kind))) return say(404, { error: "This link is not complete. Copy all of it from the mail." });
+  if (kind === "weekly") { await setWeekly(env.ACCOUNTS, id, false); return say(200, { ok: true }); }
   // an account deleted since then is not written down again
   if ((await all(env.ACCOUNTS, "SELECT 1 FROM user WHERE id = ?", id)).length) await setMails(env.ACCOUNTS, id, false);
   return say(200, { ok: true });

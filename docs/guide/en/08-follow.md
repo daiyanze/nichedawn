@@ -18,6 +18,9 @@ The box on Following offers terms the scan already has readings of: some worth a
 <!--on feed-->
 - **Feed of your list.** **Copy feed address** on [Following](/following) gives a feed address that holds your list (`/follow.xml?t=…&i=…`). Add it to any feed reader; it keeps working without this browser. The address holds the list as it was when you copied it.
 <!--/on-->
+<!--on weekly-->
+- **Weekly mail.** With an account you can turn it on under Mails on your [account page](/account). On Mondays it tells you what changed for your list from Monday to Sunday: a new call, more or fewer new extensions, a user count that moved by {{weeklyShare}} or more, a new name, summary, version, publisher name, permission or site, or an extension that left the store. In a week without such a change no mail comes. Every mail has a link that turns it off.
+<!--/on-->
 - Up to 50 terms and 50 extensions.
 <!--/on-->
 

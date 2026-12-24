@@ -440,6 +440,16 @@ An alert is a term that became Build now or Watch (or went from Watch to Build n
 
 The Worker sends both once a day at 09:30 JST ([`src/digest.ts`](src/digest.ts)). A button on the admin's monitoring page sends a test mail and says what is missing when it cannot.
 
+### Weekly mail
+
+Somebody with an account can turn on a mail that tells, on Mondays, what changed in the week for the terms and extensions they follow ([`src/weeklymail.ts`](src/weeklymail.ts)). In a week without a change there is none. It is the feature `weekly` of the main switches and begins stopped. Three things have to be there before any goes out, and `/app/admin/mail?tab=weekly` says which are missing:
+
+- the feature is started at `/app/admin/limits`;
+- the sender's name and postal address, typed in on that page: Japanese law wants them in each mail, and they are kept in the settings, not in this repository;
+- the secret `RESEND_KEY`: this mail goes through [Resend](https://resend.com), from the domain of `WEEKLY.from` in [`src/config.ts`](src/config.ts), because Cloudflare Email Service takes transactional mail only.
+
+The same page sends a sample to the administrator who presses the button. It goes through Cloudflare, so it works on staging too, where the real mail never goes out.
+
 ### MCP
 
 `POST /mcp` is an MCP server over HTTP with thirteen tools: `list_days`, `get_day`, `get_term`, `get_brief`, `get_week`, `get_record`, `get_alerts`, `get_store_activity`, `find_extension`, `list_extensions`, `get_extension`, `get_other_stores` and `check_term`. On nichedawn.com it needs a personal token, made on `/app/agent` or the account page:
@@ -546,6 +556,7 @@ Set under repository **Settings → Secrets and variables → Actions** (needed 
 | `ADMIN_EMAILS` (optional) | who becomes an administrator, separated by commas |
 | `RUN_JOBS_TOKEN` (optional) | a fine-grained GitHub token for this repository with Actions read and write: the admin pages can then start a scan, the Firefox comparison, a site update or a backup |
 | `ANALYTICS_TOKEN` (optional) | a Cloudflare API token with Account Analytics Read and nothing else: the visitors page of the admin then shows the visits Cloudflare Web Analytics counted ([`src/visits.ts`](src/visits.ts)) |
+| `RESEND_KEY` (optional) | sending the weekly mail (see [Weekly mail](#weekly-mail)) |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (optional) | taking payments for Pro (see [Pro](#pro)); without them nobody can buy it |
 | `STAGING_LOGIN_GOOGLE_ID`, `STAGING_LOGIN_GOOGLE_SECRET`, `STAGING_LOGIN_GITHUB_ID`, `STAGING_LOGIN_GITHUB_SECRET` (optional) | the same on the staging site, from OAuth apps with the callback addresses `https://staging.nichedawn.com/api/auth/callback/google` and `…/callback/github` |
 | `STAGING_STRIPE_SECRET_KEY`, `STAGING_STRIPE_WEBHOOK_SECRET` (optional) | the keys of a Stripe sandbox, to try payments on the staging site; its webhook goes to `/api/stripe` at the `workers.dev` address |

@@ -34,7 +34,7 @@ describe("before anything is in force", () => {
     expect(JSON.stringify(rows)).not.toMatch(/9\.9\.9\.9|secret/);
     const p = await boss.json<AdminLimits>(LIST);
     expect([p.rules.on, p.at, p.used.today.visitor]).toEqual([false, null, [[5, 1]]]);
-    expect(await out.json<Me>("/api/me")).toMatchObject({ login: "try", closed: ["download"], off: ["download"], mcpToken: false });
+    expect(await out.json<Me>("/api/me")).toMatchObject({ login: "try", closed: ["weekly", "download"], off: ["weekly", "download"], mcpToken: false });
   });
   test("saved numbers that are not in force stop nobody either", async () => {
     const { out } = await start(open({ today: [1, 1], feed: [0, 0] }, false));
@@ -147,7 +147,7 @@ describe("the settings", () => {
     for (const f of FEATURES) delete (saved.features[f] as Partial<Limits>).pro;
     delete saved.off;
     s.rows("UPDATE settings SET value = ? WHERE key = 'rules'", JSON.stringify(saved));
-    for (const f of ["0013_limits_set", "0014_limits_lower", "0015_limits_lower_again", "0022_pro_lower", "0025_downloads_closed", "0027_download_switch"]) for (const x of (await Bun.file(`migrations/accounts/${f}.sql`).text()).replace(/^--.*$/gm, "").split(";")) if (x.trim()) s.rows(x);
+    for (const f of ["0013_limits_set", "0014_limits_lower", "0015_limits_lower_again", "0022_pro_lower", "0025_downloads_closed", "0027_download_switch", "0029_weekly_switch"]) for (const x of (await Bun.file(`migrations/accounts/${f}.sql`).text()).replace(/^--.*$/gm, "").split(";")) if (x.trim()) s.rows(x);
     expect((await boss.json<AdminLimits>(LIST)).rules).toEqual({ on: true, features: LIMITS.first, off: LIMITS.off });
   });
   test("every feature has a first setting, and every page of the app's rail belongs to one", async () => {

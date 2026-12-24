@@ -11,6 +11,7 @@ import { visitor } from "./limit";
 import { loginCode, sendMail } from "./mail";
 import { mailboxOf } from "./mailbox";
 import { setMails } from "./mailing";
+import { hasWeekly, setWeekly } from "./weeklymail";
 import { creditsFor, proApi, ProError, proUntil, offerFor, type ProEnv } from "./pro";
 import { FEATURES } from "./features";
 import { closedTo, isOff, limitOf, rulesOf, usesToday } from "./rules";
@@ -162,15 +163,16 @@ const all = async <T>(db: AccountsDb, sql: string, ...v: unknown[]) => (await db
 export async function accountApi(req: Request, url: URL, env: ProEnv, c: Caller, later: (p: Promise<unknown>) => void): Promise<Response> {
   const db = env.ACCOUNTS!, id = c.person.id, what = url.pathname.slice("/api/account/".length);
   if (req.method === "GET" && url.pathname === "/api/account") {
-    const [[u], linked, tokens, feed, sessions, off] = await Promise.all([
+    const [[u], linked, tokens, feed, sessions, off, weekly, { rules }] = await Promise.all([
       all<{ createdAt: string; lang: Tongue | null }>(db, 'SELECT "createdAt", lang FROM user WHERE id = ?', id),
       all<{ providerId: string }>(db, 'SELECT DISTINCT "providerId" FROM account WHERE "userId" = ?', id),
       listTokens(db, id), feedOf(db, env.AUTH_SECRET!, id),
       all<{ id: string; userAgent: string | null; updatedAt: string }>(db, 'SELECT id, "userAgent", "updatedAt" FROM session WHERE "userId" = ? AND "expiresAt" > ? ORDER BY "updatedAt" DESC LIMIT 20', id, new Date().toISOString()),
       all(db, "SELECT 1 FROM mail_off WHERE user_id = ?", id),
+      hasWeekly(db, id), rulesOf(env),
     ]);
     const page: AccountPage = {
-      name: c.person.name, email: c.person.email, created: u?.createdAt ?? "", ways: ways(env), linked: linked.map((x) => x.providerId), tokens, feed, mails: !off.length, lang: u?.lang ?? null,
+      name: c.person.name, email: c.person.email, created: u?.createdAt ?? "", ways: ways(env), linked: linked.map((x) => x.providerId), tokens, feed, mails: !off.length, weekly: weekly || limitOf(rules, "weekly", c) !== 0 ? weekly : null, lang: u?.lang ?? null,
       sessions: sessions.map((s) => ({ id: s.id, agent: s.userAgent ?? "", seen: s.updatedAt, here: s.id === c.session })),
     };
     return done(page, c.cookies);
@@ -220,6 +222,10 @@ export async function accountApi(req: Request, url: URL, env: ProEnv, c: Caller,
     case "mails":
       await setMails(db, id, b.on === true);
       return done({ mails: b.on === true });
+    case "weekly":
+      if (b.on === true && limitOf((await rulesOf(env)).rules, "weekly", c) === 0) return fail(403, "The weekly mail is not open.");
+      await setWeekly(db, id, b.on === true);
+      return done({ weekly: b.on === true });
     case "lang": {
       if (b.lang !== "en" && b.lang !== "zh") return fail(400, "No such language.");
       await all(db, "UPDATE user SET lang = ? WHERE id = ?", b.lang, id);

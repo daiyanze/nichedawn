@@ -55,6 +55,7 @@ import { signals } from "./signals";
 import { sponsorApi, sponsorOverdue, sweepSponsors } from "./sponsors";
 import { busyKey, setBusy, storePage, storeReader } from "./storepage";
 import { mailOff, sweepMailings } from "./mailing";
+import { sendWeekly, sweepWeekly } from "./weeklymail";
 import { sweepWins, winsPage } from "./wins";
 import { checkListing, ListingError } from "./listing";
 import { minePage } from "./mine";
@@ -87,6 +88,8 @@ export interface Env extends WatchEnv, LimitEnv, AuthEnv, AdminEnv, ProEnv, Upda
   VIEW_PASSWORD?: string;
   /** "off": the instant check reads no store pages and answers from the catalog only */
   LIVE_CHECK?: string;
+  /** Resend's key, for the weekly mail (weeklymail.ts); without it none goes out */
+  RESEND_KEY?: string;
   /** the scan's D1 database; without it the extension lookups answer 503 */
   DB?: Db;
 }
@@ -444,7 +447,8 @@ export default {
     ctx.waitUntil(watch(env));
     ctx.waitUntil(digest(env, (path, fallback) => json(env, HOME, path, fallback)));
     if (!env.ACCOUNTS) return;
-    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepSeen(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS), sweepSponsors(env), sweepPro(env), sweepWins(env.ACCOUNTS)]));
+    ctx.waitUntil(sendWeekly(env, (path, fallback) => json(env, HOME, path, fallback)));
+    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepSeen(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS), sweepWeekly(env.ACCOUNTS), sweepSponsors(env), sweepPro(env), sweepWins(env.ACCOUNTS)]));
     ctx.waitUntil(sponsorOverdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(overdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(monitor(env, "24h").then((m) => alarm(m)).then((note) => note && send(env, note)));
@@ -661,7 +665,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname === "/api/stripe") return stripeHook(req, env, (p) => ctx.waitUntil(p));
   if (url.pathname === "/api/mail-off") return mailOff(req, url, env);
   if (caller && (url.pathname === "/api/account" || url.pathname.startsWith("/api/account/"))) return accountApi(req, url, env, caller, (p) => ctx.waitUntil(p));
-  if (caller && url.pathname.startsWith("/api/admin/")) return adminApi(req, url, env, caller);
+  if (caller && url.pathname.startsWith("/api/admin/")) return adminApi(req, url, env, caller, (path, fallback) => json(env, url.origin, path, fallback));
   if (url.pathname === "/api/check") {
     try {
       return Response.json(worth(await check(url.searchParams.get("term") ?? "", env, url.origin, ctx), spent));

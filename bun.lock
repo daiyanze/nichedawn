@@ -6,6 +6,7 @@
       "name": "nichedawn",
       "dependencies": {
         "better-auth": "1.7.31",
+        "jose": "6.3.1",
       },
       "devDependencies": {
         "@cloudflare/workers-types": "^5.20261214.1",

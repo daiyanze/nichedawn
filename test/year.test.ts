@@ -1,11 +1,12 @@
 // The yearly report: the counts on a small store, what the text of the published one claims, and its pages. No network.
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
+import { blogFiles } from "../src/blog";
 import worker, { type Env } from "../src/index";
 import { ORIGIN } from "../src/summary";
 import type { Item } from "../src/types";
 import { countYear, type Year } from "../src/year";
-import { facts, shownYears, withYears, yearFile, yearFiles, yearPath, yearUrls } from "../src/yearpage";
+import { facts, shownYears, withYears, yearFile, yearListed, yearFiles, yearPath, yearUrls } from "../src/yearpage";
 
 const tpl = await Bun.file("web/blog/index.html").text(), landing = await Bun.file("web/landing/index.html").text();
 const at = (day: string) => Date.parse(`${day}T00:00:00Z`) / 1000;
@@ -84,4 +85,12 @@ test("a report that is not open is on the staging site only, and nothing on the 
   expect(withYears(landing, [y])).toBe(landing);
   expect(landing).toContain("/report/2026");
   expect(withYears(landing, [])).not.toContain("/report/");
+});
+
+test("the blog lists a report that is shown, in both languages and in the feed", () => {
+  const none = { en: [], zh: [] }, out = blogFiles(tpl, landing, none, yearListed([y]));
+  expect(out["en/index.txt"]).toContain('<h2><a href="/report/2026">The 2026 Chrome extension report</a></h2>');
+  expect(out["zh/index.txt"]).toContain('<h2><a href="/report/zh/2026">2026 Chrome 插件年度报告</a></h2>');
+  expect(out["en/feed.txt"]).toContain(`<link href="${ORIGIN}/report/2026"/>`);
+  expect(blogFiles(tpl, withYears(landing, []), none, yearListed([]))["en/index.txt"]).not.toContain("/report/");
 });

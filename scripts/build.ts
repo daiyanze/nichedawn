@@ -27,7 +27,7 @@ import { pricingFiles } from "../src/pricing";
 import { recordFiles, recordUrls } from "../src/recordpage";
 import { weeklyFiles, weeklyUrls, type Report } from "../src/report";
 import type { Year } from "../src/year";
-import { shownYears, withYears, yearFiles, yearUrls } from "../src/yearpage";
+import { shownYears, withYears, yearFiles, yearListed, yearUrls } from "../src/yearpage";
 import type { Payoff, TrackRecord } from "../src/record";
 import { readReports } from "./reports";
 import { writeRoutes } from "../lean/fsroutes";
@@ -78,7 +78,7 @@ for (const y of allYears) if (!years.includes(y)) for (const l of ["", "-zh"]) a
 const landingTpl = withYears(withIcons(await Bun.file("web/landing/index.html").text()), years);
 const posts: Posts = { en: toPosts(await readDocs("docs/blog/en", docVars())), zh: toPosts(await readDocs("docs/blog/zh", docVars())) };
 const plainTpl = await Bun.file("web/blog/index.html").text();
-for (const [f, text] of Object.entries(blogFiles(plainTpl, landingTpl, posts))) await Bun.write(`public/blog/${f}`, text);
+for (const [f, text] of Object.entries(blogFiles(plainTpl, landingTpl, posts, yearListed(years)))) await Bun.write(`public/blog/${f}`, text);
 if (existsSync("docs/blog/img")) await cp("docs/blog/img", "public/blog/img", { recursive: true });
 console.log(`blog: ${posts.en.length} en, ${posts.zh.length} zh`);
 // the terms and the privacy policy: docs/legal/<lang>/*.md in the same frame (src/legal.ts)

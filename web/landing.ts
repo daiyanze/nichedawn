@@ -5,6 +5,7 @@
 import { themeButton, watchExternal } from "../lean";
 import type { Me } from "../src/me";
 import { EXTERNAL_REL } from "./lib/links";
+import { bindBarMenu } from "./shell/barmenu";
 import { bindLangButton, lang, startI18n } from "./shell/i18n";
 
 const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
@@ -15,6 +16,7 @@ themeButton(document.getElementById("theme"), (t) => {
   framed().forEach((f) => { try { f.contentDocument!.documentElement.dataset.theme = t; } catch { /* not loaded yet: it reads the choice itself */ } });
 });
 watchExternal(EXTERNAL_REL);
+bindBarMenu(document.getElementById("barmenu"));
 
 // An extension icon Google no longer has: keep the grey tile, drop the broken-image mark.
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";

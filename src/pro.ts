@@ -79,27 +79,35 @@ export async function saleOf(db: AccountsDb): Promise<ProSale> {
   // a price added after they were saved starts with its first one
   return saved ? { ...PRO.first, ...saved, sub: { ...PRO.first.sub, ...saved.sub } } : PRO.first;
 }
-/** Whether anybody can buy it now, for the links to the prices. Kept for a few seconds: every plain page asks. */
-const open = new WeakMap<AccountsDb, { on: boolean; read: number }>();
-export async function isSelling(env: ProEnv, now = Date.now()): Promise<boolean> {
+const asOffer = ({ on, sub, ...once }: ProSale, all: boolean): ProOffer | null =>
+  on || sub.on || all ? { once: on || all ? { ...once, open: on } : null, sub: sub.on || all ? { day: sub.day, month: sub.month, year: sub.year, open: sub.on } : null } : null;
+
+/**
+ * What anybody can buy now, for the prices on the landing page and the links to them. Kept for a few seconds: every plain page asks.
+ * The staging site, which sells nothing without test keys, shows the first prices, so that these places can be looked at there.
+ */
+const open = new WeakMap<AccountsDb, { offer: ProOffer | null; read: number }>();
+export async function openOffer(env: ProEnv, now = Date.now()): Promise<ProOffer | null> {
   const db = env.ACCOUNTS;
-  if (!db || loginMode(env) === "off" || !env.STRIPE_SECRET_KEY) return false;
+  if (!db || loginMode(env) === "off") return null;
+  if (!env.STRIPE_SECRET_KEY) return env.STAGE === "staging" ? asOffer({ ...PRO.first, on: true, sub: { ...PRO.first.sub, on: true } }, false) : null;
   const had = open.get(db);
-  if (had && now - had.read < CACHE_MS) return had.on;
+  if (had && now - had.read < CACHE_MS) return had.offer;
   try {
-    const s = await saleOf(db), on = s.on || s.sub.on;
-    open.set(db, { on, read: now });
-    return on;
+    const offer = asOffer(await saleOf(db), false);
+    open.set(db, { offer, read: now });
+    return offer;
   } catch (e) {
     console.error("pro:", e);
-    return had?.on ?? false;
+    return had?.offer ?? null;
   }
 }
+/** Whether anybody can buy it now, for the links to the prices. */
+export const isSelling = async (env: ProEnv, now = Date.now()) => !!(await openOffer(env, now));
 /** What somebody can buy: each way anybody once it is open, before that an administrator. null: nothing. */
 export async function offerFor(env: ProEnv, c: Caller | null): Promise<ProOffer | null> {
   if (loginMode(env) === "off" || !env.STRIPE_SECRET_KEY) return null;
-  const { on, sub, ...once } = await saleOf(env.ACCOUNTS!), all = isAdmin(c);
-  return on || sub.on || all ? { once: on || all ? { ...once, open: on } : null, sub: sub.on || all ? { day: sub.day, month: sub.month, year: sub.year, open: sub.on } : null } : null;
+  return asOffer(await saleOf(env.ACCOUNTS!), isAdmin(c));
 }
 export function readSale(v: unknown): ProSale | string {
   const r = (v && typeof v === "object" ? v : {}) as Record<string, unknown>, sub = (r.sub && typeof r.sub === "object" ? r.sub : {}) as Record<string, unknown>, price = (x: unknown): x is number => Number.isInteger(x) && (x as number) > 0 && (x as number) <= PRO.most;

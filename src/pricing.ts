@@ -1,27 +1,31 @@
 /**
- * What Pro costs and gives, as a plain page (/pricing, and /pricing/zh in Chinese) that reads without a script or a login:
- * Alipay and WeChat Pay ask for that of a site that takes their payments. The build writes the frame (pricingFiles), and the
- * Worker puts the prices and limits of the moment into it (pricingPage), since both are changed on the admin pages. While Pro is not sold the page is not there.
- * It shows one way to pay at a time: by card in US dollars (prosub.ts) or in yuan (pro.ts). English begins with the first and Chinese with the second, and a link leads to the other.
- * Pro is one thing sold for three lengths of time, so it is one card with a switch between the lengths: radio buttons and CSS, no script.
+ * What Pro costs and gives: three columns (a free account, Pro by the month, Pro by the year) on the landing page (landingPrices), and
+ * a plain page with every limit and the terms of paying (/pricing, and /pricing/zh in Chinese) that reads without a script or a login:
+ * Alipay and WeChat Pay ask for that of a site that takes their payments. The build writes the frames with a stand-in, and the
+ * Worker puts the prices and limits of the moment into them, since both are changed on the admin pages. While Pro is not sold there is neither.
+ * They show one way to pay at a time: by card in US dollars (prosub.ts) or in yuan (pro.ts). English begins with the first and Chinese with the second, and a link leads to the other.
  */
 import { html, raw } from "../lean/html";
 import { FEATURE } from "../web/lib/features";
 import { zh } from "../web/shell/zh";
-import { page, type BlogLang } from "./blog";
+import { page, TAG, type BlogLang } from "./blog";
 import { APP, CONTACT, MINE, PRO } from "./config";
 import { FEATURES } from "./features";
-import type { Limit, ProOffer, ProPlan, Rules } from "./me";
+import type { Feature, Limit, ProOffer, Rules } from "./me";
 
 export const PRICING = "/pricing";
 export const pricingPath = (lang: BlogLang) => (lang === "en" ? PRICING : `${PRICING}/${lang}`);
 const STAND_IN = "<!--pricing-->";
+/** The limits the columns name, when Pro raises them. The page has them all. */
+const NAMED: Feature[] = ["check", "search", "lists", "download", "mcp"];
 
 const WORDS = {
   en: {
     title: "Pricing", lede: "A free account is for trying things out. Pro is for days when you work with the data",
-    swap: { usd: "Pay in US dollars by card", yuan: "Pay in yuan with Alipay or WeChat Pay" }, long: "How long", monthly: "Monthly", yearly: "Yearly", per: { month: "a month", year: "a year" }, renews: "Renews until you cancel", subscribe: "Subscribe",
-    plan: { day: "1 day", month: `${PRO.days.month} days`, year: "1 year" }, once: "Paid once", start: `Start it within ${PRO.startDays} days`, each: (price: string) => `${price} a month`, buy: "Buy",
+    swap: { usd: "Pay in US dollars by card", yuan: "Pay in yuan with Alipay or WeChat Pay" }, per: { month: "a month", year: "a year" }, all: "All limits and how paying works",
+    names: { free: "Free", usd: { month: "Pro monthly", year: "Pro yearly" }, yuan: { month: `Pro for ${PRO.days.month} days`, year: "Pro for 1 year" } },
+    trying: "For trying things out", renews: "Renews until you cancel", once: "Paid once, does not renew", start: "Create a free account", get: { usd: { month: "Subscribe monthly", year: "Subscribe yearly" }, yuan: { month: `Buy ${PRO.days.month} days`, year: "Buy 1 year" } },
+    was: "12 single months:", now: "Yearly price:", less: "less than 12 single months", each: (price: string, saved: string) => `${price} a month, ${saved} saved a year`, day: (price: string) => `Buy a single day for ${price}`, times: (n: string) => `${n} a day`,
     what: "What you get", feature: "Uses a day", free: "Free account", pro: "Pro", none: "No limit", closed: "–",
     same: "Without a limit in both", holds: "Extensions on My extensions", ads: "Sponsors on the site", shown: "Shown", hidden: "Hidden",
     how: "Good to know",
@@ -45,8 +49,10 @@ const WORDS = {
   },
   zh: {
     title: "价格", lede: "免费账号用来体验，Pro 留给真正要用数据干活的日子",
-    swap: { usd: "用信用卡付美元", yuan: "用支付宝或微信付人民币" }, long: "买多久", monthly: "按月", yearly: "按年", per: { month: "每月", year: "每年" }, renews: "自动续费，随时可取消", subscribe: "订阅",
-    plan: { day: "1 天", month: `${PRO.days.month} 天`, year: "1 年" }, once: "一次性付款", start: `${PRO.startDays} 天内启用`, each: (price: string) => `相当于每月 ${price}`, buy: "购买",
+    swap: { usd: "用信用卡付美元", yuan: "用支付宝或微信付人民币" }, per: { month: "每月", year: "每年" }, all: "全部次数和付款说明",
+    names: { free: "免费", usd: { month: "Pro 按月", year: "Pro 按年" }, yuan: { month: `Pro ${PRO.days.month} 天`, year: "Pro 1 年" } },
+    trying: "用来体验", renews: "自动续费，随时可取消", once: "一次性付款，不自动续费", start: "注册免费账号", get: { usd: { month: "按月订阅", year: "按年订阅" }, yuan: { month: `购买 ${PRO.days.month} 天`, year: "购买 1 年" } },
+    was: "按月买 12 次：", now: "按年的价格：", less: "比按月买 12 次便宜", each: (price: string, saved: string) => `相当于每月 ${price}，一年省 ${saved}`, day: (price: string) => `只买 1 天，${price}`, times: (n: string) => `每天 ${n} 次`,
     what: "包含什么", feature: "每天次数", free: "免费账号", pro: "Pro", none: "不限", closed: "–",
     same: "两种都不限次数", holds: "“我的插件”能放几个", ads: "网站上的赞助", shown: "显示", hidden: "不显示",
     how: "购买前请看",
@@ -86,41 +92,58 @@ export const pricingFile = (lang: BlogLang) => `${PRICING}/${lang}.txt`;
 /** How much a year saves over twelve months, in whole percent; 0 when it saves nothing. */
 export const yearSaves = (s: { month: number; year: number }) => Math.max(0, Math.round(100 - (100 * s.year) / (12 * s.month)));
 
+type Pay = "usd" | "yuan";
+const nameOf = (f: Feature, lang: BlogLang) => (lang === "zh" ? zh(FEATURE[f]) : null) ?? FEATURE[f];
+const count = (l: Limit, lang: BlogLang) => (l === null ? WORDS[lang].none : l === 0 ? WORDS[lang].closed : l.toLocaleString("en-US"));
+/** The way to pay that is shown: the one asked for, or the language's own, when it is sold. */
+const wayOf = (offer: ProOffer, lang: BlogLang, pay: string | null): Pay => (offer.sub && (!offer.once || (pay ? pay === "usd" : lang === "en")) ? "usd" : "yuan");
+
+/** The three columns, and under them the smaller ways on: a single day, the other way to pay, and from the landing page the page with everything. */
+function columns(lang: BlogLang, offer: ProOffer, rules: Rules, way: Pay, onPage: boolean) {
+  const w = WORDS[lang], sale = way === "usd" ? offer.sub! : offer.once!, sign = way === "usd" ? "$" : "¥", other = way === "usd" ? "yuan" : "usd";
+  const less = yearSaves(sale), twelve = 12 * sale.month, unit = (p: "month" | "year") => (way === "usd" ? html`<span>${w.per[p]}</span>` : null);
+  const note = way === "usd" ? w.renews : w.once, buy = (plan: string) => `${APP}/account?pay=${way}&plan=${plan}#pro`;
+  const named = NAMED.filter((f) => rules.features[f].member !== rules.features[f].pro);
+  const gives = (who: "member" | "pro") => html`<ul>${named.map((f) => {
+    const l = rules.features[f][who];
+    return html`<li><span>${nameOf(f, lang)}</span><b>${l ? w.times(count(l, lang)) : count(l, lang)}</b></li>`;
+  })}<li><span>${w.holds}</span><b>${MINE[who === "pro" ? "pro" : "free"]}</b></li><li><span>${w.ads}</span><b>${who === "pro" ? w.hidden : w.shown}</b></li></ul>`;
+  const H = raw(onPage ? "h2" : "h3");
+  return html`<div class="prcols">
+<div class="prcol"><${H}>${w.names.free}</${H}><p class="prcost"><b>${sign}0</b></p><p class="prnote">${w.trying}</p><a class="btn big" href="${APP}/login">${w.start}</a>${gives("member")}</div>
+<div class="prcol"><${H}>${w.names[way].month}</${H}><p class="prcost"><b>${sign}${sale.month}</b>${unit("month")}</p><p class="prnote">${note}</p><a class="btn big" href="${buy("month")}">${w.get[way].month}</a>${gives("pro")}</div>
+<div class="prcol pryear"><${H}>${w.names[way].year}${less ? html`<strong class="prless">−${less}%<span class="prhide"> ${w.less}</span></strong>` : null}</${H}><p class="prcost">${less ? html`<s><span class="prhide">${w.was} </span>${sign}${twelve}</s><span class="prhide">${w.now} </span>` : null}<b>${sign}${sale.year}</b>${unit("year")}</p><p class="prnote">${less ? w.each(sign + (sale.year / 12).toFixed(sale.year % 12 ? 2 : 0), sign + (twelve - sale.year)) : note}</p><a class="btn cta big" href="${buy("year")}">${w.get[way].year}</a>${gives("pro")}</div>
+</div>
+<p class="prways"><a href="${buy("day")}">${w.day(sign + sale.day)}</a>${offer.once && offer.sub ? html`<a href="${onPage ? "" : pricingPath(lang)}?pay=${other}">${w.swap[other]}</a>` : null}${onPage ? null : html`<a href="${pricingPath(lang)}">${w.all}</a>`}</p>`;
+}
+
+/**
+ * The landing page with the prices in their place, or without them while nothing is sold. The English address is also read in Chinese
+ * by whoever chose that (web/shell/i18n.ts), and Chinese begins with yuan, so it holds both and landing.css shows the one of the language.
+ */
+export function landingPrices(text: string, lang: BlogLang, offer: ProOffer | null, rules: Rules | null): string {
+  const part = (l: BlogLang) => {
+    const w = WORDS[l];
+    return html`<div lang="${TAG[l]}" translate="no"><h2>${w.title}</h2><p class="lpseclede">${w.lede}</p>
+${columns(l, offer!, rules!, wayOf(offer!, l, null), false)}</div>`;
+  };
+  const main = offer && rules ? html`<section class="lpsec lpprices" id="pricing">
+${(lang === "zh" ? (["zh"] as const) : (["en", "zh"] as const)).map(part)}
+</section>`.value : "";
+  return text.replace(STAND_IN, () => main);
+}
+
 export function pricingPage(frame: string, lang: BlogLang, offer: ProOffer, rules: Rules, pay: string | null = null): string {
-  const w = WORDS[lang], name = (f: (typeof FEATURES)[number]) => (lang === "zh" ? zh(FEATURE[f]) : null) ?? FEATURE[f];
-  const cell = (l: Limit) => (l === null ? w.none : l === 0 ? w.closed : l.toLocaleString("en-US"));
+  const w = WORDS[lang], way = wayOf(offer, lang, pay), legal = `/legal/${lang === "zh" ? "zh/" : ""}`;
   const of = FEATURES.map((f) => ({ f, ...rules.features[f] })), differ = of.filter((x) => x.member !== x.pro), same = of.filter((x) => x.member === null && x.pro === null);
-  const { once, sub } = offer, card = !!sub && (!once || (pay ? pay === "usd" : lang === "en")), way = card ? "usd" : "yuan";
-  const less = (s: { month: number; year: number }) => (yearSaves(s) ? `−${yearSaves(s)}%` : null);
-  const each = (sign: string, year: number) => w.each(sign + (year / 12).toFixed(year % 12 ? 2 : 0));
-  /** One length of time: its name on the switch, what is paid, and what goes with it. */
-  type Plan = { id: ProPlan; name: string; less?: string | null; price: string; unit?: string; lines: string[]; buy: string };
-  const plans: Plan[] = card
-    ? [
-      { id: "day", name: w.plan.day, price: `$${sub!.day}`, lines: [w.once, w.start], buy: w.buy },
-      { id: "month", name: w.monthly, price: `$${sub!.month}`, unit: w.per.month, lines: [w.renews], buy: w.subscribe },
-      { id: "year", name: w.yearly, less: less(sub!), price: `$${sub!.year}`, unit: w.per.year, lines: [each("$", sub!.year), w.renews], buy: w.subscribe },
-    ]
-    : [
-      { id: "day", name: w.plan.day, price: `¥${once!.day}`, lines: [w.once, w.start], buy: w.buy },
-      { id: "month", name: w.plan.month, price: `¥${once!.month}`, lines: [w.once], buy: w.buy },
-      { id: "year", name: w.plan.year, less: less(once!), price: `¥${once!.year}`, lines: [each("¥", once!.year), w.once], buy: w.buy },
-    ];
-  const other = card ? "yuan" : "usd", legal = `/legal/${lang === "zh" ? "zh/" : ""}`;
-  const main = html`<header class="bghead prhead"><h1>${w.title}</h1><p>${w.lede}</p></header>
-<fieldset class="prcard"><legend class="prhide">${w.long}</legend>
-${plans.map((_, i) => html`<input class="prhide" type="radio" name="long" id="long${i}"${i === 2 ? raw(" checked") : null}>`)}
-<h2>Pro</h2>
-<div class="prlong">${plans.map((p, i) => html`<label for="long${i}">${p.name}${p.less ? html` <small>${p.less}</small>` : null}</label>`)}</div>
-<div class="prplans">${plans.map((p) => html`<div><p class="prprice"><b>${p.price}</b>${p.unit ? html` <span>${p.unit}</span>` : null}</p><p class="prwith">${p.lines.map((l) => html`<span>${l}</span>`)}</p><a class="btn cta big" href="${APP}/account?pay=${way}&amp;plan=${p.id}#pro" aria-label="${`${p.buy}: ${p.name}`}">${p.buy}</a></div>`)}</div>
-</fieldset>
-${once && sub ? html`<p class="prswap"><a href="?pay=${other}">${w.swap[other]}</a></p>` : null}
+  const main = html`<header class="bghead"><h1>${w.title}</h1><p>${w.lede}</p></header>
+${columns(lang, offer, rules, way, true)}
 <section class="md prmore"><h2>${w.what}</h2>
 <table class="prtable"><thead><tr><th>${w.feature}</th><th>${w.free}</th><th>${w.pro}</th></tr></thead>
-<tbody>${differ.map((x) => html`<tr><td>${name(x.f)}</td><td>${cell(x.member)}</td><td>${cell(x.pro)}</td></tr>`)}<tr><td>${w.holds}</td><td>${MINE.free}</td><td>${MINE.pro}</td></tr><tr><td>${w.ads}</td><td>${w.shown}</td><td>${w.hidden}</td></tr></tbody></table>
-${same.length ? html`<p class="prsame"><span>${w.same}</span>${same.map((x) => html`<span>${name(x.f)}</span>`)}</p>` : null}
+<tbody>${differ.map((x) => html`<tr><td>${nameOf(x.f, lang)}</td><td>${count(x.member, lang)}</td><td>${count(x.pro, lang)}</td></tr>`)}<tr><td>${w.holds}</td><td>${MINE.free}</td><td>${MINE.pro}</td></tr><tr><td>${w.ads}</td><td>${w.shown}</td><td>${w.hidden}</td></tr></tbody></table>
+${same.length ? html`<p class="prsame"><span>${w.same}</span>${same.map((x) => html`<span>${nameOf(x.f, lang)}</span>`)}</p>` : null}
 <h2>${w.how}</h2>
-<dl class="prfacts">${[...(card ? w.card : w.facts), ...w.both].map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl></section>
+<dl class="prfacts">${[...(way === "usd" ? w.card : w.facts), ...w.both].map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl></section>
 <p class="bgfacts"><a href="${legal}terms">${w.terms}</a><a href="${legal}privacy">${w.privacy}</a><a href="${legal}commerce">${w.seller}</a><a href="mailto:${CONTACT}">${CONTACT}</a></p>`.value;
   return frame.replace(STAND_IN, () => main);
 }

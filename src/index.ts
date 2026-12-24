@@ -38,8 +38,8 @@ import { itemSummary, ORIGIN, termSummary, withSummary, type Summary } from "./s
 import { agentMarkdown, TOKEN } from "./agent";
 import { blogFile } from "./blog";
 import { legalFile } from "./legal";
-import { pricingFile, pricingLang, pricingPage } from "./pricing";
-import { isSelling, offerFor, stripeHook, sweepPro, type ProEnv } from "./pro";
+import { landingPrices, pricingFile, pricingLang, pricingPage } from "./pricing";
+import { isSelling, offerFor, openOffer, stripeHook, sweepPro, type ProEnv } from "./pro";
 import { withSelling } from "./selling";
 import { manualFile, MANUAL } from "./manual";
 import { recordFile, RECORD_PAGE } from "./recordpage";
@@ -495,8 +495,9 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname.startsWith("/data/")) return (await file(env, url.origin, url.pathname)) ?? new Response("Not found", { status: 404 });
   // the landing page, and the Chinese one: plain HTML the build wrote (src/landing.ts)
   if (url.pathname === "/" || url.pathname === "/zh") {
-    const page = await env.ASSETS.fetch(new Request(url.origin + (url.pathname === "/" ? "/landing" : "/landing-zh")));
-    return new Response(withSelling(await page.text(), await isSelling(env)).replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
+    const zh = url.pathname === "/zh", [page, offer] = await Promise.all([env.ASSETS.fetch(new Request(url.origin + (zh ? "/landing-zh" : "/landing"))), openOffer(env)]);
+    const text = landingPrices(withSelling(await page.text(), !!offer), zh ? "zh" : "en", offer, offer && (await rulesOf(env)).rules);
+    return new Response(text.replaceAll(ORIGIN, url.origin), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
   }
   // the blog, the manual, the track record, the weekly report, the terms and the privacy policy: pages and a feed the build wrote, with a stand-in for the site's own address in them
   if (/^\/(blog|manual|record|weekly)\//.test(url.pathname) && url.pathname.endsWith("/")) return Response.redirect(url.origin + url.pathname.replace(/\/+$/, "") + url.search, 301);
@@ -510,7 +511,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   const prices = pricingLang(url.pathname);
   if (prices) {
     // before it is sold only an administrator sees the page, so nobody may keep a copy of it
-    const c = await identify(req, url, env, "open").catch(() => null), offer = await offerFor(env, c), frame = offer && (await file(env, url.origin, pricingFile(prices)));
+    const c = await identify(req, url, env, "open").catch(() => null), offer = (await offerFor(env, c)) ?? (await openOffer(env)), frame = offer && (await file(env, url.origin, pricingFile(prices)));
     if (!offer || !frame) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
     const body = pricingPage(withSelling(await frame.text(), await isSelling(env)).replaceAll(ORIGIN, url.origin), prices, offer, (await rulesOf(env)).rules, url.searchParams.get("pay"));
     return withCookies(new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache", ...(offer.once?.open || offer.sub?.open ? {} : { "X-Robots-Tag": "noindex" }) } }), c?.cookies ?? []);

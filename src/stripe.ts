@@ -3,7 +3,7 @@ import type { AuthEnv } from "./auth";
 import type { WatchEnv } from "./watch";
 
 /** STRIPE_SECRET_KEY starts the payments, STRIPE_WEBHOOK_SECRET proves that a message is from Stripe. Without the first nothing can be bought. */
-export interface ProEnv extends AuthEnv, WatchEnv { STRIPE_SECRET_KEY?: string; STRIPE_WEBHOOK_SECRET?: string }
+export interface ProEnv extends AuthEnv, WatchEnv { STRIPE_SECRET_KEY?: string; STRIPE_WEBHOOK_SECRET?: string; /** "staging" on the staging site (staging.ts) */ STAGE?: string }
 export class ProError extends Error { constructor(public status: number, message: string) { super(message); } }
 export class StripeError extends Error { constructor(public status: number, message: string) { super(message); } }
 

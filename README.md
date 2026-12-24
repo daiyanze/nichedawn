@@ -67,7 +67,7 @@ The landing page is at `/`; every page of the app lives under `/app`, with Today
 - **Alerts.** An Atom feed at `/feed.xml`, plus an optional daily Slack message and e-mail, for terms that became Build now or Watch and for new openings.
 - **MCP endpoint and downloads.** `/mcp` lets an AI assistant read the scan and run the instant check, with a personal token; `/app/export` lists every file (CSV and JSON) you can download.
 - **Chrome side panel.** While you search the store, it shows the reading of the term you searched. It lives in [`extension/`](extension/README.md).
-- **Accounts and Pro.** Log in with Google, GitHub or a code by e-mail. Pro raises the daily limits, for a day, a month or a year; the prices are at `/pricing`.
+- **Accounts and Pro.** Log in with Google, GitHub or a code by e-mail. Pro raises the daily limits, for a day, a month or a year; the prices are on the landing page (`/#pricing`), with every limit at `/pricing`.
 - **Shareable filters.** Every filter lives in the URL.
 - **Works like a desktop app.** A fixed window with a rail that folds to icons and can be resized, a command palette (Cmd/Ctrl+K), keyboard shortcuts for every page, and no blank screen between pages. It can be installed as an app from Chrome, Edge or Safari; see [Using the site](#using-the-site).
 - **English and 中文**, picked from the language menu in the rail and kept on the device.
@@ -277,7 +277,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests (lean's 
 │   ├── rules.ts          who may use each feature and how often a day (features.ts lists the features)
 │   ├── home.ts           the site's own address, and the redirect from its earlier ones
 │   ├── auth.ts           logging in; account.ts the account API, tokens.ts personal tokens
-│   ├── pro.ts            Pro: buying it, refunds; prosub.ts the subscription, pricing.ts the page with the prices
+│   ├── pro.ts            Pro: buying it, refunds; prosub.ts the subscription, pricing.ts the prices on the landing page and /pricing
 │   ├── admin.ts          the admin pages' answers
 │   ├── today.ts          the lists of the Today page
 │   ├── signals.ts        warning signs on big extensions
@@ -481,7 +481,7 @@ The addresses in the secret `ADMIN_EMAILS` are administrators once they log in; 
 
 ### Pro
 
-Pro raises the daily limits and takes the sponsors off the page. It is sold in two ways, each opened and priced by an administrator at `/app/admin/pro`: in US dollars by card, as a monthly or yearly subscription or a single day ([`src/prosub.ts`](src/prosub.ts)), and in yuan with Alipay or WeChat Pay, for a day, 30 days or a year, which does not renew itself ([`src/pro.ts`](src/pro.ts)). Payment runs on Stripe's pages; Stripe reports it to `/api/stripe`. Until one of the ways is opened there is no `/pricing` page and nothing on the site mentions Pro.
+Pro raises the daily limits and takes the sponsors off the page. It is sold in two ways, each opened and priced by an administrator at `/app/admin/pro`: in US dollars by card, as a monthly or yearly subscription or a single day ([`src/prosub.ts`](src/prosub.ts)), and in yuan with Alipay or WeChat Pay, for a day, 30 days or a year, which does not renew itself ([`src/pro.ts`](src/pro.ts)). Payment runs on Stripe's pages; Stripe reports it to `/api/stripe`. Until one of the ways is opened there is no `/pricing` page and nothing on the site mentions Pro. The staging site has no real key, so it shows the first prices to look at, and sells nothing.
 
 ### Removal requests
 

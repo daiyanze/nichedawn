@@ -53,7 +53,7 @@ import { checkListing, ListingError } from "./listing";
 import { minePage } from "./mine";
 import { overdue, requestApi, sweepRequests } from "./requests";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termEntries } from "./follow";
-import { featuresOf, useAt } from "./features";
+import { featuresOf, internal, useAt } from "./features";
 import type { Feature, Rules } from "./me";
 import { dayOver, limitOf, mcpNeedsToken, overText, rulesOf, sweepVisitors, Use } from "./rules";
 import { health } from "./healthz";
@@ -391,6 +391,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
       if (caller && ((of.length && !of.some(may)) || (as && !may(as)))) return Response.json({ error: "This part of the site is closed at the moment." }, { status: 403, headers: { "Cache-Control": "no-store" } });
     }
   }
+  if (data && internal(url.pathname) && caller?.person.role !== "admin") return Response.json({ error: "Not found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
   if (caller && data) ctx.waitUntil(count(env.ACCOUNTS!, caller).catch((e) => console.error("count:", e)));
 
   /** Counts one use for whoever asks. False: the day's uses are used up. A count that cannot be written stops nobody. */

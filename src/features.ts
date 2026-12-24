@@ -15,6 +15,9 @@ const USES: Record<string, Feature> = {
 };
 const DAY_FILE = /^\/data\/runs\/[\d-]+\/([\w-]+\.\w+)$/;
 
+/** What the files page and a day's page only link to. */
+const TAKEN = ["report.csv", "new.csv", "new.txt", "gaps.json", "summary.md"];
+
 /** In the order the admin's page lists them. */
 export const FEATURES: Feature[] = ["today", "check", "term", "terms", "extension", "mine", "listing", "search", "lists", "publisher", "ports", "signals", "reports", "record", "replay", "following", "feed", "download", "mcp"];
 
@@ -49,9 +52,18 @@ export function featuresOf(path: string): Feature[] {
   if (Object.hasOwn(USES, path)) return [USES[path]];
   if (Object.hasOwn(FILES, path)) return FILES[path];
   const file = DAY_FILE.exec(path)?.[1];
-  if (file) return Object.hasOwn(DAY_FILES, file) ? DAY_FILES[file] : ["reports", "download"];
+  if (file) return Object.hasOwn(DAY_FILES, file) ? DAY_FILES[file] : TAKEN.includes(file) ? ["reports", "download"] : [];
   return path.startsWith("/data/export/") ? ["download"] : [];
 }
+
+/** Every extension's id and the day of its last update, nothing more: the browser extension compares a person's own with it on their computer. */
+const LISTED = "/data/listed.bin";
+/**
+ * Files the scan and the Worker keep for themselves: the store's whole name list with its numbers (names/), a day's raw readings, people's
+ * lists. They lie beside the ones for the pages, so a new file is closed until it is named above. An address with a "%" is none of
+ * ours, and the file store would read it as another one.
+ */
+export const internal = (path: string) => /%|\\|\/\//.test(path) || (path.startsWith("/data/") && path !== LISTED && !featuresOf(path).length);
 
 /** A page of the app (its address from the app's root), and the features it is for: open to whoever may use one of them. */
 const PAGES: Record<string, Feature[]> = {

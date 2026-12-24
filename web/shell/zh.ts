@@ -186,7 +186,7 @@ const PHRASES: Record<string, string> = {
   "term in name": "名字里有这个词",
   "term in summary": "简介里有这个词",
   "Has it": "有",
-  "How many it holds is set in the code": "能放几个写在代码里",
+  "How many it holds is set under this table": "能放几个在这张表下面设", "How many extensions fit on My extensions": "“我的插件”能放几个", "Extensions on My extensions, logged in": "“我的插件”能放几个，登录", "Extensions on My extensions, with Pro": "“我的插件”能放几个，Pro",
   "One extension or draft beside the biggest of its term": "把一个插件或草稿和同一个词下最大的插件比较",
   "Give the extension a name.": "请填插件的名字。",
   "Give the number of languages as a whole number.": "语言数请填整数。",
@@ -1075,6 +1075,7 @@ const RULES: Rule[] = [
   [/^Make a payment link over \$(\d+) in Stripe, for one payment only, and paste it here$/, (m) => `在 Stripe 建一个 $${m[1]} 的付款链接，限付一次，贴在这里`],
   [/^Send \$(\d+) back in Stripe first$/, (m) => `先在 Stripe 退 $${m[1]}`],
   [/^Give a whole number from 1 to (\d+)\.$/, (m) => `请填 1 到 ${m[1]} 的整数。`],
+  [/^My extensions holds a whole number from 1 to (\d+)\.$/, (m) => `“我的插件”能放的个数请填 1 到 ${m[1]} 的整数。`],
   [/^Sell (1 day|\d+ days|1 year|Monthly|Yearly)$/, (m) => `出售${zh(m[1]) ?? m[1]}`],
   [/^(.+), price$/, (m) => `${zh(m[1]) ?? m[1]}的价格`],
   // corrections and removal

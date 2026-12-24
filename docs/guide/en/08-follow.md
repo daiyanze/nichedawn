@@ -23,7 +23,7 @@ The box on Following offers terms the scan already has readings of: some worth a
 
 - **The same time** means launched up to {{mineNear}} days before or after yours, and still in the store. The page says how many there are. Extensions for which the store shows no user count are left out and counted apart. With fewer than {{mineEnough}} there is no comparison.
 - **Read every day.** The scan reads the extensions on people's lists every day. One that has just launched has numbers after about a day.
-- A free account holds {{mineFree}}, Pro holds {{minePro}}. Being on a list does not say whose an extension is, and only you see yours.
+- The page says how many your list holds. With Pro it holds more. Being on a list does not say whose an extension is, and only you see yours.
 
 ## Check a listing
 

@@ -14,8 +14,6 @@ export function docVars(): Record<string, string> {
     connections: n(SCAN.connections),
     matchCap: n(SCAN.matchCap),
     followedTerms: n(SCAN.maxFollowed),
-    mineFree: n(MINE.free),
-    minePro: n(MINE.pro),
     mineNear: n(MINE.near),
     mineEnough: n(MINE.enough),
     listingOthers: n(LISTING.others),

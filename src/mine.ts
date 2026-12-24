@@ -6,12 +6,13 @@
  * some, most of them just launched: those are told apart and left out, rather than taken as having no users.
  */
 import type { Caller } from "./account";
-import type { AccountsDb } from "./auth";
+import type { AccountsDb, AuthEnv } from "./auth";
 import { MINE, SCAN } from "./config";
 import { change, goneOf, idIn, latestOf, missingTable, type Db, type ItemRow, type Reading } from "./items";
 import { cleanWords, ListingError } from "./listing";
 import type { Cohort, MineItem, MinePage } from "./me";
 import { isRemoved } from "./removed";
+import { holdsOf, rulesOf } from "./rules";
 import type { StorePage } from "./storepage";
 
 const DAY = 86400_000;
@@ -21,8 +22,11 @@ const dayAt = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 /** For the scan: each once, the ones added last first when there are too many. Not those of a banned account. */
 export const MINE_SQL = `SELECT m.item FROM mine m JOIN user u ON u.id = m.user_id WHERE coalesce(u.banned, 0) = 0 GROUP BY m.item ORDER BY max(m.at) DESC LIMIT ${SCAN.maxMine}`;
 
-/** How many a person can have on the list. */
-export const mostOf = (c: Pick<Caller, "pro" | "person">) => (c.pro || c.person.role === "admin" ? MINE.pro : MINE.free);
+/** How many a person can have on the list, and how many with Pro: set at /app/admin/limits. */
+async function mostOf(env: AuthEnv, c: Pick<Caller, "pro" | "person">, now: number): Promise<{ most: number; pro: number }> {
+  const { member, pro } = holdsOf((await rulesOf(env, now)).rules);
+  return { most: c.pro || c.person.role === "admin" ? pro : member, pro };
+}
 
 /** What the counts of a group say: `rows` are [users, how many have that many], null for no count shown. */
 export function standing(rows: { users: number | null; n: number }[], users: number | null): Omit<Cohort, "from" | "to" | "category"> {
@@ -46,8 +50,8 @@ async function cohort(db: Db, x: ItemRow, users: number | null, now: number): Pr
 
 type Row = { item: string; term: string; name: string };
 
-export async function minePage(env: { ACCOUNTS?: AccountsDb; DB?: Db }, c: Caller, now = Date.now()): Promise<MinePage> {
-  const db = env.DB, most = mostOf(c);
+export async function minePage(env: AuthEnv & { DB?: Db }, c: Caller, now = Date.now()): Promise<MinePage> {
+  const db = env.DB, { most, pro } = await mostOf(env, c, now);
   const [rows, wins] = await Promise.all([
     all<Row>(env.ACCOUNTS!, "SELECT item, term, name FROM mine WHERE user_id = ? ORDER BY at, item", c.person.id),
     all<{ item: string; state: "open" | "shown" }>(env.ACCOUNTS!, "SELECT item, state FROM wins WHERE user_id = ? AND state IN ('open', 'shown')", c.person.id),
@@ -68,17 +72,17 @@ export async function minePage(env: { ACCOUNTS?: AccountsDb; DB?: Db }, c: Calle
       cohort: left ? null : await cohort(db, x, latest?.users ?? null, now),
     } };
   };
-  return { list: await Promise.all(rows.map(one)), most, pro: MINE.pro };
+  return { list: await Promise.all(rows.map(one)), most, pro };
 }
 
 /** Puts one on the list. One the scan has not read yet is looked up in the store, so that a slip of the pen is not kept. */
-export async function addMine(env: { ACCOUNTS?: AccountsDb; DB?: Db }, c: Caller, b: Record<string, unknown>, page: StorePage, now = Date.now()): Promise<void> {
+export async function addMine(env: AuthEnv & { DB?: Db }, c: Caller, b: Record<string, unknown>, page: StorePage, now = Date.now()): Promise<void> {
   const id = idIn(typeof b.item === "string" ? b.item : ""), db = env.ACCOUNTS!;
   if (!id) throw new ListingError(400, "That is not the address of an extension in the Chrome Web Store.");
   if (!env.DB) throw new ListingError(503, "The extension database is not connected.");
-  const term = b.term ? cleanWords(b.term).term : "", most = mostOf(c);
+  const term = b.term ? cleanWords(b.term).term : "", { most, pro } = await mostOf(env, c, now);
   const had = await all<{ item: string }>(db, "SELECT item FROM mine WHERE user_id = ?", c.person.id), again = had.some((x) => x.item === id);
-  const full = () => new ListingError(409, most < MINE.pro ? `Your list holds ${most}. With Pro it holds ${MINE.pro}.` : `Your list holds ${most} at most.`);
+  const full = () => new ListingError(409, most < pro ? `Your list holds ${most}. With Pro it holds ${pro}.` : `Your list holds ${most} at most.`);
   if (!again && had.length >= most) throw full();
   if (await isRemoved(env.DB, id)) throw new ListingError(404, "Its publisher had it taken off this site.");
   let name = (await known(env.DB, id))?.name;

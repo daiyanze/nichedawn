@@ -54,7 +54,8 @@ describe("the staging site", () => {
     const env = { STAGE: "staging", ACCESS_TEAM: "t", ACCESS_AUD: "a" };
     const r = await ask("/api/stripe", env, { method: "POST", body: "{}" });
     expect([r.status, await r.json()]).toEqual([404, { error: "Not found." }]); // no webhook secret here: the address itself answered
-    expect((await ask("/api/health", env)).status).toBe(200);
+    // not asked for real: the answer is kept a few seconds, and test/status.test.ts may run next
+    expect(await stopped(new Request("https://staging.test/api/health"), env)).toBeNull();
     expect((await ask("/api/stripe/x", env, { method: "POST" })).status).toBe(403);
   });
   test("mails only administrators and the alert address, and says where from", async () => {

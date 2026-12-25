@@ -2,13 +2,13 @@
 title: Before you submit a Chrome extension, check these things
 description: What stops the upload, what gets an extension refused and what makes the review longer, from Google's own pages
 ---
-Three different things can go wrong when you send an extension to the Chrome Web Store. The upload can fail, the review can refuse it, or the review can simply take long. Most of the causes are visible in your files before you send anything.
+Three things can go wrong when you send an extension to the Chrome Web Store. The upload can fail, the review can refuse it, or the review can take a long time. Most of the causes are visible in your files before you send anything.
 
 This list comes from Google's documentation as we read it in December 2026, with links to each page.
 
 ## What stops the upload
 
-These are mistakes in `manifest.json`, and they take a minute to fix.
+These are mistakes in `manifest.json` or the zip, and most are quick to fix.
 
 - **Manifest V2.** The store takes only [Manifest V3](https://developer.chrome.com/docs/extensions/develop/migrate/manifest). Old keys often stay behind after a move: `browser_action` is now `action`, `background.scripts` is now `background.service_worker`, and sites go in `host_permissions` instead of `permissions`.
 - **Comments.** Chrome reads a manifest with comments in it, so it works on your machine. The store may answer ["Cannot parse the manifest"](https://developer.chrome.com/docs/webstore/prepare).
@@ -30,7 +30,7 @@ Google describes the reasons on its [troubleshooting page](https://developer.chr
 
 Asking for something because you may need it later is not a reason either. Add it in the version that uses it.
 
-**Code from outside** (Blue Argon). Everything that runs has to be in the package. A script from a CDN or a string passed to `eval()` is enough to be refused. Loading data from a server is fine.
+**Code from outside** (Blue Argon). Everything that runs has to be in the package. A script from a CDN is enough to be refused, and so is a string fetched from a server and passed to `eval()`. Loading data from a server is fine.
 
 **It doesn't work** (Yellow Magnesium). The reviewer tries the package you sent. A missing file or a path with the wrong capitals can work on your computer and fail there. Install the zip you are about to upload, in a clean Chrome profile, and use it once.
 
@@ -38,7 +38,7 @@ Asking for something because you may need it later is not a reason either. Add i
 
 **Repeated keywords** (Yellow Argon). Using the same word more than five times in a way that isn't natural [counts as spam](https://developer.chrome.com/docs/webstore/program-policies/listing-requirements). So does a long list of sites or brands.
 
-**No privacy policy** (Purple Lithium). If you handle people's data, you need one. The link goes in its own field in the dashboard, and in the description it doesn't count.
+**No privacy policy** (Purple Lithium). If you handle people's data, you need one. The link goes in its own field in the dashboard. Putting it in the description doesn't count.
 
 **More than one purpose** (Red Magnesium and others). A coupon finder that also changes the new tab page is two extensions.
 
@@ -58,7 +58,7 @@ Don't promise a launch date before it has been approved. If it has been pending 
 
 ## If it is refused
 
-Read the code name in the email and look it up on the troubleshooting page, which lists common causes and fixes. If you think the reviewer is wrong, you can appeal from the developer dashboard. Repair everything on this list before you send it again, because reviews can take longer after a refusal.
+Read the code name in the email and look it up on the troubleshooting page, which lists common causes and fixes. If you think the reviewer is wrong, you can appeal from the developer dashboard. Go through everything on this list before you send it again, because reviews can take longer after a refusal.
 
 ## Check your files
 

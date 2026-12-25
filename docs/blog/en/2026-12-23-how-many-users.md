@@ -19,7 +19,7 @@ These figures come from the user counts on the public pages of 325,443 extension
 
 About 12% of the pages show no user count at all, and we counted those as zero.
 
-The users are concentrated at the very top. Add up every count and the biggest 325 extensions, one in a thousand, hold 75% of the total. The biggest 1% hold 94%.
+Add up every count and the biggest 325 extensions, one in a thousand, hold 75% of the total. The biggest 1% hold 94%.
 
 ## By year of launch
 

@@ -10,19 +10,19 @@ This is from the 289,996 extensions in the Chrome Web Store that show a user cou
 
 | Users | No rating | Median | Middle half |
 | --- | ---: | ---: | ---: |
-| 0 to 9 | 78% | 0 | 0 and 0 |
-| 10 to 99 | 52% | 0 | 0 and 2 |
-| 100 to 999 | 22% | 2 | 1 and 5 |
-| 1,000 to 1,999 | 6% | 6 | 3 and 13 |
-| 2,000 to 4,999 | 4% | 12 | 5 and 26 |
-| 5,000 to 9,999 | 2% | 22 | 10 and 49 |
-| 10,000 to 99,999 | 2% | 54 | 20 and 150 |
-| 100,000 to 999,999 | 1% | 354 | 111 and 1,195 |
-| 1,000,000 or more | 0% | 2,656 | 494 and 11,346 |
+| 0 to 9 | 78% | 0 | 0–0 |
+| 10 to 99 | 52% | 0 | 0–2 |
+| 100 to 999 | 22% | 2 | 1–5 |
+| 1,000 to 1,999 | 6% | 6 | 3–13 |
+| 2,000 to 4,999 | 4% | 12 | 5–26 |
+| 5,000 to 9,999 | 2% | 22 | 10–49 |
+| 10,000 to 99,999 | 2% | 54 | 20–150 |
+| 100,000 to 999,999 | 1% | 354 | 111–1,195 |
+| 1,000,000 or more | 0% | 2,656 | 494–11,346 |
 
 For the last column, a quarter of the extensions have fewer ratings than the range and a quarter have more.
 
-So if you have 300 users and two ratings, nothing is wrong. That is what most extensions your size look like.
+So if you have 300 users and two ratings, nothing is wrong. Most extensions your size look like that.
 
 The counts are lower for new ones. Extensions launched in the past year that already have 1,000 to 2,000 users have a median of five ratings, against eight for those at least three years old.
 
@@ -60,7 +60,7 @@ A game needs many more users than a shopping tool to collect the same number of 
 
 Our guess is that the first people to rate an extension often know the person who made it. With 200 ratings or more, half of the extensions are at about 4.3 or lower.
 
-This matters when you size up a competitor. A 5.0 from three people tells you almost nothing. A 4.3 from 500 is a product people like.
+When you size up a competitor, a 5.0 from three people tells you almost nothing. A 4.3 from 500 is a product people like.
 
 ## If you want more of them
 

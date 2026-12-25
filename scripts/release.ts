@@ -1,5 +1,5 @@
 /**
- * Versions of the site: package.json has the number, CHANGELOG.md what is in it (README, "Releases").
+ * Versions of the site: package.json has the number, CHANGELOG.md what is in it (docs/operations.md, "Releases").
  *
  *   bun run release <major|minor|patch>   starts the next version: raises the number and drafts its part of CHANGELOG.md
  *                                         from the commits since the last tag

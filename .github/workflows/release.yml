@@ -1,7 +1,7 @@
 name: release
 # Puts a new version on the Releases page once it is live: after a deploy, when package.json has a version without a tag yet.
 # The Chrome extension's package is attached to it, whatever that one's own number is (extension.yml adds later ones).
-# The text is that version's part of CHANGELOG.md. A new version starts with `bun run release <major|minor|patch>` (README, "Releases").
+# The text is that version's part of CHANGELOG.md. A new version starts with `bun run release <major|minor|patch>` (docs/operations.md, "Releases").
 on:
   workflow_run:
     workflows: [deploy]

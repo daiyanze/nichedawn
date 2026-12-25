@@ -1,6 +1,6 @@
 # Changelog
 
-What changed on [nichedawn.com](https://nichedawn.com) for the people who use it, newest first. How a version is made and numbered is in the [README](README.md#releases).
+What changed on [nichedawn.com](https://nichedawn.com) for the people who use it, newest first. How a version is made and numbered is in the [operations guide](docs/operations.md#releases).
 
 ## 1.1.0 (2026-12-25)
 

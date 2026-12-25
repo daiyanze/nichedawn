@@ -11,6 +11,7 @@ import { csv } from "../src/csv";
 import { devIndex } from "../src/devs";
 import { fates } from "../src/fates";
 import { countFew, fewFile } from "../src/few";
+import { agesOf } from "../src/reread";
 import { goneNames, nameShards } from "../src/names";
 import { slugName } from "../src/cws";
 import { lateFiles } from "../src/alike";
@@ -176,6 +177,8 @@ if (existsSync(join(data, "index"))) {
     await Bun.write("public/data/index/few.json", JSON.stringify(few));
     console.log(`few ratings: ${countFew(few, FEW.first)} of ${Object.keys(few).length} kept`);
   }
+  // how old the extensions are, for how many pages a day reading them again takes (src/reread.ts)
+  await Bun.write("public/data/index/ages.json", JSON.stringify(snap.size ? agesOf([...snap.keys()].map((id) => known.get(id)?.created), Date.now() / 1000) : null));
   const shards = nameShards(snap, catalog, undefined, known);
   await Bun.write("public/data/names/gone.txt", snap.size ? goneNames(snap, known.values()) : "");
   for (const [k, text] of shards.entries()) await Bun.write(`public/data/names/${k}.txt`, text);

@@ -1,5 +1,6 @@
 /** The shapes of the account answers, shared by the Worker (account.ts) and the pages. Types only. */
 import type { Side } from "./notes";
+import type { Ages } from "./reread";
 
 /** See auth.ts. */
 export type LoginMode = "off" | "try" | "on";
@@ -27,8 +28,8 @@ export interface OverCredits { cost: number; left: number; sold: boolean }
 /** The languages the site is in. A person's is null until a page has told it. */
 export type Tongue = "en" | "zh";
 
-/** The answer of /api/me. closed: the features this person may not use now. off: those stopped for everybody, which the site does not speak of. mcpToken: the MCP server wants a personal token. sold: this person can buy Pro. selling: everybody can. sponsoring: this person can ask for a place for a sponsor. pro: until when this person has it, in ms. */
-export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; /** an administrator with real charges on: held to the limits like anybody */ held?: true; follows: Followed; lang: Tongue | null; pro: number | null } | null; closed?: Feature[]; off?: Feature[]; mcpToken?: boolean; sold?: boolean; selling?: boolean; sponsoring?: boolean }
+/** The answer of /api/me. closed: the features this person may not use now. off: those stopped for everybody, which the site does not speak of. reread: how often extensions are read again, for the texts that say so. mcpToken: the MCP server wants a personal token. sold: this person can buy Pro. selling: everybody can. sponsoring: this person can ask for a place for a sponsor. pro: until when this person has it, in ms. */
+export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; /** an administrator with real charges on: held to the limits like anybody */ held?: true; follows: Followed; lang: Tongue | null; pro: number | null } | null; closed?: Feature[]; off?: Feature[]; reread?: RereadSet; mcpToken?: boolean; sold?: boolean; selling?: boolean; sponsoring?: boolean }
 
 /** The answer of /api/account. */
 export interface AccountPage {
@@ -191,6 +192,10 @@ export interface AdminAlike { set: AlikeSet; at: number | null; first: AlikeSet;
 export interface FewSet { on: boolean; users: number; share: number; others: number }
 /** /api/admin/few, as AdminNames. count: extensions of the store that have; null: nothing is counted yet. */
 export interface AdminFew { set: FewSet; at: number | null; first: FewSet; floor: Omit<FewSet, "on">; top: Omit<FewSet, "on">; count: number | null; seconds: number }
+/** How often the scan reads an extension again (rereadset.ts); the numbers are explained at REFRESH in config.ts. */
+export interface RereadSet { on: boolean; young: number; youngEvery: number; mid: number; midEvery: number; every: number; max: number }
+/** /api/admin/reread, as AdminNames. ages: null before the build has counted them. last: the last scan's, null when not known. minutes: the most it may take. */
+export interface AdminReread { set: RereadSet; at: number | null; first: RereadSet; floor: Omit<RereadSet, "on">; top: Omit<RereadSet, "on">; ages: Ages | null; last: { pages: number; minutes: number } | null; minutes: number; seconds: number }
 /** An extension with the name or one near it. id: in Mozilla's store the last part of its address. n: how many words it is apart. */
 export interface NameHit { store: "chrome" | "firefox"; id: string; name: string; users: number | null; how: "same" | "letter" | "word" | "words"; n: number }
 /** ok: the name says that it works with the brand. better: the name with the brand at its end, where that helps. */

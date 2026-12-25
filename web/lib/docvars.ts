@@ -5,7 +5,7 @@
  */
 import { COMPARE_MAX } from "../../src/compare";
 import { RULE_IDS } from "../../src/draft";
-import { CONTACT, CREDITS, DAYS_LEFT_OPEN, DEVS, FATE, MINE, JUDGE, LIMITS, LIST, LOGIN, MAILING, PRO, RECORD, REFRESH, REQUESTS, WINS, SCAN, TRAFFIC, USER_AGENT, SPONSOR, WEEKLY } from "../../src/config";
+import { CONTACT, CREDITS, DAYS_LEFT_OPEN, DEVS, FATE, MINE, JUDGE, LIMITS, LIST, LOGIN, MAILING, PRO, RECORD, REQUESTS, WINS, SCAN, TRAFFIC, USER_AGENT, SPONSOR, WEEKLY } from "../../src/config";
 import { NEW_DAYS } from "../../src/score";
 
 const n = (v: number) => v.toLocaleString("en-US");
@@ -25,11 +25,6 @@ export function docVars(): Record<string, string> {
     compareMax: n(COMPARE_MAX),
     keepRunsDays: n(SCAN.keepRunsDays),
     newDays: n(NEW_DAYS),
-    refreshDaily: n(REFRESH.tiers[0][0]),
-    refreshMid: n(REFRESH.tiers[1][0]),
-    refreshMidEvery: n(REFRESH.tiers[1][1]),
-    refreshCycle: n(REFRESH.cycleDays),
-    refreshMax: n(REFRESH.max),
     checkpoints: RECORD.checkpoints.join(", "),
     devsDays: n(DEVS.days),
     devsBulk: n(DEVS.bulkLaunches),

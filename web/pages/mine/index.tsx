@@ -1,4 +1,6 @@
 /** /mine: the extensions somebody put on their own list, each beside those launched in the same days (src/mine.ts). ?add=<id> and ?term= fill in the form. */
+import { planSays } from "../../../src/reread";
+import { reread } from "../../lib/reread";
 import { idIn } from "../../../src/items";
 import type { AlikePage, MineFacts, MineItem, MinePage } from "../../../src/me";
 import { action, handleSubmit, Html, signal, toast, type PageCtx } from "../../../lean";
@@ -98,7 +100,7 @@ export default async function minePage(ctx: PageCtx) {
   );
   show(
     <div class="phead">
-      <h1>My extensions <Help><p>Put your own extensions here and see every day how they do. The scan reads them daily.</p><p>Each is compared with the extensions launched up to three days before or after it that are still in the store, by the user counts the store shows. Extensions of the last 30 days are read every day, older ones up to two weeks apart.</p><p>Below it come new extensions of other publishers whose name and description are both close to it. That does not make them copies: look at them and mark those that are none.</p><p>Anybody can put any extension on their list, so being here does not say whose it is. Only you see your list.</p></Help></h1>
+      <h1>My extensions <Help><p>Put your own extensions here and see every day how they do. The scan reads them daily.</p><p>Each is compared with the extensions launched up to three days before or after it that are still in the store, by the user counts the store shows. <span>{planSays(reread())}</span></p><p>Below it come new extensions of other publishers whose name and description are both close to it. That does not make them copies: look at them and mark those that are none.</p><p>Anybody can put any extension on their list, so being here does not say whose it is. Only you see your list.</p></Help></h1>
       <a class="btn" href="/mine/check">Check a draft</a>
     </div>,
     <>{() => (page.value.list.length

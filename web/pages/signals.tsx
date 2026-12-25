@@ -3,6 +3,8 @@
  * sites, a new publisher name, a falling rating, a year without an update, still on Manifest V2. These often come
  * before a big extension is sold, pulled or left behind, which is when a place in the store opens up. The Worker gives a page of them (src/lists.ts).
  */
+import { lateSays } from "../../src/reread";
+import { reread } from "../lib/reread";
 import type { SignalsAnswer } from "../../src/lists";
 import type { Signal, SignalKind } from "../../src/signals";
 import { categoryWords, SIGNAL } from "../../src/signals";
@@ -89,7 +91,7 @@ export default function signalsPage() {
     </button>
   );
   show(
-    <h1>Warning signs<Help>Extensions with {fmt(SIGNAL.minUsers)}+ users that show a sign of trouble. These often come before an extension is sold, pulled or left behind, which is when its users look for another one. Counts are what the store shows, and most extensions are read every 14 days, so a sign can show up to two weeks late.</Help></h1>,
+    <h1>Warning signs<Help>Extensions with {fmt(SIGNAL.minUsers)}+ users that show a sign of trouble. These often come before an extension is sold, pulled or left behind, which is when its users look for another one. Counts are what the store shows. <span>{lateSays(reread())}</span></Help></h1>,
     <section class="home">
       <div class="seg hometabs" role="tablist" aria-label="Sign">{VIEWS.map((v) => <Tab v={v} />)}</div>
       {() => {

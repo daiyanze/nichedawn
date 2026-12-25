@@ -3,8 +3,7 @@
  * /api/item (the extension with every user count kept for it). The data is the D1 tables `items`,
  * `users` and `items_gone`, which the daily scan and the one-time backfill fill (scripts/d1.ts).
  *
- * The scan does not read every extension every day: one launched in the last 90 days is read about
- * once a week, any other about once a month, and a count is kept only when it changed. So a history
+ * The scan does not read every extension every day: the older, the less often (refresh.ts), and a count is kept only when it changed. So a history
  * is a few dated readings, not a daily line.
  */
 import { ITEMS_SCHEMA } from "./backfill";

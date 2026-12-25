@@ -1,6 +1,6 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
 import { FEATURES } from "./features";
-import type { Caps, Feature, Limit, Limits, AlikeSet, FewSet, ListSet, NameSet, PortSet, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices } from "./me";
+import type { Caps, Feature, Limit, Limits, AlikeSet, FewSet, ListSet, NameSet, PortSet, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices, RereadSet } from "./me";
 
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
@@ -60,15 +60,16 @@ export const SCAN = {
 };
 
 /**
- * The rolling re-read (see refresh.ts), in tiers by age: an extension launched within tiers[i][0] days is read
- * once per tiers[i][1] days (the first tier that fits), any other once per cycleDays. Youngest first, and bounded
- * so it can never cost the day its results: at most max pages and maxMinutes, two tries a page, and it stops when
- * a batch mostly fails.
+ * The rolling re-read (see refresh.ts), in three tiers by age. first: until an administrator saves others (rereadset.ts, /app/admin/reread).
+ * An extension launched in the last `young` days is read once in `youngEvery` days, one of the last `mid` days once in `midEvery`, any other
+ * once in `every`. max: pages a day. It is bounded so that it can never cost the day its results: youngest first, at most max pages and maxMinutes,
+ * two tries a page, and it stops when a batch mostly fails. top.every stays under SCAN.keepRunsDays and CHECK.staleDays, top.youngEvery
+ * within CHECK.freshDays, or the instant check would read the store itself instead.
  */
 export const REFRESH = {
-  tiers: [[30, 1], [90, 3]] as [number, number][],
-  cycleDays: 14,
-  max: 90_000,
+  first: { on: true, young: 30, youngEvery: 1, mid: 90, midEvery: 3, every: 14, max: 90_000 } as RereadSet,
+  floor: { young: 1, youngEvery: 1, mid: 2, midEvery: 1, every: 1, max: 1000 },
+  top: { young: 180, youngEvery: 3, mid: 365, midEvery: 14, every: 28, max: 90_000 },
   maxMinutes: 55,
   tries: 2,
 };
@@ -124,7 +125,7 @@ export const LIST = { rows: 25 };
 
 /**
  * The instant check (see live.ts). It takes the scan's reading of an extension when it is recent enough: freshDays for
- * one launched in the last youngDays, staleDays for any other (the rolling re-read keeps those within REFRESH.cycleDays).
+ * one launched in the last youngDays, staleDays for any other (the rolling re-read keeps those within REFRESH.top.every).
  * It reads at most maxLive store pages itself; once the store answers 429/503 or a page without data, it reads none
  * for busyMinutes (every check in that Cloudflare location then answers from the scan's readings).
  */

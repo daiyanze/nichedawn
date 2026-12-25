@@ -86,6 +86,8 @@ import { checkName, NamingError } from "./naming";
 import { portSetOf } from "./portset";
 import { fewIn, fewOf, type FewFile } from "./few";
 import { fewSetOf } from "./fewset";
+import { withReread } from "./reread";
+import { rereadSetOf } from "./rereadset";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
 import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
@@ -707,8 +709,8 @@ function stoppedAnswer(req: Request, path: string): Response {
 
 /** A page or text the build wrote, as it is now: with the prices while Pro is sold, the way to sponsor while that is open, without what is stopped, and with the site's own address. */
 const dress = async (env: Env, text: string, origin: string, off: Feature[]) => {
-  const [selling, sponsoring] = await Promise.all([isSelling(env), isSponsoring(env)]);
-  return withoutLinks(bySwitch(withSponsoring(withSelling(text, selling), sponsoring), off), off, ORIGIN).replaceAll(ORIGIN, origin);
+  const [selling, sponsoring, reread] = await Promise.all([isSelling(env), isSponsoring(env), rereadSetOf(env)]);
+  return withoutLinks(bySwitch(withSponsoring(withSelling(withReread(text, reread.set), selling), sponsoring), off), off, ORIGIN).replaceAll(ORIGIN, origin);
 };
 
 /** The listing check (listing.ts). The term comes in the body and is not kept; a draft stays in the browser (draft.ts). */
@@ -884,8 +886,9 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (/^\/docs\/\w+\/[\w-]+\.(md|json)$/.test(url.pathname)) {
     const doc = await asset(new Request(req.url), env);
     if (!doc.ok) return doc;
-    if (!off.length) return new Response(bySwitch(await doc.text(), off), doc);
-    const text = bySwitch(await doc.text(), off), list = url.pathname.endsWith(".json");
+    const all = withReread(await doc.text(), (await rereadSetOf(env)).set);
+    if (!off.length) return new Response(bySwitch(all, off), doc);
+    const text = bySwitch(all, off), list = url.pathname.endsWith(".json");
     // a page whose title is gone was about nothing else
     if (!list && !frontMatter(text).meta.title) return nothing();
     return new Response(list ? JSON.stringify((JSON.parse(text) as DocEntry[]).filter((d) => d.title)) : text, { headers: { "Content-Type": doc.headers.get("Content-Type") ?? "text/plain; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });

@@ -31,6 +31,9 @@ description: 命令面板、页面快捷键和左栏里的设置
 <!--on check-->
 | <kbd>G</kbd> <kbd>C</kbd> | 查一个想法 |
 <!--/on-->
+<!--on names-->
+| <kbd>G</kbd> <kbd>K</kbd> | 查名字 |
+<!--/on-->
 <!--on lists|search-->
 | <kbd>G</kbd> <kbd>X</kbd> | 插件 |
 <!--/on-->

@@ -688,6 +688,8 @@ form.setrow input{flex:1;min-width:200px;width:auto;min-height:36px}.setacts{dis
 .setadd{margin-top:8px}.setcode{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.setcode code{flex:1 1 260px;min-width:0;padding:8px 12px;border-radius:var(--r-ctl);background:var(--surface-2);overflow-wrap:anywhere}
 .setnew{margin-bottom:12px}.setnew p{margin:0 0 8px;font-weight:500}.setpage .set>div:last-child>.setcode:first-child{margin-top:-4px}
 .acct{margin-top:auto}.railad:not(:empty)+.acct{margin-top:0}.acct:empty{display:none}
+/* a low window scrolls the list of pages, and the account stays in reach at the bottom */
+@media (min-width:861px){.acct{position:sticky;bottom:-14px;z-index:1;margin-bottom:-14px;padding-bottom:14px;background:var(--chrome)}}
 .acctin{width:100%;justify-content:center;min-height:36px;box-sizing:border-box;background:var(--accent);color:var(--on-accent)}.acctin:hover{background:var(--accent);color:var(--on-accent)}
 /* in the dark theme the log-in buttons take the orange of the brand: a near-white slab was the brightest thing on the page */
 :root[data-theme="dark"] :is(.acctin,.lgbtn.primary:not(.rqcard *)){background:#ff7a1a;color:#0b0b0b}:root[data-theme="dark"] :is(.acctin,.lgbtn.primary:not(.rqcard *)):hover{background:#ff8f3d;color:#0b0b0b}

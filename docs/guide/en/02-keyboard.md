@@ -31,6 +31,9 @@ Press <kbd>G</kbd>, then a letter. While <kbd>G</kbd> is waiting for the letter,
 <!--on check-->
 | <kbd>G</kbd> <kbd>C</kbd> | Check an idea |
 <!--/on-->
+<!--on names-->
+| <kbd>G</kbd> <kbd>K</kbd> | Check a name |
+<!--/on-->
 <!--on lists|search-->
 | <kbd>G</kbd> <kbd>X</kbd> | Extensions |
 <!--/on-->

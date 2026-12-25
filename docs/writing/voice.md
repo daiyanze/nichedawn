@@ -14,7 +14,7 @@ Written by him in 2020–2022, in [Pitayan/pitayan-blog-zola](https://github.com
 
 ## What they have in common
 
-- He starts from something that happened to him: an interview question he couldn't answer, a tool he uses every day. The subject comes out of it.
+- He starts from something that happened to him or a tool he uses every day. The subject comes out of it.
 - He says what failed and what it cost, with the figure, and laughs at himself about it.
 - He asks the question the reader would ask next and answers it: "But what if server A crashed?"
 - He explains by following one case step by step, and says why the earlier way was not enough before showing the next.
@@ -24,6 +24,6 @@ Written by him in 2020–2022, in [Pitayan/pitayan-blog-zola](https://github.com
 
 ## What not to copy
 
-- Mistakes in grammar and spelling. English is not his first language, and the articles should be correct.
+- Mistakes in grammar and spelling. The articles should be correct.
 - His stories. A new article only has experiences he has told us about for it; otherwise ask, or leave them out.
 - "I" in posts that speak for the site. Those published so far say "we".

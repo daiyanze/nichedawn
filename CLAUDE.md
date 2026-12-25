@@ -27,3 +27,16 @@ mistake and its fix.
 - No "·" as a separator and no "→" arrows: set facts apart with space (`<Facts>`), and ranges with "–".
 - Calls are Build now, Watch and Skip; a status is a coloured dot and plain words, not a filled pill.
 - Short labels end without a full stop.
+
+## Interface design
+
+For any change to how a page, the extension or an email looks or is used:
+
+1. Before drawing, look through https://recent.design for the designs closest to the screen at hand (its layout, controls and density) and work from those. Name the ones used, with links, in the pull request. If the site can't be reached, say so; don't cite designs from memory.
+2. Use the `ui-ux-pro-max` skill while designing, to keep out generic AI looks. Its advice yields to this file and to the site's existing theme, type and components. If the skill isn't installed, say so.
+3. Explain with the interface, not with sentences: position, grouping, icons, colour, state, a default, an example, a disabled control. Add words only where someone would be stuck without them, and keep them short. Icon-only controls still need an accessible name, and colour is never the only sign.
+4. When the design is done, review it once as a user would: open the built pages, on desktop and phone widths, light and dark, and do the main task. List everything that makes it harder to use, most severe first:
+   - Blocks: the task can't be finished, or the result misleads.
+   - Slows: it can be finished, but with hesitation, extra steps or mistakes.
+   - Polish: noticeable, but costs no time.
+5. Give each point where it is, what goes wrong for the user, and a concrete change that would fix it. Put the list in the pull request and in the reply to Grant.

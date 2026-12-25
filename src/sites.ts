@@ -1,7 +1,7 @@
 /**
  * Extensions by the website they are made for, as their manifests say it: the sites an extension asks for, or runs on. The daily job
- * (scripts/sites.ts, sitesmake.ts) counts them into two D1 tables, so that no page walks the store: `sites`, one row of numbers for each
- * site, and `site_items`, the extensions of each, packed. One that asks for every site is made for none, and is not counted anywhere.
+ * (scripts/sites.ts, sitesmake.ts) counts them into D1 tables, so that no page walks the store: `sites`, one row of numbers for each
+ * site, and `site_items`, the extensions of each, packed, and `site_gone`, the ones that left the store lately. One that asks for every site is made for none, and is not counted anywhere.
  * What depends on taste is left to the reading: the conditions an administrator sets (siteset.ts).
  *
  * The scan has kept manifests since 2026-12-22 and reads the whole store in about two weeks. Until enough of it is read (SiteSet.ready)
@@ -20,7 +20,8 @@ export type SiteTuple = [id: string, name: string, users: number, created: strin
 export interface SiteCount { site: string; n: number; users: number; recent: number; pubs: number; own: boolean; top: string; topName: string; topUsers: number; parent: string | null; parts: [string, number][] }
 
 export const SITES_SCHEMA = `CREATE TABLE IF NOT EXISTS sites (site TEXT PRIMARY KEY, n INTEGER, users INTEGER, recent INTEGER, pubs INTEGER, own INTEGER, top TEXT, top_name TEXT, top_users INTEGER, parent TEXT, parts TEXT, alias TEXT, mark TEXT) WITHOUT ROWID;
-CREATE TABLE IF NOT EXISTS site_items (site TEXT, part INTEGER, items TEXT, PRIMARY KEY (site, part)) WITHOUT ROWID;`;
+CREATE TABLE IF NOT EXISTS site_items (site TEXT, part INTEGER, items TEXT, PRIMARY KEY (site, part)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS site_gone (site TEXT, id TEXT, name TEXT, users INTEGER, day TEXT, PRIMARY KEY (site, id)) WITHOUT ROWID;`;
 
 // ---------------------------------------------------------------- what was typed
 
@@ -65,7 +66,7 @@ export async function suggestSites(db: Db, typed: string, skip: string[] = [], l
 }
 
 /** Taken off the site at their publisher's wish since the last count: the packed lists still have them. */
-const removedIds = async (db: Db) => new Set(await rows<{ id: string }>(db, "SELECT id FROM removed").catch((e) => { if (missingTable(e)) return []; throw e; }).then((r) => r.map((x) => x.id)));
+export const removedIds = async (db: Db) => new Set(await rows<{ id: string }>(db, "SELECT id FROM removed").catch((e) => { if (missingTable(e)) return []; throw e; }).then((r) => r.map((x) => x.id)));
 
 interface SiteRow { site: string; n: number; parent: string | null; parts: string | null; alias: string | null }
 /** The row of what was typed: the host, else what it lies under, else the first site that begins with the word. */
@@ -81,7 +82,7 @@ async function find(db: Db, typed: string): Promise<SiteRow | null> {
   return first ? find(db, first.site) : null;
 }
 
-const daysTo = (day: string, now: number) => Math.floor((now - Date.parse(day)) / 864e5);
+export const daysTo = (day: string, now: number) => Math.floor((now - Date.parse(day)) / 864e5);
 
 /** The numbers of a site, out of its extensions with the biggest first. */
 export function siteFacts(row: Pick<SiteRow, "site" | "parent" | "parts">, items: SiteItem[], set: SiteSet, now = Date.now()): SiteFacts {

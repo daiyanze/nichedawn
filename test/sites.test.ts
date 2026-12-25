@@ -2,13 +2,14 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { ITEMS_SCHEMA } from "../src/backfill";
-import { SITES } from "../src/config";
+import { LIMITS, SITES } from "../src/config";
 import type { Db } from "../src/items";
 import type { AdminSites, SiteSet } from "../src/me";
 import { hostIn } from "../src/sitehost";
 import { above, readSite, siteFacts, type SiteAnswer, type SitesAnswer, type Suggested } from "../src/sites";
+import { chancesOf, newsOf, type SitePanel } from "../src/sitepanel";
 import { readSiteSet } from "../src/siteset";
-import { askingPageSql, hostsOf, MARKS_SQL, sitesSql, tallySites, type Asking } from "../src/sitesmake";
+import { askingPageSql, goneSites, goneSql, hostsOf, leftSql, MARKS_SQL, sitesSql, tallySites, type Asking, type Left } from "../src/sitesmake";
 import { SCHEMA } from "../scripts/d1";
 import { zh } from "../web/shell/zh";
 import { site } from "./help/site";
@@ -127,4 +128,32 @@ test("a list is 25 to a page", async () => {
 test("conditions that make no sense are refused, in both languages", () => {
   expect(readSiteSet({ ...first, skip: ["https://www.A.com/x", "a.com", ""] })).toEqual({ ...first, skip: ["a.com"] });
   for (const bad of [null, { ...first, users: 999 }, { ...first, ready: 101 }, { ...first, wide: 1.5 }, { ...first, skip: ["nonsense"] }, { ...first, skip: "a.com" }]) { const said = readSiteSet(bad); expect(typeof said).toBe("string"); expect(zh(said as string)).toMatch(/[一-龥]/); }
+});
+
+test("what can be replaced on a website, and what is new there", () => {
+  const x = (n: number, users: number, over: object = {}) => ({ id: id(n), name: `E${n}`, users, gain: null, created: "2025-01-01", updated: "2026-12-01", ...over });
+  const items = [x(1, 9000, { updated: "2024-12-25" }), x(2, 8000), x(3, 7000), x(4, 5000, { gain: 1000, created: "2026-12-01" }), x(5, 2000, { gain: 1500 }), x(6, 999, { updated: "2020-01-01" })];
+  const c = chancesOf(items, { rated: [{ id: id(2), rating: 2.04, ratings: 50 }, { id: id(3), rating: 1, ratings: 9 }, { id: id(4), rating: 3.5, ratings: 90 }], gone: [{ id: id(9), name: "Left", users: 8500, day: "2026-12-20" }] }, first, NOW);
+  // few ratings say little, 3.5 is not low, and a small one is no chance
+  expect(c.map(({ name, gone, stale, rating, ratings }) => [name, gone, stale, rating, ratings])).toEqual([["E1", null, 730, null, null], ["Left", "2026-12-20", null, null, null], ["E2", null, null, 2, 50]]);
+  const news = newsOf(items, first, NOW);
+  expect([news.fresh.map((i) => i.name), news.rising.map((i) => i.name)]).toEqual([["E4"], ["E5", "E4"]]);
+});
+
+test("the extension is told about the website a person is on, without a login", async () => {
+  const { d, out, boss } = await start(50);
+  expect((await boss.ask("/api/admin/limits", { body: { on: true, features: LIMITS.first } })).status).toBe(200);
+  for (const [n, users, hosts] of [[30, 4000, ["https://www.open.com/*"]], [31, 5000, ["<all_urls>"]], [32, 900, ["https://open.com/*"]]] as const) {
+    d.query("INSERT INTO items (id, name, users) VALUES (?, 'It''s gone', ?)").run(id(n), users);
+    d.query("INSERT INTO details (id, hosts) VALUES (?, ?)").run(id(n), JSON.stringify(hosts));
+    d.query("INSERT INTO items_gone (id, day) VALUES (?, '2026-12-20')").run(id(n));
+  }
+  d.query("INSERT INTO items (id, name, users, rating, ratings) VALUES (?, 'x', 10000, 2.5, 40)").run(id(21));
+  for (const s of goneSql(goneSites(d.query(leftSql("2026-09-26")).all() as Left[], new Map()))) d.exec(s);
+  const got = await out.json<SitePanel>("/api/sites/here?s=https%3A%2F%2Fwww.open.com%2Fjobs");
+  expect(got).toMatchObject({ asked: "open.com", facts: { n: 2 }, more: 0, coverage: { ready: false } });
+  expect(got.chances.map((c) => [c.name, !!c.gone, !!c.stale, c.rating])).toEqual([["Ext 20", false, true, null], ["Ext 21", false, false, 2.5], ["It's gone", true, false, null]]);
+  expect((await out.ask("/api/sites?s=open.com")).status).toBe(401);
+  expect(await out.json<SitePanel>("/api/sites/here?s=nobody.org")).toMatchObject({ facts: null, top: [], chances: [], news: { fresh: [], rising: [] } });
+  expect((await out.ask("/api/sites/here?s=nonsense")).status).toBe(400);
 });

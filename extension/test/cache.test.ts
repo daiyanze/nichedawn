@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { DayCache, endOfDay, isFresh, nextRefresh, type Area } from "../src/cache";
+import { DayCache, endOfDay, isFresh, type Area } from "../src/cache";
 
 function memoryArea(): Area & { data: Record<string, unknown> } {
   const data: Record<string, unknown> = {};
@@ -37,10 +37,4 @@ test("the cache answers the same day, forgets the next day and prunes old entrie
   await cache.set("b", 2);
   expect(await cache.prune()).toBe(1);
   expect(Object.keys(area.data).sort()).toEqual(["c:b", "other"]);
-});
-
-test("the badge refresh runs at the next 23:30 UTC", () => {
-  const at = { hour: 23, minute: 30 };
-  expect(new Date(nextRefresh(Date.UTC(2026, 11, 20, 12), at)).toISOString()).toBe("2026-12-20T23:30:00.000Z");
-  expect(new Date(nextRefresh(Date.UTC(2026, 11, 20, 23, 30), at)).toISOString()).toBe("2026-12-21T23:30:00.000Z");
 });

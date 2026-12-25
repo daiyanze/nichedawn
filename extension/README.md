@@ -34,7 +34,7 @@ To try it against a local copy of the site (`bun run dev` serves on http://local
   date of the data is under the numbers. A term no scan has checked shows "No record yet" and a
   **Check it now** button (the site's instant check).
 - **Anywhere else**: a box to check any term, and today's new terms (first checked by the newest scan),
-  each with status, age, entrants and window left. The icon's badge shows how many there are.
+  each with status, age, entrants and window left.
   Under the box, **Extensions by website** opens that page of the site (`/app/sites`) in a new tab.
 
 - **My extensions** (top right): after a click and Chrome's own question, which of the installed extensions are not in the
@@ -50,14 +50,13 @@ All from the public site in `src/config.ts` (`SITE`), the same files and answers
 | --- | --- |
 | newest scan day | `/data/index/days.json` |
 | one term: the days it was checked, the leader's users each day (week change), status, early score, age, entrants, leader pace, biggest extensions, days left, openings | `/api/term?t=` |
-| the terms first checked today, the best 50, and how many there are | `/api/new` (`?count=1` for the badge) |
+| the terms first checked today, the best 50, and how many there are | `/api/new` |
 | every extension in the store with the day of its last update, 2.8 MB (`src/listed.ts` at the root) | `/data/listed.bin` |
 | the extensions made for a website | `/api/sites/here?s=` |
 | a term no scan checked | `/api/check?term=` (limited to 10 a minute; a 429 shows "Try again later") |
 
-Each term's and each website's answer is kept in `chrome.storage.local` until the end of the local day. The badge is
-refreshed by `chrome.alarms` once a day at 23:30 UTC (08:30 JST, after the daily deploy), at browser start
-and on install.
+Each term's and each website's answer is kept in `chrome.storage.local` until the end of the local day. Nothing
+is asked while the extension is not in use.
 
 ## Privacy and permissions
 
@@ -65,7 +64,7 @@ and on install.
 the website's name (`github.com`, never the page's address or content) and to put the panel's frame there. The name is sent to the
 Nichedawn site to look the website up. Neither permission shows a warning when the extension is installed.
 
-`sidePanel`, `storage`, `alarms`, the site's own origin, and `chromewebstore.google.com`: with that origin Chrome gives the
+`sidePanel`, `storage`, the site's own origin, and `chromewebstore.google.com`: with that origin Chrome gives the
 panel the address of store tabs and of no others, so the `tabs` permission ("Read your browsing history") is not needed.
 No content script waits on any page, no page is read, no browsing history is kept or sent, no remote code. What is sent is
 the name of a website when the icon is pressed on it, a term when **Check it now** is pressed and, once you connect your account, your token, to the Nichedawn site and nowhere else. The token
@@ -97,4 +96,4 @@ whose address is entered in the dashboard under Account) and the variables `CWS_
 `src/url.ts` (address to term), `src/model.ts` (a reading from the scan or the instant check),
 `src/words.ts` (conclusion and build brief), `src/i18n.ts` (English and Chinese, from the browser's
 language; the site's terms and its `web/shell/zh.ts`), `src/cache.ts`, `src/api.ts`, `src/token.ts`, `src/data.ts`, `src/installed.ts`,
-`src/panel.ts` (the side panel), `src/sitepanel.ts` (the panel over a page), `src/slide.ts` (puts it there), `src/background.ts` (badge). Tests: `bun test extension`.
+`src/panel.ts` (the side panel), `src/sitepanel.ts` (the panel over a page), `src/slide.ts` (puts it there), `src/background.ts` (the icon). Tests: `bun test extension`.

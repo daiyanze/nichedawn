@@ -16,6 +16,3 @@ export const CHECKS_PER_MINUTE = 10;
 
 /** Rivals shown under a reading. */
 export const MAX_RIVALS = 5;
-
-/** When the badge is refreshed: 23:30 UTC (08:30 JST), half an hour after the daily deploy carries the new scan. */
-export const REFRESH_UTC = { hour: 23, minute: 30 };

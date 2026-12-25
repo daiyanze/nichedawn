@@ -1,33 +1,5 @@
-/**
- * The service worker: opens the panel from the toolbar icon, and once a day puts the number of
- * today's new terms on the icon's badge. It asks the site for that number and nothing else.
- */
-import * as api from "./api";
-import { nextRefresh } from "./cache";
-import { REFRESH_UTC } from "./config";
+/** The service worker: opens the panel from the toolbar icon. It asks the site for nothing. */
 import { siteOfTab, slide, slidesOn } from "./slide";
-import { TokenStore } from "./token";
-
-const ALARM = "badge";
-const mine = new TokenStore(chrome.storage.local);
-api.useToken(() => mine.get());
-
-async function refreshBadge(): Promise<void> {
-  try {
-    api.forget();
-    const { day, n } = await api.freshCount();
-    await chrome.action.setBadgeBackgroundColor({ color: "#c2410c" });
-    await chrome.action.setBadgeTextColor?.({ color: "#ffffff" });
-    await chrome.action.setBadgeText({ text: n > 0 ? String(n) : "" });
-    await chrome.action.setTitle({ title: day ? `Nichedawn: ${n} new ${n === 1 ? "term" : "terms"} (${day})` : "Nichedawn" });
-  } catch {
-    // offline, the site is down or no account is connected: keep yesterday's badge, the next alarm tries again
-  }
-}
-
-function schedule(): void {
-  chrome.alarms.create(ALARM, { when: nextRefresh(Date.now(), REFRESH_UTC), periodInMinutes: 24 * 60 });
-}
 
 // The icon slides the panel in over the page (slide.ts). The press itself gives access to this one tab (activeTab), so installing asks for no
 // website. Where no panel can slide in, it opens the side panel, which on a store search shows the reading of the term.
@@ -52,10 +24,3 @@ chrome.runtime.onMessage.addListener((m, from) => { if (m === "shut" && from.tab
 chrome.tabs.onUpdated.addListener(async (id, change, tab) => {
   if (change.status === "complete" && tab.url && (await openTabs())[id] === new URL(tab.url).hostname) await run(id, tab.url, "keep").catch(() => {});
 });
-
-chrome.runtime.onInstalled.addListener(() => { schedule(); void refreshBadge(); });
-chrome.runtime.onStartup.addListener(async () => {
-  if (!(await chrome.alarms.get(ALARM))) schedule();
-  void refreshBadge();
-});
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === ALARM) void refreshBadge(); });

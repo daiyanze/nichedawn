@@ -87,8 +87,6 @@ export const listed = () => once("listed", async () => {
 export const here = (site: string) => once(`site:${site}`, () => json<SitePanel>(`/api/sites/here?s=${encodeURIComponent(site)}`));
 /** the terms the newest scan checked for the first time, and how many they are */
 export const fresh = () => once("new", () => json<NewAnswer>("/api/new"));
-/** only how many, for the badge */
-export const freshCount = async () => (await json<NewAnswer>("/api/new?count=1"));
 
 /** Does the site offer the instant check now? Asked once; when the site does not say, the button is there and the check itself answers. */
 export const checks = () => once("me", () => json<{ off?: string[] }>("/api/me")).then((m) => !m.off?.includes("check"), () => true);

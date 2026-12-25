@@ -5,7 +5,7 @@ import { ITEMS_SCHEMA, upsertSql } from "../src/backfill";
 import { details, HOSTS_MAX, manifest, parseItems } from "../src/cws";
 import { itemPage, type Db } from "../src/items";
 import type { DetailLine } from "../src/pipeline";
-import { detailsSql, parseDetails, removedSql, SCHEMA } from "../scripts/d1";
+import { detailsSql, parseDetails, removedSql, SCHEMA, STATEMENT_BYTES } from "../scripts/d1";
 import { around, changeText } from "../src/change";
 import { permRows, siteAccess } from "../web/lib/perms";
 import { zh } from "../web/shell/zh";
@@ -160,4 +160,23 @@ test("the page's words for permissions, sites and changes", () => {
   expect(zh("Version 1.0 to 1.1")).toBe("版本 1.0 改为 1.1");
   expect(zh("See the address and title of every tab")).toBe("查看每个标签页的地址和标题");
   expect(zh("needs Chrome 116 or later")).toBe("需要 Chrome 116 或更高版本");
+});
+
+test("no statement is longer than D1 takes, whatever the manifests ask for", () => {
+  const id = (n: number) => "a".repeat(29) + [n >> 8, (n >> 4) & 15, n & 15].map((x) => String.fromCharCode(97 + x)).join("");
+  const sites = (n: number) => Array.from({ length: n }, (_, i) => `https://a-rather-long-name-${i}.example.com/*`);
+  const lines = Array.from({ length: 120 }, (_, i) => ({ ...line({ hosts: sites(HOSTS_MAX) }), id: id(i) }));
+  lines.push({ ...line({ optional: sites(9000), related: ["it's"] }), id: id(300) });
+  const sql = detailsSql("2026-12-26", lines);
+  for (const s of sql) expect(Buffer.byteLength(s)).toBeLessThan(100_000);
+  expect(STATEMENT_BYTES).toBeLessThan(100_000);
+  const d = new Database(":memory:");
+  d.run(SCHEMA + ITEMS_SCHEMA);
+  d.run(sql.join("\n"));
+  const kept = d.query("SELECT id, hosts, optional FROM details").all() as { id: string; hosts: string; optional: string }[];
+  expect(kept.length).toBe(121);
+  expect(JSON.parse(kept.find((k) => k.id === id(5))!.hosts)).toEqual(sites(HOSTS_MAX));
+  const cut = JSON.parse(kept.find((k) => k.id === id(300))!.optional) as string[]; // so many sites that one row would be too long: the first of them
+  expect(cut).toEqual(sites(9000).slice(0, cut.length));
+  expect(cut.length).toBeGreaterThan(100);
 });

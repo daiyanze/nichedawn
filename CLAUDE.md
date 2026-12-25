@@ -21,6 +21,10 @@ mistake and its fix.
 - `bun run routes`: write web/routes.gen.ts again after adding or renaming a page in web/pages/.
 - `bun run release <major|minor|patch>`: start the next version (docs/operations.md, "Releases"). Only when a release is asked for; other changes leave the version and CHANGELOG.md alone.
 
+## English articles
+
+Before writing or rewriting an article in English (a blog post, a launch post), read [docs/writing/english.md](docs/writing/english.md) and follow its steps. It is Grant's own process, with the skills it uses beside it.
+
 ## Interface text
 
 - English in the code; Chinese in web/shell/zh.ts. A new phrase gets its Chinese there in the same change.

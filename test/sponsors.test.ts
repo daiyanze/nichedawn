@@ -99,6 +99,14 @@ describe("while it is closed", () => {
     expect(withSponsoring(landing, true)).toContain(link);
     expect(toZh(landing)).toContain(onlySponsoring('<li><a href="/app/sponsor">赞助我们</a></li>'));
   });
+  test("a database that does not answer takes no public page down: the links stay as they were", async () => {
+    const down = { LOGIN: "try", ACCOUNTS: { prepare: () => { throw new Error("D1 is down"); } } } as never;
+    expect(await isSponsoring(down)).toBe(false);
+    const { s, boss } = await open(false), now = Date.now();
+    await boss.ask("/api/admin/sponsor-prices", { body: { ...SPONSOR.first, on: true } });
+    s.raw.run("ALTER TABLE settings RENAME TO away");
+    expect(await isSponsoring(s.env, now + 3600_000)).toBe(true);
+  });
   test("nobody but an administrator can tell that it is there", async () => {
     const { s, boss, mia } = await open(false), nobody = s.browser();
     for (const b of [mia, nobody]) {

@@ -5,7 +5,7 @@
  */
 import { cp, mkdir, readdir, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { feedAlerts } from "../src/alerts";
 import { csv } from "../src/csv";
 import { devIndex } from "../src/devs";
@@ -113,7 +113,8 @@ for (const o of [...worker.outputs, ...web.outputs]) console.log(o.path.replace(
 
 if (existsSync(join(data, "index"))) {
   await cp(join(data, "index"), "public/data/index", { recursive: true });
-  if (existsSync(join(data, "runs"))) await cp(join(data, "runs"), "public/data/runs", { recursive: true });
+  // without what the re-read got: no page and no answer takes it, and at 70,000 extensions a day it passes the 25 MiB that Cloudflare takes in one file
+  if (existsSync(join(data, "runs"))) await cp(join(data, "runs"), "public/data/runs", { recursive: true, filter: (f) => basename(f) !== "refresh.csv" });
   const days = existsSync(join(data, "runs")) ? await readdir(join(data, "runs")) : [];
   console.log(`data: ${days.length} day(s) from ${data}`);
 

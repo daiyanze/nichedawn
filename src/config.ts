@@ -1,6 +1,6 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
 import { FEATURES } from "./features";
-import type { Caps, Feature, Limit, Limits, AlikeSet, NameSet, PortSet, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices } from "./me";
+import type { Caps, Feature, Limit, Limits, AlikeSet, ListSet, NameSet, PortSet, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices } from "./me";
 
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
@@ -286,8 +286,18 @@ export const WINS = {
 /** My extensions (mine.ts). free, pro: how many somebody can have there until the administrator saves others at /app/admin/limits, most: the highest number there. near: days between two launches that count as the same time. enough: fewer than this say nothing. */
 export const MINE = { free: 1, pro: 20, most: 100, near: 3, enough: 100 };
 
-/** The listing check (listing.ts). others: how many it compares with, out of `found` read. enough: of them, known in one part. nameMax, summaryMax: what Chrome takes (developer.chrome.com/docs/extensions/reference/manifest). */
-export const LISTING = { words: 6, term: 60, found: 60, others: 10, enough: 3, ratings: 5, staleDays: 180, nameMax: 75, summaryMax: 132 };
+/**
+ * The listing check (listing.ts, notes.ts) and the check of a draft (draft.ts). found: extensions read to pick the others from. nameMax, shortMax, summaryMax: what Chrome takes
+ * (developer.chrome.com/docs/extensions/reference/manifest). first: until an administrator saves others (listset.ts, /app/admin/listing). others: how many it compares
+ * with. enough: of them, known in one part. every: asking for every site stands out when fewer than this many percent of them do. few: the same for one permission.
+ * repeats: a word used more often in the description stands out; the store's rule on keyword spam says 5. slow, slowHosts: permissions that make a review longer, alone and with sites.
+ */
+export const LISTING = {
+  words: 6, term: 60, found: 60, ratings: 5, staleDays: 180, nameMax: 75, shortMax: 12, summaryMax: 132,
+  first: { others: 10, enough: 3, every: 50, few: 25, repeats: 5, slow: ["tabs", "downloads"], slowHosts: ["cookies", "webRequest"], off: [] } as ListSet,
+  floor: { others: 3, enough: 2, every: 1, few: 1, repeats: 2 },
+  top: { others: 20, enough: 20, every: 100, few: 100, repeats: 50, lines: 60 },
+};
 
 /**
  * The name check (naming.ts). shards: files of Chrome's names, perPart: Firefox's in one row of D1, most: letters that can be typed. letters: a name

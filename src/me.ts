@@ -1,4 +1,5 @@
 /** The shapes of the account answers, shared by the Worker (account.ts) and the pages. Types only. */
+import type { Side } from "./notes";
 
 /** See auth.ts. */
 export type LoginMode = "off" | "try" | "on";
@@ -81,9 +82,12 @@ export interface AlikePage { on: boolean; day: string; days: number; list: Recor
 
 /** POST /api/listing (listing.ts). read: the day of what is said about the extension itself; null for a draft. known: how many of the others have their languages, permissions and privacy policy read. */
 export interface ListingPage {
-  term: string; id: string | null; name: string; summary: string | null; read: string | null; known: number; notes: ListingNote[];
+  term: string; id: string | null; name: string; summary: string | null; read: string | null; known: number; enough: number; notes: ListingNote[];
   others: { id: string; name: string; summary: string | null; users: number; inName: boolean; inSummary: boolean; langs: number | null }[];
 }
+/** One of the others with all that is compared, and POST /api/listing without an item: the others alone, for a draft that stays in the browser. */
+export interface ListPeer extends Side { id: string; users: number }
+export interface ListPeers { term: string; words: string[]; others: ListPeer[] }
 /** One thing the check found. n of `of`: how many of the others do it; yes: whether this one does. mine, theirs: a number, and the middle one of theirs or the limit. */
 export interface ListingNote {
   id: "nameLong" | "noSummary" | "summaryLong" | "manifest" | "twins" | "name" | "summary" | "summaryShort" | "languages" | "sites" | "permissions" | "privacy" | "rating" | "updated";
@@ -174,6 +178,11 @@ export interface AdminPorts { set: PortSet; at: number | null; first: PortSet; f
 export interface NameSet { words: number; users: number; brands: string[] }
 /** /api/admin/names, as AdminPorts. top: the highest that can be set. */
 export interface AdminNames { set: NameSet; at: number | null; first: NameSet; floor: { words: number; users: number }; top: { words: number; users: number }; seconds: number }
+/** What the listing check goes by (listset.ts); the numbers are explained at LISTING in config.ts. off: rules of draft.ts that are not looked at. */
+export interface ListSet { others: number; enough: number; every: number; few: number; repeats: number; slow: string[]; slowHosts: string[]; off: string[] }
+/** /api/admin/listing, as AdminNames. */
+export interface AdminListing { set: ListSet; at: number | null; first: ListSet; floor: ListNumbers; top: ListNumbers; seconds: number }
+export type ListNumbers = Pick<ListSet, "others" | "enough" | "every" | "few" | "repeats">;
 /** What counts as a lookalike (alikeset.ts); the numbers are explained at ALIKE in config.ts. */
 export interface AlikeSet { on: boolean; days: number; words: number; alike: number; common: number; alikeCommon: number }
 /** /api/admin/alike, as AdminNames. count: extensions on people's lists, those with a new one like them, and how many such there are; null: the new ones are not listed yet. */

@@ -8,8 +8,9 @@ import { readUsers, SCHEMA } from "../scripts/d1";
 import { ITEMS_SCHEMA } from "../src/backfill";
 import { LIMITS, LISTING, MINE } from "../src/config";
 import type { Db } from "../src/items";
-import { cleanWords, notesOf, readPerms, uses, type Side } from "../src/listing";
-import type { ListingPage, MinePage } from "../src/me";
+import { cleanWords } from "../src/listing";
+import type { AdminListing, ListingPage, ListPeers, ListSet, MinePage } from "../src/me";
+import { comparison, notesOf, uses, type Side } from "../src/notes";
 import { MINE_SQL, standing } from "../src/mine";
 import { evidence, findTerms } from "../src/pipeline";
 import { REMOVED_SCHEMA } from "../src/removed";
@@ -124,7 +125,7 @@ describe("the list", () => {
 describe("the listing check", () => {
   const side = (over: Partial<Side> = {}): Side => ({ name: "Tab Sorter", summary: "Sorts the tabs of a window", langs: 5, perms: ["tabs"], hosts: [], mv: 3, privacy: true, rating: 4.5, ratings: 20, updated: day(10), ...over });
   const them = Array.from({ length: 4 }, () => side()), w = cleanWords("tab").words;
-  const states = (me: Side, others = them, twins = 0) => Object.fromEntries(notesOf(me, others, w, twins, Date.now()).map((n) => [n.id, n.state]));
+  const states = (me: Side, others = them, twins = 0, set: ListSet = LISTING.first) => Object.fromEntries(notesOf(me, others, w, twins, set, Date.now()).map((n) => [n.id, n.state]));
   test("the words of a term, in any script", () => {
     expect(cleanWords(" GPT-6.1  Export ").words).toEqual(["gpt", "6.1", "export"]);
     expect(cleanWords("翻译").words).toEqual(["翻译"]);
@@ -132,12 +133,6 @@ describe("the listing check", () => {
     expect(uses("A table", ["tab"])).toBe(false);
     expect(uses("划词翻译", ["翻译"])).toBe(true);
     for (const bad of ["", "a", "a b c d e f g"]) expect(() => cleanWords(bad)).toThrow();
-  });
-  test("permissions by name or from a manifest", () => {
-    expect(readPerms(" ")).toBeNull();
-    expect(readPerms("tabs, storage\nhttps://x.test/*")).toEqual({ perms: ["tabs", "storage"], hosts: ["https://x.test/*"], mv: null });
-    expect(readPerms('{ "manifest_version": 3, "permissions": ["tabs"], "content_scripts": [{ "matches": ["<all_urls>"] }] }')).toEqual({ perms: ["tabs"], hosts: ["<all_urls>"], mv: 3 });
-    expect(() => readPerms("{ nope")).toThrow();
   });
   test("like the others: nothing to do", () => expect(new Set(Object.values(states(side())))).toEqual(new Set(["ok"])));
   test("what stands out, and what Chrome does not take", () => {
@@ -148,27 +143,44 @@ describe("the listing check", () => {
     expect(states(side({ langs: 1 }), them.map((x, i) => (i > 1 ? { ...x, langs: null, perms: null } : x)))).not.toHaveProperty("languages");
     expect(states(side(), them.slice(0, 2))).toEqual({});
   });
-  test("a draft is sent in the body, compared with the biggest, and counted as a use", async () => {
+  test("what counts as few is set by the administrator", () => {
+    const me = side({ perms: ["history"], hosts: ["<all_urls>"] }), others = them.map((x, i) => (i ? x : { ...x, perms: ["history"], hosts: ["<all_urls>"] }));
+    expect(states(me, others)).toMatchObject({ sites: "look", permissions: "ok" });
+    expect(states(me, others, 0, { ...LISTING.first, every: 25, few: 30 })).toMatchObject({ sites: "ok", permissions: "look" });
+    expect(states(me, others, 0, { ...LISTING.first, enough: 5 })).toEqual({});
+  });
+  test("for a draft only the term is sent, and the biggest come back to be compared with", async () => {
     const t = start();
     for (const [i, c] of [...("bcde")].entries()) t.put(id(c), `Tab Tool ${i}`, 1000 * (i + 1), 300, { summary: "For tabs" });
     t.put(id("f"), "Table maker", 9e6);
     const ask = (b: object) => t.ann.ask("/api/listing", { body: b });
-    const draft = { term: "tab", name: "My window helper", summary: "Sorts tabs", langs: "", perms: "" };
-    expect((await ask(draft)).status).toBe(401);
+    expect((await ask({ term: "tab" })).status).toBe(401);
     await t.ann.byCode("ann@x.test");
     t.s.rows("INSERT INTO settings (key, value, at) VALUES ('rules', ?, 1)", JSON.stringify({ on: true, features: LIMITS.first }));
-    const r = (await (await ask(draft)).json()) as ListingPage;
+    const mine = side({ name: "My window helper", summary: "Sorts tabs", langs: 2, privacy: null, rating: null });
+    const see = (r: ListPeers) => comparison(mine, r.others, { term: r.term, words: r.words, id: null, read: null, twins: 0 }, LISTING.first, Date.now());
+    const r = (await (await ask({ term: "tab" })).json()) as ListPeers;
     expect(r.others.map((x) => x.users)).toEqual([4000, 3000, 2000, 1000, 50]);
-    expect(r.notes.find((n) => n.id === "name")).toEqual({ id: "name", state: "look", yes: false, n: 5, of: 5 });
-    expect(r.read).toBeNull();
-    // what the page says when languages and permissions are left out
-    expect([r.known, r.notes.some((n) => n.id === "languages")]).toEqual([0, false]);
+    expect(see(r).notes.find((n) => n.id === "name")).toEqual({ id: "name", state: "look", yes: false, n: 5, of: 5 });
+    // what the page says when the scan has not read languages and permissions
+    expect([see(r).known, see(r).notes.some((n) => n.id === "languages")]).toEqual([0, false]);
     for (const c of "bcd") t.d.query("INSERT INTO details (id, langs, perms, hosts, read) VALUES (?, 9, '[]', '[]', ?)").run(id(c), day(0));
-    const full = (await (await ask({ ...draft, langs: "2" })).json()) as ListingPage;
+    const full = see((await (await ask({ term: "tab" })).json()) as ListPeers);
     expect([full.known, full.notes.find((n) => n.id === "languages")]).toEqual([3, { id: "languages", state: "look", mine: 2, theirs: 9, of: 3 }]);
-    // a check that did not happen is no use
-    expect((await ask({ term: "tab" })).status).toBe(400);
+    // a check that did not happen is no use, and neither is reading the conditions
+    expect((await ask({ term: "" })).status).toBe(400);
+    expect(await t.ann.json<ListSet>("/api/listing/set")).toEqual(LISTING.first);
     expect(t.s.rows<object>("SELECT feature, n FROM feature_uses")).toEqual([{ feature: "listing", n: 2 }]);
+  });
+  test("an administrator sets the conditions", async () => {
+    const t = start(), boss = t.s.browser(), AT = "/api/admin/listing", set: ListSet = { ...LISTING.first, others: 3, slow: ["tabs", " tabs", ""], off: ["privacy", "gone"] };
+    for (const [i, c] of [...("bcde")].entries()) t.put(id(c), `Tab Tool ${i}`, 1000 * (i + 1));
+    await boss.byCode("boss@x.test"); await t.ann.byCode("ann@x.test");
+    expect((await t.ann.ask(AT, { body: set })).status).toBeGreaterThanOrEqual(403);
+    for (const bad of [{ others: 99 }, { enough: 4 }, { slow: ["<all_urls>"] }, { slowHosts: "x" }, { off: null }, { every: 1.5 }]) expect((await boss.ask(AT, { body: { ...set, ...bad } })).status, JSON.stringify(bad)).toBe(400);
+    expect(await boss.json<AdminListing>(AT)).toMatchObject({ at: null, set: LISTING.first });
+    expect(await boss.json<AdminListing>(AT, { body: set })).toMatchObject({ at: expect.any(Number), set: { others: 3, slow: ["tabs"], off: ["privacy"] } });
+    expect(((await (await t.ann.ask("/api/listing", { body: { term: "tab" } })).json()) as ListPeers).others).toHaveLength(3);
   });
   test("one in the store is not compared with itself; the scan's reading stands in when the store does not answer", async () => {
     const t = start(() => new Response("", { status: 429 }));

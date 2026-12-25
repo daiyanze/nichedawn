@@ -165,6 +165,23 @@ export const PORT_EDGE_WORDS = ["a", "an", "the", "for", "to", "from", "of", "in
 
 export const PORT = { minChromeUsers: 1000, low: { firefox: 100 } as Record<string, number>, termsPerQuery: 25, itemsPerPage: 20_000, listMax: 500 };
 
+/** The other way (portins.ts): extensions people use on Firefox while Chrome has none like them. */
+export const PORT_IN = {
+  minUsers: 1000, // on Firefox, and what a Chrome extension that does the same must have to count as one people use
+  chromeUsers: 100, // a Chrome extension with fewer does not count as having the name
+  rare: 60, // a word in fewer Chrome names than this can be a product's own name
+  alike: 0.35, // from here (0 to 1) two descriptions are taken as the same job; read off the list of 2026-12-25 by hand
+  near: 0.25, // from here the nearest one is worth showing
+  summary: 250, // letters of a description that are compared
+  /** besides OFF_LIMITS: ways round a paywall or a block, shopping rewards, extensions that only change the search engine, the browser half of an antivirus, and what its maker gave up */
+  off: ["paywall", "deprecated", "web protection", "unblock", "widevine", "cashback", "cash back", "coupon", "web search", "search engine", "sponsored search", "default search", "suchmaschine", "suchanfragen", "votre recherche google"],
+  /** user script managers: Chrome has those under other names (Tampermonkey, Violentmonkey) */
+  skip: ["greasemonkey", "firemonkey"],
+  perPage: 20_000,
+  minFirefox: 1500, minChrome: 40_000, // fewer than this to compare = an incomplete read, the run fails
+  listMax: 500,
+};
+
 /** Login (auth.ts). How many codes go out to everybody in a day is set by the administrator: LIMITS.caps. */
 export const LOGIN = {
   sessionDays: 30,

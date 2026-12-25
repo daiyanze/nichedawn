@@ -238,6 +238,19 @@ const PHRASES: Record<string, string> = {
   "None yet: the other stores are compared after the next daily read.": "还没有：下一次每日读取之后才会对照其他商店。",
   "Terms of the latest Chrome scan whose biggest Chrome extension has 1,000 users or more, while another browser's store has no extension with the term, or none with 100 users.":
     "最近一次 Chrome 扫描里的词：Chrome 上最大的插件已有 1,000 以上用户，而另一个浏览器的商店里没有带这个词的插件，或没有一个到 100 用户。",
+  "Missing on Firefox": "Firefox 上缺的", "Missing on Chrome": "Chrome 上缺的", "Store": "商店",
+  "Firefox extension": "Firefox 插件", "to port it": "移植要做的", "nearest on Chrome": "Chrome 上最接近的",
+  "Same permissions": "权限相同", "Rewrite blocking": "重写拦截部分",
+  "Rewrite blocking: it stops or changes requests as they happen. Chrome allows that only through rules set beforehand (declarativeNetRequest).":
+    "重写拦截部分：这类插件会实时拦下或改动网络请求，Chrome 只允许用事先写好的规则来做（declarativeNetRequest）。",
+  "None yet: the two stores are compared after the next daily read.": "还没有：下一次每日读取之后才会比较两个商店。",
+  "Extensions with 1,000 users or more on Firefox, while Chrome has none of that name and none with 1,000 users that describes itself alike. Each is a lead: search the Chrome store for what it does before you build.":
+    "Firefox 上有 1,000 以上用户的插件，Chrome 上没有同名的，1,000 用户以上的插件里也没有简介相近的。这些只是线索，动手前先到 Chrome 商店按功能搜一遍。",
+  "Missing on Firefox: the other store's extensions are matched on the words of the term, in the name or the summary. Firefox is read whole once a day from Mozilla's add-ons API.":
+    "Firefox 上缺的：按关键词里的词去匹配那边插件的名称或简介。每天从 Mozilla 的插件接口完整读取一次 Firefox。",
+  "Missing on Chrome: left out are extensions that need what Chrome does not have (containers, themes, a program on the computer), downloaders, VPNs and other restricted categories, and names without Latin letters, which cannot be compared.":
+    "Chrome 上缺的：不列需要 Chrome 没有的能力（容器标签页、改主题）或要装电脑程序的插件，也不列下载器、VPN 等受限类别。名称里没有拉丁字母的没法比较，也不列。",
+  "Find what only Firefox has": "找出只有 Firefox 有的",
   "Today": "今日", "Explore": "探索", "This week": "本周", "Check an idea": "查一个想法",
   "Keyword trends": "关键词走势", "Publishers": "发布者", "Track record": "战绩", "Wins": "成果",
   "Alerts and data": "提醒与数据", "Scan log": "扫描记录", "User Manual": "说明书", "Blog": "博客", "Menu": "菜单", "Pages": "页面",
@@ -1386,6 +1399,7 @@ const RULES: Rule[] = [
   [/^([\d,]+) terms, ([\d,]+) extensions$/, (m) => `${m[1]} 个词，${m[2]} 个插件`],
   [/^left the store (\d{4}-\d\d-\d\d)$/, (m) => `${m[1]} 已下架`],
   [/^Publisher name (.+) to (.+)$/, (m) => `发布者名称 ${m[1]} 改为 ${m[2]}`],
+  [/^([\d,]+) extensions, read (\S+)$/, (m) => `${m[1]} 个插件，读取于 ${m[2]}`],
   [/^([\d,]+) open, other stores read (\S+)$/, (m) => `${m[1]} 个空位，其他商店读取于 ${m[2]}`],
   // the home page (/)
   [/^The latest scan by early score, ([\d,]+) checked$/, (m) => `最近一次扫描，按早期分排序，共查了 ${m[1]} 个`],

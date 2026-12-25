@@ -1,6 +1,6 @@
 name: firefox
 # Daily at 07:30 JST, after the Chrome scan (06:00 JST): read every Firefox extension from Mozilla's add-ons API into D1
-# and compare the scan's terms with them (scripts/firefox.ts). About 2,700 requests, one at a time, under an hour.
+# and compare the scan's terms with them (scripts/firefox.ts), then list the big ones that Chrome has nothing like (scripts/portins.ts). About 2,700 requests, one at a time, under an hour.
 on:
   schedule:
     - cron: "30 22 * * *"
@@ -28,6 +28,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Read Firefox and compare the terms
         run: bun run firefox ${{ inputs.terms_only && '--terms-only' || '' }}
+      - name: Find what only Firefox has
+        run: bun run portins
       - name: Write down this run
         # for the admin pages (scripts/ran.ts); a problem here is not a problem of the run
         if: always() && env.CLOUDFLARE_API_TOKEN != ''

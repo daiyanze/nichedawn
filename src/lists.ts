@@ -9,6 +9,7 @@ import type { Alert } from "./alerts";
 import { LIST } from "./config";
 import type { Dev } from "./devs";
 import type { ItemHit } from "./items";
+import type { PortIn, PortIns } from "./portins";
 import type { Replay, ReplayRow } from "./replay";
 import { categoryWords, SIGNAL_KINDS, type Signal, type SignalKind, type Signals } from "./signals";
 import { STORE_LABEL, type Ports, type TermStore } from "./stores";
@@ -55,6 +56,12 @@ const PORT_COLS: Cols<TermStore> = {
   n: ["num", (r) => r.n], leader: ["text", (r) => r.leader], users: ["num", (r) => r.leader_users ?? 0],
 };
 export const portsPage = async ({ day, rows }: Ports, p: URLSearchParams): Promise<PortsAnswer> => ({ ...(await listPage(rows, PORT_COLS, p, "chrome")), day });
+
+export interface PortInsAnswer extends ListAnswer<PortIn> { day: string | null }
+const PORT_IN_COLS: Cols<PortIn> = {
+  name: ["text", (r) => `${r.name} ${r.summary}`], users: ["num", (r) => r.users], rating: ["num", (r) => r.rating], updated: ["date", (r) => r.updated], way: ["cat", (r) => r.way], near: ["text", (r) => r.near],
+};
+export const portInsPage = async ({ day, rows }: PortIns, p: URLSearchParams): Promise<PortInsAnswer> => ({ ...(await listPage(rows, PORT_IN_COLS, p, "users")), day });
 
 /** `counts`: how many extensions show each sign. */
 export interface SignalsAnswer extends ListAnswer<Signal> { day: string; kind: SignalKind; counts: Record<SignalKind, number> }

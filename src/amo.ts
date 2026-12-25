@@ -97,11 +97,11 @@ export async function readAll(page: (from: string, to: string, n: number) => Pro
 
 export class Throttled extends Error {}
 
-/** The API's page fetcher: one request at a time, AMO.delayMs apart, waiting out a short "throttled" answer. */
-export function amoPages(fetcher: typeof fetch = fetch, sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))) {
+/** The API's page fetcher: one request at a time, AMO.delayMs apart, waiting out a short "throttled" answer. With a `query` it reads that search and no range of days. */
+export function amoPages(fetcher: typeof fetch = fetch, sleep = (ms: number) => new Promise((r) => setTimeout(r, ms)), query?: string) {
   let last = 0;
   return async (from: string, to: string, n: number): Promise<Page | null> => {
-    const url = `${AMO.base}?type=extension&sort=created&page_size=${AMO.pageSize}&created__gte=${from}&created__lt=${to}&page=${n}`;
+    const url = `${AMO.base}?type=extension&${query ?? `sort=created&created__gte=${from}&created__lt=${to}`}&page_size=${AMO.pageSize}&page=${n}`;
     for (let t = 1; t <= AMO.tries; t++) {
       const wait = last + AMO.delayMs - Date.now();
       if (wait > 0) await sleep(wait);

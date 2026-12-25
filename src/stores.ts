@@ -9,6 +9,7 @@ import { toks } from "./check";
 import { OFF_LIMITS, PORT, PORT_EDGE_WORDS, WATCH_TERMS } from "./config";
 import { has } from "./judge";
 import type { Db } from "./items";
+import { PORT_INS_SCHEMA } from "./portins";
 
 export const STORES = ["firefox"] as const;
 export type StoreName = (typeof STORES)[number];
@@ -21,6 +22,7 @@ CREATE TABLE IF NOT EXISTS term_stores (day TEXT, term TEXT, store TEXT, n INTEG
   first TEXT, chrome_users INTEGER, verdict TEXT, open INTEGER, PRIMARY KEY (day, term, store));
 CREATE INDEX IF NOT EXISTS term_stores_term ON term_stores (term, store, day);
 CREATE INDEX IF NOT EXISTS term_stores_open ON term_stores (store, day, open);
+${PORT_INS_SCHEMA}
 `;
 
 const lit = (v: unknown) =>

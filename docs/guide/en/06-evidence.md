@@ -29,7 +29,7 @@ New listings and Left the store take a window of days, Rising an order; they app
 <!--/off-->
 
 <!--on extension-->
-Click an extension for its own page: its store details and the user counts kept for it over time. When it has far fewer ratings than extensions of its size usually do, a line gives both figures. It is no sign of anything by itself: extensions that a company or a school installs for people have few ratings too.
+Click an extension for its own page: its store details and the user counts kept for it over time. When it has far fewer ratings than extensions of its size usually do, two bars hold its count against their median. It is no sign of anything by itself: extensions that a company or a school installs for people have few ratings too.
 <!--/on-->
 <!--/on-->
 

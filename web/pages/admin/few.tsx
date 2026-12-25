@@ -44,8 +44,8 @@ export default async function fewConditionsPage() {
     }}</p>,
     <div class="adlist adports"><table class="adlimits adprices"><thead><tr><th>Condition</th><th>Number</th></tr></thead>
       <tbody>{() => { filled.value; return <>
-        <tr><td colspan="2"><b>Show the line about few ratings</b><span class="meta">On the page of the extension, and under its name on the page of a term</span>
-          <label class="adsw"><input type="checkbox" role="switch" aria-label="Show the line about few ratings" checked={draft.peek().on} onChange={(e: Event) => put({ on: (e.target as HTMLInputElement).checked })} />
+        <tr><td colspan="2"><b>Show the comparison</b><span class="meta">On the page of the extension, and under its rating on the page of a term</span>
+          <label class="adsw"><input type="checkbox" role="switch" aria-label="Show the comparison" checked={draft.peek().on} onChange={(e: Event) => put({ on: (e.target as HTMLInputElement).checked })} />
             <span>{() => (draft.value.on ? "Shown" : "Hidden")}</span></label></td></tr>
         <Row of="users" unit="users" name="It has at least" what={`From ${fmt(floor.users)}`} />
         <Row of="share" unit="%" name="Its ratings against the median, at most" what={`From ${floor.share} to ${top.share}. The median of the extensions with half to twice its users`} />
@@ -59,8 +59,8 @@ export default async function fewConditionsPage() {
       {() => save.error.value && <p class="ferr" role="alert">{save.error.value}</p>}
     </div>,
     <ul class="adlimfoot meta">
-      <li>{`A saved change holds within ${page.peek().seconds} seconds. A page somebody has open or opened before can keep the old line for an hour`}</li>
-      <li>The line never changes the call or the score of a term</li>
+      <li>{`A saved change holds within ${page.peek().seconds} seconds. A page somebody has open or opened before can keep the old one for an hour`}</li>
+      <li>The comparison never changes the call or the score of a term</li>
     </ul>,
   );
 }

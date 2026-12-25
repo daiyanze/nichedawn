@@ -136,10 +136,11 @@ const PHRASES: Record<string, string> = {
   "Up to 5 extensions side by side. Each set of them is one": "最多 5 个插件并排对比，每换一组算一次",
   // few ratings for many users (src/few.ts, admin/few.tsx)
   "Few ratings are common when a company or a school installs an extension for people, or when it comes with other software.": "公司或学校统一安装的插件，以及随其他软件一起安装的插件，评分通常都很少。",
-  "Few ratings": "评分偏少", "Set when ratings are few": "设置怎样算评分偏少", "Show the line about few ratings": "显示评分偏少的说明", "On the page of the extension, and under its name on the page of a term": "显示在插件页，以及词页上插件名的下面",
+  "Its ratings": "它的评分数", "Median at similar users": "用户数相近的中位数", "Few is usual for": "评分少常见于", "Company installs": "公司统一安装", "School installs": "学校统一安装", "Bundled software": "随其他软件安装", "What is compared": "和什么比",
+  "Few ratings": "评分偏少", "Set when ratings are few": "设置怎样算评分偏少", "Show the comparison": "显示评分对比", "On the page of the extension, and under its rating on the page of a term": "显示在插件页，以及词页上它的评分下面",
   "Shown": "显示", "Hidden": "不显示", "It has at least": "用户数至少", "Its ratings against the median, at most": "评分数最多是中位数的多少", "The median is taken from at least": "算中位数至少要有多少个插件",
-  "With fewer of its size in its category, the whole store is used. With fewer there too, nothing is said": "同类别里规模相近的不够时，改用全商店。全商店也不够时，不显示说明",
-  "Nothing is counted yet: the figures come with the next update of the site": "还没有统计：数字会随网站下一次更新生成", "The line never changes the call or the score of a term": "这条说明不影响关键词的判定和分数",
+  "With fewer of its size in its category, the whole store is used. With fewer there too, nothing is said": "同类别里规模相近的不够时，改用全商店。全商店也不够时，不显示",
+  "Nothing is counted yet: the figures come with the next update of the site": "还没有统计：数字会随网站下一次更新生成", "The comparison never changes the call or the score of a term": "这个对比不影响关键词的判定和分数",
   // lookalikes (web/components/alike.tsx, admin/alike.tsx)
   "Lookalikes": "相似插件", "1 new extension looks much like it": "有 1 个新插件和它很像", "Not a copy": "不是仿冒", "Open in the store": "在商店打开", "1 word apart": "差 1 个词",
   "How to report a copy": "怎么举报仿冒", "Compare the two pages in the store. A similar name alone breaks no rule": "先在商店里对比两个页面。只是名字相近不算违规",
@@ -1290,11 +1291,11 @@ const dated = (text: string, to: Rule[1]): Rule => [new RegExp(`^${text.replaceA
 const RULES: Rule[] = [
   // few ratings
   [/^(No|[\d,]+) ratings? for ([\d,]+) users\. The ([\d,]+) extensions in (its category|the store) with ([\d,]+) to ([\d,]+) users have a median of ([\d,]+)\.$/, (m) => `${m[2]} 个用户，${m[1] === "No" ? 0 : m[1]} 个评分。${m[4] === "the store" ? "全商店" : "同类别"}用户数在 ${m[5]} 到 ${m[6]} 之间的插件有 ${m[3]} 个，评分数的中位数是 ${m[7]}。`],
-  [/^(No|[\d,]+) ratings?, the median of ([\d,]+) of its size in (its category|the store) is ([\d,]+)$/, (m) => `${m[1] === "No" ? 0 : m[1]} 个评分，${m[3] === "the store" ? "全商店" : "同类别"}规模相近的 ${m[2]} 个插件中位数是 ${m[4]}`],
+  [/^median ([\d,]+)$/, (m) => `中位数 ${m[1]}`],
   [/^([\d,]+) extensions in the store have few ratings( with these changes)?$/, (m) => `${m[2] ? "改后，" : ""}全商店有 ${m[1]} 个插件评分偏少`],
   [/^From ([\d,]+)$/, (m) => `最低 ${m[1]}`],
   [/^From (\d+) to (\d+)\. The median of the extensions with half to twice its users$/, (m) => `${m[1]} 到 ${m[2]}。中位数取自用户数是它一半到两倍的插件`],
-  [/^A saved change holds within (\d+) seconds\. A page somebody has open or opened before can keep the old line for an hour$/, (m) => `保存后 ${m[1]} 秒内生效。已经打开或打开过的页面，最多一小时内可能还是旧的说明`],
+  [/^A saved change holds within (\d+) seconds\. A page somebody has open or opened before can keep the old one for an hour$/, (m) => `保存后 ${m[1]} 秒内生效。已经打开或打开过的页面，最多一小时内可能还是旧的`],
   // lookalikes
   [/^([\d,]+) new extensions look much like it$/, (m) => `有 ${m[1]} 个新插件和它很像`],
   [/^No extension launched in the last (\d+) days looks much like it$/, (m) => `最近 ${m[1]} 天上线的插件里没有和它很像的`],

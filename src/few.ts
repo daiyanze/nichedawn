@@ -1,5 +1,5 @@
 /**
- * Extensions with many users and far fewer ratings than others of their size: a line of figures on the pages of a term and of an extension.
+ * Extensions with many users and far fewer ratings than others of their size: their figures on the pages of a term and of an extension.
  * It says nothing about why. Extensions that a company or a school installs for people have few ratings as a rule, and most of those found are
  * such ones, so nothing here may call a count wrong, and no call or score uses it.
  *
@@ -62,9 +62,7 @@ export const countFew = (file: FewFile, set: FewSet) => Object.keys(file).filter
 
 const n = (v: number) => v.toLocaleString("en-US");
 const has = (f: Few) => (f.ratings ? `${n(f.ratings)} ${f.ratings === 1 ? "rating" : "ratings"}` : "No ratings");
-/** The figures in full, for the extension's own page. */
+/** The figures in full, behind the drawing (web/components/few.tsx). */
 export const fewSays = (f: Few) => `${has(f)} for ${n(f.users)} users. The ${n(f.n)} extensions in ${f.store ? "the store" : "its category"} with ${n(f.users / 2)} to ${n(f.users * 2)} users have a median of ${n(f.median)}.`;
-/** The same for a row of a table that shows the users already. */
-export const fewShort = (f: Few) => `${has(f)}, the median of ${n(f.n)} of its size ${f.store ? "in the store" : "in its category"} is ${n(f.median)}`;
 /** Goes wherever the figures go. */
 export const FEW_WHY = "Few ratings are common when a company or a school installs an extension for people, or when it comes with other software.";

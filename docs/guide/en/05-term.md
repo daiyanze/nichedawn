@@ -16,7 +16,7 @@ Click any term to open its page. Everything on it is about one term.
   - **Must have**: words rivals put next to the term in their names, the features people expect to find.
   - **Beat the leader on**: weak points of the biggest extension, read off its store page.
   - **Careful**: what can get an extension for this term rejected, broken or stuck.
-- **Who is there**: the extensions that have the term in their name or summary, biggest first, with users, rating and launch date. When one has far fewer ratings than extensions of its size usually do, the figures stand under its name. The call does not use them. Extensions that a company or a school installs for people have few ratings too.
+- **Who is there**: the extensions that have the term in their name or summary, biggest first, with users, rating and launch date. When one has far fewer ratings than extensions of its size usually do, a small bar under its rating holds its count against their median, and the marks below the table name where few ratings are usual. The call does not use them.
 
 > [!NOTE]
 > Store reviews are not read. Weak points come from what the store page itself shows: the rating and how many people gave one, the last update, and whether the leader has a website.

@@ -20,7 +20,7 @@ function Against({ f, store }: { f: Fate; store?: StoreFate | null }) {
       <tr class={{ whole }}>
         <td>{label}</td>
         <td class="share"><div aria-hidden="true">{ks.map((k, i) => (k ? <i class={`g${i}`} style={`flex:${k}`}></i> : null))}</div></td>
-        {ks.map((k) => <td>{share(k, all)}</td>)}
+        {ks.map((k, i) => <td><i class={`g${i}`}></i>{share(k, all)}</td>)}
       </tr>
     );
   };

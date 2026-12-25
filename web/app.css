@@ -524,13 +524,14 @@ form.grow{flex:1 1 320px}
 .rsub{max-width:none}
 .rname{display:flex;align-items:center;gap:8px;max-width:20rem}.rname a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rname .ico{flex:none}
 .rbars td.meta{white-space:nowrap}
-/* how earlier ones did: this term against the whole store */
-#fate{padding:16px;line-height:20px}#fate p{margin:0}#fate .why{font-weight:500;color:var(--text-primary)}#fate .meta{margin-top:12px}
+/* how earlier ones did: this term against the whole store. Narrow at any width, the shares right under their bar, so that nothing has to be kept in mind across the page */
+#fate{padding:16px;line-height:20px}#fate>*{max-width:560px}#fate p{margin:0}#fate .why{font-weight:500;color:var(--text-primary);text-wrap:pretty}#fate .meta{margin-top:16px}
 #fate .g0{--k:var(--axis)}#fate .g1{--k:color-mix(in srgb,var(--series-1) 48%,var(--surface-2))}#fate .g2{--k:var(--series-1)}
-.fate{width:100%;border-collapse:collapse;margin-top:12px}.fate tr:hover td{background:none}.fate :is(th,td){height:28px;padding:0 0 0 24px;border:0;white-space:nowrap;text-align:right;font-weight:400;font-variant-numeric:tabular-nums}.fate th{position:static;box-shadow:none;background:none;color:var(--text-secondary)}.fate :is(th,td):first-child{padding-left:0;text-align:left}
-.fate thead i{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:2px;background:var(--k)}.fate tbody tr:first-child td{font-weight:500}.fate tbody tr:first-child td:first-child{font-weight:400}.fate .whole td{color:var(--text-secondary)}
-.fate .share{width:100%}.fate .share>div{display:flex;gap:2px;height:16px;border-radius:3px;overflow:hidden}.fate .share i{min-width:3px;background:var(--k)}
-@media (max-width:640px){.fate,.fate :is(thead,tbody){display:block}.fate tr{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px;margin-top:12px}.fate :is(th,td){height:auto;padding:0;text-align:left}.fate thead :is(th:first-child,th.share){display:none}.fate thead th{font-size:12px;line-height:16px;white-space:normal;word-break:keep-all}.fate thead i{margin-right:4px}.fate td:first-child,.fate td.share{grid-column:1/-1;width:auto}}
+.fate,.fate :is(thead,tbody){display:block}.fate{margin-top:16px}.fate tr{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px}.fate tbody tr{margin-top:12px}.fate tr:hover td{background:none}
+.fate :is(th,td){padding:0;border:0;height:auto;text-align:left;font-weight:400;font-variant-numeric:tabular-nums}.fate th{position:static;box-shadow:none;background:none;color:var(--text-secondary);white-space:normal;word-break:keep-all}.fate thead :is(th:first-child,th.share){display:none}.fate td:is(:first-child,.share){grid-column:1/-1;width:auto}
+.fate :is(th,td)>i{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:2px;background:var(--k)}.fate tbody tr:first-child td{font-weight:500}.fate .whole td{color:var(--text-secondary)}
+.fate .share>div{display:flex;gap:2px;height:16px;border-radius:3px;overflow:hidden}.fate .share div i{min-width:3px;background:var(--k)}
+@media (max-width:640px){.fate thead th{font-size:12px;line-height:16px}.fate thead th>i{margin-right:4px}}
 @media (max-width:640px){.rbars td:nth-child(5){display:none}.rbar{width:30%}.rstats{gap:12px 24px}}
 /* ---- the footer: under every page, one line: the small print on the left, three links on the right (the landing page has its own, in columns: web/landing/landing.css) */
 .foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding:16px 0 20px;border-top:1px solid var(--line);color:var(--text-secondary);font-size:12px}

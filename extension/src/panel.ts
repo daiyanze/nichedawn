@@ -192,16 +192,9 @@ function horizon(p: Beside): HTMLElement | null {
   return h("section", {}, top, chart, h("div", { class: "scale sub", "aria-hidden": "true" }, ...f.n.map((_, i) => h("i", {}, [10, 1e3, 1e5, 1e7].includes(STEPS[i]!) ? (STEPS[i] === 10 ? W.usersN("10") : compact(STEPS[i]!, L)) : null))));
 }
 
-/** Extensions with their users, each leading to its store page, where the panel goes on to it. `self` is the one being looked at, put where it belongs among them. */
-function peers(list: Peer[], self?: { name: string; users: number }): HTMLElement {
-  const rows = list.map((y) => { const w = weak(y); return { users: y.users ?? 0, el: h("li", {},
-    out(`https://chromewebstore.google.com/detail/${y.id}`, h("span", { translate: "no", title: y.name }, y.name)), h("span", { class: "n" }, y.users === null ? "–" : compact(y.users, L)), w ? h("span", { class: "sub" }, w) : null) }; });
-  if (self) {
-    const at = rows.findIndex((r) => r.users < self.users);
-    rows.splice(at < 0 ? rows.length : at, 0, { users: self.users, el: h("li", { class: "self", "aria-current": "true" }, h("span", { class: "nm", translate: "no" }, self.name), h("span", { class: "n" }, compact(self.users, L))) });
-  }
-  return h("ul", { class: "peers" }, ...rows.map((r) => r.el));
-}
+/** Extensions with their users, each leading to its store page, where the panel goes on to it. */
+const peers = (list: Peer[]) => h("ul", { class: "peers" }, ...list.map((y) => { const w = weak(y); return h("li", {},
+  out(`https://chromewebstore.google.com/detail/${y.id}`, h("span", { translate: "no", title: y.name }, y.name)), h("span", { class: "n" }, y.users === null ? "–" : compact(y.users, L)), w ? h("span", { class: "sub" }, w) : null); }));
 const part = (title: string, ...body: Kid[]) => h("section", {}, h("h2", {}, title), ...body);
 /** A list with its users: the word stands once, above the numbers. */
 const counted = (title: string, list: HTMLElement) => h("section", {}, h("div", { class: "hrow" }, h("h2", {}, title), h("span", { class: "sub" }, W.users)), list);
@@ -228,13 +221,12 @@ const reads = (a: NonNullable<Beside["access"]>): Kid[] => a.all ? [W.readsAll] 
 function itemView(p: Beside): HTMLElement {
   const x = p.item, rated = p.ratings.filter((y) => y.rating !== null), first = rated[0], last = rated.at(-1), age = x.created ? since(x.created) : 0, a = p.access;
   const turn = first && last && Math.abs(last.rating! - first.rating!) >= 0.05 ? last.rating! - first.rating! : 0, pace = p.latest && age >= 7 ? p.latest.users / age : 0;
-  // its own row among the similar names says which one this is, and so does the store page beside it
-  const listed = !!p.similar.length && !!p.latest;
   const row = (label: string, ...value: Kid[]) => [h("dt", {}, label), h("dd", {}, ...value)];
+  // the store page beside it has the name in large type: here it is for screen readers, unless there is no place to open with
   return h("article", { class: "item" },
-    h("div", { class: listed && !p.gone ? "head unseen" : "head" }, h("h1", { translate: "no", title: x.name }, x.name), p.gone ? h("p", { class: "gone" }, `${W.gone} ${p.gone}`) : null),
+    h("div", { class: p.rank && !p.gone ? "head unseen" : "head" }, h("h1", { translate: "no", title: x.name }, x.name), p.gone ? h("p", { class: "gone" }, `${W.gone} ${p.gone}`) : null),
     horizon(p),
-    p.similar.length ? counted(W.similar, peers(p.similar, p.latest ? { name: x.name, users: p.latest.users } : undefined)) : null,
+    p.similar.length ? counted(W.similar, peers(p.similar)) : null,
     p.words.length ? part(W.words, h("ul", { class: "words" }, ...p.words.map((k) => h("li", {}, h("span", { translate: "no" }, k.term), h("span", { class: "sub" }, W.shared(num(k.names, L), num(k.recent, L))))))) : null,
     h("dl", { class: "rest" },
       ...(a ? row(W.reads, ...reads(a)) : []),

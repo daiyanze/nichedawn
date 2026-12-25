@@ -125,10 +125,9 @@ a.btn{text-decoration:none;color:var(--on-accent)}a.btn .ic{width:14px;height:14
 .horizon .here b{background:var(--dawn)}.horizon .here::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:var(--dawn);margin-bottom:4px}
 .scale{font-size:12px;line-height:16px;margin-top:4px}.scale i{font-style:normal;white-space:nowrap;display:flex;justify-content:center;width:100%}
 
-/* names with their users; this extension stands among them, under the same sun */
+/* names with their users */
 .peers,.words{list-style:none;margin:0;padding:0}.peers li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;padding:4px 0;line-height:20px}
-.peers a,.peers .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}.peers a:hover{text-decoration:underline}.peers .n{font-variant-numeric:tabular-nums;text-align:right}.peers .sub{grid-column:1/-1;font-size:12px;line-height:16px}
-.peers .self{font-weight:600}.peers .self .nm::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dawn);margin-right:8px}
+.peers a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}.peers a:hover{text-decoration:underline}.peers .n{font-variant-numeric:tabular-nums;text-align:right}.peers .sub{grid-column:1/-1;font-size:12px;line-height:16px}
 .words li{padding:4px 0;line-height:20px;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px}.words .sub{font-variant-numeric:tabular-nums}
 
 .rest{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;line-height:20px}.rest dt{color:var(--muted)}.rest dd{margin:0;display:flex;flex-wrap:wrap;gap:0 12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}

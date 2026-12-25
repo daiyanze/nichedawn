@@ -18,9 +18,17 @@ describe("the file", () => {
     expect(at(text)).toEqual([]);
     expect(at(`// mine\n${text.replace("{", "{ /* \" */")}`)).toEqual(["comments"]);
   });
-  test("one that cannot be read is said so, with the line where the browser knows it", () => {
-    const fail = (manifest: string) => { try { checkDraft({ manifest, messages: "", about: "" }, LISTING.first); } catch (e) { return e; } };
+  test("one that cannot be read is said so, and which one", () => {
+    const fail = (manifest: string, messages = "") => { try { checkDraft({ manifest, messages, about: "" }, LISTING.first); } catch (e) { return e; } };
     for (const bad of ["", "{", "[]", "3", '{\n "a": 1,\n}']) expect(fail(bad), bad).toBeInstanceOf(DraftError);
+    expect(fail(JSON.stringify(GOOD), "{")).toMatchObject({ file: "messages", fault: { why: "open" } });
+  });
+  test("each finding knows where it stands", () => {
+    const manifest = JSON.stringify({ ...GOOD, version: "1.02", icons: { "16": "tabs" }, permissions: ["storage", "tabs", "activeTab"], host_permissions: ["<all_urls>", "https://x.test"], background: { scripts: ["a.js"] } }, null, 2);
+    const at = Object.fromEntries(checkDraft({ manifest, messages: "", about: "tab ".repeat(6) }, LISTING.first).findings.map((f) => [f.id, f.at!.map((r) => manifest.slice(r.from, r.to))]));
+    expect(at).toEqual({ version: ['"version": "1.02"'], icon: ['"icons"'], old: ['"scripts"'], pattern: ['"https://x.test"'], needless: ['"tabs"', '"activeTab"'], everySite: ['"<all_urls>"'], slow: ['"tabs"'], privacy: ['"tabs"'], repeats: [] });
+    expect(run({ description: "" }).findings[0]!.at).toHaveLength(1);
+    expect(run({ description: undefined }).findings[0]!.at).toEqual([]);
   });
 });
 

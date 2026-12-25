@@ -7,6 +7,7 @@
  */
 import { siteAccess } from "../web/lib/perms";
 import { LISTING } from "./config";
+import { readJson, withoutComments, type Fault, type JsonText, type Range, type Spot } from "./json";
 import type { ListSet } from "./me";
 import type { Side } from "./notes";
 
@@ -60,12 +61,12 @@ export type RuleId = keyof typeof RULES;
 export const RULE_IDS = Object.keys(RULES) as RuleId[];
 export const sourceOf = (id: RuleId) => SOURCES[RULES[id].source];
 
-/** list: what it is about, by name; to: what to write in its place. n of most: a length and its limit. */
-export interface Finding { id: RuleId; list?: { name: string; to?: string; n?: number }[]; n?: number; most?: number }
+/** list: what it is about, by name; to: what to write in its place. n of most: a length and its limit. at: where it stands in the manifest, nowhere for what is missing. */
+export interface Finding { id: RuleId; list?: { name: string; to?: string; n?: number }[]; n?: number; most?: number; at?: Range[] }
 /** side: the draft as the comparison sees it. more: the name or the summary is a message the page has not been given. */
 export interface Draft { findings: Finding[]; looked: number; side: Side; more: boolean }
-/** line: where the reading stopped, when the browser says so. */
-export class DraftError extends Error { constructor(public line: number | null) { super("not JSON"); } }
+/** One of the files is not JSON, and where it stops being it. */
+export class DraftError extends Error { constructor(public file: "manifest" | "messages", public fault: Fault) { super("not JSON"); } }
 
 /** Every permission on Chrome's list and in its published types, and what it has for ChromeOS alone. */
 const KNOWN = new Set((`accessibilityFeatures.modify accessibilityFeatures.read activeTab alarms audio background bookmarks browsingData certificateProvider clipboardRead clipboardWrite contentSettings contextMenus cookies debugger declarativeContent
@@ -76,27 +77,13 @@ const KNOWN = new Set((`accessibilityFeatures.modify accessibilityFeatures.read 
 /** Those that show what a person does, has or is. */
 const PERSONAL = new Set("bookmarks clipboardRead cookies debugger desktopCapture downloads geolocation history identity identity.email pageCapture readingList sessions tabCapture tabs topSites webNavigation webRequest".split(" "));
 
-/** Without comments, and without touching what looks like one inside a string. */
-const bare = (text: string) => text.replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m) => (m[0] === '"' ? m : m.replace(/[^\n]/g, " ")));
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
-/** A JSON object as a file has it. comments: Chrome reads it, the store may not. */
-function read(raw: string): { json: Obj; comments: boolean } {
-  const text = raw.replace(/^\uFEFF/, "");
-  for (const comments of [false, true]) {
-    try {
-      const json: unknown = JSON.parse(comments ? bare(text) : text);
-      if (isObj(json)) return { json, comments };
-      throw new DraftError(null);
-    } catch (e) {
-      if (!comments) continue;
-      if (e instanceof DraftError) throw e;
-      // Chrome and Firefox say the line, Safari does not
-      const said = e instanceof Error ? e.message : "", line = /line (\d+)/.exec(said)?.[1], at = /position (\d+)/.exec(said)?.[1];
-      throw new DraftError(line ? Number(line) : at ? text.slice(0, Number(at)).split("\n").length : null);
-    }
-  }
-  throw new DraftError(null);
+/** A JSON object as a file has it. Chrome reads comments in it, the store may not. */
+function read(file: DraftError["file"], text: string): JsonText & { json: Obj; comments: Range[] } {
+  const r = readJson(text);
+  if (r.fault) throw new DraftError(file, r.fault);
+  return { ...r, json: JSON.parse(withoutComments(text, r.tokens)) as Obj, comments: r.tokens.filter((t) => t.kind === "comment") };
 }
 
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -118,16 +105,31 @@ export function repeated(text: string, most: number): { name: string; n: number 
   return [...n].filter(([, k]) => k > most).sort((a, b) => b[1] - a[1]).map(([name, k]) => ({ name, n: k }));
 }
 
+/** Where to look for what a rule found: the key itself, or the values below it that the finding names. */
+const KEYS: Partial<Record<RuleId, string>> = { version3: "manifest_version", noName: "name", nameLong: "name", shortName: "short_name", version: "version", noSummary: "description", summaryLong: "description", html: "description", repeats: "description", icon: "icons" };
+const ASKED = ["permissions", "optional_permissions"], SITES = ["permissions", "optional_permissions", "host_permissions", "optional_host_permissions", "content_scripts", "web_accessible_resources"];
+const VALUES: Partial<Record<RuleId, string[]>> = { iconType: ["icons", "action"], misplaced: ASKED, pattern: SITES, unknown: ASKED, blocking: ASKED, needless: ASKED, slow: ASKED, privacy: ASKED };
+/** The places of a finding in the manifest, in the order they stand there. */
+function placesOf(f: Finding, spots: Spot[]): Range[] {
+  const whole = (s: Spot): Range => ({ from: s.key?.from ?? s.from, to: s.box ? s.key?.to ?? s.from + 1 : s.to }), under = (keys: string[]) => spots.filter((s) => s.text !== null && keys.includes(s.path[0]!));
+  if (f.id === "old") return spots.filter((s) => f.list!.some((x) => x.name === s.path.join("."))).map(whole);
+  if (f.id === "everySite") return under(["permissions", "host_permissions", "content_scripts"]).filter((s) => isHost(s.text!) && siteAccess([s.text!]).all);
+  if (f.id === "policy") return under(["content_security_policy"]).filter((s) => s.path[1] === "extension_pages").map(whole);
+  const key = KEYS[f.id], keys = VALUES[f.id];
+  if (key) return spots.filter((s) => s.path.length === 1 && s.path[0] === key).map(whole);
+  return keys ? under(keys).filter((s) => (f.id === "blocking" ? s.text === "webRequestBlocking" : f.list?.some((x) => x.name === s.text))) : [];
+}
+
 const MESSAGE = /__MSG_([\w@]+)__/g;
 /** Checks a draft. manifest, messages: the files as text; messages is the _locales one of the default language, "" when there is none. about: the description on the store page. */
 export function checkDraft({ manifest, messages, about }: { manifest: string; messages: string; about: string }, set: Pick<ListSet, "repeats" | "slow" | "slowHosts" | "off">): Draft {
-  const { json: m, comments } = read(manifest), out: Finding[] = [], mv = m.manifest_version;
+  const { json: m, comments, spots } = read("manifest", manifest), out: Finding[] = [], mv = m.manifest_version;
   const add = (id: RuleId, more: Omit<Finding, "id"> = {}) => { if (!set.off.includes(id)) out.push({ id, ...more }); };
   const names = (id: RuleId, list: string[]) => { if (list.length) add(id, { list: uniq(list).map((name) => ({ name })) }); };
 
   // names of messages are the same in capitals and small letters
   let said: Map<string, string> | null = null;
-  if (messages.trim()) said = new Map(Object.entries(read(messages).json).map(([k, v]) => [k.toLowerCase(), isObj(v) && typeof v.message === "string" ? v.message : ""]));
+  if (messages.trim()) said = new Map(Object.entries(read("messages", messages).json).map(([k, v]) => [k.toLowerCase(), isObj(v) && typeof v.message === "string" ? v.message : ""]));
   let more = false;
   /** null: it is in a file the page has not got. */
   const text = (v: unknown): string | null => {
@@ -139,7 +141,7 @@ export function checkDraft({ manifest, messages, about }: { manifest: string; me
   };
   const name = text(m.name), summary = text(m.description), short = text(m.short_name);
 
-  if (comments) add("comments");
+  if (comments.length) add("comments");
   if (mv !== 3) add("version3", { n: mv === 2 ? 2 : 0 });
   if (name === "") add("noName");
   if (name && letters(name) > LISTING.nameMax) add("nameLong", { n: letters(name), most: LISTING.nameMax });
@@ -185,6 +187,9 @@ export function checkDraft({ manifest, messages, about }: { manifest: string; me
   // a word is counted in one text at a time: the summary repeats what the description says
   const often = repeated(about.trim() || summary || "", set.repeats).slice(0, 8);
   if (often.length) add("repeats", { list: often, most: set.repeats });
+
+  // the repeated words may be those of the description on the store page, which is another text
+  for (const f of out) f.at = (f.id === "comments" ? comments : f.id === "repeats" && about.trim() ? [] : placesOf(f, spots)).map(({ from, to }) => ({ from, to }));
 
   const order = { fix: 0, look: 1 };
   return {

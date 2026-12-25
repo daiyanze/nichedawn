@@ -11,6 +11,10 @@ import { resolve } from "node:path";
 import { amoItem, amoPages } from "../src/amo";
 import { PORT_IN } from "../src/config";
 import { chromePageSql, portIns, portInsSql, type ChromeItem, type FirefoxItem } from "../src/portins";
+import { loadSummaries } from "../src/full";
+import { knownItems, parseSnapshot } from "../src/pipeline";
+import { DirStore } from "../src/store";
+import type { CatalogItem } from "../src/types";
 import { cli, d1 } from "./d1";
 
 /** Every Firefox extension with PORT_IN.minUsers users or more. */
@@ -30,13 +34,27 @@ export async function bigOnFirefox(page = amoPages(fetch, undefined, `sort=users
 /** Mozilla writes "&" in a text as "&amp;". */
 const plain = (s: string) => s.replace(/&(lt|gt|quot|#39|amp);/g, (_, e: string) => ({ lt: "<", gt: ">", quot: '"', "#39": "'", amp: "&" })[e]!).replace(/\s+/g, " ");
 
-export async function savePortIns(day: string, local: boolean): Promise<void> {
-  const firefox = await bigOnFirefox(), chrome: ChromeItem[] = [];
+/** The Chrome extensions to compare with, out of D1. */
+async function chromeInD1(local: boolean): Promise<ChromeItem[]> {
+  const chrome: ChromeItem[] = [];
   for (let page: ChromeItem[] = [], after = ""; ; after = page.at(-1)!.id) {
     page = (JSON.parse(await d1(local, { command: chromePageSql(after) })) as { results?: ChromeItem[] }[]).flatMap((r) => r.results ?? []);
     chrome.push(...page);
     if (page.length < PORT_IN.perPage) break;
   }
+  return chrome;
+}
+
+/** The same out of the data repository, for the staging site: its copy of the database can lack most of the store. */
+export async function chromeInData(dir: string): Promise<ChromeItem[]> {
+  const st = new DirStore(dir), catalog = new Map(Object.entries(JSON.parse((await st.getText("catalog/items.json")) ?? "{}") as Record<string, CatalogItem>));
+  const snap = parseSnapshot((await st.getText(`snap/${((await st.getText("snap/LATEST")) ?? "").trim()}.txt`)) ?? ""), sums = new Map(await loadSummaries(st));
+  return [...(await knownItems(st, catalog)).values()].filter((x) => snap.has(x.id) && (x.users ?? 0) >= PORT_IN.chromeUsers)
+    .map((x) => ({ id: x.id, name: x.name, users: x.users ?? 0, site: x.site, summary: (sums.get(x.id) ?? "").slice(0, PORT_IN.summary) }));
+}
+
+export async function savePortIns(day: string, local: boolean, read = () => chromeInD1(local)): Promise<void> {
+  const chrome = await read(), firefox = await bigOnFirefox();
   if (firefox.length < PORT_IN.minFirefox || chrome.length < PORT_IN.minChrome)
     throw new Error(`Only ${firefox.length} Firefox and ${chrome.length} Chrome extensions to compare. Nothing was saved.`);
   const rows = portIns(firefox, chrome);

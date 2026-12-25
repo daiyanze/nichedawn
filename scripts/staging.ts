@@ -13,7 +13,7 @@ import { join, resolve } from "node:path";
 import { ITEMS_SCHEMA, TALLY_SQL } from "../src/backfill";
 import { today } from "../src/pipeline";
 import { cli, countTerms, d1, databaseId, daySql, DB, lit, sh, STAGING } from "./d1";
-import { savePortIns } from "./portins";
+import { chromeInData, savePortIns } from "./portins";
 
 const BACKUPS = 35; // days to look back for a weekly backup
 
@@ -75,5 +75,5 @@ if (import.meta.main) {
   }
   if (added || !now.includes("name_terms")) await countTerms(false);
   // the list of what only Firefox has (scripts/portins.ts): the backup may be from before there was one. The site does without it
-  if (added || !now.includes("port_ins")) await savePortIns(today(), false).catch((e) => console.log(`::warning::what only Firefox has was not worked out: ${String(e).slice(0, 300)}`));
+  if (added || !now.includes("port_ins")) await savePortIns(today(), false, () => chromeInData(data)).catch((e) => console.log(`::warning::what only Firefox has was not worked out: ${String(e).slice(0, 300)}`));
 }

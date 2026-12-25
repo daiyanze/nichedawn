@@ -942,7 +942,7 @@ const PHRASES: Record<string, string> = {
   "The limits per minute against scripts stay on, whatever is set here": "防脚本的每分钟限制一直有效，不受这里影响",
   "Keyword lists": "关键词列表", "Scan reports": "扫描报告",
   "The first page": "打开网站的第一页", "Judging one term now, also from the extension and MCP": "现场判定一个词，插件和 MCP 里查也算", "The full page of a term. The summary needs no login": "关键词的完整页面，摘要不用登录",
-  "Explore and Compare. A page of 50 rows is one use, and so is another order or filter": "探索和对比。每页 50 条，看一页算一次，换排序、改筛选也算", "A page of 50 rows is one use, and so is another order or filter": "每页 50 条，看一页算一次，换排序、改筛选也算", "The full page of an extension. The summary needs no login": "插件的完整页面，摘要不用登录", "All extensions, new, gone and rising. A page of 50 rows is one use, and so is another order or filter": "全部、新上架、下架和上升。每页 50 条，看一页算一次，换排序、改筛选也算",
+  "Explore and Compare. A page of 25 rows is one use, and so is another order or filter": "探索和对比。每页 25 条，看一页算一次，换排序、改筛选也算", "A page of 25 rows is one use, and so is another order or filter": "每页 25 条，看一页算一次，换排序、改筛选也算", "The full page of an extension. The summary needs no login": "插件的完整页面，摘要不用登录", "All extensions, new, gone and rising. A page of 25 rows is one use, and so is another order or filter": "全部、新上架、下架和上升。每页 25 条，看一页算一次，换排序、改筛选也算",
   "Days, this week and scan log": "每日、本周和扫描记录", "A data file opened from a link": "从链接打开的数据文件", "Calls by AI apps": "AI 应用的调用",
   "These settings are not complete.": "设置不完整。", "Somebody with a login cannot get less than somebody without one.": "登录的人不能比不登录的人更受限。",
   "That was all for today": "今天的次数用完了", "Log in to go on without a limit": "登录后不限次数", "This page is closed at the moment": "这个页面暂时关闭", "It may open again later": "之后可能会重新开放", "This part of the site is closed at the moment.": "网站的这一部分暂时关闭。",

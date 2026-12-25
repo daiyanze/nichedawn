@@ -28,6 +28,8 @@ To try it against a local copy of the site (`bun run dev` serves on http://local
   **Check it now** button (the site's instant check).
 - **Anywhere else**: a box to check any term, and today's new terms (first checked by the newest scan),
   each with status, age, entrants and window left. The icon's badge shows how many there are.
+  Under the box, **Extensions by website** opens that page of the site (`/app/sites`) in a new tab. The link carries nothing:
+  the panel does not know which website the tab shows, so the person picks it there.
 
 - **My extensions** (top right): after a click and Chrome's own question, which of the installed extensions are not in the
   store's list any more, and which have had no update in over two years. A name opens Chrome's page of that extension.

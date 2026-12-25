@@ -11,6 +11,7 @@ import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { amoPages, readAll } from "../src/amo";
 import { AMO, PORT } from "../src/config";
+import { STORE_NAMES_SQL } from "../src/naming";
 import { today } from "../src/pipeline";
 import { itemsPageSql, staleSql, storeItemsSql, termStoresSql, type MatchItem, type TermIn } from "../src/stores";
 import { cli, d1 } from "./d1";
@@ -43,6 +44,7 @@ if (!termsOnly) {
     await d1(local, { file });
   }
   await d1(local, { command: staleSql("firefox", plus(day, -AMO.staleDays)) });
+  await d1(local, { command: STORE_NAMES_SQL }); // for the name check
 } else count = rows<{ n: number }>(await d1(local, { command: "SELECT count(*) AS n FROM store_items WHERE store = 'firefox'" }))[0]?.n ?? 0;
 
 // the terms of the latest Chrome scan in D1; none yet (a fresh database) leaves term_stores alone

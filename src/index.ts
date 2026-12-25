@@ -79,6 +79,8 @@ import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
 import { fateSays, type Fates, type StoreFate } from "./fate";
 import { readPortIns } from "./portins";
+import { nameSetOf } from "./nameset";
+import { checkName, NamingError } from "./naming";
 import { portSetOf } from "./portset";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
 import { firefoxOf } from "./twin";
@@ -711,6 +713,22 @@ async function listing(req: Request, url: URL, env: Env): Promise<Response> {
   }
 }
 
+/** The name check (naming.ts). What was typed comes in the body and is not kept. */
+async function naming(req: Request, url: URL, env: Env): Promise<Response> {
+  const none = { "Cache-Control": "no-store" };
+  if (req.method !== "POST") return Response.json({ error: "Use POST." }, { status: 405, headers: none });
+  const b: unknown = await req.json().catch(() => null);
+  const [{ day, full }, { set }] = await Promise.all([json<{ day: string; full?: number }>(env, url.origin, "/data/names/index.json", { day: "" }), nameSetOf(env)]);
+  const chrome = Array.from({ length: full ?? 0 }, (_, k) => async () => (await file(env, url.origin, `/data/names/full-${k}.txt`))?.text() ?? null);
+  try {
+    const r = await checkName(b && typeof b === "object" ? (b as Record<string, unknown>) : {}, { day, chrome, db: env.DB }, set);
+    return Response.json(r, { headers: { ...none, [ROWS_HEADER]: String(r.rows.length) } });
+  } catch (e) {
+    if (e instanceof NamingError) return Response.json({ error: e.message }, { status: e.status, headers: none });
+    throw e;
+  }
+}
+
 /** Counts the terms of an answer; what it gives is why they may not go out. */
 type ShowTerms = (terms: string[], shared: boolean) => Promise<RowsOver | null>;
 /** Counts one use of a feature by an MCP call, or says why not. */
@@ -772,6 +790,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (TERM_ANSWERS.has(url.pathname)) return termAnswer(url, env, terms);
   if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
   if (url.pathname === "/api/listing") return listing(req, url, env);
+  if (url.pathname === "/api/name") return naming(req, url, env);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
   if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
   if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, off, ctx).map((t) => ({ ...t, run: async (a) => {

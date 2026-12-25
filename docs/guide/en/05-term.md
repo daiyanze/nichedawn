@@ -58,6 +58,10 @@ The term stays in the address (`/app/check?t=…`), so the link can be shared.
 
 ## When it is built
 
+<!--on names-->
+Before you draw an icon, [check the name](/name). It lists the extensions in the Chrome and Firefox stores with the same name or one a word or two away, with their users. When the name carries a well-known brand, it says how to write it instead: what the extension does first, then "for" and the brand.
+<!--/on-->
+
 [Launch helper](/launch) lists the places to tell people about a new extension, with what each one asks and how long before the launch you have to start. Fill in your extension and copy a prompt per place: your own AI then helps with the text. Where a site does not take text from an AI, the prompt only has it ask you questions and check your draft.
 
 Tick off what is done. All of it stays in your browser.

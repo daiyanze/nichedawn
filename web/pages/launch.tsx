@@ -2,8 +2,9 @@
 import { kitFrom, launchPrompt, LEFT_OUT, nextLaunchDay, NO_KIT, placesFor, readKit, type Kit, type Place, type When } from "../../src/launch";
 import { bindValue, effect, setQuery, signal, type PageCtx } from "../../lean";
 import { CopyButton } from "../components/copy";
+import { On } from "../components/on";
 import { Help } from "../components/ui";
-import { app, bindTips, kept, show, title } from "../lib/site";
+import { app, bindTips, kept, q, show, title } from "../lib/site";
 import { lang } from "../shell/i18n";
 
 const PARTS: [When, string][] = [["now", "Do these now"], ["launch", "In the launch week"], ["later", "Later"]];
@@ -54,6 +55,7 @@ export default function launchPage(ctx: PageCtx) {
       <form class="lnform" onSubmit={(e: Event) => e.preventDefault()}>
         <h2>Your extension</h2>
         <Field id="lnname" label="Name" s={name} />
+        <On f="names"><p class="meta small"><a class="nmlink" href={() => `/name?name=${q(name.value.trim())}`}>See if the name is taken</a></p></On>
         <Field id="lnwords" label="What it does" s={words} rows={3} placeholder="Saves a ChatGPT chat as a PDF" />
         <Field id="lnterm" label="The term people search for" s={term} />
         <Field id="lnlink" label="Store link" s={link} inputmode="url" />

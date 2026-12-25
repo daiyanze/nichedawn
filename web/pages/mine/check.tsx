@@ -4,10 +4,11 @@ import { idIn } from "../../../src/items";
 import type { ListingNote, ListingPage } from "../../../src/me";
 import { action, handleSubmit, signal, type PageCtx } from "../../../lean";
 import { LoginForm } from "../../components/login";
+import { On } from "../../components/on";
 import { Chip, Help, Icon, plural } from "../../components/ui";
 import { storePage } from "../../lib/links";
 import { me } from "../../lib/me";
-import { fmt, send, show, title } from "../../lib/site";
+import { fmt, q, send, show, title } from "../../lib/site";
 
 /** What a note says, and what it is measured by. */
 function words(n: ListingNote): [string, string | null] {
@@ -57,6 +58,7 @@ const Result = ({ p }: { p: ListingPage }) => (
     <div class="chkhead">
       <h2 translate="no">{p.name}</h2>
       {p.summary && <p translate="no">{p.summary}</p>}
+      <On f="names"><p><a class="nmlink" href={`/name?name=${q(p.name)}${p.id ? `&id=${p.id}` : ""}`}>See who else has a name like this</a></p></On>
       {p.read && <p class="meta">{`As the store had it on ${p.read}`}</p>}
     </div>
     <Notes p={p} />

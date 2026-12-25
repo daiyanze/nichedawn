@@ -1,6 +1,6 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
 import { FEATURES } from "./features";
-import type { Caps, Feature, Limit, Limits, PortSet, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices } from "./me";
+import type { Caps, Feature, Limit, Limits, NameSet, PortSet, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices } from "./me";
 
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
@@ -217,7 +217,7 @@ export const LOGIN = {
 const DATA = { visitor: 0, member: 5, pro: 100 }, PAGES = (member: number) => ({ visitor: 0, member, pro: 300 }), READ = { visitor: 0, member: null, pro: null };
 export const LIMITS = {
   first: {
-    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: PAGES(4), extension: READ, compare: DATA, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: PAGES(5), publisher: PAGES(4), ports: PAGES(2), signals: PAGES(3),
+    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: PAGES(4), extension: READ, compare: DATA, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, names: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: PAGES(5), publisher: PAGES(4), ports: PAGES(2), signals: PAGES(3),
     reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, weekly: { visitor: 0, member: null, pro: null }, download: { visitor: 0, member: 0, pro: 1 }, mcp: { visitor: 0, member: 5, pro: 150 },
   } as Record<Feature, Limits>,
   // stopped for everybody until the administrator starts them (switches.ts)
@@ -288,6 +288,26 @@ export const MINE = { free: 1, pro: 20, most: 100, near: 3, enough: 100 };
 
 /** The listing check (listing.ts). others: how many it compares with, out of `found` read. enough: of them, known in one part. nameMax, summaryMax: what Chrome takes (developer.chrome.com/docs/extensions/reference/manifest). */
 export const LISTING = { words: 6, term: 60, found: 60, others: 10, enough: 3, ratings: 5, staleDays: 180, nameMax: 75, summaryMax: 132 };
+
+/**
+ * The name check (naming.ts). shards: files of Chrome's names, perPart: Firefox's in one row of D1, most: letters that can be typed. letters: a name
+ * this long can be a slip of the finger away from another. inside: a brand this long is found inside a longer word too ("YouTubeSaver").
+ * first: until an administrator saves others (nameset.ts, /app/admin/names). words: a near name differs by so many words at most, and has this many users.
+ */
+export const NAMING = {
+  shards: 8, perPart: 600, most: 150, letters: 6, inside: 7,
+  first: {
+    words: 2, users: 100,
+    // written as their owners write them, as the better name takes them from here. Everyday words (Zoom, Teams, Word) are left out
+    brands: ["Google", "Google Docs", "Google Sheets", "Google Slides", "Google Drive", "Google Maps", "Google Meet", "Google Calendar", "Google Translate", "Google Chrome", "Gmail", "YouTube", "NotebookLM",
+      "Facebook", "Instagram", "WhatsApp", "Twitter", "TikTok", "LinkedIn", "Reddit", "Pinterest", "Snapchat", "Discord", "Telegram", "Slack", "Netflix", "Spotify", "Twitch", "Steam", "Roblox",
+      "Amazon", "eBay", "Etsy", "AliExpress", "Shopify", "Walmart", "Airbnb", "PayPal", "Microsoft", "Microsoft Teams", "Outlook", "Firefox", "Mozilla", "Wikipedia",
+      "GitHub", "GitLab", "Jira", "Trello", "Notion", "Figma", "Canva", "Adobe", "Photoshop", "Salesforce", "HubSpot", "WordPress", "Dropbox", "Evernote", "Grammarly", "Duolingo",
+      "OpenAI", "ChatGPT", "Claude", "Anthropic", "Perplexity", "DeepSeek", "Midjourney", "Bilibili", "微信", "小红书", "抖音", "哔哩哔哩", "淘宝", "知乎", "微博"],
+  } as NameSet,
+  floor: { words: 0, users: 0 },
+  top: { words: 3, users: 100_000_000, lines: 500, letters: 40 },
+};
 
 export const REQUESTS = {
   days: 7, // the promise: handled within this many days

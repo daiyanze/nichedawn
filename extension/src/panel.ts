@@ -304,6 +304,9 @@ function searchBox(): HTMLElement {
   return h("div", { class: "search" }, icon("search"), input, h("kbd", { "aria-hidden": "true" }, "/"));
 }
 
+/** Under the box: the site's page of extensions by website. The panel does not know which website the tab shows, so it is chosen there. */
+const sitesLink = () => (SAMPLE ? null : h("nav", { class: "more" }, out(`${SITE}/app/sites`, icon("globe"), h("span", {}, W.sites), icon("external"))));
+
 function paint(back: boolean, ...body: Kid[]): void {
   root.replaceChildren(header(back), ...body.filter((x): x is Node | string => !!x));
 }
@@ -315,7 +318,7 @@ async function show(v: View): Promise<void> {
   if (v.screen === "unreadable") return paint(back, h("article", { class: "reading" }, h("div", { class: "head" }, h("h1", {}, v.typed), h("p", { class: "sub" }, W.unreadable))));
   if (v.screen === "installed") return paint(back, mineView());
   if (v.screen === "today") {
-    const box = searchBox();
+    const box = h("div", {}, searchBox(), sitesLink());
     paint(false, box, state("loading"));
     try {
       const list = await data.today();

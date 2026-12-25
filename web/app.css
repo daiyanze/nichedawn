@@ -3,7 +3,8 @@
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/inter.woff2) format("woff2")}
 /* Black on white, the system typeface, small-radius controls. Colour is kept for what it says: a status, a call,
    a chart line. --chrome is the window behind the panel, --line the hairline around raised things. */
-:root{color-scheme:light;font-size:14px;
+:root[data-theme="dark"] .lpband,:root{color-scheme:light;
+
  --chrome:#f4f4f5;--line:rgb(0 0 0/.08);--row-h:rgb(0 0 0/.045);--row-on:#ffffff;--thumb:#d9d9d9;--thumb-h:#bfbfbf;--focus:#2f6db5;
  --surface-1:#ffffff;--surface-2:#f5f5f5;--raised:#ffffff;--text-primary:#0b0b0b;--text-secondary:#737373;
  --grid:#ececec;--axis:#bbbbbb;--accent:#0b0b0b;--accent-bg:#f0f0f0;--on-accent:#ffffff;--pill:#f0f0f0;--pill-h:#e4e4e4;
@@ -15,7 +16,9 @@
  /* the system face first, as an app on that system would use; Inter where the system has none worth using */
  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,ui-sans-serif,system-ui,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 /* The theme is set on <html data-theme> by the script in index.html: the saved choice, else the system setting. */
-:root[data-theme="dark"]{color-scheme:dark;
+/* the landing page's .lpband stands in the other theme, so each set of tokens is also given to it under the opposite one */
+html{font-size:14px}
+:root:not([data-theme="dark"]) .lpband,:root[data-theme="dark"]{color-scheme:dark;
  --chrome:#000000;--line:rgb(255 255 255/.08);--row-h:rgb(255 255 255/.05);--row-on:rgb(255 255 255/.08);--thumb:rgb(255 255 255/.36);--thumb-h:rgb(255 255 255/.45);--focus:#6ea1dc;
  --surface-1:#0c0c0c;--surface-2:#181818;--raised:#0c0c0c;--text-primary:#f3f3f3;--text-secondary:#9a9a9a;
  --grid:#262626;--axis:#5a5a5a;--accent:#f3f3f3;--accent-bg:#242424;--on-accent:#0c0c0c;--pill:#202020;--pill-h:#2c2c2c;

@@ -13,7 +13,7 @@ test("the latest scan's numbers and extensions are written into the page", () =>
   const html = landingHtml(tpl, t, { "2026-12-20": { new: 509 }, "2026-12-21": { ids: 416750, new: 1018, gone: 143, top: "a <b>", checked: 424 } });
   // the hero's picture: the five biggest risers float over the sun, each a link to its page
   expect(html.match(/<a href="\/app\/item\?id=a+\d" style="--i:\d;--d:[\d.]+s">/g)?.length).toBe(LANDING_SPARKS);
-  expect(html).toContain('<tspan class="nm" translate="no">Ext &lt;0&gt;</tspan><tspan class="us" x="208" dy="13">2,000 users</tspan>');
+  expect(html).toContain('<tspan class="nm" translate="no">Ext &lt;0&gt;</tspan><tspan class="us" x="598" dy="16">2,000 users</tspan>');
   expect(html).toContain('<a href="/app/day/2026-12-21">Scan of 2026-12-21</a>');
   expect(html).toContain("<b data-count>416,750</b>");
   expect(html).toContain("<b data-count>382</b><span>of 74,890 launches in 90 days reached 1,000 users</span>");
@@ -30,7 +30,7 @@ test("with no scan, the part that shows extensions is left out and nothing is le
     const html = landingHtml(tpl, none);
     expect(html).not.toContain('<table class="rows"');
     expect(html).not.toContain("lpstats");
-    expect(html).not.toContain("lpart");
+    expect(html).not.toContain("lpdawn");
     expect(html).toContain("bn-rise");
     expect(html).not.toMatch(/\{\{|proof-->/);
     expect(html).toContain('class="footgrid"');

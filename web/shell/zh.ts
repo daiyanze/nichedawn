@@ -1097,7 +1097,7 @@ const PHRASES: Record<string, string> = {
   "Change and Growing go by the user counts of the last 30 days, or since the first one the scan has.": "变化和在增长按最近 30 天的用户数算；扫描记录不满 30 天的，从第一次记录算起。",
   "Few extensions leaves out a website whose biggest extension is its own.": "“插件很少”不列最大插件是网站自己做的那些网站。",
   "Extensions made for": "专门给这个网站做的插件",
-  "Website lookups": "按网站查询",
+  "Website lookups": "按网站查询", "Websites in the Chrome extension": "Chrome 插件里看网站", "The website a person is on, each time its icon is pressed": "用户正在看的网站，每点一次图标算一次", "What the Chrome extension says about the website a person is on": "Chrome 插件里关于当前网站的内容", "Give a website like example.com.": "请填写像 example.com 这样的网站。",
   "The tab By website on Extensions": "“插件”页的“按网站看”标签",
   "The links from the sites an extension asks for": "插件页上各个申请访问的网站的链接",
   "Extensions made for a website, in the search": "搜索里的“专门给这个网站做的插件”",

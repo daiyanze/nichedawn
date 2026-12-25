@@ -4,7 +4,7 @@
  */
 import { getDomain, getPublicSuffix } from "tldts";
 import { siteAccess } from "../web/lib/perms";
-import { SITES } from "./config";
+import { GAP, SITES } from "./config";
 import { recentSince } from "./namecounts";
 import { SITES_SCHEMA, type SiteCount, type SiteTuple } from "./sites";
 import { ownHost } from "./twin";
@@ -83,12 +83,24 @@ export function tallySites(items: Iterable<Asking>, wide = SITES.first.wide, now
   return { sites: out, alias: new Map([...alias].filter(([, to]) => out.has(to))), read };
 }
 
+/** An extension that left the store. */
+export interface Left { id: string; name: string | null; users: number; day: string; hosts: string | null }
+/** The websites each one was made for, by the same rules, under the names this count gives them. */
+export function goneSites(left: Left[], alias: Map<string, string>, wide = SITES.first.wide): { site: string; x: Left }[] {
+  return left.flatMap((x) => {
+    const sites = new Set((hostsOf(x.hosts) ?? []).map(domain).filter((s): s is string => !!s).map((s) => alias.get(s) ?? s));
+    return sites.size > wide ? [] : [...sites].map((site) => ({ site, x }));
+  });
+}
+
 // ---------------------------------------------------------------- D1
 
 /** The extensions a page at a time, by id: those whose manifest was read, without the ones that left the store. `since`: the day the growth is counted from. */
 export const askingPageSql = (after: string, since: string, limit: number = SITES.perPage) => `SELECT d.id, i.name, i.users, i.created, i.updated, i.publisher, i.site, CASE WHEN d.hosts LIKE '%<all_urls>%' THEN '["<all_urls>"]' ELSE d.hosts END AS hosts,
   CASE WHEN d.hosts = '[]' OR d.hosts LIKE '%<all_urls>%' OR (SELECT min(day) FROM users WHERE id = d.id) >= i.read THEN NULL ELSE coalesce((SELECT users FROM users WHERE id = d.id AND day <= '${since}' ORDER BY day DESC LIMIT 1), (SELECT users FROM users WHERE id = d.id ORDER BY day LIMIT 1)) END AS before
   FROM details d JOIN items i ON i.id = d.id WHERE d.id > '${after.replace(/[^a-p]/g, "")}' AND d.hosts IS NOT NULL AND d.id NOT IN (SELECT id FROM items_gone) ORDER BY d.id LIMIT ${limit}`;
+/** The bigger ones that left since a day. */
+export const leftSql = (since: string) => `SELECT g.id, i.name, i.users, g.day, d.hosts FROM items_gone g JOIN items i ON i.id = g.id JOIN details d ON d.id = g.id WHERE g.day >= '${since}' AND i.users >= ${GAP.minUsers} AND d.hosts IS NOT NULL AND d.hosts <> '[]' ORDER BY g.id`;
 export const STORE_SIZE_SQL = "SELECT count(*) AS n FROM items WHERE id NOT IN (SELECT id FROM items_gone)";
 export const MARKS_SQL = "SELECT site, mark FROM sites WHERE site <> ''";
 
@@ -135,3 +147,6 @@ export function sitesSql({ sites, alias, read }: SiteTally, had: Map<string, str
   out.push(`INSERT OR REPLACE INTO sites (site, n, users, top) VALUES ('', ${read}, ${store}, ${lit(day)});`);
   return out;
 }
+
+/** site_gone as it is now: few rows, written anew. */
+export const goneSql = (all: ReturnType<typeof goneSites>): string[] => ["DELETE FROM site_gone;", ...inserts("INSERT INTO site_gone (site, id, name, users, day) VALUES", all.map(({ site, x }) => `(${[site, x.id, (x.name ?? x.id).slice(0, 100), x.users, x.day].map(lit).join(",")})`))];

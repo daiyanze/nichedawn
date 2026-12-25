@@ -9,7 +9,7 @@ import { resolve } from "node:path";
 import { SITES } from "../src/config";
 import { fewSites, readBoard, SITES_SCHEMA, coverageOf } from "../src/sites";
 import { readSiteSet } from "../src/siteset";
-import { askingPageSql, MARKS_SQL, sitesSql, STORE_SIZE_SQL, tallySites, type Asking } from "../src/sitesmake";
+import { askingPageSql, goneSites, goneSql, leftSql, MARKS_SQL, sitesSql, STORE_SIZE_SQL, tallySites, type Asking, type Left } from "../src/sitesmake";
 import type { SiteSet } from "../src/me";
 import type { Db } from "../src/items";
 import { cli, d1, DB, STAGING } from "./d1";
@@ -35,12 +35,14 @@ export async function countSites(day: string, local: boolean, from = DB): Promis
   if (!items.length || !store) throw new Error("No manifest to count. Nothing was saved.");
   await ask(SITES_SCHEMA);
   const had = new Map((await ask<{ site: string; mark: string | null }>(MARKS_SQL)).map((r) => [r.site, r.mark])), tally = tallySites(items, set.wide), sql = sitesSql(tally, had, store, day);
+  const gone = goneSites(await ask<Left>(leftSql(new Date(Date.parse(day) - SITES.goneDays * 864e5).toISOString().slice(0, 10)), from), tally.alias, set.wide);
+  sql.push(...goneSql(gone));
   await mkdir(".wrangler", { recursive: true });
   const file = resolve(".wrangler/sites.sql");
   await Bun.write(file, sql.join("\n"));
   await d1(local, { file });
   const db = { prepare: (q: string) => ({ bind: () => ({ all: async <T>() => ({ results: await ask<T>(q) }) }) }) } as Db, board = await readBoard(db), { ready } = await coverageOf(db, set);
-  console.log(`D1 ${local ? "(local) " : ""}${day}: ${items.length} of ${store} extensions read (${((items.length / store) * 100).toFixed(1)}%), ${tally.sites.size} sites, ${tally.alias.size} other addresses, ${board.length} sites on the list, ${fewSites(board, set).length} with few extensions${ready ? "" : " (not shown yet)"}`);
+  console.log(`D1 ${local ? "(local) " : ""}${day}: ${items.length} of ${store} extensions read (${((items.length / store) * 100).toFixed(1)}%), ${tally.sites.size} sites, ${tally.alias.size} other addresses, ${gone.length} times one that left, ${board.length} sites on the list, ${fewSites(board, set).length} with few extensions${ready ? "" : " (not shown yet)"}`);
   console.log(`biggest: ${board.slice(0, 40).map((r) => `${r.site} ${r.n}`).join(", ")}`);
 }
 

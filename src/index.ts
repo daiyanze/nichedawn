@@ -5,7 +5,7 @@
  * user name, or "Authorization: Bearer <password>" for clients that cannot do Basic (MCP clients, scripts).
  *
  * Besides the files: /api/terms and its like (terms and what the scans say about them, a page at a time: termlist.ts), /api/check?term= (the instant check, live.ts), /api/items?q=, /api/item?id= and /api/dev?id=
- * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/devs, /api/dev, /api/ports, /api/sites (sites.ts), /api/signals, /api/replay, /api/week and /api/alerts (a page of each list: lists.ts), /api/today (today.ts), /api/stores?term= (what Firefox has under a term, from D1: stores.ts), /api/firefox?id= (an extension's Firefox version and its low ratings: twin.ts), /feed.xml (alerts, alerts.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
+ * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/devs, /api/dev, /api/ports, /api/sites (sites.ts), /api/sites/here (sitepanel.ts), /api/signals, /api/replay, /api/week and /api/alerts (a page of each list: lists.ts), /api/today (today.ts), /api/stores?term= (what Firefox has under a term, from D1: stores.ts), /api/firefox?id= (an extension's Firefox version and its low ratings: twin.ts), /feed.xml (alerts, alerts.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
  * /app/term and /app/item come with a public summary written in (summary.ts), and /sitemap.xml lists them.
  * /blog is plain HTML and an Atom feed the build made from Markdown (blog.ts).
  * /legal/terms and /legal/privacy are made the same way (legal.ts), and so are the pages for readers from a search engine or an AI answer:
@@ -90,6 +90,7 @@ import { withReread } from "./reread";
 import { rereadSetOf } from "./rereadset";
 import { boardPage, coverageOf, readBoard, readSite, sitePage, SITES_SCHEMA, suggestSites } from "./sites";
 import { hostIn } from "./sitehost";
+import { readExtra, sitePanel } from "./sitepanel";
 import { siteSetOf } from "./siteset";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
 import { firefoxOf } from "./twin";
@@ -181,7 +182,7 @@ async function wholeList<T>(url: URL, ctx: ExecutionContext, name: string, make:
   return v;
 }
 
-const LIST_ANSWERS = new Set(["/api/devs", "/api/dev", "/api/ports", "/api/sites", "/api/sites/like", "/api/signals", "/api/replay", "/api/week", "/api/alerts", "/api/today"]);
+const LIST_ANSWERS = new Set(["/api/devs", "/api/dev", "/api/ports", "/api/sites", "/api/sites/here", "/api/sites/like", "/api/signals", "/api/replay", "/api/week", "/api/alerts", "/api/today"]);
 /**
  * One page of a list that the build wrote or the database gives (lists.ts), and what Today shows of its own (today.ts). The files behind
  * them go to nobody whole (features.ts). A browser keeps a page for an hour, so going back to it is no use.
@@ -205,6 +206,13 @@ async function listAnswer(url: URL, env: Env, ctx: ExecutionContext, show: ShowT
       return page(await devPage(items, all.find((d) => d.id === id) ?? null, p, today, DEVS.days));
     }
     if (pathname === "/api/sites/like") return Response.json(await suggestSites(db, p.get("q") ?? "", (await siteSetOf(env)).set.skip), { headers: { "Cache-Control": "private, max-age=3600" } });
+    if (pathname === "/api/sites/here") {
+      const { set } = await siteSetOf(env), coverage = await coverageOf(db, set), host = (hostIn(p.get("s") ?? "") ?? "").slice(0, 253);
+      if (!host) return Response.json({ error: "Give a website like example.com." }, { status: 400 });
+      const { whole, extra } = await wholeList(url, ctx, `here?s=${encodeURIComponent(host)}&day=${coverage.day ?? ""}`, async () => { const whole = await readSite(db, host); return { whole, extra: await readExtra(db, whole) }; }, () => (coverage.day ? 3600 : EMPTY_SECONDS));
+      const body = sitePanel(whole, extra, host, coverage, set);
+      return Response.json(body, { headers: { "Cache-Control": `private, max-age=${coverage.day ? 3600 : EMPTY_SECONDS}`, [ROWS_HEADER]: String(rowsIn(body)) } });
+    }
     if (pathname === "/api/sites") {
       const { set } = await siteSetOf(env), coverage = await coverageOf(db, set), asked = p.get("s") ?? "", day = coverage.day ?? "", held = admin ? 0 : coverage.day ? 3600 : EMPTY_SECONDS;
       // kept by the day they were counted on, before any condition is applied

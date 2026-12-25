@@ -33,9 +33,10 @@ export async function readExtra(db: Db, { row, items }: SiteWhole): Promise<Site
   return { rated, gone: gone.filter((x) => !off.has(x.id)) };
 }
 
-/** The addresses of the icons that a panel shows. */
-export async function readIcons(db: Db, p: SitePanel): Promise<Record<string, string>> {
-  const ids = [...new Set([...p.top, ...p.chances, ...p.news.fresh, ...p.news.rising].map((x) => x.id))];
+/** The extensions a panel shows, in all its lists. */
+export const shownIn = (p: SitePanel) => [...new Set([...p.top, ...p.chances, ...p.news.fresh, ...p.news.rising].map((x) => x.id))];
+/** The addresses of the icons of these extensions, where they are known. */
+export async function readIcons(db: Db, ids: string[]): Promise<Record<string, string>> {
   if (!ids.length) return {};
   try {
     return Object.fromEntries((await rows<{ id: string; url: string }>(db, `SELECT id, url FROM icons WHERE id IN (${ids.map(() => "?").join(",")}) AND url IS NOT NULL`, ...ids)).map((r) => [r.id, r.url]));

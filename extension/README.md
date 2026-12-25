@@ -3,7 +3,7 @@
 Press the icon on any website and a panel slides in over the page: how many extensions are made for it, which big ones could be
 replaced, and what is new. On the Chrome Web Store, which lets no extension into its pages, the icon opens the side panel instead: beside
 an extension's page it shows what that page does not say: its place in the category, drawn on the category itself, who else is there, how crowded the words of its name
-are, the websites and permissions it asks for, its publisher's others, its Firefox version and how it moved (`src/beside.ts` at the root). Manifest V3, no popup, no options page.
+are, the permissions it asks for, its publisher's others, its Firefox version and how it moved (`src/beside.ts` at the root). Manifest V3, no popup, no options page.
 
 ## Load it in Chrome
 
@@ -50,6 +50,12 @@ All from the public site in `src/config.ts` (`SITE`), the same files and answers
 
 Each extension's and website's answer is kept in `chrome.storage.local` until the end of the local day. Nothing
 is asked while the extension is not in use.
+
+## A place for a sponsor
+
+`#sponsor` in `sidepanel.html` is one line at the foot of the side panel. Nothing fills it yet, and empty it takes no room. When it is used: it
+says "Sponsor", can be closed, is not shown to people with Pro, and is the same for everybody, whatever extension or website they look at (the
+Chrome Web Store allows ads, but not ones chosen from what a person does). It stays out of the panel over a web page, where it could pass for the page's own.
 
 ## Privacy and permissions
 

@@ -10,11 +10,11 @@
 import * as api from "./api";
 import { ApiError } from "./api";
 import { DayCache } from "./cache";
-import { itemUrl, LAST_SITE, SITE } from "./config";
+import { itemUrl, namesUrl, SITE } from "./config";
 import { item } from "./data";
 import { compare, readInstalled, type Found, type Installed, type Report } from "./installed";
 import { ago, compact, days, mineRest, num, WORDS } from "./i18n";
-import { area, L } from "./page";
+import { area, L, logo } from "./page";
 import { tokenIn, TokenStore } from "./token";
 import { placeOf, type Place } from "./url";
 import { listChange, type ItemChange } from "../../src/change";
@@ -163,9 +163,9 @@ function changeLine(c: ItemChange): HTMLElement {
 
 const since = (day: string) => Math.max(0, Math.floor((Date.now() - Date.parse(day)) / 864e5));
 /** What makes an extension replaceable, as on the panel over a page: a year without an update, or a low rating from enough people. */
-const weak = (x: { updated: string | null; rating: number | null; ratings: number | null }): string => {
+const weak = (x: { updated: string | null; rating: number | null; ratings: number | null }): string[] => {
   const r = x.rating === null ? null : Math.round(x.rating * 10) / 10;
-  return [x.updated && since(x.updated) >= GAP.staleDays && W.stale(ago(since(x.updated), L)), r !== null && r < GAP.lowRating && (x.ratings ?? 0) >= GAP.minRatings && W.low(r.toFixed(1))].filter(Boolean).join(W.comma);
+  return [x.updated && since(x.updated) >= GAP.staleDays && W.stale(ago(since(x.updated), L)), r !== null && r < GAP.lowRating && (x.ratings ?? 0) >= GAP.minRatings && W.low(r.toFixed(1))].filter((t): t is string => !!t);
 };
 
 /**
@@ -192,12 +192,15 @@ function horizon(p: Beside): HTMLElement | null {
   return h("section", {}, top, chart, h("div", { class: "scale sub", "aria-hidden": "true" }, ...f.n.map((_, i) => h("i", {}, [10, 1e3, 1e5, 1e7].includes(STEPS[i]!) ? (STEPS[i] === 10 ? W.usersN("10") : compact(STEPS[i]!, L)) : null))));
 }
 
-/** Extensions with their users, each leading to its store page, where the panel goes on to it. */
-const peers = (list: Peer[]) => h("ul", { class: "peers" }, ...list.map((y) => { const w = weak(y); return h("li", {},
-  out(`https://chromewebstore.google.com/detail/${y.id}`, h("span", { translate: "no", title: y.name }, y.name)), h("span", { class: "n" }, y.users === null ? "–" : compact(y.users, L)), w ? h("span", { class: "sub" }, w) : null); }));
+/** Extensions as the lists of the panel over a page draw them, each leading to its store page, where the panel goes on to it. */
+const peers = (list: Peer[], icons: Beside["icons"]) => h("ul", { class: "rows" }, ...list.map((y) => { const w = weak(y); return h("li", {},
+  out(`https://chromewebstore.google.com/detail/${y.id}`, logo(icons[y.id]), h("span", { class: "t", translate: "no", title: y.name }, y.name), h("span", { class: "u" }, y.users === null ? "–" : compact(y.users, L)),
+    w.length ? h("span", { class: "why" }, ...w.map((t) => h("span", {}, t))) : null)); }));
+/** A way on to the site. */
+const onSite = (cls: string, href: string, text: string) => h("a", { class: cls, href, target: "_blank", rel: "noopener" }, text, icon("external"));
 const part = (title: string, ...body: Kid[]) => h("section", {}, h("h2", {}, title), ...body);
 /** A list with its users: the word stands once, above the numbers. */
-const counted = (title: string, list: HTMLElement) => h("section", {}, h("div", { class: "hrow" }, h("h2", {}, title), h("span", { class: "sub" }, W.users)), list);
+const counted = (title: string, list: HTMLElement, more?: Kid) => h("section", {}, h("div", { class: "hrow" }, h("h2", {}, title), h("span", { class: "sub" }, W.users)), list, more);
 
 /** The users over time, once there are two readings. The store page has the number itself. */
 function moved(p: Beside): HTMLElement | null {
@@ -210,35 +213,30 @@ function moved(p: Beside): HTMLElement | null {
     at && at.gain !== 0 ? h("span", { class: "num" }, `${at.gain > 0 ? "+" : "−"}${num(Math.abs(at.gain), L)}`, h("span", { class: "sub" }, ` ${p.month ? W.month : W.week}`)) : null), box);
 }
 
-/** The websites it can read: one of them is looked up with a click. */
-const reads = (a: NonNullable<Beside["access"]>): Kid[] => a.all ? [W.readsAll] : !a.sites.length ? [W.readsNone]
-  : [...a.sites.map((s) => h("button", { class: "link", type: "button", translate: "no", title: W.lookUp(s), click: () => { sessionStorage.setItem(LAST_SITE, s); void show({ screen: "home" }); } }, s)), a.n > a.sites.length && h("span", { class: "sub" }, `+${num(a.n - a.sites.length, L)}`)];
-
 /**
  * One extension, beside its store page: only what that page does not say. Where it stands in its category comes first, then who has a similar name,
  * and who else uses its words; the rest is a plain list. Its rating and last update are left to the store page: ours can be two weeks older.
  */
 function itemView(p: Beside): HTMLElement {
-  const x = p.item, rated = p.ratings.filter((y) => y.rating !== null), first = rated[0], last = rated.at(-1), age = x.created ? since(x.created) : 0, a = p.access;
+  const x = p.item, rated = p.ratings.filter((y) => y.rating !== null), first = rated[0], last = rated.at(-1), age = x.created ? since(x.created) : 0;
   const turn = first && last && Math.abs(last.rating! - first.rating!) >= 0.05 ? last.rating! - first.rating! : 0, pace = p.latest && age >= 7 ? p.latest.users / age : 0;
   const row = (label: string, ...value: Kid[]) => [h("dt", {}, label), h("dd", {}, ...value)];
   // the store page beside it has the name in large type: here it is for screen readers, unless there is no place to open with
   return h("article", { class: "item" },
     h("div", { class: p.rank && !p.gone ? "head unseen" : "head" }, h("h1", { translate: "no", title: x.name }, x.name), p.gone ? h("p", { class: "gone" }, `${W.gone} ${p.gone}`) : null),
     horizon(p),
-    p.similar.length ? counted(W.similar, peers(p.similar)) : null,
-    p.words.length ? part(W.words, h("ul", { class: "words" }, ...p.words.map((k) => h("li", {}, h("span", { translate: "no" }, k.term), h("span", { class: "sub" }, W.shared(num(k.names, L), num(k.recent, L))))))) : null,
+    p.similar.length ? counted(W.similar, peers(p.similar, p.icons), p.more > 0 && onSite("more", `${itemUrl(x.id)}#similar`, W.more(num(p.more, L)))) : null,
+    p.words.length ? part(W.words, h("ul", { class: "words" }, ...p.words.map((k) => h("li", {}, out(namesUrl(k.term), h("span", { translate: "no" }, k.term), h("span", { class: "sub" }, W.shared(num(k.names, L), num(k.recent, L)))))))) : null,
     h("dl", { class: "rest" },
-      ...(a ? row(W.reads, ...reads(a)) : []),
-      ...(a?.perms.length ? row(W.perms, h("span", { translate: "no" }, a.perms.join(", "))) : []),
+      ...(p.perms?.length ? row(W.perms, h("span", { translate: "no" }, p.perms.join(", "))) : []),
       ...(x.created ? row(W.created, x.created, h("span", { class: "sub" }, W.ago(age < 31 ? days(age, L) : ago(age, L)))) : []),
-      ...(pace ? row(W.pace, W.perDay(pace < 1 ? pace.toFixed(1) : num(pace, L))) : []),
+      ...(pace ? row(W.pace, W.perDay(pace < 1 ? pace.toFixed(1) : num(Math.round(pace), L))) : []),
       ...(turn ? row(W.turn, `${turn > 0 ? "+" : "−"}${Math.abs(turn).toFixed(1)}`, h("span", { class: "sub" }, W.sinceDay(first!.day))) : []),
       ...(p.firefox ? row(W.firefox, out(`https://addons.mozilla.org/firefox/addon/${encodeURIComponent(p.firefox.slug)}/`, W.usersN(compact(p.firefox.users, L)))) : [])),
-    p.publisher?.others.length ? counted(W.others, peers(p.publisher.others)) : null,
+    p.publisher?.others.length ? counted(W.others, peers(p.publisher.others, p.icons)) : null,
     moved(p),
     p.changes.length ? part(W.changes, h("ul", { class: "changes" }, ...p.changes.map(changeLine))) : null,
-    h("div", { class: "end" }, out(itemUrl(x.id), W.fullItem, icon("external")), h("span", { class: "sub" }, `${W.readOn} ${x.read}`)));
+    h("div", { class: "end" }, onSite("", itemUrl(x.id), W.fullItem), h("span", { class: "sub" }, `${W.readOn} ${x.read}`)));
 }
 
 /** Neither a store page nor a question: the box of the panel over a website (sitepanel.ts), to look one up from here. */

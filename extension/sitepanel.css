@@ -15,12 +15,6 @@ header .back{margin-left:auto}
 .tabs button{display:inline-flex;align-items:baseline;gap:5px;border:0;background:none;padding:4px 0 8px;font-size:14px;color:var(--muted);cursor:pointer}.tabs button:hover{color:var(--text)}
 .tabs button[aria-selected=true]{color:var(--text);font-weight:500;box-shadow:0 2px 0 var(--text)}.tabs small{font-size:12px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
 
-.rows{list-style:none;margin:0 -8px;padding:0}.rows button{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:0 10px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:8px;border-radius:var(--r);cursor:pointer;transition:background-color .12s var(--ease)}
-.rows button:hover{background:var(--row-h)}
-.logo{width:24px;height:24px;border-radius:6px;object-fit:contain;grid-row:span 2}.logo.blank{background:var(--ctl)}
-.rows .t{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rows .u{font-variant-numeric:tabular-nums}
-.rows .t:nth-last-child(2),.rows .t:nth-last-child(2)+.u{grid-row:span 2}
-.why{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:0 12px;font-size:12px;color:var(--muted)}
 .cap{font-size:12px;color:var(--muted);font-weight:400;margin:6px 0 2px}.cap:first-child{margin-top:0}
 .none{padding:20px 0;color:var(--muted)}
 

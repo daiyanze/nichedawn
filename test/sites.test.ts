@@ -182,17 +182,20 @@ test("beside a store page: what the page itself does not say, and no more than i
     d.query("INSERT INTO items (id, name, users, publisher, site) VALUES (?, ?, ?, 'p', 'tidy.example')").run(id(n), `Tidy tabs ${n}`, n * 100);
   const manifest = d.query("INSERT INTO details (id, perms, hosts, optional, related, pub_name, read) VALUES (?, ?, ?, '[]', '[]', 'Ann', '2026-12-25')");
   manifest.run(id(40), '["storage","https://api.tidy.example/*"]', '["https://*.youtube.com/*","https://www.youtube.com/watch","https://github.com/*"]');
-  manifest.run(id(41), '["tabs"]', '["https://*/*"]');
+  // eight others with a like name, by other publishers: five are named with their icons, and how many more its page on the site has
+  for (let n = 60; n < 68; n++) d.query("INSERT INTO items (id, name, users, publisher) VALUES (?, ?, ?, ?)").run(id(n), `Tidy ${n}`, n, `q${n}`);
+  d.query("INSERT INTO icons (id, url) VALUES (?, 'https://lh3.googleusercontent.com/a')").run(id(67));
   for (const sql of storeItemsSql("firefox", [{ id: "1", slug: "tidy", name: "Tidy tabs 40", summary: "", users: 70, weekly: 1, rating: 4, ratings: 9, created: null, updated: null, site: "https://tidy.example/", publisher: "Ann" }], "2026-12-25")) d.exec(sql);
   const at = (n: number) => out.json<Beside>(`/api/item/here?id=${id(n)}`), p = await at(40);
-  expect(p.access).toEqual({ all: false, sites: ["youtube.com", "github.com"], n: 2, perms: ["storage"] });
+  expect(p.perms).toEqual(["storage"]);
   expect(p.firefox).toEqual({ slug: "tidy", users: 70 });
   expect(p.publisher).toMatchObject({ items: 6, name: "Ann" });
+  expect([p.similar.map((x) => x.name), p.more]).toEqual([["Tidy 67", "Tidy 66", "Tidy 65", "Tidy 64", "Tidy 63"], 3]);
+  expect(p.icons).toEqual({ [id(67)]: "https://lh3.googleusercontent.com/a" });
   expect(p.publisher!.others.length).toBe(BESIDE.siblings);
   expect(Object.keys(p)).not.toContain("details");
-  expect((await at(41)).access).toEqual({ all: true, sites: [], n: 0, perms: ["tabs"] });
   // its manifest has not been read: that is not the same as asking for nothing
-  expect(await at(42)).toMatchObject({ access: null, firefox: null });
+  expect(await at(42)).toMatchObject({ perms: null, firefox: null });
 });
 
 test("the words of a name: phrases first, the ones fewest share before others, none that is its own alone", () => {

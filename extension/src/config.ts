@@ -14,5 +14,5 @@ export { HOSTED };
 /** The site's page of an extension. */
 export const itemUrl = (id: string) => `${SITE}/app/item?id=${encodeURIComponent(id)}`;
 
-/** Where the side panel keeps the website looked up last (sessionStorage), until it is closed. */
-export const LAST_SITE = "site";
+/** The site's list of the extensions with these words in their name. */
+export const namesUrl = (term: string) => `${SITE}/app/items?q=${encodeURIComponent(term)}`;

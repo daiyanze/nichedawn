@@ -20,4 +20,14 @@ function memory(): Area {
     remove: async (keys) => { for (const k of keys) m.delete(k); },
   };
 }
+/** An extension's icon, from Google itself; a grey square where none is known or none loads. */
+export function logo(url?: string): HTMLElement {
+  const blank = document.createElement("span");
+  blank.className = "logo blank";
+  if (!url) return blank;
+  const img = document.createElement("img");
+  Object.assign(img, { className: "logo", src: `${url}=s64`, alt: "", decoding: "sync" });
+  img.addEventListener("error", () => img.replaceWith(blank));
+  return img;
+}
 export const area: Area = INSTALLED ? chrome.storage.local : memory();

@@ -13,9 +13,9 @@ import { ic, type IconName } from "../../web/components/icons";
 import * as api from "./api";
 import { ApiError } from "./api";
 import { DayCache } from "./cache";
-import { INSTALLED, itemUrl, LAST_SITE, SITE } from "./config";
+import { INSTALLED, itemUrl, SITE } from "./config";
 import { ago, compact, num, SITE_WORDS, WORDS } from "./i18n";
-import { area, L } from "./page";
+import { area, L, logo } from "./page";
 import { TokenStore } from "./token";
 
 const W = SITE_WORDS[L], C = WORDS[L], mine = new TokenStore(area), cache = new DayCache(area);
@@ -23,7 +23,7 @@ api.useToken(() => mine.get());
 
 const root = document.getElementById("app")!, asks = new URLSearchParams(location.search), SIDE = asks.has("side"), SAMPLE = !INSTALLED && asks.has("sample");
 /** In the side panel the website looked up last stays until the panel is closed. */
-const HERE = asks.get("site") ?? (SIDE ? sessionStorage.getItem(LAST_SITE) ?? "" : "");
+const LAST = "site", HERE = asks.get("site") ?? (SIDE ? sessionStorage.getItem(LAST) ?? "" : "");
 type Tab = "top" | "chances" | "news";
 /** An extension of any of the lists, with what that list knows about it. */
 type Row = Pick<SiteItem, "id" | "name" | "users"> & Partial<SiteItem> & Partial<Chance>;
@@ -56,26 +56,20 @@ function box(): HTMLElement {
   return h("div", { class: "search" }, icon("globe"), input);
 }
 
-const look = (site: string) => { asked = site; if (SIDE) sessionStorage.setItem(LAST_SITE, site); void show(); };
+const look = (site: string) => { asked = site; if (SIDE) sessionStorage.setItem(LAST, site); void show(); };
 
 /** The side panel before a website is asked for: some to try, and the other thing that can be looked at here. */
 const TRY = ["youtube.com", "github.com", "mail.google.com"];
 const empty = () => h("div", { class: "empty" }, h("div", { class: "tries", role: "group", "aria-label": W.tries }, ...TRY.map((s) => h("button", { class: "ghost", type: "button", translate: "no", click: () => look(s) }, s))),
   out("way", "https://chromewebstore.google.com/", icon("extensions"), h("span", {}, W.toStore), icon("external")), h("p", { class: "way here" }, icon("extensions"), W.inStore));
 
-function logo(id: string): HTMLElement {
-  if (!icons[id]) return h("span", { class: "logo blank" });
-  const img = h("img", { class: "logo", src: `${icons[id]}=s64`, alt: "", decoding: "sync" });
-  img.addEventListener("error", () => img.replaceWith(h("span", { class: "logo blank" })));
-  return img;
-}
 /** Why an extension is in its list, in words. */
 const why = (x: Row, grew = false): HTMLElement | null => {
   const says = [x.gone && W.gone(x.gone.slice(5)), x.stale && W.stale(ago(x.stale, L)), x.rating && W.low(x.rating.toFixed(1), num(x.ratings ?? 0, L)), grew && x.gain && `+${num(x.gain, L)}`].filter((k): k is string => !!k);
   return says.length ? h("span", { class: "why" }, ...says.map((t) => h("span", {}, t))) : null;
 };
 const list = (rows: Row[], p: SitePanel, grew = false) => h("ul", { class: "rows" }, ...rows.map((x) => h("li", {}, h("button", { type: "button", click: () => one(x, p) },
-  logo(x.id), h("span", { class: "t", translate: "no", title: x.name }, x.name), h("span", { class: "u", title: num(x.users, L) }, compact(x.users, L)), why(x, grew)))));
+  logo(icons[x.id]), h("span", { class: "t", translate: "no", title: x.name }, x.name), h("span", { class: "u", title: num(x.users, L) }, compact(x.users, L)), why(x, grew)))));
 
 /** The three lists, all drawn at once: a tab only shows its own, so nothing is drawn again and no icon loads twice. */
 function tabs(p: SitePanel): HTMLElement {
@@ -117,7 +111,7 @@ function one(x: Row, p: SitePanel): void {
   const n = (v: string, t: string) => h("div", {}, h("dt", {}, t), h("dd", {}, v));
   const before = [...root.childNodes], at = scrollY;
   root.replaceChildren(header(() => { root.replaceChildren(...before); scrollTo(0, at); }), h("article", { class: "one" },
-    h("div", { class: "head" }, logo(x.id), h("div", {}, h("h1", { translate: "no" }, x.name), why(whole))),
+    h("div", { class: "head" }, logo(icons[x.id]), h("div", {}, h("h1", { translate: "no" }, x.name), why(whole))),
     h("dl", { class: "nums" }, n(compact(x.users, L), W.usersOf), whole.created ? n(whole.created.slice(0, 7), W.created) : n("–", W.created), whole.updated ? n(whole.updated.slice(0, 7), W.updated) : n("–", W.updated)),
     whole.gone || SAMPLE ? null : h("h2", {}, W.complaints),
     whole.gone || SAMPLE ? null : h("ol", { class: "steps" }, h("li", {}, h("span", {}, W.readBad), out("ghost", reviews, W.open, icon("external"))), h("li", {}, h("span", {}, W.sortBad), copy)),

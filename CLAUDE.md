@@ -41,10 +41,20 @@ Before writing or rewriting an article in Chinese, read [docs/writing/chinese.md
 For any change to how a page, the extension or an email looks or is used:
 
 1. Before drawing, look through https://recent.design for the designs closest to the screen at hand (its layout, controls and density) and work from those. Name the ones used, with links, in the pull request. If the site can't be reached, say so; don't cite designs from memory.
-2. Use the `ui-ux-pro-max` skill while designing, to keep out generic AI looks. Its advice yields to this file and to the site's existing theme, type and components. If the skill isn't installed, say so.
+2. Use two skills while designing, to keep out generic AI looks. If one can't be had, say so.
+   - `ui-ux-pro-max`, installed as a plugin.
+   - `deslop-ui`: read [its SKILL.md](https://raw.githubusercontent.com/gwevans/skills/245764e1c96afdbc2876e6caf2bfa5d4bef48848/skills/deslop-ui/SKILL.md) before drawing, and check the result against each of its sections before the review in step 4. The link is to the version that was read for this file (24 December 2026). Its repository has no license, so don't copy the file or its text into this one.
 3. Explain with the interface, not with sentences: position, grouping, icons, colour, state, a default, an example, a disabled control. Add words only where someone would be stuck without them, and keep them short. Icon-only controls still need an accessible name, and colour is never the only sign.
 4. When the design is done, review it once as a user would: open the built pages, on desktop and phone widths, light and dark, and do the main task. List everything that makes it harder to use, most severe first:
    - Blocks: the task can't be finished, or the result misleads.
    - Slows: it can be finished, but with hesitation, extra steps or mistakes.
    - Polish: noticeable, but costs no time.
 5. Give each point where it is, what goes wrong for the user, and a concrete change that would fix it. Put the list in the pull request and in the reply to Grant.
+
+Where these disagree, the first in this list decides: what Grant asks for, this file, the site's existing theme, type and components, `deslop-ui`, `ui-ux-pro-max`. On contrast, focus, touch size and labels for screen readers, `ui-ux-pro-max` comes before `deslop-ui`. In practice, for `deslop-ui`:
+
+- Trend lines stay smoothed (web/components/smooth.ts), and the current menu item keeps its heavier weight. Neither is a fault to fix in passing.
+- A tooltip must also open by tap and by keyboard. What someone needs in order to act is never only in a tooltip.
+- Deleting text stops at prices, terms, consent, privacy, and the date or sample size without which a figure misleads.
+- Locked features stay visible, as it says. A feature switched off in the admin pages is different: every mention of it goes.
+- Drawing about three options and waiting is for a large redesign only. Other changes go ahead without waiting.

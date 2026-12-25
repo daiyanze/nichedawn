@@ -20,6 +20,8 @@ export class SampleData {
     const c = (await this.file).checks.find((x) => x.term === term);
     return c ? { ...fromCheck(c), source: "scan" } : null;
   }
+  /** the site's copy never stands beside a store page */
+  async item(): Promise<null> { return null; }
   async lookup(term: string): Promise<Lookup> {
     const reading = await this.reading(term);
     return reading ? { kind: "reading", reading } : { kind: "none", term };

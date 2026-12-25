@@ -1,6 +1,6 @@
 /**
  * The side panel. It follows the active tab of its window: on a store search it shows Nichedawn's
- * reading of the searched term (screen one), anywhere else the terms the newest scan found (screen two)
+ * reading of the searched term (screen one), on an extension's store page what the scans know about it, anywhere else the terms the newest scan found (screen two)
  * with a box to check any term. It reads the tab's address only, and Chrome
  * gives it the address of store pages alone (manifest.json host_permissions), never the page.
  *
@@ -14,15 +14,19 @@ import { INSTALLED, SITE } from "./config";
 import { Data } from "./data";
 import { SampleData } from "./sample";
 import { compare, readInstalled, type Found, type Installed, type Report } from "./installed";
-import { days, langOf, mineRest, termCount, windowLeft, num, pct, siteText, statusLabel, users, verdictLabel, WORDS, type Lang } from "./i18n";
+import { ago, compact, days, langOf, mineRest, termCount, windowLeft, num, pct, siteText, statusLabel, users, verdictLabel, WORDS, type Lang } from "./i18n";
 import type { Reading } from "./model";
 import { tokenIn, TokenStore } from "./token";
 import { cleanWords, placeOf, type Place } from "./url";
 import { buildBrief, conclusion, itemUrl, termUrl } from "./words";
+import { listChange, type ItemChange } from "../../src/change";
+import { GAP } from "../../src/config";
+import type { ItemPage } from "../../src/items";
 import type { Status } from "../../src/score";
 import type { NewTerm } from "../../src/termlist";
 import type { VerdictKind } from "../../src/types";
 import { ic, type IconName } from "../../web/components/icons";
+import { usersChart } from "../../web/components/itemchart";
 import { statusCls, termChart } from "../../web/components/termchart";
 
 /** Shown by the site as a page (not installed): the site's own language and theme choices apply, kept in its localStorage. */
@@ -45,7 +49,7 @@ const area: Area = INSTALLED ? chrome.storage.local : memory();
 const cache = new DayCache(area);
 /** On the site's landing page (?sample): made-up keywords, said to be, and no links to pages they do not have. */
 const SAMPLE = !INSTALLED && new URLSearchParams(location.search).has("sample");
-const data: Pick<Data, "lookup" | "live" | "trend" | "today"> = SAMPLE ? new SampleData("sample.json") : new Data(cache);
+const data: Pick<Data, "lookup" | "live" | "trend" | "today" | "item"> = SAMPLE ? new SampleData("sample.json") : new Data(cache);
 const mine = new TokenStore(area);
 api.useToken(() => mine.get());
 const root = document.getElementById("app")!;
@@ -74,7 +78,7 @@ const VERDICT_CLASS: Record<VerdictKind, string> = { GO: "go", WATCH: "watch", S
 const verdictChip = (v: VerdictKind) => h("span", { class: `chip v-${VERDICT_CLASS[v] ?? "skip"}` }, h("i", { "aria-hidden": "true" }), verdictLabel(v, L));
 
 /** What the panel shows, and why: the tab's address, or a term typed in the box. */
-type View = { screen: "term"; term: string; typed: boolean } | { screen: "unreadable"; typed: string } | { screen: "today" } | { screen: "installed" };
+type View = { screen: "term"; term: string; typed: boolean } | { screen: "unreadable"; typed: string } | { screen: "today" } | { screen: "installed" } | { screen: "item"; id: string };
 let view: View = { screen: "today" };
 /** bumped on every new view, so an answer for an old one is dropped */
 let seq = 0;
@@ -304,6 +308,54 @@ function searchBox(): HTMLElement {
   return h("div", { class: "search" }, icon("search"), input, h("kbd", { "aria-hidden": "true" }, "/"));
 }
 
+/** The words of a change: what went is struck through, what came stands after it. */
+function changeLine(c: ItemChange): HTMLElement {
+  const list = c.kind === "perms" || c.kind === "hosts" ? listChange(c.before, c.after) : null;
+  const some = (tag: string, words: string[]) => words.slice(0, 4).map((w) => h(tag, {}, w)).concat(words.length > 4 ? [h("span", {}, `+${words.length - 4}`)] : []);
+  return h("li", {}, h("span", { class: "k" }, W.kinds[c.kind] ?? c.kind), h("span", { class: "w", translate: "no" }, ...(list ? [...some("del", list.removed), ...some("ins", list.added)] : [h("del", {}, c.before), h("ins", {}, c.after)])), h("time", { class: "sub num" }, c.day.slice(5)));
+}
+
+const since = (day: string) => Math.max(0, Math.floor((Date.now() - Date.parse(day)) / 864e5));
+/** What makes an extension replaceable, as on the panel over a page: a year without an update, or a low rating from enough people. */
+const weak = (x: { updated: string | null; rating: number | null; ratings: number | null }) => {
+  const r = x.rating === null ? null : Math.round(x.rating * 10) / 10;
+  return [x.updated && since(x.updated) >= GAP.staleDays && h("span", { class: "stale" }, icon("refresh"), W.stale(ago(since(x.updated), L))),
+    r !== null && r < GAP.lowRating && (x.ratings ?? 0) >= GAP.minRatings && h("span", { class: "low" }, icon("star"), W.low(r.toFixed(1)))].filter((k): k is HTMLElement => !!k);
+};
+
+/**
+ * One extension, beside its store page: what that page does not say. How its users and rating moved, when it launched, what it changed, and who else is
+ * there. The rating and the day of the last update are left to the store page: ours can be two weeks older and would contradict it.
+ */
+function itemView(p: ItemPage): HTMLElement {
+  const x = p.item, at = p.month ?? p.week, now = p.latest, moved = p.ratings.filter((r) => r.rating !== null), first = moved[0], last = moved.at(-1);
+  const turn = first && last && Math.abs(last.rating! - first.rating!) >= 0.05 ? last.rating! - first.rating! : 0;
+  const date = (day: string | null): [Kid, string | null] => (day ? [day, W.ago(since(day) < 31 ? days(since(day), L) : ago(since(day), L))] : ["–", null]);
+  const box = h("div", { class: "chart flat", role: "img", "aria-label": W.usersTrend }), read = h("span", { class: "facts sub" });
+  if (p.history.length > 1) {
+    box.append(svg(usersChart(p.history, (v) => compact(v), CHART_W)));
+    box.addEventListener("pointerover", (e) => { const t = e.target as Element; if (t.classList.contains("hit")) read.replaceChildren(h("span", {}, t.getAttribute("data-l") ?? ""), h("span", {}, (t.getAttribute("data-v") ?? "").replace(/ users$/, ""))); });
+    box.addEventListener("pointerleave", () => read.replaceChildren());
+  }
+  const rivals = p.similar.filter((y) => y.id !== x.id).slice(0, 5);
+  return h("article", { class: "reading item" },
+    h("div", { class: "head" }, h("h1", { translate: "no" }, x.name),
+      p.gone ? h("p", { class: "marks" }, h("span", { class: "low" }, icon("close"), `${W.gone} ${p.gone}`)) : null),
+    h("section", { class: "trend" },
+      h("div", { class: "hrow" }, h("p", { class: "big" }, h("b", {}, now ? num(now.users, L) : "–"), h("span", {}, W.users)),
+        at && at.gain !== 0 ? h("span", { class: at.gain > 0 ? "up" : "down" }, `${at.gain > 0 ? "+" : "−"}${num(Math.abs(at.gain), L)}`, h("span", { class: "sub" }, ` ${p.month ? W.month : W.week}`)) : read),
+      h("p", { class: "facts sub" }, h("span", {}, `${W.readOn} ${x.read}`), p.history.length === 1 && h("span", {}, W.noTrend)),
+      p.history.length > 1 ? box : null),
+    h("dl", { class: "kv" },
+      ...(turn ? row(W.turn, h("span", { class: turn > 0 ? "up" : "down" }, `${turn > 0 ? "+" : "−"}${Math.abs(turn).toFixed(1)}`), W.sinceDay(first!.day)) : []),
+      ...row(W.created, ...date(x.created)),
+      ...(p.rank?.cat && p.rank.catOf ? row(W.place, `#${num(p.rank.cat, L)}`, W.placeOf(num(p.rank.catOf, L))) : [])),
+    p.changes.length ? h("section", {}, h("h2", {}, W.changes), h("ul", { class: "changes" }, ...p.changes.slice(0, 6).map(changeLine))) : null,
+    rivals.length ? h("section", {}, h("h2", {}, W.similar), h("ul", { class: "rivals" }, ...rivals.map((y) => { const w = weak(y); return h("li", {},
+      out(`https://chromewebstore.google.com/detail/${y.id}`, h("span", { class: "nm", translate: "no", title: y.name }, y.name)), h("span", { class: "n" }, y.users === null ? "–" : num(y.users, L)), w.length ? h("span", { class: "sub marks" }, ...w) : null); }))) : null,
+    h("div", { class: "acts" }, h("a", { class: "btn", href: itemUrl(x.id), target: "_blank", rel: "noopener" }, W.fullItem, icon("external"))));
+}
+
 /** Under the box: the site's page of extensions by website. The panel does not know which website the tab shows, so it is chosen there. */
 const sitesLink = () => (SAMPLE ? null : h("nav", { class: "more" }, out(`${SITE}/app/sites`, icon("globe"), h("span", {}, W.sites), icon("external"))));
 
@@ -329,6 +381,15 @@ async function show(v: View): Promise<void> {
     return;
   }
   paint(back, state("loading"));
+  if (v.screen === "item") {
+    try {
+      const p = await data.item(v.id);
+      if (n === seq) paint(back, p ? itemView(p) : h("article", { class: "reading" }, h("div", { class: "head" }, h("h1", {}, W.notRead), h("p", { class: "sub" }, W.notReadSub))));
+    } catch (e) {
+      if (n === seq) { const f = failure(e); paint(back, f.kind === "login" ? connectView(() => show(v)) : state(f.kind, () => show(v), detailOf(f))); }
+    }
+    return;
+  }
   try {
     const found = await data.lookup(v.term);
     if (n !== seq) return;
@@ -350,6 +411,8 @@ function follow(p: Place): void {
   if (p.kind === "search") {
     if (view.screen === "term" && !view.typed && view.term === p.term) return;
     void show({ screen: "term", term: p.term, typed: false });
+  } else if (p.kind === "item") {
+    if (view.screen !== "item" || view.id !== p.id) void show({ screen: "item", id: p.id });
   } else if (p.kind === "search-unreadable") void show({ screen: "unreadable", typed: p.typed });
   // the report stays while the person goes through Chrome's pages of those extensions
   else if (view.screen !== "today" && view.screen !== "installed") void show({ screen: "today" });

@@ -4,6 +4,7 @@
  * The data files (/data/...) are static and not rate limited; /api/check is limited to 10 a minute, the other answers to 60.
  */
 import { readListed } from "../../src/listed";
+import type { ItemPage } from "../../src/items";
 import type { CheckResult } from "../../src/live";
 import type { NewAnswer } from "../../src/termlist";
 import type { SitePanel } from "../../src/sitepanel";
@@ -83,6 +84,8 @@ export const listed = () => once("listed", async () => {
     throw new ApiError("error", r.status, String((e as Error)?.message ?? e));
   }
 });
+/** one extension with its readings, or null when no scan has read it */
+export const item = (id: string) => once(`item:${id}`, () => json<ItemPage | null>(`/api/item?id=${id}`));
 /** the extensions made for a website */
 export const here = (site: string) => once(`site:${site}`, () => json<SitePanel>(`/api/sites/here?s=${encodeURIComponent(site)}`));
 /** the terms the newest scan checked for the first time, and how many they are */

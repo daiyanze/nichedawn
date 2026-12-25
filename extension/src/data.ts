@@ -2,6 +2,7 @@
 import * as api from "./api";
 import { DayCache } from "./cache";
 import { trendDays, type TrendDay } from "../../web/components/termchart";
+import type { ItemPage } from "../../src/items";
 import type { NewTerm } from "../../src/termlist";
 import { fromCheck, fromScan, lastDay, latestDay, type Reading } from "./model";
 
@@ -32,6 +33,15 @@ export class Data {
   async trend(term: string): Promise<TrendDay[]> {
     const [kept, days] = await Promise.all([api.kept(term), api.days()]);
     return trendDays(term, { [term]: kept.days }, { [term]: kept.history }, Object.keys(days).sort(), "u");
+  }
+
+  /** What the scans know about one extension, or null when they have not read it. A null is not kept: the next scan may have it. */
+  async item(id: string): Promise<ItemPage | null> {
+    const hit = await this.cache.get<ItemPage>(`i:${id}`);
+    if (hit) return hit;
+    const p = await api.item(id);
+    if (p) await this.cache.set(`i:${id}`, p);
+    return p;
   }
 
   /** The terms the newest scan checked for the first time. */

@@ -13,6 +13,7 @@ import { ApiError } from "./api";
 import { DayCache } from "./cache";
 import { SITE } from "./config";
 import { ago, compact, langOf, num, SITE_WORDS, WORDS } from "./i18n";
+import { readReaders, type Reader } from "./installed";
 import { TokenStore } from "./token";
 import { itemUrl } from "./words";
 
@@ -22,7 +23,7 @@ const mine = new TokenStore(chrome.storage.local), cache = new DayCache(chrome.s
 api.useToken(() => mine.get());
 
 const root = document.getElementById("app")!, HERE = new URLSearchParams(location.search).get("site") ?? "";
-type Tab = "top" | "chances" | "news";
+type Tab = "top" | "chances" | "news" | "yours";
 /** An extension of any of the lists, with what that list knows about it. */
 type Row = Pick<SiteItem, "id" | "name" | "users"> & Partial<SiteItem> & Partial<Chance>;
 let asked = HERE, seq = 0, icons: Record<string, string> = {};
@@ -71,15 +72,33 @@ const why = (x: Row, grew = false): HTMLElement | null => {
 const list = (rows: Row[], p: SitePanel, grew = false) => h("ul", { class: "rows" }, ...rows.map((x) => h("li", {}, h("button", { type: "button", click: () => one(x, p) },
   logo(x.id), h("span", { class: "t", translate: "no", title: x.name }, x.name), h("span", { class: "u", title: num(x.users, L) }, compact(x.users)), why(x, grew)))));
 
-/** The three lists, all drawn at once: a tab only shows its own, so nothing is drawn again and no icon loads twice. */
+/** Which of the person's own extensions can read this website: asked for with a click, worked out here (installed.ts). */
+function yours(): HTMLElement {
+  const body = h("div", { class: "yours" }), said = h("p", { class: "sub", role: "status" });
+  const group = (t: string, rows: Reader[]) => (rows.length ? [h("h2", { class: "cap" }, `${t} (${num(rows.length, L)})`), h("ul", { class: "rows" }, ...rows.map((x) => h("li", {}, h("button", { type: "button", title: W.yoursSet, click: () => void chrome.tabs.create({ url: `chrome://extensions/?id=${x.id}` }) }, h("span", { class: "t", translate: "no" }, x.name), icon("external")))))] : []);
+  body.append(h("div", { class: "ask" }, h("p", {}, W.yoursAsk(asked)), h("p", { class: "sub" }, W.yoursWhy), h("button", { class: "btn", type: "button", click: async () => {
+    said.textContent = "";
+    try {
+      const r = await readReaders(asked);
+      if (!r) said.textContent = W.yoursNo;
+      else body.replaceChildren(...(r.here.length + r.all.length + r.some.length ? [...group(W.yoursHere, r.here), ...group(W.yoursAll, r.all), ...group(W.yoursSome, r.some)] : [h("p", { class: "none" }, W.yoursNone)]),
+        r.not ? h("p", { class: "sub" }, W.yoursNot(num(r.not, L))) : "");
+    } catch (e) {
+      said.textContent = `${W.yoursFail} (${String((e as Error)?.message ?? e)})`;
+    }
+  } }, W.yoursGo), said));
+  return body;
+}
+
+/** The lists, all drawn at once: a tab only shows its own, so nothing is drawn again and no icon loads twice. */
 function tabs(p: SitePanel): HTMLElement {
-  const n = { top: 0, chances: p.chances.length + p.more, news: new Set([...p.news.fresh, ...p.news.rising].map((x) => x.id)).size };
+  const n = { top: 0, yours: 0, chances: p.chances.length + p.more, news: new Set([...p.news.fresh, ...p.news.rising].map((x) => x.id)).size };
   const bodies: Record<Tab, HTMLElement> = {
     chances: n.chances ? list(p.chances, p) : h("p", { class: "none" }, W.noChance),
     news: n.news ? h("div", {}, ...([[W.fresh, p.news.fresh], [W.rising, p.news.rising]] as const).flatMap(([t, rows]) => (rows.length ? [h("h2", { class: "cap" }, t), list(rows, p, true)] : []))) : h("p", { class: "none" }, W.noNews),
-    top: list(p.top, p),
+    top: list(p.top, p), yours: yours(),
   };
-  const all = (["chances", "news", "top"] as const).map((t) => ({ t, body: h("div", { role: "tabpanel", id: `p-${t}`, "aria-labelledby": `t-${t}` }, bodies[t]),
+  const all = (["chances", "news", "top", "yours"] as const).map((t) => ({ t, body: h("div", { role: "tabpanel", id: `p-${t}`, "aria-labelledby": `t-${t}` }, bodies[t]),
     button: h("button", { type: "button", role: "tab", id: `t-${t}`, "aria-controls": `p-${t}`, click: () => pick(t) }, W[t], n[t] ? h("small", {}, num(n[t], L)) : null) }));
   const pick = (on: Tab) => { for (const { t, body, button } of all) { body.hidden = t !== on; button.setAttribute("aria-selected", String(t === on)); } };
   pick(n.chances ? "chances" : "top");
@@ -89,7 +108,7 @@ function tabs(p: SitePanel): HTMLElement {
 function paint(p: SitePanel): void {
   const f = p.facts, { read, store, ready } = p.coverage, part = !ready && store ? h("span", { class: "sub" }, W.read(((read / store) * 100).toFixed(read * 100 < store ? 1 : 0))) : null;
   if (!f) return root.replaceChildren(header(), box(), // until the whole store is read, none is only none yet
-    ready ? h("p", { class: "hero" }, h("b", {}, "0"), h("span", {}, W.made(0))) : h("p", {}, W.notYet), p.chances.length ? list(p.chances, p) : "",
+    ready ? h("p", { class: "hero" }, h("b", {}, "0"), h("span", {}, W.made(0))) : h("p", {}, W.notYet), p.chances.length ? list(p.chances, p) : "", yours(),
     h("div", { class: "foot" }, out("btn", `${SITE}/app/sites`, W.others, icon("external")), part));
   const pc = f.share.map((v) => (f.users ? Math.round((v / f.users) * 100) : 0));
   root.replaceChildren(header(), box(),
@@ -139,7 +158,7 @@ async function show(): Promise<void> {
     if (n !== seq) return;
     const kind = e instanceof ApiError ? e.kind : "error", say = { offline: C.offline, login: W.login, busy: C.busyApi, spent: C.spent, stopped: C.stopped, error: C.error }[kind];
     root.replaceChildren(header(), box(), h("div", { class: "state" }, h("p", {}, say),
-      kind === "login" || kind === "spent" ? out("btn", `${SITE}/app/sites?s=${encodeURIComponent(asked)}`, W.full, icon("external")) : kind !== "stopped" && h("button", { class: "btn", type: "button", click: () => void show() }, C.retry)));
+      kind === "login" || kind === "spent" ? out("btn", `${SITE}/app/sites?s=${encodeURIComponent(asked)}`, W.full, icon("external")) : kind !== "stopped" && h("button", { class: "btn", type: "button", click: () => void show() }, C.retry)), yours());
   }
 }
 

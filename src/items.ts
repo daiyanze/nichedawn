@@ -12,6 +12,8 @@ import type { Few } from "./few";
 import { recentSince } from "./namecounts";
 import { grams } from "./terms";
 export { change };
+import { ID, idIn } from "./storeid";
+export { idIn };
 
 /** The part of D1 used here, so the tests can run the same SQL on bun:sqlite. */
 export interface Db {
@@ -144,18 +146,9 @@ export async function ensureTables(db: Db, schema = ITEMS_SCHEMA): Promise<void>
 /** True for the error a query gives when one of its tables does not exist. */
 export const missingTable = (e: unknown) => /no such table/i.test(String((e as Error)?.message ?? e));
 
-const ID = /^[a-p]{32}$/;
 const HIT = "id, name, users, rating, ratings, category, created, updated, read";
 export const SEARCH_MAX = 30;
 const QUERY_MAX = 80;
-
-/** The id in what was typed: an id itself, or a store address that ends in one. */
-export function idIn(q: string): string | null {
-  const s = q.trim();
-  if (ID.test(s)) return s;
-  const m = s.match(/(?:chromewebstore\.google\.com|chrome\.google\.com\/webstore)\/detail\/(?:[^/?#]*\/)?([a-p]{32})(?:[/?#]|$)/);
-  return m ? m[1] : null;
-}
 
 /** The words to look for in a name: lower case, five at most, none shorter than two characters unless it is the only one. */
 export function words(q: string): string[] {

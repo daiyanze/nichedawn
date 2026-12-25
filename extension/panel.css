@@ -137,3 +137,13 @@ h2{font-size:12px;font-weight:500;color:var(--muted);margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* one entrance: the new view fades and rises 4px */
 @media (prefers-reduced-motion:no-preference){main>*{animation:in .2s var(--ease)}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+
+/* one extension, beside its store page */
+.marks{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px}.marks span{display:inline-flex;align-items:center;gap:4px}.marks .ic{width:13px;height:13px}
+.stale{color:var(--warn)}.low,.down{color:var(--bad)}.up{color:var(--go)}
+.item .hrow .up,.item .hrow .down{font-weight:500;font-variant-numeric:tabular-nums}.hrow .sub{font-weight:400}
+.big{display:flex;align-items:baseline;gap:6px}.big b{font-size:32px;line-height:1.1;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.chart.flat{aspect-ratio:388/200}
+.changes{list-style:none;margin:8px 0 0;padding:0}.changes li{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.changes li:first-child{border-top:1px solid var(--line)}
+.changes .k{color:var(--muted)}.changes .w{display:flex;flex-wrap:wrap;gap:0 8px;overflow-wrap:anywhere}.changes del{color:var(--muted)}.changes ins{text-decoration:none;font-weight:500}
+a.btn{text-decoration:none;color:var(--on-accent)}a.btn .ic{width:14px;height:14px;color:inherit}

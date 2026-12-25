@@ -33,6 +33,9 @@ To try it against a local copy of the site (`bun run dev` serves on http://local
   Nichedawn page), **Copy build brief** (Markdown for a coding agent) and a link to the term's page. The
   date of the data is under the numbers. A term no scan has checked shows "No record yet" and a
   **Check it now** button (the site's instant check).
+- **On an extension's store page**: what that page does not say: how its users and rating moved, when it launched, its place in its
+  category, what it changed, and extensions with a similar name in the category, with the ones that are old or rated low marked. The rating
+  and the last update are left to the store page, as our reading can be two weeks older.
 - **Anywhere else**: a box to check any term, and today's new terms (first checked by the newest scan),
   each with status, age, entrants and window left.
   Under the box, **Extensions by website** opens that page of the site (`/app/sites`) in a new tab.
@@ -53,9 +56,10 @@ All from the public site in `src/config.ts` (`SITE`), the same files and answers
 | the terms first checked today, the best 50, and how many there are | `/api/new` |
 | every extension in the store with the day of its last update, 2.8 MB (`src/listed.ts` at the root) | `/data/listed.bin` |
 | the extensions made for a website | `/api/sites/here?s=` |
+| one extension, on its store page | `/api/item?id=` |
 | a term no scan checked | `/api/check?term=` (limited to 10 a minute; a 429 shows "Try again later") |
 
-Each term's and each website's answer is kept in `chrome.storage.local` until the end of the local day. Nothing
+Each term's, extension's and website's answer is kept in `chrome.storage.local` until the end of the local day. Nothing
 is asked while the extension is not in use.
 
 ## Privacy and permissions
@@ -67,11 +71,13 @@ Nichedawn site to look the website up. Neither permission shows a warning when t
 `sidePanel`, `storage`, the site's own origin, and `chromewebstore.google.com`: with that origin Chrome gives the
 panel the address of store tabs and of no others, so the `tabs` permission ("Read your browsing history") is not needed.
 No content script waits on any page, no page is read, no browsing history is kept or sent, no remote code. What is sent is
-the name of a website when the icon is pressed on it, a term when **Check it now** is pressed and, once you connect your account, your token, to the Nichedawn site and nowhere else. The token
+the name of a website when the icon is pressed on it, the ID of the extension whose store page is open beside the side panel, the term of a store search while the side panel is open and any term typed there and, once you connect your account, your token, to the Nichedawn site and nowhere else. The token
 is kept in this browser (`chrome.storage.local`).
 
-`management` is optional: Chrome asks for it when **My extensions** is used, not at install, and the panel gives it back as
-soon as the list is read (`src/installed.ts`). The panel downloads the list of the whole store and compares on the person's
+`management` is optional: Chrome asks for it when **My extensions** or, in the panel over a page, **Yours** is used, not at install, and
+the panel gives it back as soon as the list is read (`src/installed.ts`). **Yours** sorts the extensions that are on by whether they can read
+the website. Chrome lists host permissions but not the websites of content scripts; those are only in its permission texts, which are compared
+with what Chrome says of sample manifests, so it works in any language. Beyond three websites Chrome names none, and the panel says so. The panel downloads the list of the whole store and compares on the person's
 computer, so the site never learns which extensions they have. Do not look them up one by one through `/api/item`: that
 would tell it. Do not touch `chrome.management` before the permission is granted: Chrome then keeps the object without `getAll`
 for as long as the panel is open.

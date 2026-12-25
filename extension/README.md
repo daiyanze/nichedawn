@@ -32,8 +32,6 @@ To try it against a local copy of the site (`bun run dev` serves on http://local
   and the last update are left to the store page, as our reading can be two weeks older. It works without a login, up to the number of uses set for visitors (10 a day at first).
 - **Anywhere else in the store, and on Chrome's own pages**: a box to look up a website, with some to try. It is the panel over a website
   again, in the side panel (`sitepanel.html?side`).
-- **My extensions** (top right): after a click and Chrome's own question, which of the installed extensions are not in the
-  store's list any more, and which have had no update in over two years. A name opens Chrome's page of that extension.
 - **When the site asks for a login**: how to make a personal token on the account page, and a box to paste it in.
   The panel stays connected until you press **Disconnect** at the foot of the side panel or revoke the token.
 
@@ -44,7 +42,6 @@ All from the public site in `src/config.ts` (`SITE`), the same files and answers
 | What | Source |
 | --- | --- |
 | whether a token pasted here works | `/data/index/days.json` |
-| every extension in the store with the day of its last update, 2.8 MB (`src/listed.ts` at the root) | `/data/listed.bin` |
 | the extensions made for a website | `/api/sites/here?s=` |
 | one extension, on its store page | `/api/item/here?id=` |
 
@@ -62,12 +59,6 @@ panel the address of store tabs and of no others, so the `tabs` permission ("Rea
 No content script waits on any page, no page is read, no browsing history is kept or sent, no remote code. What is sent is
 the name of a website when the icon is pressed on it or it is looked up in a box, the ID of the extension whose store page is open beside the side panel and, once you connect your account, your token, to the Nichedawn site and nowhere else. The token
 is kept in this browser (`chrome.storage.local`).
-
-`management` is optional: Chrome asks for it when **My extensions** is used, not at install, and the panel gives it back as
-soon as the list is read (`src/installed.ts`). The panel downloads the list of the whole store and compares on the person's
-computer, so the site never learns which extensions they have. Do not look them up one by one through `/api/item/here`: that
-would tell it. Do not touch `chrome.management` before the permission is granted: Chrome then keeps the object without `getAll`
-for as long as the panel is open.
 
 ## Publish a new version
 
@@ -87,6 +78,6 @@ whose address is entered in the dashboard under Account) and the variables `CWS_
 ## Code
 
 `src/url.ts` (address to extension), `src/page.ts` (language, theme and storage), `src/i18n.ts` (English and Chinese, from the browser's
-language), `src/cache.ts`, `src/api.ts`, `src/token.ts`, `src/data.ts`, `src/installed.ts`,
+language), `src/cache.ts`, `src/api.ts`, `src/token.ts`, `src/data.ts`,
 `src/panel.ts` (the side panel), `src/sitepanel.ts` (the panel over a page), `src/slide.ts` (puts it there), `src/background.ts` (the icon). The site's landing page shows the panel over a website too, on a made-up one
 (`?sample`, `src/sample.ts` at the root). Tests: `bun test extension`.

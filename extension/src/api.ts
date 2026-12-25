@@ -3,7 +3,6 @@
  * the limits (429, one a minute and one a day, shown as "try again later" and never retried by itself), and any other error answer.
  * The data files (/data/...) are static and not rate limited, the answers to 60 a minute.
  */
-import { readListed } from "../../src/listed";
 import type { Beside } from "../../src/beside";
 import type { SitePanel } from "../../src/sitepanel";
 import type { DayMeta } from "../../src/types";
@@ -70,15 +69,6 @@ function once<T>(key: string, make: () => Promise<T>): Promise<T> {
 export const forget = () => memo.clear();
 
 export const days = () => once("days", () => json<Record<string, DayMeta>>("/data/index/days.json"));
-/** every extension in the store, to compare the installed ones with on this computer (installed.ts) */
-export const listed = () => once("listed", async () => {
-  const r = await get("/data/listed.bin");
-  try {
-    return readListed(await r.arrayBuffer());
-  } catch (e) {
-    throw new ApiError("error", r.status, String((e as Error)?.message ?? e));
-  }
-});
 /** one extension with its readings, or null when no scan has read it */
 export const item = (id: string) => once(`item:${id}`, () => json<Beside>(`/api/item/here?id=${id}`).catch((e) => { if (e instanceof ApiError && e.status === 404) return null; throw e; }));
 /** the extensions made for a website */

@@ -12,8 +12,7 @@ import { ApiError } from "./api";
 import { DayCache } from "./cache";
 import { itemUrl, namesUrl, SITE } from "./config";
 import { item } from "./data";
-import { compare, readInstalled, type Found, type Installed, type Report } from "./installed";
-import { ago, compact, days, mineRest, num, WORDS } from "./i18n";
+import { ago, compact, days, num, WORDS } from "./i18n";
 import { area, L, logo } from "./page";
 import { tokenIn, TokenStore } from "./token";
 import { placeOf, type Place } from "./url";
@@ -47,7 +46,7 @@ const icon = (name: IconName) => svg(ic(name));
 const MARK = '<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#0b0b0b" rx="14"/><g transform="translate(32 92) scale(1.7)"><path d="M-5.4 -33H5.4L6.7 -25.6H-6.7z" fill="#ff7a1a"/><g transform="translate(0 -31) rotate(0)"><circle cx="-8" cy="-10" r="2.4" fill="#c9540a"/><circle cx="8" cy="-10" r="2.4" fill="#c9540a"/><ellipse cx="0" cy="-8" rx="8.6" ry="8" fill="#ff7a1a"/><ellipse cx="-3.7" cy="-9.4" rx="2.8" ry="3.3" fill="#0b0b0b"/><circle cx="-3.1" cy="-10.3" r="1.05" fill="#fff"/><ellipse cx="3.7" cy="-9.4" rx="2.8" ry="3.3" fill="#0b0b0b"/><circle cx="4.4" cy="-10.3" r="1.05" fill="#fff"/><ellipse cx="0" cy="-4.2" rx="3.1" ry="2.4" fill="#fff"/><ellipse cx="0" cy="-5.2" rx="1.25" ry=".9" fill="#0b0b0b"/></g></g><path d="M9 50.5h46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="18.5" y="44" width="8" height="9" rx="4" fill="#c9540a" stroke="#0b0b0b" stroke-width="1.5"/><rect x="37.5" y="44" width="8" height="9" rx="4" fill="#c9540a" stroke="#0b0b0b" stroke-width="1.5"/></svg>';
 
 /** What the panel shows, and why. */
-type View = { screen: "home" } | { screen: "installed" } | { screen: "item"; id: string };
+type View = { screen: "home" } | { screen: "item"; id: string };
 let view: View | null = null;
 /** bumped on every new view, so an answer for an old one is dropped */
 let seq = 0;
@@ -55,7 +54,7 @@ let seq = 0;
 function header(back: boolean): HTMLElement {
   return h("header", {},
     h("span", { class: "brand" }, svg(MARK), W.brand),
-    back ? h("button", { class: "back", type: "button", click: () => show({ screen: "home" }) }, icon("left"), W.back) : h("button", { class: "back way", type: "button", click: () => show({ screen: "installed" }) }, W.mine));
+    back ? h("button", { class: "back", type: "button", click: () => show({ screen: "home" }) }, icon("left"), W.back) : null);
 }
 
 /** Shown where the data needs a login: how to get a token, and the box to paste it in. */
@@ -87,52 +86,6 @@ function connectView(again: () => void): HTMLElement {
       h("li", {}, h("span", {}, W.connectOpen), out(`${SITE}/app/account`, W.connectGo, icon("external"))),
       h("li", {}, h("label", { for: "token" }, W.connectPaste), form, said)),
     h("p", { class: "sub" }, W.connectKept));
-}
-
-/** The check of the person's own extensions, before it: what it does, and the button that makes Chrome ask. */
-function mineView(): HTMLElement {
-  const said = h("p", { class: "note", role: "status" });
-  const go = h("button", { class: "btn", type: "button", click: async () => {
-    said.textContent = "";
-    try {
-      const list = await readInstalled();
-      if (list) void showInstalled(list);
-      else said.textContent = W.mineNo;
-    } catch (e) {
-      said.textContent = `${W.mineFail} (${String((e as Error)?.message ?? e)})`;
-    }
-  } }, W.mineGo);
-  return h("article", { class: "reading mine" }, h("h1", {}, W.mine), h("p", {}, W.mineWhy), h("p", { class: "sub" }, W.mineAsk), go, said);
-}
-
-/** Compares the list with the store's and shows the result. A failed download is tried again with the same list, without asking Chrome again. */
-async function showInstalled(list: Installed[]): Promise<void> {
-  view = { screen: "installed" };
-  const n = ++seq;
-  paint(true, state("loading"));
-  try {
-    const store = await api.listed();
-    if (n === seq) paint(true, reportView(compare(list, store, chrome.runtime.id)));
-  } catch (e) {
-    if (n !== seq) return;
-    const f = failure(e), again = () => void showInstalled(list);
-    paint(true, f.kind === "login" ? connectView(again) : state(f.kind, again, detailOf(f)));
-  }
-}
-
-function reportView(r: Report): HTMLElement {
-  // the name opens Chrome's own page of that extension, where it can be turned off or removed
-  const line = (x: Found, ...right: Kid[]) => h("li", {},
-    h("button", { class: "nm link", type: "button", translate: "no", title: x.name, click: () => void chrome.tabs.create({ url: `chrome://extensions/?id=${x.id}` }) }, x.name),
-    h("span", { class: "facts sub" }, !x.enabled && h("span", {}, W.off), ...right));
-  const rest = mineRest(r.fine, r.elsewhere, L);
-  return h("article", { class: "reading" },
-    h("div", { class: "head" }, h("h1", {}, W.mine), !r.missing.length && !r.old.length && h("p", { class: "sub" }, W.mineFine)),
-    r.missing.length ? h("section", {}, h("h2", {}, `${W.missing} (${num(r.missing.length, L)})`), h("p", { class: "sub small" }, W.missingWhy),
-      h("ul", { class: "rivals own" }, ...r.missing.map((x) => line(x, out(`https://chromewebstore.google.com/detail/${x.id}`, W.storePage))))) : null,
-    r.old.length ? h("section", {}, h("h2", {}, `${W.old} (${num(r.old.length, L)})`),
-      h("ul", { class: "rivals own" }, ...r.old.map((x) => line(x, h("span", { class: "num" }, x.updated))))) : null,
-    h("div", { class: "foot" }, ...rest.map((s) => h("p", {}, s)), h("p", {}, `${W.mineList} ${r.day}`), h("p", {}, W.mineSent)));
 }
 
 /** At the foot, once a token is kept: a way to take it out again. */
@@ -257,7 +210,6 @@ async function show(v: View): Promise<void> {
   const n = ++seq;
   const back = v.screen !== "home";
   if (v.screen === "home") return paint(back, homeView(), connectedLine());
-  if (v.screen === "installed") return paint(back, mineView());
   paint(back, state("loading"));
   try {
     const p = await item(cache, v.id);
@@ -274,8 +226,7 @@ function follow(p: Place): void {
   } else {
     inStore = p.store;
     markStore();
-    // the report stays while the person goes through Chrome's pages of those extensions
-    if (view?.screen !== "home" && view?.screen !== "installed") void show({ screen: "home" });
+    if (view?.screen !== "home") void show({ screen: "home" });
   }
 }
 

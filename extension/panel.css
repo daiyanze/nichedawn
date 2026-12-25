@@ -68,23 +68,11 @@ h2{font-size:12px;font-weight:500;color:var(--muted);margin:0}
 .pt1{fill:var(--series-1);stroke:var(--bg);stroke-width:2}
 .hit{fill:transparent}
 .note{font-size:12px;color:var(--warn)}
-.rivals{list-style:none;margin:8px 0 0;padding:0;display:grid}
-.rivals li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
-.rivals li:first-child{border-top:1px solid var(--line)}
-.rivals a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}.rivals a:hover{text-decoration:underline}
-.rivals .n{font-variant-numeric:tabular-nums;text-align:right}
-.rivals .sub{grid-column:1/-1;font-size:12px}
 .acts{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .acts a{display:inline-flex;align-items:center;gap:4px}.acts a .ic{width:14px;height:14px;color:var(--muted)}
 .foot{display:grid;gap:4px;font-size:12px;color:var(--muted)}
 .none{display:grid;gap:10px;justify-items:start}
 
-/* the person's own extensions: before the check, and the report */
-.mine{justify-items:start}.mine .note:empty{display:none}
-.back.way{padding:0 8px;margin-right:-8px}
-.small{font-size:12px;margin-top:4px}
-.own .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;text-decoration:none}.own .nm:hover{text-decoration:underline}
-.rivals.own .facts{grid-column:auto;justify-content:flex-end}
 
 .hrow{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 

@@ -45,6 +45,8 @@ test("the manifest fits the store's limits and does not ask for the browsing his
   expect(manifest.version).toMatch(/^\d+(\.\d+){0,3}$/);
   expect(manifest.permissions).not.toContain("tabs");
   expect(manifest.permissions).not.toContain("alarms"); // nothing runs while the extension is not in use
+  // the store allows one purpose: what the person has installed is none of ours
+  expect((manifest as { optional_permissions?: unknown }).optional_permissions).toBeUndefined();
   // access to a website comes with a press of the icon alone
   expect([(manifest as { content_scripts?: unknown }).content_scripts, manifest.host_permissions]).toEqual([undefined, ["__SITE__/*", "https://chromewebstore.google.com/*"]]);
 });

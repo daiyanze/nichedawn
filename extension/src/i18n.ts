@@ -5,10 +5,6 @@ export const langOf = (ui: string | undefined | null): Lang => (/^zh\b/i.test(ui
 
 export const num = (n: number, L: Lang) => Math.round(n).toLocaleString(L === "zh" ? "zh-CN" : "en-US");
 export const days = (n: number, L: Lang) => (L === "zh" ? `${num(n, L)} 天` : `${num(n, L)} ${n === 1 ? "day" : "days"}`);
-/** Under the check of the person's own extensions: how many had nothing to report, and how many were not compared. */
-export const mineRest = (fine: number, elsewhere: number, L: Lang): string[] => (L === "zh"
-  ? [fine ? `${num(fine, L)} 个没有问题` : "", elsewhere ? `${num(elsewhere, L)} 个不是从 Chrome 商店装的，没有比对` : ""]
-  : [fine ? `${num(fine, L)} with nothing to report` : "", elsewhere ? `${num(elsewhere, L)} not from the Chrome Web Store, not compared` : ""]).filter(Boolean);
 
 const EN = {
   brand: "Nichedawn",
@@ -36,20 +32,7 @@ const EN = {
   disconnect: "Disconnect",
   back: "Look up a website",
   site: "Extensions of a website",
-  mine: "My extensions",
-  mineWhy: "See which of the extensions you installed are gone from the store or have had no update in over 2 years.",
-  mineAsk: "Chrome will ask whether Nichedawn may manage your extensions. It only reads the list, compares it on this computer and then gives the permission back. The list is not sent anywhere.",
-  mineGo: "Check them",
-  mineNo: "Chrome did not give access, so nothing was read",
-  mineFail: "Chrome could not read the list",
-  missing: "Not found in the store",
-  missingWhy: "Taken down, not public, or published after the list was made. The store page tells which",
   storePage: "Store page",
-  old: "No update in over 2 years",
-  off: "Off",
-  mineFine: "Nothing to report",
-  mineList: "Compared on this computer with the store list of",
-  mineSent: "Your extensions were not sent anywhere. Update dates can be a month behind",
   month: "in a month",
   week: "in a week",
   usersTrend: "Users over time",
@@ -113,20 +96,7 @@ const ZH: Words = {
   disconnect: "断开",
   back: "查网站",
   site: "网站上的插件",
-  mine: "我装的插件",
-  mineWhy: "看看你装的插件里，哪些已经不在商店，哪些超过 2 年没更新。",
-  mineAsk: "Chrome 会问是否允许 Nichedawn 管理你的插件。这里只读取名单，在这台电脑上比对，读完就交还权限。名单不会发到任何地方。",
-  mineGo: "开始检查",
-  mineNo: "Chrome 没有给权限，什么都没读",
-  mineFail: "Chrome 没能读出名单",
-  missing: "商店里找不到",
-  missingWhy: "已下架、未公开，或在名单生成之后才上架。打开商店页就知道是哪种",
   storePage: "商店页",
-  old: "超过 2 年没更新",
-  off: "已停用",
-  mineFine: "没有要提醒的",
-  mineList: "在这台电脑上比对，商店名单日期",
-  mineSent: "没有把你的插件发到任何地方。更新日期最多可能晚一个月",
   month: "近一个月",
   week: "近一周",
   usersTrend: "用户走势",

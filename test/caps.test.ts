@@ -140,7 +140,7 @@ test("the files nobody's page reads are closed, also under another spelling, and
   }
   expect((await boss.ask("/data/names/0.txt")).status).toBe(200);
   // what the pages and the browser extension read
-  for (const p of ["/data/index/days.json", "/data/listed.bin", "/data/runs/2026-12-23/new.csv", "/data/export/terms.csv"])
+  for (const p of ["/data/index/days.json", "/data/runs/2026-12-23/new.csv", "/data/export/terms.csv"])
     expect([p, (await ann.ask(p)).status]).toEqual([p, 200]);
 });
 

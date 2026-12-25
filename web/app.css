@@ -220,6 +220,8 @@ th.sort{cursor:pointer}th.sort:hover{color:var(--text-primary)}
 th.sort[aria-sort=ascending]::after{content:" ↑"}th.sort[aria-sort=descending]::after{content:" ↓"}
 .tname{font-weight:500;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}.tname a,td a.t{font-weight:500;text-decoration:none}
 .tname a:hover,td a.t:hover{text-decoration:underline}
+/* /ports: a name with what it says of itself right under it */
+.portin{max-width:44ch;white-space:normal}.portin p{margin:2px 0 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 /* An extension's icon next to its name: Google's picture on a grey tile, which stays when there is no picture. */
 .ico{display:inline-block;vertical-align:middle;flex:none;border-radius:5px;background:var(--pill);object-fit:contain;margin:-2px 8px 0 0}
 h1 .ico{border-radius:8px;margin:-4px 10px 0 0}

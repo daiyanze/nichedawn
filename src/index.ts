@@ -29,7 +29,7 @@ import { adminApi, type AdminEnv } from "./admin";
 import { atom, type Alert } from "./alerts";
 import { loginMode, type AuthEnv } from "./auth";
 import { prototypePrompt, type Brief } from "./brief";
-import { APP, CHECK, CONTACT, DEVS, LIST } from "./config";
+import { APP, CHECK, CONTACT, DEVS, LIST, PORT_IN } from "./config";
 import { allBoard, board, boardQuery } from "./boards";
 import { compare, COMPARE_MAX } from "./compare";
 import { devItems, ensureTables, iconUrl, itemBrief, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
@@ -67,7 +67,7 @@ import { giveBack, takeCredits } from "./credits";
 import { capOf, capOver, dayOver, limitOf, liveSpent, mcpNeedsToken, offNow, overText, rowsOver, rowsText, rulesOf, sweepVisitors, takeRows, Use, type RowsOver } from "./rules";
 import { sweepSeen, takeTerms } from "./seen";
 import { handed, marksPage, newOnes, offers, SHOWN, termsPage, type NewAnswer } from "./termlist";
-import { alertsPage, devPage, devRow, devsPage, portsPage, replayPage, signalsPage, weekPage, type PortsAnswer } from "./lists";
+import { alertsPage, devPage, devRow, devsPage, portInsPage, portsPage, replayPage, signalsPage, weekPage, type PortsAnswer } from "./lists";
 import type { Dev } from "./devs";
 import type { Replay } from "./replay";
 import { todayPage, type Today, type TodayAnswer } from "./today";
@@ -78,6 +78,7 @@ import { HOME, moved, STATUS_PAGE } from "./home";
 import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
 import { fateSays, type Fates, type StoreFate } from "./fate";
+import { readPortIns } from "./portins";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
 import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
@@ -182,6 +183,10 @@ async function listAnswer(url: URL, env: Env, ctx: ExecutionContext, show: ShowT
     if (pathname === "/api/dev") {
       const id = p.get("id") ?? "", [items, all] = await Promise.all([wholeList(url, ctx, `dev?id=${encodeURIComponent(id)}`, () => devItems(db, id)), devs()]);
       return page(await devPage(items, all.find((d) => d.id === id) ?? null, p, today, DEVS.days));
+    }
+    if (p.get("to") === "chrome") {
+      const only = await wholeList(url, ctx, "portins", () => readPortIns(db), (x) => (x.rows.length ? 3600 : EMPTY_SECONDS));
+      return page(await portInsPage(only, p), only.rows.length ? 3600 : EMPTY_SECONDS);
     }
     const list = await wholeList(url, ctx, "ports", () => ports(db), (x) => (x.rows.length ? 3600 : EMPTY_SECONDS)), body = await portsPage(list, p);
     // its rows are terms and what the scan says of them
@@ -474,9 +479,9 @@ function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext,
         run: (a: Record<string, unknown>) => compare(env.DB!, (Array.isArray(a.ids) ? a.ids : [a.ids]).map(String).join(",")) },
     ] satisfies Tool[]) : []),
     ...(env.DB ? ([
-      { name: "get_other_stores", description: `What another browser's store (Firefox for now) has under a term of the Chrome scan: how many extensions carry the term, the biggest one and its users, and whether the term is open there (Chrome's leader has 1,000+ users, the other store has nothing with 100). Without a term: every term open in another store, the biggest Chrome leader first, ${LIST.rows} a page.`,
-        inputSchema: { type: "object", properties: { term, page: nth } },
-        run: async (a: Record<string, unknown>) => { try { return str(a.term) ? { stores: await termStores(env.DB!, str(a.term)) } : await portsPage(await ports(env.DB!), only(a.page)); } catch (e) { if (missingTable(e)) return { stores: [], rows: [] }; throw e; } } },
+      { name: "get_other_stores", description: `What another browser's store (Firefox for now) has under a term of the Chrome scan: how many extensions carry the term, the biggest one and its users, and whether the term is open there (Chrome's leader has 1,000+ users, the other store has nothing with 100). Without a term: every term open in another store, the biggest Chrome leader first, ${LIST.rows} a page. With to: "chrome", the other way: extensions with ${PORT_IN.minUsers.toLocaleString("en-US")}+ users on Firefox that Chrome has nothing like, with the nearest Chrome extension; way "blocking" means it holds up requests, which on Chrome takes declarativeNetRequest rules. A lead, not a proof.`,
+        inputSchema: { type: "object", properties: { term, to: { type: "string", enum: ["firefox", "chrome"], description: "Without a term: the store to port to (firefox when left out)" }, page: nth } },
+        run: async (a: Record<string, unknown>) => { try { return a.to === "chrome" && !str(a.term) ? await portInsPage(await readPortIns(env.DB!), only(a.page)) : str(a.term) ? { stores: await termStores(env.DB!, str(a.term)) } : await portsPage(await ports(env.DB!), only(a.page)); } catch (e) { if (missingTable(e)) return { stores: [], rows: [] }; throw e; } } },
     ] satisfies Tool[]) : []),
     { name: "check_term", description: "Judge any term now with the scan's rules: verdict, score, reasons and the biggest extensions that have the term in their name.",
       inputSchema: { type: "object", properties: { term }, required: ["term"] }, run: (a) => judge(str(a.term)) },
@@ -768,7 +773,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
       await count("mcp", t.name);
       const out = await tools(env, url.origin, off, ctx, count).find((x) => x.name === t.name)!.run(a);
       if (ROW_TOOLS.has(t.name)) await read(Math.max(1, rowsIn(out)));
-      const over = TERM_TOOLS.has(t.name) ? await terms([String(a.term).trim().toLowerCase()], true) : t.name === "get_other_stores" && !a.term ? await terms((out as PortsAnswer).rows.map((x) => x.term), true) : null;
+      const over = TERM_TOOLS.has(t.name) ? await terms([String(a.term).trim().toLowerCase()], true) : t.name === "get_other_stores" && !a.term && a.to !== "chrome" ? await terms((out as PortsAnswer).rows.map((x) => x.term), true) : null;
       if (over) throw new Error(rowsText(over));
       return out;
     } catch (e) {

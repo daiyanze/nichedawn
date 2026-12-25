@@ -74,10 +74,8 @@ No content script waits on any page, no page is read, no browsing history is kep
 the name of a website when the icon is pressed on it, the ID of the extension whose store page is open beside the side panel, the term of a store search while the side panel is open and any term typed there and, once you connect your account, your token, to the Nichedawn site and nowhere else. The token
 is kept in this browser (`chrome.storage.local`).
 
-`management` is optional: Chrome asks for it when **My extensions** or, in the panel over a page, **Yours** is used, not at install, and
-the panel gives it back as soon as the list is read (`src/installed.ts`). **Yours** sorts the extensions that are on by whether they can read
-the website. Chrome lists host permissions but not the websites of content scripts; those are only in its permission texts, which are compared
-with what Chrome says of sample manifests, so it works in any language. Beyond three websites Chrome names none, and the panel says so. The panel downloads the list of the whole store and compares on the person's
+`management` is optional: Chrome asks for it when **My extensions** is used, not at install, and the panel gives it back as
+soon as the list is read (`src/installed.ts`). The panel downloads the list of the whole store and compares on the person's
 computer, so the site never learns which extensions they have. Do not look them up one by one through `/api/item`: that
 would tell it. Do not touch `chrome.management` before the permission is granted: Chrome then keeps the object without `getAll`
 for as long as the panel is open.

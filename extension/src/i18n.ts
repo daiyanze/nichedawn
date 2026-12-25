@@ -238,8 +238,6 @@ const SITE_EN = {
   top: "Most used", chances: "Openings", news: "What's new", noChance: "No big one is old, rated low or gone", noNews: "Nothing new in 90 days", fresh: "Launched in the last 90 days", rising: "Growing fast",
   gone: (day: string) => `Left the store ${day}`, stale: (t: string) => `No update for ${t}`, low: (r: string, n: string) => `${r} from ${n} ratings`,
   notYet: "None found for this website yet", others: "Other websites", full: "See them all", fullItem: "Full page", read: (pc: string) => `${pc}% of the store read`, login: "Log in to see this",
-  yours: "Yours", yoursAsk: (s: string) => `Which of your extensions can read ${s}?`, yoursWhy: "Compared on this computer. The list is not sent anywhere", yoursGo: "Show them", yoursNo: "Chrome did not give access, so nothing was read", yoursFail: "Chrome could not read the list",
-  yoursHere: "This website by name", yoursAll: "Every website", yoursSome: "Some websites, Chrome does not say which", yoursNot: (n: string) => `${n} cannot`, yoursNone: "None of your extensions can read this website", yoursSet: "Change its access in Chrome",
   usersOf: "Users", created: "Launched", updated: "Updated", complaints: "What people complain about", readBad: "Open the reviews and copy the bad ones", sortBad: "Let your own AI sort them", open: "Reviews", copy: "Copy prompt",
 };
 const SITE_ZH: typeof SITE_EN = {
@@ -247,8 +245,6 @@ const SITE_ZH: typeof SITE_EN = {
   top: "用户最多", chances: "机会", news: "最近动静", noChance: "没有停更、低分或下架的大插件", noNews: "90 天内没有新动静", fresh: "90 天内上架", rising: "涨得快",
   gone: (day) => `${day} 下架`, stale: (t) => `${t}没更新`, low: (r, n) => `${r} 分，${n} 个评分`,
   notYet: "还没读到为这个网站制作的插件", others: "看别的网站", full: "看全部插件", fullItem: "看完整数据", read: (pc) => `已读全店 ${pc}%`, login: "登录后可以看",
-  yours: "我装的", yoursAsk: (s) => `你装的插件里，谁能读 ${s}？`, yoursWhy: "只在这台电脑上比对，名单不会发出去", yoursGo: "看一下", yoursNo: "Chrome 没有给权限，什么都没读", yoursFail: "Chrome 没能读出名单",
-  yoursHere: "指定了这个网站", yoursAll: "能读所有网站", yoursSome: "能读一些网站，Chrome 没说是哪些", yoursNot: (n) => `其余 ${n} 个读不到`, yoursNone: "你装的插件都读不到这个网站", yoursSet: "在 Chrome 里改它的权限",
   usersOf: "用户", created: "上架", updated: "更新", complaints: "用户在抱怨什么", readBad: "打开评论，复制差评", sortBad: "交给你自己的 AI 归纳", open: "看评论", copy: "复制提示词",
 };
 export const SITE_WORDS: Record<Lang, typeof SITE_EN> = { en: SITE_EN, zh: SITE_ZH };

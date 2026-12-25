@@ -37,7 +37,3 @@ header .back{margin-left:auto}
 html{scrollbar-gutter:stable}main{min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column;padding-bottom:0}
 .lists>[role=tabpanel]{padding-top:8px}
 main>.foot,.one .foot{position:sticky;bottom:0;padding:12px 0;background:var(--bg)}main>.foot{margin-top:auto}
-
-/* the person's own extensions */
-.tabs{gap:16px}.ask{display:grid;gap:8px;justify-items:start;padding:14px;border-radius:var(--r);background:var(--ctl)}.ask p:first-child{font-size:14px;font-weight:600}.ask .btn{margin-top:4px}.ask .sub:empty{display:none}
-.yours .rows button{grid-template-columns:minmax(0,1fr) auto}.yours .rows .t{grid-row:auto}.yours .rows .ic{width:14px;height:14px;color:var(--muted)}.yours>.sub{margin-top:8px}

@@ -207,10 +207,10 @@ async function listAnswer(url: URL, env: Env, ctx: ExecutionContext, show: ShowT
     }
     if (pathname === "/api/sites/like") return Response.json(await suggestSites(db, p.get("q") ?? "", (await siteSetOf(env)).set.skip), { headers: { "Cache-Control": "private, max-age=3600" } });
     if (pathname === "/api/sites/here") {
-      const { set } = await siteSetOf(env), coverage = await coverageOf(db, set), host = (hostIn(p.get("s") ?? "") ?? "").slice(0, 253);
+      const { set, at } = await siteSetOf(env), coverage = await coverageOf(db, set), host = (hostIn(p.get("s") ?? "") ?? "").slice(0, 253);
       if (!host) return Response.json({ error: "Give a website like example.com." }, { status: 400 });
-      const { whole, extra } = await wholeList(url, ctx, `here?s=${encodeURIComponent(host)}&day=${coverage.day ?? ""}`, async () => { const whole = await readSite(db, host); return { whole, extra: await readExtra(db, whole) }; }, () => (coverage.day ? 3600 : EMPTY_SECONDS));
-      const body = sitePanel(whole, extra, host, coverage, set);
+      // the finished answer is kept, not the site's whole list: that can be thousands of extensions, read again at every press of the icon
+      const body = await wholeList(url, ctx, `here?s=${encodeURIComponent(host)}&day=${coverage.day ?? ""}&set=${at ?? 0}`, async () => { const whole = await readSite(db, host); return sitePanel(whole, await readExtra(db, whole), host, coverage, set); }, () => (coverage.day ? 3600 : EMPTY_SECONDS));
       return Response.json(body, { headers: { "Cache-Control": `private, max-age=${coverage.day ? 3600 : EMPTY_SECONDS}`, [ROWS_HEADER]: String(rowsIn(body)) } });
     }
     if (pathname === "/api/sites") {

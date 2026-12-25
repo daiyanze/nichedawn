@@ -7,8 +7,8 @@ mistake and its fix.
 
 ## Branches
 
-- Start from `develop` and open pull requests against `develop`. A merge there goes to the staging site only (README, "Staging").
-- `main` is the live site. Only Grant decides when it goes live: then a copy of `develop`, the branch `go-live`, is merged into `main` with a merge commit, never squashed (README, "Staging"). Never open a pull request from `develop` itself: GitHub deletes a merged branch.
+- Start from `develop` and open pull requests against `develop`. A merge there goes to the staging site only (docs/operations.md, "Staging").
+- `main` is the live site. Only Grant decides when it goes live: then a copy of `develop`, the branch `go-live`, is merged into `main` with a merge commit, never squashed (docs/operations.md, "Staging"). Never open a pull request from `develop` itself: GitHub deletes a merged branch.
 - An urgent fix may go straight to `main` when he asks for it; merge `main` back into `develop` right after.
 - `main` stays the default branch: GitHub runs the scheduled scan and deploy from it.
 
@@ -19,7 +19,7 @@ mistake and its fix.
 - `bun lean/test/chrome.ts`: lean's DOM tests in a real Chrome (focus, input methods); run it after changing lean's drawing.
 - `DATA_DIR=<a clone of the data repository> bun run build`: the site into public/ (an empty folder works too).
 - `bun run routes`: write web/routes.gen.ts again after adding or renaming a page in web/pages/.
-- `bun run release <major|minor|patch>`: start the next version (README, "Releases"). Only when a release is asked for; other changes leave the version and CHANGELOG.md alone.
+- `bun run release <major|minor|patch>`: start the next version (docs/operations.md, "Releases"). Only when a release is asked for; other changes leave the version and CHANGELOG.md alone.
 
 ## Interface text
 

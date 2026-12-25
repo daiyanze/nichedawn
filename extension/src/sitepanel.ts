@@ -69,18 +69,13 @@ function logo(id: string): HTMLElement {
   img.addEventListener("error", () => img.replaceWith(h("span", { class: "logo blank" })));
   return img;
 }
-/** Why an extension is in its list. Colour never says it alone: each has an icon and words. */
+/** Why an extension is in its list, in words. */
 const why = (x: Row, grew = false): HTMLElement | null => {
-  const says = [
-    x.gone && h("span", { class: "gone" }, icon("close"), W.gone(x.gone.slice(5))),
-    x.stale && h("span", { class: "stale" }, icon("refresh"), W.stale(ago(x.stale, L))),
-    x.rating && h("span", { class: "low" }, icon("star"), W.low(x.rating.toFixed(1), num(x.ratings ?? 0, L))),
-    grew && x.gain && h("span", { class: "up" }, icon("trends"), `+${num(x.gain, L)}`),
-  ].filter((k): k is HTMLElement => !!k);
-  return says.length ? h("span", { class: "why" }, ...says) : null;
+  const says = [x.gone && W.gone(x.gone.slice(5)), x.stale && W.stale(ago(x.stale, L)), x.rating && W.low(x.rating.toFixed(1), num(x.ratings ?? 0, L)), grew && x.gain && `+${num(x.gain, L)}`].filter((k): k is string => !!k);
+  return says.length ? h("span", { class: "why" }, ...says.map((t) => h("span", {}, t))) : null;
 };
 const list = (rows: Row[], p: SitePanel, grew = false) => h("ul", { class: "rows" }, ...rows.map((x) => h("li", {}, h("button", { type: "button", click: () => one(x, p) },
-  logo(x.id), h("span", { class: "t", translate: "no", title: x.name }, x.name), h("span", { class: "u", title: num(x.users, L) }, compact(x.users)), why(x, grew)))));
+  logo(x.id), h("span", { class: "t", translate: "no", title: x.name }, x.name), h("span", { class: "u", title: num(x.users, L) }, compact(x.users, L)), why(x, grew)))));
 
 /** The three lists, all drawn at once: a tab only shows its own, so nothing is drawn again and no icon loads twice. */
 function tabs(p: SitePanel): HTMLElement {
@@ -106,7 +101,7 @@ function paint(p: SitePanel): void {
   root.replaceChildren(header(), box(),
     h("p", { class: "hero" }, h("b", {}, num(f.n, L)), h("span", {}, W.made(f.n))),
     h("div", { class: "share" }, h("div", { class: "split", "aria-hidden": "true" }, ...f.share.map((v, i) => (v || !i ? h("i", { class: `p${i}`, style: `flex-grow:${Math.max(v, 1)}` }) : null))),
-      h("div", { class: "key" }, h("span", {}, W.users(compact(f.users))), ...W.parts.map((t, i) => (f.share[i] || !i ? h("span", {}, h("i", { class: `p${i}` }), `${t} ${pc[i]}%`) : null)))),
+      h("div", { class: "key" }, h("span", {}, W.users(compact(f.users, L))), ...W.parts.map((t, i) => (f.share[i] || !i ? h("span", {}, h("i", { class: `p${i}` }), `${t} ${pc[i]}%`) : null)))),
     tabs(p), h("div", { class: "foot" }, out("btn", `${SITE}/app/sites${SAMPLE ? "" : `?s=${encodeURIComponent(f.site)}`}`, W.full, icon("external")), part));
 }
 
@@ -123,7 +118,7 @@ function one(x: Row, p: SitePanel): void {
   const before = [...root.childNodes], at = scrollY;
   root.replaceChildren(header(() => { root.replaceChildren(...before); scrollTo(0, at); }), h("article", { class: "one" },
     h("div", { class: "head" }, logo(x.id), h("div", {}, h("h1", { translate: "no" }, x.name), why(whole))),
-    h("dl", { class: "nums" }, n(compact(x.users), W.usersOf), whole.created ? n(whole.created.slice(0, 7), W.created) : n("–", W.created), whole.updated ? n(whole.updated.slice(0, 7), W.updated) : n("–", W.updated)),
+    h("dl", { class: "nums" }, n(compact(x.users, L), W.usersOf), whole.created ? n(whole.created.slice(0, 7), W.created) : n("–", W.created), whole.updated ? n(whole.updated.slice(0, 7), W.updated) : n("–", W.updated)),
     whole.gone || SAMPLE ? null : h("h2", {}, W.complaints),
     whole.gone || SAMPLE ? null : h("ol", { class: "steps" }, h("li", {}, h("span", {}, W.readBad), out("ghost", reviews, W.open, icon("external"))), h("li", {}, h("span", {}, W.sortBad), copy)),
     SAMPLE ? null : h("div", { class: "foot" }, out("btn", itemUrl(x.id), W.fullItem, icon("external")), whole.gone ? null : out("ghost", store, C.storePage, icon("external")))));

@@ -17,7 +17,7 @@ test("what is sent into the page needs nothing from outside itself", () => {
 
 test("ages and numbers are short, and both languages say the same things", () => {
   expect([ago(365, "en"), ago(31, "en"), ago(730, "zh"), ago(700, "zh")]).toEqual(["12 months", "1 month", "2 年", "23 个月"]);
-  expect([compact(1_234_567), compact(340_000), compact(8)]).toEqual(["1.2M", "340K", "8"]);
+  expect([compact(1_234_567, "en"), compact(340_000, "en"), compact(340_000, "zh"), compact(8, "zh")]).toEqual(["1.2M", "340K", "34万", "8"]);
   const text = JSON.stringify(Object.values(SITE_WORDS).map((w) => Object.values(w).map((v) => (typeof v === "function" ? (v as (...a: unknown[]) => string)("1", "2") : v))));
   expect(text).not.toMatch(/[·→]/);
 });

@@ -20,8 +20,7 @@ header .back{margin-left:auto}
 .logo{width:24px;height:24px;border-radius:6px;object-fit:contain;grid-row:span 2}.logo.blank{background:var(--ctl)}
 .rows .t{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rows .u{font-variant-numeric:tabular-nums}
 .rows .t:nth-last-child(2),.rows .t:nth-last-child(2)+.u{grid-row:span 2}
-.why{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:0 12px;font-size:12px;color:var(--muted)}.why span{display:inline-flex;align-items:center;gap:4px}.why .ic{width:13px;height:13px}
-.why .gone,.why .low{color:var(--bad)}.why .stale{color:var(--warn)}.why .up{color:var(--go)}.why .new{color:var(--new)}
+.why{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:0 12px;font-size:12px;color:var(--muted)}
 .cap{font-size:12px;color:var(--muted);font-weight:400;margin:6px 0 2px}.cap:first-child{margin-top:0}
 .none{padding:20px 0;color:var(--muted)}
 

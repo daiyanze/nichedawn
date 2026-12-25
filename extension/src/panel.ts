@@ -20,6 +20,7 @@ import { placeOf, type Place } from "./url";
 import { listChange, type ItemChange } from "../../src/change";
 import { GAP } from "../../src/config";
 import type { Beside, Peer } from "../../src/beside";
+import { STEPS } from "../../src/steps";
 import { ic, type IconName } from "../../web/components/icons";
 import { usersChart } from "../../web/components/itemchart";
 
@@ -150,10 +151,6 @@ function state(kind: "loading" | ApiError["kind"], retry?: () => void, detail = 
 const failure = (e: unknown) => (e instanceof ApiError ? e : new ApiError("error", 0, String((e as Error)?.message ?? e)));
 const detailOf = (e: ApiError) => [e.status ? `HTTP ${e.status}` : "", e.message !== e.kind ? e.message : ""].filter(Boolean).join(": ");
 
-/** One line of the reading: the label, the value, and a quieter note on the right. Said once, aligned, no boxes. */
-function row(label: string, value: Kid, note?: string | null, lead = false): Node[] {
-  return [h("dt", {}, label), h("dd", {}, h("span", { class: lead ? "v lead" : "v" }, value), note ? h("span", { class: "s" }, note) : null)];
-}
 /** Width the trend is drawn at: the panel's content width, so its 11px labels stay 11px. */
 const CHART_W = 388;
 
@@ -166,64 +163,90 @@ function changeLine(c: ItemChange): HTMLElement {
 
 const since = (day: string) => Math.max(0, Math.floor((Date.now() - Date.parse(day)) / 864e5));
 /** What makes an extension replaceable, as on the panel over a page: a year without an update, or a low rating from enough people. */
-const weak = (x: { updated: string | null; rating: number | null; ratings: number | null }) => {
+const weak = (x: { updated: string | null; rating: number | null; ratings: number | null }): string => {
   const r = x.rating === null ? null : Math.round(x.rating * 10) / 10;
-  return [x.updated && since(x.updated) >= GAP.staleDays && h("span", { class: "stale" }, icon("refresh"), W.stale(ago(since(x.updated), L))),
-    r !== null && r < GAP.lowRating && (x.ratings ?? 0) >= GAP.minRatings && h("span", { class: "low" }, icon("star"), W.low(r.toFixed(1)))].filter((k): k is HTMLElement => !!k);
+  return [x.updated && since(x.updated) >= GAP.staleDays && W.stale(ago(since(x.updated), L)), r !== null && r < GAP.lowRating && (x.ratings ?? 0) >= GAP.minRatings && W.low(r.toFixed(1))].filter(Boolean).join(W.comma);
 };
 
-/** Extensions with their users, each leading to its store page, where the panel goes on to it. */
-const peers = (list: Peer[]) => h("ul", { class: "rivals" }, ...list.map((y) => { const w = weak(y); return h("li", {},
-  out(`https://chromewebstore.google.com/detail/${y.id}`, h("span", { class: "nm", translate: "no", title: y.name }, y.name)), h("span", { class: "n" }, y.users === null ? "–" : num(y.users, L)), w.length ? h("span", { class: "sub marks" }, ...w) : null); }));
+/**
+ * Its category from the fewest users to the most, a bar for each step, and the sun where this extension stands: what is right of it is ahead.
+ * Pointing at a bar says what it counts in the line above.
+ */
+function horizon(p: Beside): HTMLElement | null {
+  const r = p.rank;
+  if (!r) return null;
+  const [place, n] = r.cat && r.catOf ? [r.cat, r.catOf] : [r.store, r.storeOf], f = p.field;
+  const says = h("p", { class: "facts sub" }), rest = () => says.replaceChildren(h("span", {}, r.cat ? W.ofCat(num(n, L)) : W.ofStore(num(n, L))), ...(f?.tied ? [h("span", {}, W.tied(num(f.tied, L)))] : []));
+  rest();
+  const top = h("div", { class: "place" }, h("h2", {}, W.place(num(place, L))), says);
+  if (!f) return h("section", {}, top);
+  const most = Math.max(...f.n), range = (i: number) => (STEPS[i + 1] ? W.between(compact(STEPS[i]!, L), compact(STEPS[i + 1]!, L)) : W.from(compact(STEPS[i]!, L)));
+  // a step with nobody on it is a gap; one with a few still shows
+  const bars = f.n.map((c, i) => h("i", { class: i === f.at ? "here" : "", "data-i": String(i) }, c ? h("b", { style: `height:${Math.max(2, Math.round((c / most) * 64))}px` }) : null));
+  const chart = h("div", { class: "horizon", role: "img", "aria-label": W.horizon(num(place, L), num(n, L)) }, ...bars);
+  chart.addEventListener("pointerover", (e) => {
+    const i = Number((e.target as Element).closest<HTMLElement>("i")?.dataset.i ?? NaN);
+    if (!Number.isNaN(i)) says.replaceChildren(h("span", {}, range(i)), h("span", {}, W.count(num(f.n[i]!, L))));
+  });
+  chart.addEventListener("pointerleave", rest);
+  return h("section", {}, top, chart, h("div", { class: "scale sub", "aria-hidden": "true" }, ...f.n.map((_, i) => h("i", {}, [10, 1e3, 1e5, 1e7].includes(STEPS[i]!) ? (STEPS[i] === 10 ? W.usersN("10") : compact(STEPS[i]!, L)) : null))));
+}
+
+/** Extensions with their users, each leading to its store page, where the panel goes on to it. `self` is the one being looked at, put where it belongs among them. */
+function peers(list: Peer[], self?: { name: string; users: number }): HTMLElement {
+  const rows = list.map((y) => { const w = weak(y); return { users: y.users ?? 0, el: h("li", {},
+    out(`https://chromewebstore.google.com/detail/${y.id}`, h("span", { translate: "no", title: y.name }, y.name)), h("span", { class: "n" }, y.users === null ? "–" : compact(y.users, L)), w ? h("span", { class: "sub" }, w) : null) }; });
+  if (self) {
+    const at = rows.findIndex((r) => r.users < self.users);
+    rows.splice(at < 0 ? rows.length : at, 0, { users: self.users, el: h("li", { class: "self", "aria-current": "true" }, h("span", { class: "nm", translate: "no" }, self.name), h("span", { class: "n" }, compact(self.users, L))) });
+  }
+  return h("ul", { class: "peers" }, ...rows.map((r) => r.el));
+}
 const part = (title: string, ...body: Kid[]) => h("section", {}, h("h2", {}, title), ...body);
-/** The same with what its numbers are above them. */
-const counted = (title: string, of: string, list: Kid) => h("section", {}, h("div", { class: "hrow" }, h("h2", {}, title), h("span", { class: "sub" }, of)), list);
-const topOf = (place: number, n: number) => { const p = (place / n) * 100; return p < 0.1 ? "0.1" : p < 10 ? p.toFixed(1) : String(Math.ceil(p)); };
+/** A list with its users: the word stands once, above the numbers. */
+const counted = (title: string, list: HTMLElement) => h("section", {}, h("div", { class: "hrow" }, h("h2", {}, title), h("span", { class: "sub" }, W.users)), list);
 
 /** The users over time, once there are two readings. The store page has the number itself. */
 function moved(p: Beside): HTMLElement | null {
   if (p.history.length < 2) return null;
   const at = p.month ?? p.week, read = h("span", { class: "facts sub" }), box = h("div", { class: "chart flat", role: "img", "aria-label": W.usersTrend });
-  box.append(svg(usersChart(p.history, (v) => compact(v), CHART_W)));
+  box.append(svg(usersChart(p.history, (v) => compact(v, L), CHART_W, 140)));
   box.addEventListener("pointerover", (e) => { const t = e.target as Element; if (t.classList.contains("hit")) read.replaceChildren(h("span", {}, t.getAttribute("data-l") ?? ""), h("span", {}, (t.getAttribute("data-v") ?? "").replace(/ users$/, ""))); });
   box.addEventListener("pointerleave", () => read.replaceChildren());
   return h("section", { class: "trend" }, h("div", { class: "hrow" }, h("h2", {}, W.usersTrend), read,
-    at && at.gain !== 0 ? h("span", { class: at.gain > 0 ? "up" : "down" }, `${at.gain > 0 ? "+" : "−"}${num(Math.abs(at.gain), L)}`, h("span", { class: "sub" }, ` ${p.month ? W.month : W.week}`)) : null), box);
+    at && at.gain !== 0 ? h("span", { class: "num" }, `${at.gain > 0 ? "+" : "−"}${num(Math.abs(at.gain), L)}`, h("span", { class: "sub" }, ` ${p.month ? W.month : W.week}`)) : null), box);
 }
 
 /** The websites it can read: one of them is looked up with a click. */
-const accessView = (a: NonNullable<Beside["access"]>) => part(W.reads,
-  h("div", { class: "sites" }, ...(a.all ? [h("span", { class: "all" }, icon("globe"), W.readsAll)] : a.sites.length ? a.sites.map((s) => h("button", { class: "ghost", type: "button", translate: "no", title: W.lookUp(s), click: () => { sessionStorage.setItem(LAST_SITE, s); void show({ screen: "home" }); } }, s)) : [h("span", { class: "sub" }, W.readsNone)]),
-    a.n > a.sites.length && h("span", { class: "sub" }, `+${num(a.n - a.sites.length, L)}`)),
-  a.perms.length ? h("p", { class: "perms sub", translate: "no" }, ...a.perms.map((x) => h("code", {}, x))) : null);
+const reads = (a: NonNullable<Beside["access"]>): Kid[] => a.all ? [W.readsAll] : !a.sites.length ? [W.readsNone]
+  : [...a.sites.map((s) => h("button", { class: "link", type: "button", translate: "no", title: W.lookUp(s), click: () => { sessionStorage.setItem(LAST_SITE, s); void show({ screen: "home" }); } }, s)), a.n > a.sites.length && h("span", { class: "sub" }, `+${num(a.n - a.sites.length, L)}`)];
 
 /**
- * One extension, beside its store page: only what that page does not say. Its place and who else is there come first, then how crowded the words of its
- * name are, what it can read, who is behind it and how it moved. Users, rating and last update are left to the store page: ours can be two weeks older.
+ * One extension, beside its store page: only what that page does not say. Where it stands in its category comes first, then who has a similar name,
+ * and who else uses its words; the rest is a plain list. Its rating and last update are left to the store page: ours can be two weeks older.
  */
 function itemView(p: Beside): HTMLElement {
-  const x = p.item, r = p.rank, rated = p.ratings.filter((y) => y.rating !== null), first = rated[0], last = rated.at(-1), age = x.created ? since(x.created) : 0;
-  const turn = first && last && Math.abs(last.rating! - first.rating!) >= 0.05 ? last.rating! - first.rating! : 0, pace = p.latest && age >= 7 ? p.latest.users / age : 0, by = p.publisher;
-  const place = r && (r.cat && r.catOf ? [r.cat, W.ofCat(num(r.catOf, L))] as const : [r.store, W.ofStore(num(r.storeOf, L))] as const);
-  return h("article", { class: "reading item" },
-    h("div", { class: "head" }, h("h1", { translate: "no" }, x.name),
-      p.gone ? h("p", { class: "marks" }, h("span", { class: "low" }, icon("close"), `${W.gone} ${p.gone}`)) : null),
-    place ? h("section", { class: "trend" }, h("p", { class: "big" }, h("b", {}, `#${num(place[0], L)}`), h("span", {}, place[1])),
-      h("p", { class: "facts sub" }, r!.cat ? h("span", {}, W.inStore(topOf(r!.store, r!.storeOf))) : null, h("span", {}, `${W.readOn} ${x.read}`))) : null,
-    p.similar.length ? counted(W.similar, W.users, peers(p.similar)) : null,
-    p.words.length ? h("table", { class: "words" }, h("thead", {}, h("tr", {}, ...[W.words, W.names, W.recent].map((t) => h("th", { scope: "col" }, t)))),
-      h("tbody", {}, ...p.words.map((k) => h("tr", {}, h("td", { translate: "no" }, k.term), h("td", {}, num(k.names, L)), h("td", {}, num(k.recent, L)))))) : null,
-    p.access ? accessView(p.access) : null,
-    h("dl", { class: "kv" },
-      ...(x.created ? row(W.created, x.created, W.ago(age < 31 ? days(age, L) : ago(age, L))) : []),
-      ...(pace ? row(W.pace, W.perDay(pace < 1 ? pace.toFixed(1) : num(pace, L)), W.sinceLaunch) : []),
-      ...(turn ? row(W.turn, h("span", { class: turn > 0 ? "up" : "down" }, `${turn > 0 ? "+" : "−"}${Math.abs(turn).toFixed(1)}`), W.sinceDay(first!.day)) : []),
-      ...(p.firefox ? row(W.firefox, out(`https://addons.mozilla.org/firefox/addon/${encodeURIComponent(p.firefox.slug)}/`, W.usersN(num(p.firefox.users, L)))) : []),
-      ...(by ? row(W.maker, by.items > 1 ? W.makes(num(by.items, L)) : W.onlyOne, by.items > 1 ? W.inAll(compact(by.users)) : null) : [])),
-    by?.others.length ? counted(W.others, W.users, peers(by.others)) : null,
+  const x = p.item, rated = p.ratings.filter((y) => y.rating !== null), first = rated[0], last = rated.at(-1), age = x.created ? since(x.created) : 0, a = p.access;
+  const turn = first && last && Math.abs(last.rating! - first.rating!) >= 0.05 ? last.rating! - first.rating! : 0, pace = p.latest && age >= 7 ? p.latest.users / age : 0;
+  // its own row among the similar names says which one this is, and so does the store page beside it
+  const listed = !!p.similar.length && !!p.latest;
+  const row = (label: string, ...value: Kid[]) => [h("dt", {}, label), h("dd", {}, ...value)];
+  return h("article", { class: "item" },
+    h("div", { class: listed && !p.gone ? "head unseen" : "head" }, h("h1", { translate: "no", title: x.name }, x.name), p.gone ? h("p", { class: "gone" }, `${W.gone} ${p.gone}`) : null),
+    horizon(p),
+    p.similar.length ? counted(W.similar, peers(p.similar, p.latest ? { name: x.name, users: p.latest.users } : undefined)) : null,
+    p.words.length ? part(W.words, h("ul", { class: "words" }, ...p.words.map((k) => h("li", {}, h("span", { translate: "no" }, k.term), h("span", { class: "sub" }, W.shared(num(k.names, L), num(k.recent, L))))))) : null,
+    h("dl", { class: "rest" },
+      ...(a ? row(W.reads, ...reads(a)) : []),
+      ...(a?.perms.length ? row(W.perms, h("span", { translate: "no" }, a.perms.join(", "))) : []),
+      ...(x.created ? row(W.created, x.created, h("span", { class: "sub" }, W.ago(age < 31 ? days(age, L) : ago(age, L)))) : []),
+      ...(pace ? row(W.pace, W.perDay(pace < 1 ? pace.toFixed(1) : num(pace, L))) : []),
+      ...(turn ? row(W.turn, `${turn > 0 ? "+" : "−"}${Math.abs(turn).toFixed(1)}`, h("span", { class: "sub" }, W.sinceDay(first!.day))) : []),
+      ...(p.firefox ? row(W.firefox, out(`https://addons.mozilla.org/firefox/addon/${encodeURIComponent(p.firefox.slug)}/`, W.usersN(compact(p.firefox.users, L)))) : [])),
+    p.publisher?.others.length ? counted(W.others, peers(p.publisher.others)) : null,
     moved(p),
     p.changes.length ? part(W.changes, h("ul", { class: "changes" }, ...p.changes.map(changeLine))) : null,
-    h("div", { class: "acts" }, h("a", { class: "btn", href: itemUrl(x.id), target: "_blank", rel: "noopener" }, W.fullItem, icon("external"))));
+    h("div", { class: "end" }, out(itemUrl(x.id), W.fullItem, icon("external")), h("span", { class: "sub" }, `${W.readOn} ${x.read}`)));
 }
 
 /** Neither a store page nor a question: the box of the panel over a website (sitepanel.ts), to look one up from here. */

@@ -2,7 +2,7 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { ITEMS_SCHEMA } from "../src/backfill";
-import { BESIDE, wordsOf, type Beside } from "../src/beside";
+import { BESIDE, fieldOf, wordsOf, type Beside } from "../src/beside";
 import { LIMITS, SITES } from "../src/config";
 import type { Db } from "../src/items";
 import type { AdminSites, SiteSet } from "../src/me";
@@ -11,6 +11,7 @@ import { above, readSite, siteFacts, type SiteAnswer, type SitesAnswer, type Sug
 import { chancesOf, newsOf, type SitePanel } from "../src/sitepanel";
 import { readSiteSet } from "../src/siteset";
 import { askingPageSql, goneSites, goneSql, hostsOf, leftSql, MARKS_SQL, sitesSql, tallySites, type Asking, type Left } from "../src/sitesmake";
+import { STEPS } from "../src/steps";
 import { storeItemsSql, STORES_SCHEMA } from "../src/stores";
 import { SCHEMA } from "../scripts/d1";
 import { zh } from "../web/shell/zh";
@@ -196,5 +197,12 @@ test("beside a store page: what the page itself does not say, and no more than i
 
 test("the words of a name: phrases first, the ones fewest share before others, none that is its own alone", () => {
   const k = (term: string, names: number) => ({ term, names, recent: 1, checked: false });
-  expect(wordsOf([k("tabs", 900), k("tidy", 1), k("tab manager", 80), k("tidy tabs", 3), k("manager", 90), k("save", 10)]).map((x) => x.term)).toEqual(["tidy tabs", "tab manager", "save", "manager"]);
+  expect(wordsOf([k("tabs", 900), k("tidy", 1), k("tab manager", 80), k("tidy tabs", 3), k("manager", 90), k("save", 10)]).map((x) => x.term)).toEqual(["tidy tabs", "tab manager", "save"]);
+  expect(wordsOf([k("product demo", 13), k("product demo recorder", 4), k("interactive product demo", 5)]).map((x) => x.term)).toEqual(["product demo recorder", "interactive product demo"]);
+});
+
+test("where an extension stands: every one of its category is on a step, with who has just as many users", () => {
+  const f = fieldOf([{ users: 0, n: 7 }, { users: 1, n: 5 }, { users: 9, n: 2 }, { users: 400_000, n: 39 }, { users: 60_000_000, n: 1 }], 400_000);
+  expect(f.n.reduce((a, b) => a + b)).toBe(54);
+  expect([STEPS[f.at], f.n[f.at], f.tied, f.n[0], f.n.at(-1)]).toEqual([200_000, 39, 38, 7, 1]);
 });

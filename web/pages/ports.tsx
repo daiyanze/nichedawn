@@ -12,10 +12,9 @@ import { fmt, kept, q, show, title } from "../lib/site";
 
 type To = "firefox" | "chrome";
 const NAMES: Record<To, string> = { firefox: "Missing on Firefox", chrome: "Missing on Chrome" };
-const NOTE: Record<To, string> = {
-  firefox: "Terms of the latest Chrome scan whose biggest Chrome extension has 1,000 users or more, while another browser's store has no extension with the term, or none with 100 users.",
-  chrome: "Extensions with 1,000 users or more on Firefox, while Chrome has none of that name and none with 1,000 users that describes itself alike. Each is a lead: search the Chrome store for what it does before you build.",
-};
+/** What the list is made of, with the numbers an administrator set (src/portset.ts). */
+const termsNote = ({ chromeUsers, otherUsers }: PortsAnswer["set"]) => `Terms of the latest Chrome scan whose biggest Chrome extension has ${fmt(chromeUsers)} users or more, while another browser's store has no extension with the term, or none with ${fmt(otherUsers)} users.`;
+const extensionsNote = ({ users, sameUsers, alikeUsers }: PortInsAnswer["set"]) => `Extensions with ${fmt(users)} users or more on Firefox, while Chrome has none of that name with ${fmt(sameUsers)} users and none with ${fmt(alikeUsers)} users that describes itself alike. Each is a lead: search the Chrome store for what it does before you build.`;
 const NONE: Record<To, string> = {
   firefox: "None yet: the other stores are compared after the next daily read.",
   chrome: "None yet: the two stores are compared after the next daily read.",
@@ -44,11 +43,11 @@ export default function portsPage() {
   const want = new URLSearchParams(location.search).get("to") ?? kept.get("portsto");
   const to = signal<To>(want === "chrome" ? "chrome" : "firefox");
   effect(() => kept.set("portsto", to.value));
-  const shown = signal("");
+  const shown = signal(""), note = signal("");
   const open = (v: To) => {
     if (v === to.value) return;
     setQuery({ to: v });
-    shown.value = "";
+    shown.value = note.value = "";
     to.value = v;
   };
   const Tab = ({ v }: { v: To }) => <button type="button" role="tab" aria-pressed={() => String(to.value === v)} aria-selected={() => String(to.value === v)} onClick={() => open(v)}>{NAMES[v]}</button>;
@@ -58,21 +57,21 @@ export default function portsPage() {
       <div class="seg hometabs" role="tablist" aria-label="Store">{(["firefox", "chrome"] as const).map((v) => <Tab v={v} />)}</div>
       {() => {
         const v = to.value, host = <div class="homeview"></div> as HTMLElement;
-        const none = () => host.replaceChildren(<p class="meta note">{NONE[v]}</p>);
+        const none = (day: string | null) => host.replaceChildren(<p class="meta note">{day ? "Nothing meets these conditions at the moment." : NONE[v]}</p>);
         const count = (a: { total: number; day: string | null }, matched: number, filtered: boolean) => {
-          if (!a.total) none();
+          if (!a.total) none(a.day);
           else shown.value = filtered ? `${fmt(matched)} of ${fmt(a.total)} match` : v === "firefox" ? `${fmt(a.total)} open, other stores read ${a.day}` : `${fmt(a.total)} extensions, read ${a.day}`;
         };
         const table = untrack(() => {
           if (v === "firefox") {
             let got!: PortsAnswer;
-            return dataTable<TermStore>(host, { cols: TERMS, order: "chrome", dir: "desc", empty: "No term passes these filters.", load: askRows<TermStore, PortsAnswer>("/api/ports", (a) => { got = a; }), loaded: (p, f) => count(got, p.matched, f) });
+            return dataTable<TermStore>(host, { cols: TERMS, order: "chrome", dir: "desc", empty: "No term passes these filters.", load: askRows<TermStore, PortsAnswer>("/api/ports", (a) => { got = a; note.value = termsNote(a.set); }), loaded: (p, f) => count(got, p.matched, f) });
           }
           let got!: PortInsAnswer;
-          return dataTable<PortIn>(host, { cols: EXTENSIONS, order: "users", dir: "desc", empty: "Nothing passes these filters.", load: askRows<PortIn, PortInsAnswer>("/api/ports?to=chrome", (a) => { got = a; }), loaded: (p, f) => count(got, p.matched, f) });
+          return dataTable<PortIn>(host, { cols: EXTENSIONS, order: "users", dir: "desc", empty: "Nothing passes these filters.", load: askRows<PortIn, PortInsAnswer>("/api/ports?to=chrome", (a) => { got = a; note.value = extensionsNote(a.set); }), loaded: (p, f) => count(got, p.matched, f) });
         });
         table.ready.catch((e) => { if ((e as Error).name !== "AbortError") host.replaceChildren(<p class="err">{(e as Error).message}</p>); });
-        return <><p class="meta note">{NOTE[v]}</p><div class="fbar"><span class="meta">{() => shown.value}</span></div>{host}</>;
+        return <><p class="meta note">{() => note.value}</p><div class="fbar"><span class="meta">{() => shown.value}</span></div>{host}</>;
       }}
     </section>,
   );

@@ -1,6 +1,6 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
 import { FEATURES } from "./features";
-import type { Caps, Feature, Limit, Limits, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices } from "./me";
+import type { Caps, Feature, Limit, Limits, PortSet, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices } from "./me";
 
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
@@ -163,23 +163,35 @@ export const AMO = {
 /** Words a term may not begin or end with to count as open elsewhere: such a term is a piece of a longer name, not a thing to build. */
 export const PORT_EDGE_WORDS = ["a", "an", "the", "for", "to", "from", "of", "in", "on", "at", "by", "as", "and", "or", "with", "that", "it", "any", "no", "vs", "before", "you", "your", "my", "is"];
 
-export const PORT = { minChromeUsers: 1000, low: { firefox: 100 } as Record<string, number>, termsPerQuery: 25, itemsPerPage: 20_000, listMax: 500 };
+export const PORT = { termsPerQuery: 25, itemsPerPage: 20_000 };
 
-/** The other way (portins.ts): extensions people use on Firefox while Chrome has none like them. */
+/** The other way (portins.ts): extensions people use on Firefox while Chrome has none like them. What the daily job compares; what the list shows of it is PORT_SET. */
 export const PORT_IN = {
-  minUsers: 1000, // on Firefox, and what a Chrome extension that does the same must have to count as one people use
-  chromeUsers: 100, // a Chrome extension with fewer does not count as having the name
   rare: 60, // a word in fewer Chrome names than this can be a product's own name
-  alike: 0.35, // from here (0 to 1) two descriptions are taken as the same job; read off the list of 2026-12-25 by hand
-  near: 0.25, // from here the nearest one is worth showing
   summary: 250, // letters of a description that are compared
-  /** besides OFF_LIMITS: ways round a paywall or a block, shopping rewards, extensions that only change the search engine, the browser half of an antivirus, and what its maker gave up */
-  off: ["paywall", "deprecated", "web protection", "unblock", "widevine", "cashback", "cash back", "coupon", "web search", "search engine", "sponsored search", "default search", "suchmaschine", "suchanfragen", "votre recherche google"],
-  /** user script managers: Chrome has those under other names (Tampermonkey, Violentmonkey) */
-  skip: ["greasemonkey", "firemonkey"],
   perPage: 20_000,
-  minFirefox: 1500, minChrome: 40_000, // fewer than this to compare = an incomplete read, the run fails
-  listMax: 500,
+  minFirefox: 2500, minChrome: 40_000, // fewer than this to compare = an incomplete read, the run fails
+};
+
+/** The conditions of both ways, until an administrator saves others (portset.ts, /app/admin/ports). */
+export const PORT_SET = {
+  first: {
+    // a term is open on Firefox when its biggest Chrome extension has chromeUsers, and none there has otherUsers
+    firefox: { chromeUsers: 1000, otherUsers: 100 },
+    chrome: {
+      users: 1000, // on Firefox
+      sameUsers: 100, // a Chrome extension with fewer does not count as having the name
+      alikeUsers: 1000, alike: 35, // one with this many users that describes itself this much alike (percent) does the same job; read off the list of 2026-12-25 by hand
+      blocking: true, // list those that hold up requests, too
+      /** besides OFF_LIMITS: ways round a paywall or a block, shopping rewards, extensions that only change the search engine, the browser half of an antivirus, and what its maker gave up */
+      words: ["paywall", "deprecated", "web protection", "unblock", "widevine", "cashback", "cash back", "coupon", "web search", "search engine", "sponsored search", "default search", "suchmaschine", "suchanfragen", "votre recherche google"],
+      /** user script managers: Chrome has those under other names (Tampermonkey, Violentmonkey) */
+      skip: ["greasemonkey", "firemonkey"],
+    },
+  } as PortSet,
+  // the daily job compares nothing smaller or less alike, so nothing lower can be set. A Chrome extension this much alike is shown as the nearest
+  floor: { users: 500, chrome: 100, alike: 25 },
+  most: { users: 100_000_000, lines: 200, letters: 60 },
 };
 
 /** Login (auth.ts). How many codes go out to everybody in a day is set by the administrator: LIMITS.caps. */

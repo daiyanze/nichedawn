@@ -57,7 +57,7 @@ The landing page is at `/`; every page of the app lives under `/app`, with Today
 - **Openings.** A term is flagged when its biggest extension left the store, has had no update for a year, or is rated under 3.5.
 - **Track record** at `/app/record`. Every term the scan flagged, with its leader's users 7, 30 and 90 days later, hits and misses alike, and a table of what entrants got by how late they launched. Nothing on it is picked by hand.
 - **Replay** at `/app/replay`. The term finder run on the past year from the store as it is today: what it would have found, and what became of it.
-- **Port gaps** at `/app/ports`. Terms with users on Chrome that few or no Firefox add-ons cover, from a daily read of Mozilla's add-ons API; and the other way, extensions with 1,000+ users on Firefox that Chrome has nothing like ([`src/portins.ts`](src/portins.ts)).
+- **Port gaps** at `/app/ports`. Terms with users on Chrome that few or no Firefox add-ons cover, from a daily read of Mozilla's add-ons API; and the other way, extensions people use on Firefox that Chrome has nothing like ([`src/portins.ts`](src/portins.ts)). How many users count, how alike is alike and what is left out is set on `/app/admin/ports` ([`src/portset.ts`](src/portset.ts)).
 - **Warning signs** at `/app/signals`. Big extensions that lose users, ask for new permissions, change publisher name, drop in rating, go a year without an update or are still on Manifest V2.
 - **Compare extensions** at `/app/compare`. Tick two to five extensions in any list and see their users, growth, ratings, permissions and in-app purchases side by side.
 - **My extensions** at `/app/mine`. Put your own extensions on a list and see every day how their users compare with the extensions launched in the same days. `/app/mine/check` compares a listing, or a draft that is not in the store yet, with the biggest extensions of its term.
@@ -341,7 +341,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests (lean's 
 │   ├── backfill.ts       bun run backfill
 │   ├── backfill-import.ts  bun run backfill:import
 │   ├── firefox.ts        bun run firefox: Firefox add-ons into D1, compared with the scan's terms
-│   ├── portins.ts        bun run portins: the big Firefox add-ons that Chrome has nothing like, into D1 (port_ins)
+│   ├── portins.ts        bun run portins: what Chrome has next to the big Firefox add-ons, into D1 (port_items)
 │   ├── replay.ts         bun run replay
 │   ├── d1.ts             bun run d1, and the D1 tables
 │   ├── accounts.ts       bun run accounts: the accounts database

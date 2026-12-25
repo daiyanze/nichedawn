@@ -233,19 +233,18 @@ const PHRASES: Record<string, string> = {
   "biggest": "最大", "since the scan before": "比上次扫描", "not in the daily scan": "每日扫描没有查过", "last change": "最近变化",
  "How earlier ones did": "前人做得怎样", "This term": "这个词", "Whole store": "全店",
   "No extension has this term in its name yet": "还没有插件的名字里带这个词",
+ "Extensions in another browser's store with this term in their name or summary. Open here: people use a Chrome extension of the term, and that store has nothing to speak of. User counts are each store's own measure and do not compare one to one.":
+    "另一个浏览器的商店里，名称或简介带这个词的插件。这里有空位：Chrome 上带这个词的插件有人在用，而那个商店里几乎没有。用户数是各商店自己的统计，不能直接比较。",
  "Other stores": "其他商店", "Nobody yet": "还没有人做", "Open here": "这里有空位",
   "on Chrome": "在 Chrome 上", "Chrome leader's users": "Chrome 领头者用户数", "open in": "空位在", "extensions there": "那里的插件数", "biggest there": "那里最大的", "its users": "它的用户数",
   "None yet: the other stores are compared after the next daily read.": "还没有：下一次每日读取之后才会对照其他商店。",
-  "Terms of the latest Chrome scan whose biggest Chrome extension has 1,000 users or more, while another browser's store has no extension with the term, or none with 100 users.":
-    "最近一次 Chrome 扫描里的词：Chrome 上最大的插件已有 1,000 以上用户，而另一个浏览器的商店里没有带这个词的插件，或没有一个到 100 用户。",
   "Missing on Firefox": "Firefox 上缺的", "Missing on Chrome": "Chrome 上缺的", "Store": "商店",
   "Firefox extension": "Firefox 插件", "to port it": "移植要做的", "nearest on Chrome": "Chrome 上最接近的",
   "Same permissions": "权限相同", "Rewrite blocking": "重写拦截部分",
   "Rewrite blocking: it stops or changes requests as they happen. Chrome allows that only through rules set beforehand (declarativeNetRequest).":
     "重写拦截部分：这类插件会实时拦下或改动网络请求，Chrome 只允许用事先写好的规则来做（declarativeNetRequest）。",
   "None yet: the two stores are compared after the next daily read.": "还没有：下一次每日读取之后才会比较两个商店。",
-  "Extensions with 1,000 users or more on Firefox, while Chrome has none of that name and none with 1,000 users that describes itself alike. Each is a lead: search the Chrome store for what it does before you build.":
-    "Firefox 上有 1,000 以上用户的插件，Chrome 上没有同名的，1,000 用户以上的插件里也没有简介相近的。这些只是线索，动手前先到 Chrome 商店按功能搜一遍。",
+  "Nothing meets these conditions at the moment.": "现在没有符合条件的。",
   "Missing on Firefox: the other store's extensions are matched on the words of the term, in the name or the summary. Firefox is read whole once a day from Mozilla's add-ons API.":
     "Firefox 上缺的：按关键词里的词去匹配那边插件的名称或简介。每天从 Mozilla 的插件接口完整读取一次 Firefox。",
   "Missing on Chrome: left out are extensions that need what Chrome does not have (containers, themes, a program on the computer), downloaders, VPNs and other restricted categories, and names without Latin letters, which cannot be compared.":
@@ -904,6 +903,21 @@ const PHRASES: Record<string, string> = {
   "The English version has no text.": "英文版没有正文。",
   "The Chinese version has no subject.": "中文版没有标题。",
   "The Chinese version has no text.": "中文版没有正文。",
+  // the conditions of Port gaps (/admin/ports)
+  "Not saved yet: these are the first conditions": "还没保存过，这些是最初的条件", "Condition": "条件", "Number": "数值",
+  "Users on Firefox, at least": "Firefox 上至少有多少用户",
+  "Same name on Chrome counts from": "Chrome 上同名的，多少用户起才算已有人做", "A Chrome extension of the same name or website with fewer users does not stand in the way": "同名或同一官网的 Chrome 插件，用户比这少就当作没有",
+  "Similar one on Chrome counts from": "Chrome 上相似的，多少用户起才算已有人做", "A Chrome extension with a similar description and fewer users does not stand in the way": "简介相近的 Chrome 插件，用户比这少就当作没有",
+  "Descriptions are similar from": "简介相似到多少才算相近",
+  "Extensions that hold up requests": "会拦截网络请求的插件", "On Chrome that part has to be written anew": "移植到 Chrome 时这部分要重写", "Listed": "列出", "Left out": "不列",
+  "Words that leave an extension out": "含有这些词的不列", "One a line. In its name or its description, also as the beginning of a word": "一行一个。名称或简介里有就不列，单词以它开头也算",
+  "Extensions to leave out": "不列的插件", "One a line: the address on addons.mozilla.org, or the last part of it": "一行一个：填 addons.mozilla.org 上的网址，或网址的最后一段",
+  "Biggest one on Chrome has at least": "Chrome 上最大的至少有多少用户", "Among the extensions with the term": "只看带这个词的插件",
+  "Biggest one on Firefox has fewer than": "Firefox 上最大的不到多少用户", "Among the extensions with the term. None at all counts too": "只看带这个词的插件，一个都没有也算",
+  "Nothing is compared yet: the list comes with the next daily read": "还没有比较过，下一次每日读取之后才有名单",
+  "Fill in the first conditions": "填回最初的条件",
+  "Always left out: downloaders, VPNs and other restricted categories, and extensions that need what Chrome does not have": "下载器、VPN 等受限类别，以及需要 Chrome 没有的能力的插件，始终不列",
+  "One of the numbers of users is out of its range.": "有一个用户数超出了可填的范围。",
   // access and limits (/admin/limits), and what people see once a day's uses are used up
   "Access and limits": "开放和限制", "Not saved yet: these are first guesses": "还没保存过，这些是建议的初始值", "What the settings do": "设置是否生效", "Only count": "只记数", "In force": "生效",
   "Everything is open to everybody and nobody is stopped. Uses are counted, to help you choose the numbers": "现在所有功能对所有人开放，不拦任何人，只统计次数，帮你定数字",
@@ -1399,6 +1413,17 @@ const RULES: Rule[] = [
   [/^([\d,]+) terms, ([\d,]+) extensions$/, (m) => `${m[1]} 个词，${m[2]} 个插件`],
   [/^left the store (\d{4}-\d\d-\d\d)$/, (m) => `${m[1]} 已下架`],
   [/^Publisher name (.+) to (.+)$/, (m) => `发布者名称 ${m[1]} 改为 ${m[2]}`],
+  [/^Terms of the latest Chrome scan whose biggest Chrome extension has ([\d,]+) users or more, while another browser's store has no extension with the term, or none with ([\d,]+) users\.$/, (m) => `最近一次 Chrome 扫描里的词：Chrome 上最大的插件已有 ${m[1]} 以上用户，而另一个浏览器的商店里没有带这个词的插件，或没有一个到 ${m[2]} 用户。`],
+  [/^Extensions with ([\d,]+) users or more on Firefox, while Chrome has none of that name with ([\d,]+) users and none with ([\d,]+) users that describes itself alike\. Each is a lead: search the Chrome store for what it does before you build\.$/, (m) => `Firefox 上有 ${m[1]} 以上用户的插件，Chrome 上没有到 ${m[2]} 用户的同名插件，${m[3]} 用户以上的插件里也没有简介相近的。这些只是线索，动手前先到 Chrome 商店按功能搜一遍。`],
+  [/^The list shows ([\d,]+) now$/, (m) => `名单现在有 ${m[1]} 个`],
+  [/^The list shows ([\d,]+) now\. Counting…$/, (m) => `名单现在有 ${m[1]} 个，正在算改后的数量…`],
+  [/^The list shows ([\d,]+) now, and ([\d,]+) with these changes$/, (m) => `名单现在有 ${m[1]} 个，改后会是 ${m[2]} 个`],
+  [/^([\d,]+) is the lowest: smaller ones are not compared$/, (m) => `最低 ${m[1]}，更小的插件没有比较过`],
+  [/^From (\d+) to 100\. A lower number finds more of them similar, so the list gets shorter$/, (m) => `可填 ${m[1]} 到 100。数字越低，越多插件算相近，名单越短`],
+  [/^A saved change holds everywhere within (\d+) seconds\. Whoever has the list open can see the old one for up to an hour$/, (m) => `保存后 ${m[1]} 秒内处处生效。已经打开过名单的人，最多一小时内还会看到旧的`],
+  [/^Give a likeness from (\d+) to 100\.$/, (m) => `相似度请填 ${m[1]} 到 100。`],
+  [/^Give (\d+) lines at most\.$/, (m) => `最多填 ${m[1]} 行。`],
+  [/^Give words of 3 to (\d+) letters\.$/, (m) => `每个词请填 3 到 ${m[1]} 个字符。`],
   [/^([\d,]+) extensions, read (\S+)$/, (m) => `${m[1]} 个插件，读取于 ${m[2]}`],
   [/^([\d,]+) open, other stores read (\S+)$/, (m) => `${m[1]} 个空位，其他商店读取于 ${m[2]}`],
   // the home page (/)

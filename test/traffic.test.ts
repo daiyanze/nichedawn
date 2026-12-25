@@ -31,7 +31,7 @@ describe("counting", () => {
     await b.byCode("boss@x.test");
     await b.ask("/api/admin/pipeline");
     await settle(s);
-    expect(counts(s)).toMatchObject({ db: 3, dbms: 21, "db<10": 3, rows: 360 });
+    expect(counts(s)).toMatchObject({ db: 4, dbms: 28, "db<10": 4, rows: 480 });
   });
   test("an answer of 500 and up, or one that throws, is an error with its reason; the answer itself is untouched", async () => {
     const s = site({ LOGIN: "off" }), b = s.browser();

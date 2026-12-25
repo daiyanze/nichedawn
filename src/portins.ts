@@ -2,20 +2,21 @@
  * The other way of Port gaps: extensions that people use on Firefox while the Chrome store has none like them, for whoever
  * makes one for Chrome. Compared by extension, not by term: a term of the Chrome scan has Chrome extensions by definition.
  *
- * Out of the Firefox extensions with PORT_IN.minUsers users this leaves out, in this order, what
+ * The daily job (scripts/portins.ts) leaves out what
  *   - has a name that cannot be compared (no Latin letters: toks() reads no others),
  *   - needs something Chrome does not have (FIREFOX_ONLY) or a program on the computer,
  *   - is in a category that is off limits, or only changes the search engine,
- *   - is on Chrome already: the same name, a name that is a part of this one, or another extension of the same website,
- *   - has a Chrome extension with users that describes itself alike.
+ * and notes of every other one, in the table port_items, what Chrome has: how many users the biggest extension of its name or its maker's
+ * website has, and the ones that describe themselves alike. Which of them the list then shows (readPortIns) is up to the conditions an
+ * administrator sets (portset.ts).
  * What is left is a lead, not a proof: the same job can be done on Chrome in other words, so the nearest one is shown.
- *
- * scripts/portins.ts works it out once a day into the table port_ins. No requests here, so it can be tested.
+ * No requests here, so it can be tested.
  */
 import { toks } from "./check";
-import { OFF_LIMITS, PORT_IN } from "./config";
+import { OFF_LIMITS, PORT_IN, PORT_SET } from "./config";
 import type { Db } from "./items";
 import { has } from "./judge";
+import type { PortSet } from "./me";
 import { ownHost, product } from "./twin";
 
 export interface FirefoxItem { id: string; slug: string; name: string; summary: string; users: number; rating: number | null; ratings: number | null; updated: string | null; site: string | null; perms: string[] }
@@ -29,6 +30,15 @@ export interface PortIn {
   /** the Chrome extension that describes itself most alike, if any comes near */
   near_id: string | null; near: string | null; near_users: number | null;
 }
+/** A Chrome extension that describes itself alike, in percent. */
+export type Near = [id: string, name: string, users: number, alike: number];
+/** What the daily job notes of a Firefox extension. */
+export interface PortItem extends Omit<PortIn, "near_id" | "near" | "near_users"> {
+  /** users of the biggest Chrome extension with its name or its website; null: there is none */
+  same_users: number | null;
+  /** the ones alike, the most alike first, and after it only bigger ones: no other can make a difference to a condition */
+  nears: Near[];
+}
 
 /**
  * Permissions of Firefox that Chrome does not have, from MDN's browser-compat-data 8.1.14 (webextensions.manifest.permissions, chrome:
@@ -39,7 +49,8 @@ const FIREFOX_ONLY = /^(browserSettings|captivePortal|contextualIdentities|dns|f
 
 export const portWay = (perms: string[]): PortWay | null => (perms.some((p) => FIREFOX_ONLY.test(p)) ? null : perms.includes("webRequestBlocking") ? "blocking" : "same");
 
-const offLimits = (x: FirefoxItem) => PORT_IN.skip.includes(x.slug) || /\bsearch$/i.test(x.name.trim()) || has(`${x.name} ${x.summary}`, [...OFF_LIMITS, ...PORT_IN.off]).length > 0;
+const says = (x: { name: string; summary: string }, words: string[]) => has(`${x.name} ${x.summary}`, words).length > 0;
+const offLimits = (x: FirefoxItem) => /\bsearch$/i.test(x.name.trim()) || says(x, OFF_LIMITS);
 
 const one = (w: string) => (w.length > 3 ? w.replace(/s$/, "") : w);
 const split = (s: string | null) => toks(s).flatMap((w) => w.split(".")).filter(Boolean).map(one);
@@ -74,29 +85,45 @@ function likeness(all: ChromeItem[]) {
   };
 }
 
-/** The Firefox extensions that Chrome has nothing like, the biggest first. `chrome`: the ones there with PORT_IN.chromeUsers users or more. */
-export function portIns(firefox: FirefoxItem[], chrome: ChromeItem[]): PortIn[] {
-  const near = likeness(chrome), sites = new Set(chrome.map((c) => ownHost(c.site)).filter(Boolean));
-  const names = chrome.map((c) => nameWords(c.name)), joined = new Set(names.map((n) => n.join("")));
-  const having = new Map<string, number[]>();
-  chrome.forEach((c, i) => { for (const w of new Set(split(c.name))) (having.get(w) ?? having.set(w, []).get(w)!).push(i); });
-  const taken = (words: string[]) => {
-    if (joined.has(words.join(""))) return true;
+/** What Chrome has next to each Firefox extension that could be made for it. `chrome`: the ones there with PORT_SET.floor.chrome users or more. */
+export function portItems(firefox: FirefoxItem[], chrome: ChromeItem[]): PortItem[] {
+  const near = likeness(chrome), names = chrome.map((c) => nameWords(c.name));
+  /** the users of the biggest one under each website, and under each name written as one word */
+  const sites = new Map<string, number>(), joined = new Map<string, number>(), having = new Map<string, number[]>();
+  const most = (m: Map<string, number>, k: string | null, users: number) => { if (k) m.set(k, Math.max(users, m.get(k) ?? 0)); };
+  chrome.forEach((c, i) => {
+    most(sites, ownHost(c.site), c.users); most(joined, names[i].join(""), c.users);
+    for (const w of new Set(split(c.name))) (having.get(w) ?? having.set(w, []).get(w)!).push(i);
+  });
+  const sameUsers = (words: string[], host: string | null) => {
+    const found = [joined.get(words.join("")), host ? sites.get(host) : undefined];
     const [first, ...rest] = words.map((w) => having.get(w) ?? []).sort((a, b) => a.length - b.length), sets = rest.map((r) => new Set(r));
-    if (first.some((i) => sets.every((s) => s.has(i)))) return true;
+    for (const i of first) if (sets.every((s) => s.has(i))) found.push(chrome[i].users);
     // "NoScript" for "NoScript Security Suite": all of the Chrome name is in this one, and a word of it is rare enough to be a name
-    return words.some((w) => { const at = having.get(w) ?? []; return at.length < PORT_IN.rare && at.some((i) => names[i].length > 0 && names[i].every((v) => words.includes(v))); });
+    for (const w of words) { const at = having.get(w) ?? []; if (at.length < PORT_IN.rare) for (const i of at) if (names[i].length > 0 && names[i].every((v) => words.includes(v))) found.push(chrome[i].users); }
+    const users = found.filter((n) => n !== undefined);
+    return users.length ? Math.max(...users) : null;
   };
-  const out: PortIn[] = [];
+  const out: PortItem[] = [];
   for (const x of firefox) {
-    const words = nameWords(x.name), way = portWay(x.perms), host = ownHost(x.site);
-    if (x.users < PORT_IN.minUsers || !way || words.join("").length < 3 || offLimits(x) || taken(words) || (host && sites.has(host))) continue;
-    const like = near(x);
-    if (like.some((n) => n.like >= PORT_IN.alike && n.item.users >= PORT_IN.minUsers)) continue;
-    const n = like[0]?.like >= PORT_IN.near ? like[0].item : null;
-    out.push({ id: x.id, slug: x.slug, name: x.name, summary: x.summary, users: x.users, rating: x.rating, ratings: x.ratings, updated: x.updated, way, near_id: n?.id ?? null, near: n?.name ?? null, near_users: n?.users ?? null });
+    const words = nameWords(x.name), way = portWay(x.perms);
+    if (x.users < PORT_SET.floor.users || !way || words.join("").length < 3 || offLimits(x)) continue;
+    const nears: Near[] = [];
+    for (const { item, like } of near(x)) {
+      const alike = Math.floor(like * 100);
+      if (alike < PORT_SET.floor.alike) break;
+      if (!nears.length || item.users > nears.at(-1)![2]) nears.push([item.id, (item.name ?? "").slice(0, 200), item.users, alike]);
+    }
+    out.push({ id: x.id, slug: x.slug, name: x.name, summary: x.summary.slice(0, PORT_IN.summary), users: x.users, rating: x.rating, ratings: x.ratings, updated: x.updated, way, same_users: sameUsers(words, ownHost(x.site)), nears });
   }
   return out.sort((a, b) => b.users - a.users);
+}
+
+/** The ones that pass for missing on Chrome under these conditions. */
+export function portIns(items: PortItem[], set: PortSet["chrome"] = PORT_SET.first.chrome): PortIn[] {
+  const pass = (x: PortItem) => x.users >= set.users && (x.same_users ?? 0) < set.sameUsers && (set.blocking || x.way !== "blocking")
+    && !x.nears.some(([, , users, alike]) => alike >= set.alike && users >= set.alikeUsers) && !set.skip.includes(x.slug.toLowerCase()) && !says(x, set.words);
+  return items.filter(pass).map(({ same_users: _, nears: [n], ...x }) => ({ ...x, near_id: n?.[0] ?? null, near: n?.[1] ?? null, near_users: n?.[2] ?? null }));
 }
 
 // ---------------------------------------------------------------- D1
@@ -105,22 +132,25 @@ const lit = (v: unknown) => (v === null || v === undefined || v === "" ? "NULL" 
 
 /** One page of the Chrome extensions to compare with, by id. The + keeps to the order of the ids, so a page reads its own rows only. */
 export const chromePageSql = (after: string, limit: number = PORT_IN.perPage) =>
-  `SELECT id, name, users, site, substr(summary, 1, ${PORT_IN.summary}) AS summary FROM items WHERE id > '${after.replace(/[^a-p]/g, "")}' AND +users >= ${PORT_IN.chromeUsers} AND id NOT IN (SELECT id FROM items_gone) ORDER BY id LIMIT ${limit}`;
+  `SELECT id, name, users, site, substr(summary, 1, ${PORT_IN.summary}) AS summary FROM items WHERE id > '${after.replace(/[^a-p]/g, "")}' AND +users >= ${PORT_SET.floor.chrome} AND id NOT IN (SELECT id FROM items_gone) ORDER BY id LIMIT ${limit}`;
 
-const COLS = ["id", "slug", "name", "summary", "users", "rating", "ratings", "updated", "way", "near_id", "near", "near_users"] as const;
-export const PORT_INS_SCHEMA = `CREATE TABLE IF NOT EXISTS port_ins (day TEXT, id TEXT PRIMARY KEY, slug TEXT, name TEXT, summary TEXT, users INTEGER, rating REAL, ratings INTEGER,
-  updated TEXT, way TEXT, near_id TEXT, near TEXT, near_users INTEGER);`;
+const COLS = ["id", "slug", "name", "summary", "users", "rating", "ratings", "updated", "way", "same_users", "nears"] as const;
+export const PORT_ITEMS_SCHEMA = `CREATE TABLE IF NOT EXISTS port_items (day TEXT, id TEXT PRIMARY KEY, slug TEXT, name TEXT, summary TEXT, users INTEGER, rating REAL, ratings INTEGER,
+  updated TEXT, way TEXT, same_users INTEGER, nears TEXT);`;
 
-/** SQL that puts a day's list in the place of the one before. */
-export function portInsSql(day: string, rows: PortIn[]): string {
-  const sql = [PORT_INS_SCHEMA, "DELETE FROM port_ins;"];
-  for (let i = 0; i < rows.length; i += 50)
-    sql.push(`INSERT INTO port_ins (day, ${COLS.join(", ")}) VALUES\n${rows.slice(i, i + 50).map((r) => `(${[day, ...COLS.map((c) => (c === "summary" ? r.summary.slice(0, PORT_IN.summary) : r[c]))].map(lit).join(",")})`).join(",\n")};`);
+/** SQL that puts a day's extensions in the place of the ones before. port_ins is what the staging site had before there were conditions to set. */
+export function portItemsSql(day: string, items: PortItem[]): string {
+  const sql = [PORT_ITEMS_SCHEMA, "DROP TABLE IF EXISTS port_ins;", "DELETE FROM port_items;"];
+  for (let i = 0; i < items.length; i += 50)
+    sql.push(`INSERT INTO port_items (day, ${COLS.join(", ")}) VALUES\n${items.slice(i, i + 50).map((r) => `(${[day, ...COLS.map((c) => (c === "nears" ? (r.nears.length ? JSON.stringify(r.nears) : null) : r[c]))].map(lit).join(",")})`).join(",\n")};`);
   return sql.join("\n");
 }
 
 export interface PortIns { day: string | null; rows: PortIn[] }
-export async function readPortIns(db: Db): Promise<PortIns> {
-  const { results } = await db.prepare(`SELECT day, ${COLS.join(", ")} FROM port_ins ORDER BY users DESC, id LIMIT ${PORT_IN.listMax}`).bind().all<PortIn & { day: string }>();
-  return { day: results[0]?.day ?? null, rows: results.map(({ day: _, ...r }) => r) };
+export async function readPortIns(db: Db, set: PortSet["chrome"] = PORT_SET.first.chrome): Promise<PortIns> {
+  const [{ results }, days] = await Promise.all([
+    db.prepare(`SELECT ${COLS.join(", ")} FROM port_items WHERE users >= ? AND coalesce(same_users, 0) < ? ORDER BY users DESC, id`).bind(set.users, set.sameUsers).all<Omit<PortItem, "nears" | "summary"> & { nears: string | null; summary: string | null }>(),
+    db.prepare("SELECT max(day) AS day FROM port_items").bind().all<{ day: string | null }>(),
+  ]);
+  return { day: days.results[0]?.day ?? null, rows: portIns(results.map((r) => ({ ...r, summary: r.summary ?? "", nears: r.nears ? (JSON.parse(r.nears) as Near[]) : [] })), set) };
 }

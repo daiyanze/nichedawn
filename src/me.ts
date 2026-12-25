@@ -155,6 +155,16 @@ export interface AdminVisits extends Record<VisitList, { name: string; n: number
 /** /api/admin/limits. at: when the settings were saved, null when they never were. days, used: of the last days, how many times somebody used a feature n times in one day, as [n, times]. rows: the most rows one of them was given in a day. live: store pages read today. codes: login codes asked for in the last 24 hours. seconds: how long until the settings hold everywhere. */
 export interface AdminLimits { rules: Rules; at: number | null; days: number; most: number; holds: Holds; mostHeld: number; caps: Caps; rows: { visitor: number; member: number; network: number }; live: number; codes: number; resets: number; seconds: number; used: Record<Feature, { visitor: [number, number][]; member: [number, number][] }> }
 
+/** The conditions of Port gaps (portset.ts). firefox: a term is open there when its biggest Chrome extension has chromeUsers and none there has otherUsers. chrome: which Firefox extensions pass for missing there; alike in percent. */
+export interface PortSet {
+  firefox: { chromeUsers: number; otherUsers: number };
+  chrome: { users: number; sameUsers: number; alikeUsers: number; alike: number; blocking: boolean; words: string[]; skip: string[] };
+}
+/** How long the lists are. null: nothing compared yet. */
+export interface PortCounts { firefox: number | null; chrome: number | null }
+/** /api/admin/ports. at: when the conditions were saved, null when they never were. first: the ones to begin with. floor: the lowest that can be set. */
+export interface AdminPorts { set: PortSet; at: number | null; first: PortSet; floor: { users: number; chrome: number; alike: number }; most: number; counts: PortCounts; seconds: number }
+
 /** /api/admin/home. today: the runs since midnight in Tokyo. waiting: how many things each page has to look at. people.week, people.token: who used the site, or a token, in the last 7 days. */
 export interface AdminHome {
   now: number; day: string; fresh: AdminFresh[]; today: AdminRun[];

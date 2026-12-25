@@ -27,4 +27,4 @@ description: 扫描每天读什么，以及什么是关键词
 
 ## 重读商店 {#re-reading-the-store}
 
-全店约四十万个插件，没法每天都读一遍。上架 {{refreshDaily}} 天内的每天重读，{{refreshMid}} 天内的大约每 {{refreshMidEvery}} 天一次，其余大约每 {{refreshCycle}} 天一次，每天最多 {{refreshMax}} 页。数字旁边的日期就是那次读取的日期。
+全店约四十万个插件，没法每天都读一遍。REREAD-PLAN-ZH每天最多重读 REREAD-MOST-ZH 页。数字旁边的日期就是那次读取的日期。

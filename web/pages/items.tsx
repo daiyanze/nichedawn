@@ -3,6 +3,8 @@
  * name holds ?q=. New listings, Left the store and Rising (?b=new|gone|rising): the store's changes over a window
  * (?d=) or by an order (?s=), each a table. The old /store address comes here (pages/store.tsx).
  */
+import { planSays } from "../../src/reread";
+import { reread } from "../lib/reread";
 import { On } from "../components/on";
 import { stopped } from "../lib/stopped";
 import { BOARD, type AllRow, type Board, type BoardKind, type GoneRow, type NewRow, type RisingRow } from "../../src/boards";
@@ -129,7 +131,7 @@ export default async function itemsPage() {
     <h1>
       Extensions
       {lists && search && <Help>
-        <b>All</b>: every extension the scan has read, the biggest first; the box finds one by the words of its name, its id or its store address. One launched in the last 90 days is read again about once a week, any other about once a month, so a number can be that old: <b>read on</b> says when.
+        <b>All</b>: every extension the scan has read, the biggest first; the box finds one by the words of its name, its id or its store address. <span>{planSays(reread())}</span> <b>read on</b> says when a number was read.
         {" "}<b>New listings</b>: extensions that joined the store's public list; some were made earlier and only now listed, so the launch date is shown. The 90-day window goes by launch date and leaves out ones that have left.
         {" "}<b>Left the store</b>: extensions missing from the list; only ones the scan had read have a name to show.
         {" "}<b>Rising</b>: the latest user count against the one before it, for extensions read in the last {BOARD.risingDays} days; compare the gain a day, not the gain. Fastest growth counts extensions that had {BOARD.rateFloor}+ users.

@@ -3,6 +3,7 @@
  * /api/auth/* (logging in and out) and /api/account* (the account page). Better Auth's own addresses stay closed except
  * for the few in OPEN: whatever else a later version adds is not reachable until it is listed here.
  */
+import { rereadSetOf } from "./rereadset";
 import { auth, isAdmin, loginMode, makeAdmin, ways, type AccountsDb, type AuthEnv } from "./auth";
 import { LOGIN } from "./config";
 import { changeList, cleanList, listOf } from "./follows";
@@ -129,9 +130,9 @@ export async function sweep(db: AccountsDb, now = Date.now()) {
 
 export async function me(req: Request, url: URL, env: ProEnv): Promise<Response> {
   if (loginMode(env) === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
-  const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]), [offer, { on }] = await Promise.all([offerFor(env, c), pricesOf(env.ACCOUNTS!)]);
+  const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]), [offer, { on }, reread] = await Promise.all([offerFor(env, c), pricesOf(env.ACCOUNTS!), rereadSetOf(env)]);
   const db = env.ACCOUNTS!, [follows, [u]] = c ? await Promise.all([listOf(db, c.person.id), all<{ lang: Tongue | null }>(db, "SELECT lang FROM user WHERE id = ?", c.person.id)]) : [{} as never, []];
-  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), off: FEATURES.filter((f) => isOff(rules, f)), mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", ...(c.held && { held: true as const }), follows, lang: u?.lang ?? null, pro: c.pro }, sold: !!offer, selling: !!(offer?.once?.open || offer?.sub?.open), sponsoring: on || c?.person.role === "admin" };
+  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), off: FEATURES.filter((f) => isOff(rules, f)), reread: reread.set, mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", ...(c.held && { held: true as const }), follows, lang: u?.lang ?? null, pro: c.pro }, sold: !!offer, selling: !!(offer?.once?.open || offer?.sub?.open), sponsoring: on || c?.person.role === "admin" };
   return done(out, c?.cookies);
 }
 

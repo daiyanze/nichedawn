@@ -2,12 +2,13 @@
 import { On } from "../components/on";
 import { stopped } from "../lib/stopped";
 import { COMPARE_MAX } from "../../src/compare";
-import { REFRESH } from "../../src/config";
 import { Complaints } from "../components/complaints";
 import { Iap, IAP_NOTE, iapWord } from "../components/iap";
 import { FewFigure } from "../components/few";
 import { FollowButton } from "../components/follow";
 import { everyDays } from "../../src/refresh";
+import { lateSays, oftenSays, planSays } from "../../src/reread";
+import { reread } from "../lib/reread";
 import { around, change, changeText } from "../../src/change";
 import { ratingFall } from "../../src/signals";
 import type { Change, ItemPage, TermSeen } from "../../src/items";
@@ -65,9 +66,7 @@ export default async function itemPage() {
   const site = siteAccess(d?.hosts ?? []);
   const rated = change(p.ratings.map((r) => ({ day: r.day, users: r.ratings })), 30);
   title(x.name);
-  const every = everyDays(x.created ? daysSince(x.created, now) : undefined);
-  const often = every === 1 ? "every day" : `about every ${every} days`;
-  const [young, mid] = REFRESH.tiers;
+  const every = everyDays(x.created ? daysSince(x.created, now) : undefined, reread());
   const Tile = ({ v, l, href, title: tip, onClick }: { v: string; l: string; href?: string; title?: string; onClick?: (e: MouseEvent) => void }) => (href
     ? <a class="tile link" href={href} title={tip} onClick={onClick}><div class="v">{v}</div><div class="l">{l}</div></a>
     : <div class="tile"><div class="v">{v}</div><div class="l">{l}</div></div>);
@@ -78,7 +77,7 @@ export default async function itemPage() {
   const users = h.length < 2 ? (
     <div class="card">
       <p class="meta">
-        {h.length ? `One reading so far: ${fmt(h[0].users)} users on ${h[0].day}.` : "The store shows no user count for this extension yet."} The scan reads this extension {often} and keeps a count when it changed.
+        {h.length ? `One reading so far: ${fmt(h[0].users)} users on ${h[0].day}.` : "The store shows no user count for this extension yet."} <span>{oftenSays(reread(), every)}</span>
       </p>
     </div>
   ) : (
@@ -102,7 +101,7 @@ export default async function itemPage() {
       <div>
         <h1>
           <Icon id={x.id} px={32} /><span translate="no">{x.name}</span> {p.gone ? <Chip cls="s-suspected-spam" label="Left the store" /> : ""}
-          <Help>Read off the extension's store page on {x.read}. The scan reads an extension launched in the last {young[0]} days every day, one launched in the last {mid[0]} days about every {mid[1]} days and any other about every {REFRESH.cycleDays} days, and keeps a user count only when it changed, so the line below has a point per change it saw, not per day.</Help>
+          <Help>Read off the extension's store page on {x.read}. <span>{planSays(reread())}</span> A user count is kept only when it changed, so the line below has a point per change it saw, not per day.</Help>
         </h1>
       </div>
       <div class="right">
@@ -124,7 +123,7 @@ export default async function itemPage() {
       {p.rank?.cat && p.rank.catOf ? <Tile v={`#${fmt(p.rank.cat)}`} l={`in its category, of ${fmt(p.rank.catOf)}`} href={listAt(p.rank.cat, x.category)} title="See the extensions around it in its category" /> : null}
       {p.rank ? <Tile v={`#${fmt(p.rank.store)}`} l={`in the store, ${top(p.rank.store, p.rank.storeOf)}`} href={listAt(p.rank.store)} title="See the extensions around it in the store" /> : null}
     </div>,
-    !p.gone && <FewFigure f={p.few} />,
+    !p.gone && <FewFigure f={p.few} read={x.read} />,
     p.gone && <p class="meta">Missing from the store's list since {p.gone}.</p>,
     <h2 id="users">Users</h2>,
     users,
@@ -170,7 +169,7 @@ export default async function itemPage() {
       </div>
     </>,
     p.changes.length > 0 && <>
-      <h2>Changes <Help>{`What differed between two readings of its store page, on the day the scan saw it, which can be up to ${REFRESH.cycleDays} days after it happened.`} The user counts are the last ones read by then; they show what happened around a change, not that the change caused it.</Help></h2>
+      <h2>Changes <Help>What differed between two readings of its store page, on the day the scan saw it. <span>{lateSays(reread())}</span> The user counts are the last ones read by then; they show what happened around a change, not that the change caused it.</Help></h2>
       <div class="card scroll">
         <table>
           <thead><tr><th>day</th><th>change</th><th class="n">users a week before</th><th class="n">that day</th><th class="n">a week after</th></tr></thead>

@@ -21,13 +21,14 @@ export const FewUsual = ({ children }: { children?: Child }) => (
 );
 
 /** On the extension's own page. */
-export const FewFigure = ({ f }: { f?: Few | null }) => (f ? (
+export const FewFigure = ({ f, read }: { f?: Few | null; read: string }) => (f ? (
   <div class="card fewfig">
     <dl>
       <div><dt>Its ratings</dt><dd><Bar v={f.ratings} of={f.median} /><b>{n(f.ratings)}</b></dd></div>
       <div><dt>Median at similar users</dt><dd><Bar v={f.median} of={f.median} /><b>{n(f.median)}</b></dd></div>
     </dl>
     <FewUsual><p>{fewSays(f)}</p></FewUsual>
+    <p class="fewread meta"><Html html={ic("log")} />{`Read on ${read}`}</p>
   </div>
 ) : null);
 

@@ -10,7 +10,7 @@ The Chrome Web Store publishes a sitemap with every extension in it, about four 
 
 Every new extension then has its public page read, for its name, users, rating, category and launch date. The scan says who it is (`{{userAgent}}`), opens at most {{connections}} connections at a time, and waits when the store asks it to. It never signs in.
 
-The rest of the store is read again on a slower schedule. Extensions launched in the last {{refreshDaily}} days are read every day, and the oldest ones about every {{refreshCycle}} days.
+The rest of the store is read again on a slower schedule. REREAD-PLAN-EN
 
 ## Find the words that are new
 

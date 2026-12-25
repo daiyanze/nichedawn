@@ -21,6 +21,7 @@ export const routes: [string, RouteEntry][] = [
   ["/admin/ports", pageRoute(() => import("./pages/admin/ports"))],
   ["/admin/pro", pageRoute(() => import("./pages/admin/pro"))],
   ["/admin/requests", pageRoute(() => import("./pages/admin/requests"))],
+  ["/admin/reread", pageRoute(() => import("./pages/admin/reread"))],
   ["/admin/sponsors", pageRoute(() => import("./pages/admin/sponsors"))],
   ["/admin/usage", pageRoute(() => import("./pages/admin/usage"))],
   ["/admin/users", pageRoute(() => import("./pages/admin/users"))],

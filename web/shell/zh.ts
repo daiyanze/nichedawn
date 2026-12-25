@@ -9,6 +9,9 @@
  * No DOM in this file.
  */
 
+import { REFRESH } from "../../src/config";
+import { lateSays, planSays } from "../../src/reread";
+
 const PHRASES: Record<string, string> = {
   // the page for an address that names nothing
   "Page not found": "找不到页面", "This page does not exist": "这个页面不存在", "The address may be mistyped, or the page was moved or removed": "地址可能输错了，也可能页面已经移走或删除",
@@ -56,7 +59,7 @@ const PHRASES: Record<string, string> = {
   "Nichedawn: see what is taking off in the Chrome Web Store": "Nichedawn：看清 Chrome 应用商店里什么正在起量",
   "Open Nichedawn": "打开 Nichedawn", "See today's store": "看今天的商店", "Site": "站点",
   "See what is taking off in the Chrome Web Store before you build": "做插件之前，先看商店里什么在起量",
-  "Nichedawn reads the whole store every day. It shows which new extensions are gaining users, which keywords just appeared, and which old needs were left open": "Nichedawn 每天把整个商店读一遍，告诉你哪些新插件在涨用户、哪些关键词刚出现、哪些老需求没人管了",
+  "Nichedawn checks the whole store for changes every day. It shows which new extensions are gaining users, which keywords just appeared, and which old needs were left open": "Nichedawn 每天查看整个商店有什么变化，告诉你哪些新插件在涨用户、哪些关键词刚出现、哪些老需求没人管了",
   "Free": "免费", "No account": "不用注册", "Open source": "开源",
   "Publisher has": "发布者有",
   "What you get every morning": "每天早上能看到什么",
@@ -75,8 +78,8 @@ const PHRASES: Record<string, string> = {
   "Every call is kept": "每个判定都留着", "The rules are open": "规则是公开的",
   'The <a href="/record">Track record</a> page shows how past calls turned out': '<a href="/record">战绩</a>页能看到过去的判定后来怎么样',
   "Every tile is an extension, orange ones are taking off": "每块方块是一个插件，橙色的正在起量", "keywords checked": "个关键词已查", "Open source, free to start": "开源，可以免费开始用", "Reports": "报告",
-  "Nichedawn reads the whole Chrome Web Store every day and shows which new extensions are gaining users, which keywords just appeared, and which old needs were left open. Open source, free to start.":
-    "Nichedawn 每天把整个 Chrome 应用商店读一遍，告诉你哪些新插件在涨用户、哪些关键词刚出现、哪些老需求没人管了。开源，可以免费开始用。",
+  "Nichedawn checks the whole Chrome Web Store for changes every day and shows which new extensions are gaining users, which keywords just appeared, and which old needs were left open. Open source, free to start.":
+    "Nichedawn 每天查看整个 Chrome 应用商店有什么变化，告诉你哪些新插件在涨用户、哪些关键词刚出现、哪些老需求没人管了。开源，可以免费开始用。",
   "New extensions gaining users, new keywords with a call on each, and old needs left open. Read from the store every day.": "在涨用户的新插件、每个都有判定的新关键词，以及没人管的老需求。每天从商店读取。",
   // a keyword's questions and answers (src/summary.ts, answers)
   "Watch means at least one new extension is growing, but something still speaks against starting.": "“观察”的意思是至少有一个新插件在涨，但还有不利的地方。",
@@ -121,8 +124,8 @@ const PHRASES: Record<string, string> = {
   "The rating fell by 0.2 or more over 14 days or more, with 50+ ratings. Read their reviews first: something went wrong lately.": "隔 14 天以上评分降了 0.2 以上，评分人数 50+。先去读它们的评论，最近多半出了问题。", "fell by": "降了", "reviews": "评论", "Start with the reviews since then": "先看这之后的评论",
   "No update for 365 days or more. Its users may be waiting for a better one.": "365 天以上没有更新。它的用户可能在等更好的替代品。",
   "Chrome no longer runs Manifest V2 extensions, so their users need a replacement.": "Chrome 已经不再运行 Manifest V2 插件，它们的用户需要替代品。",
-  "Extensions with 10,000+ users that show a sign of trouble. These often come before an extension is sold, pulled or left behind, which is when its users look for another one. Counts are what the store shows, and most extensions are read every 14 days, so a sign can show up to two weeks late.":
-    "有 10,000+ 用户、出现异常迹象的插件。插件被卖掉、下架或没人维护之前，常会出现这些迹象，它的用户这时会开始找替代品。数字是商店显示的，大多数插件每 14 天读一次，所以信号最多可能晚两周出现。",
+  "Extensions with 10k+ users that show a sign of trouble. These often come before an extension is sold, pulled or left behind, which is when its users look for another one. Counts are what the store shows.":
+    "有 10,000+ 用户、出现异常迹象的插件。插件被卖掉、下架或没人维护之前，常会出现这些迹象，它的用户这时会开始找替代品。数字是商店显示的。",
   // extensions side by side (web/pages/compare.tsx, web/components/tick.tsx, iap.tsx)
   "Compare extensions": "对比插件", "Extensions to compare": "要对比的插件", "Pick one more": "再选一个", "Find extensions to compare": "找要对比的插件",
   "Users and ratings": "用户和评分", "Listing": "商店信息", "What it may access": "能访问什么", "Ratings in a month": "一个月新增评分", "Rating": "评分", "No ratings": "没有评分", "Too few readings": "读数不够", "No count shown": "没显示用户数",
@@ -134,6 +137,13 @@ const PHRASES: Record<string, string> = {
   "The scan has not read one of these extensions.": "其中一个插件还没有被扫描读到。",
   "Comparisons of extensions": "插件对比", "The Compare button on every extension": "每个插件页上的“对比”按钮", "The boxes to tick in the lists of extensions": "插件列表里的勾选框",
   "Up to 5 extensions side by side. Each set of them is one": "最多 5 个插件并排对比，每换一组算一次",
+  // how often extensions are read again (src/reread.ts, admin/reread.tsx)
+  "Reading again": "重读频率", "Read extensions again": "重读插件", "Age": "上线多久", "Up to": "不超过", "days old": "天", "days apart": "天一次", "At most": "最多", "In all": "合计", "pages": "页", "Read every": "多久读一次", "Pages a day": "每天页数", "First age": "第一档天数", "First age, read every": "第一档多久读一次", "Second age": "第二档天数", "Second age, read every": "第二档多久读一次",
+  "Older": "更久", "Older, read every": "更久的多久读一次", "Most pages a day": "每天最多页数", "What people read": "用户看到的说明", "Set how often extensions are read": "设置多久重读一次插件",
+  "New extensions, and the ones people follow or have on their lists, are read every day either way": "新上线的、有人关注的和在“我的插件”里的，不管怎么设置都每天读",
+  "The second age has to be above the first.": "第二档的天数要大于第一档。", "Older extensions cannot be read more often than newer ones.": "上线更久的插件不能比新的读得更勤。", "That is more pages a day than the most allowed.": "每天的页数超过了上限。",
+  "A user count is kept only when it changed, so the line below has a point per change it saw, not per day.": "用户数有变化时才记一次，所以下面的线每个点是一次变化，不是每天一个点。",
+  "What differed between two readings of its store page, on the day the scan saw it.": "商店页两次读数之间的不同，日期是扫描看到的那天。",
   // few ratings for many users (src/few.ts, admin/few.tsx)
   "Few ratings are common when a company or a school installs an extension for people, or when it comes with other software.": "公司或学校统一安装的插件，以及随其他软件一起安装的插件，评分通常都很少。",
   "Its ratings": "它的评分数", "Median at similar users": "用户数相近的中位数", "Few is usual for": "评分少常见于", "Company installs": "公司统一安装", "School installs": "学校统一安装", "Bundled software": "随其他软件安装", "What is compared": "和什么比",
@@ -308,7 +318,7 @@ const PHRASES: Record<string, string> = {
   "Check the listing": "检查商店页",
   "Add to My extensions": "加入我的插件",
   "Put your own extensions here and see every day how they do. The scan reads them daily.": "把你自己的插件放在这里，每天看它们的情况。扫描每天都会读取。",
-  "Each is compared with the extensions launched up to three days before or after it that are still in the store, by the user counts the store shows. Extensions of the last 30 days are read every day, older ones up to two weeks apart.": "同期插件指上线日期相差不超过三天、现在还在商店里的插件，按商店显示的用户数比较。最近 30 天上线的每天读取，更早的最长隔两周读一次。",
+  "Each is compared with the extensions launched up to three days before or after it that are still in the store, by the user counts the store shows.": "同期插件指上线日期相差不超过三天、现在还在商店里的插件，按商店显示的用户数比较。",
   "Anybody can put any extension on their list, so being here does not say whose it is. Only you see your list.": "谁都可以把任何插件加进自己的列表，所以列在这里不代表插件属于谁。你的列表只有你自己看得到。",
   "Add an extension you publish and see every day how its users compare with others launched at the same time": "加入你发布的插件，每天看它的用户数在同期上线的插件里排在哪里",
   "Log in to keep your extensions here": "登录后把你的插件放在这里",
@@ -453,7 +463,7 @@ const PHRASES: Record<string, string> = {
   "Extensions": "插件", "Extension": "插件", "Name, id or store address": "名称、id 或商店地址", "Search": "搜索", "Searching…": "搜索中…",
   "No extension the scan has read has these words in its name.": "扫描读过的插件里，没有名字带这些词的。",
   "Every extension the scan has read.": "扫描读过的全部插件。",
-  "One launched in the last 90 days is read again about once a week, any other about once a month, so a number here can be that old.": "最近 90 天内上线的大约每周重读一次，其余大约每月一次，所以这里的数字可能有这么旧。",
+  "says when a number was read.": "一列写着数字是哪天读的。",
   "updated": "更新", "Store page": "商店页面", "No new extension uses this term yet": "还没有新插件用这个词", "The rest of this page could not be read just now.": "这一页的其余内容暂时读不到。", "Try again": "再试一次",
   "Details": "详情", "Category": "类别", "Launched": "上线", "Last updated": "上次更新", "Spotted as new": "被发现为新插件", "Last read": "最近读取",
   "Only this extension": "只有这一个插件", "seen as": "身份", "last seen": "最近一次", "Leader": "领头者", "Leader of an opening": "空位的领头者",
@@ -486,7 +496,7 @@ const PHRASES: Record<string, string> = {
   "Every term checked in the last 30 days, as of the latest scan that checked it": "近 30 天检查过的全部词，按每个词最近一次检查的结果",
   "Users of new entrants": "新插件的用户", "Early score": "早期分", "Trend": "走势", "Trend and status by day": "每天的走势和状态",
   "Each day the scan checked this term. The band under the chart is the status of that day; hover it for the early score.": "扫描检查这个词的每一天。图下面的色条是当天的状态，移上去可以看早期分。",
-  "Every extension the scan has read, the biggest first. Click a column to sort by it; the boxes under the column names filter: words of a name, a smallest and a largest number, or days (2026, 2026-12 or 2026-12-05). One launched in the last 90 days is read again about once a week, any other about once a month, so a number here can be that old: <b>read on</b> says when.": "扫描读过的全部插件，最大的排在前面。点列名可以按它排序；列名下面的框用来筛选：名称里的词、最小和最大的数字，或日期（2026、2026-12 或 2026-12-05）。最近 90 天内上线的大约每周重读一次，其余大约每月一次，所以这里的数字可能有这么旧：<b>读取于</b>一列写着是哪天读的。",
+  "Every extension the scan has read, the biggest first. Click a column to sort by it; the boxes under the column names filter: words of a name, a smallest and a largest number, or days (2026, 2026-12 or 2026-12-05). <b>read on</b> says when.": "扫描读过的全部插件，最大的排在前面。点列名可以按它排序；列名下面的框用来筛选：名称里的词、最小和最大的数字，或日期（2026、2026-12 或 2026-12-05）。<b>读取于</b>一列写着是哪天读的。",
   "Every extension, to sort and filter": "全部插件（可排序和筛选）", "The scan has not read any extension yet.": "扫描还没有读过任何插件。", "rating": "评分", "ratings": "评分数",
   "Same publisher": "同一发布者", "no ratings": "没有评分", "no user count shown": "商店没有显示用户数", "Search extensions": "搜索插件", "Users at each reading": "每次读到的用户数",
   "The store shows no user count for this extension yet.": "商店还没有显示这个插件的用户数。",
@@ -1289,6 +1299,19 @@ const on = (s: string) => { const [d, m, y] = s.split(" "); return `${y ? `${y} 
 const dated = (text: string, to: Rule[1]): Rule => [new RegExp(`^${text.replaceAll("DAY", ON)}$`), to];
 
 const RULES: Rule[] = [
+  // reading again (src/reread.ts): the Chinese is made by the same functions
+  [/^Extensions launched in the last (\d+) days are read (every day|about every \d+ days), those of the last (\d+) days (every day|about every \d+ days), and older ones (every day|about every \d+ days)\.$/, (m) => {
+    const every = (t: string) => Number(/\d+/.exec(t)?.[0] ?? 1);
+    return planSays({ on: true, young: Number(m[1]), youngEvery: every(m[2]), mid: Number(m[3]), midEvery: every(m[4]), every: every(m[5]), max: 0 }, "zh");
+  }],
+  [/^Extensions are not read again at the moment, so a number stays as it was on the day it was read\.$/, () => planSays({ ...REFRESH.first, on: false }, "zh")],
+  [/^Extensions are not read again at the moment, so no new changes show up\.$/, () => lateSays({ ...REFRESH.first, on: false }, "zh")],
+  [/^A change can show up to (\d+) days late\.$/, (m) => lateSays({ ...REFRESH.first, every: Number(m[1]) }, "zh")],
+  [/^The scan does not read this extension again at the moment\.$/, () => "目前不重读这个插件。"],
+  [/^Read on (\d{4}-\d\d-\d\d)$/, (m) => `${m[1]} 读取`],
+  [/^About ([\d,]+) of at most (\d+) minutes, at the pace of the last scan$/, (m) => `按上次扫描的速度约需 ${m[1]} 分钟，上限 ${m[2]} 分钟`],
+  [/^([\d,.kM]+) pages in (\d+) minutes in the last scan, of at most (\d+)$/, (m) => `上次扫描用 ${m[2]} 分钟读了 ${m[1]} 页，上限 ${m[3]} 分钟`],
+  [/^The texts change within (\d+) seconds, the reading with the next daily scan$/, (m) => `文字 ${m[1]} 秒内改变，读取从下一次每日扫描开始按新设置`],
   // few ratings
   [/^(No|[\d,]+) ratings? for ([\d,]+) users\. The ([\d,]+) extensions in (its category|the store) with ([\d,]+) to ([\d,]+) users have a median of ([\d,]+)\.$/, (m) => `${m[2]} 个用户，${m[1] === "No" ? 0 : m[1]} 个评分。${m[4] === "the store" ? "全商店" : "同类别"}用户数在 ${m[5]} 到 ${m[6]} 之间的插件有 ${m[3]} 个，评分数的中位数是 ${m[7]}。`],
   [/^median ([\d,]+)$/, (m) => `中位数 ${m[1]}`],
@@ -1691,10 +1714,7 @@ const RULES: Rule[] = [
   [/^One reading so far: ([\d,.k]+) users on (\S+)\.$/, (m) => `目前只有一次读数：${m[2]} 有 ${m[1]} 用户。`],
   [/^The scan reads this extension about every (\d+) days and keeps a count when it changed\.$/, (m) => `扫描大约每 ${m[1]} 天读一次这个插件，数字有变化时才留一条。`],
   [/^The scan reads this extension every day and keeps a count when it changed\.$/, () => "扫描每天读一次这个插件，数字有变化时才留一条。"],
-  [/^What differed between two readings of its store page, on the day the scan saw it, which can be up to (\d+) days after it happened\.$/, (m) => `商店页两次读数之间的不同，日期是扫描看到的那天，可能比实际改动晚最多 ${m[1]} 天。`],
   [/^Read off the extension's store page on (\S+)\.$/, (m) => `读自这个插件 ${m[1]} 的商店页面。`],
-  [/^The scan reads an extension launched in the last (\d+) days every day, one launched in the last (\d+) days about every (\d+) days and any other about every (\d+) days, and keeps a user count only when it changed, so the line below has a point per change it saw, not per day\.$/,
-    (m) => `最近 ${m[1]} 天内上线的插件每天读一次，${m[2]} 天内的大约每 ${m[3]} 天一次，其余大约每 ${m[4]} 天一次，用户数有变化时才留一条，所以下面的线是每次变化一个点，不是每天一个点。`],
   [/^(.+): Chrome extension keyword, demand and competition \| Nichedawn$/, (m) => `${m[1]}：Chrome 插件关键词的需求和竞争 | Nichedawn`],
   [/^Is "(.+)" worth building a Chrome extension for\?$/, (m) => `“${m[1]}”值得做成 Chrome 插件吗？`],
   [/^How much competition does "(.+)" have\?$/, (m) => `“${m[1]}”的竞争有多大？`],

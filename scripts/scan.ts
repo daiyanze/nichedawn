@@ -17,7 +17,7 @@ import { firstError, pool, runJob, today, type Ctx } from "../src/pipeline";
 import { OWN_EXTENSION, SCAN, USER_AGENT } from "../src/config";
 import type { StepRow } from "../src/runs";
 import { DirStore } from "../src/store";
-import { readFollowed, readMine, readWins } from "./followed";
+import { readFollowed, readMine, readReread, readWins } from "./followed";
 import { leave } from "./ran";
 import { takeRemoved } from "./removed";
 import { keepReports } from "./reports";
@@ -39,7 +39,7 @@ const di = args.indexOf("--day");
 const day = di >= 0 ? args[di + 1] : today();
 const data = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--day") ?? "data";
 await takeRemoved(data);
-const c: Ctx = { store: new DirStore(data), fetchText, base: process.env.CWS_BASE ?? SCAN.storeBase, day, run: `scan-${day}`, followed: await readFollowed(), wins: [...await readWins(), ...(OWN_EXTENSION ? [OWN_EXTENSION] : [])], mine: await readMine() };
+const c: Ctx = { store: new DirStore(data), fetchText, base: process.env.CWS_BASE ?? SCAN.storeBase, day, run: `scan-${day}`, followed: await readFollowed(), wins: [...await readWins(), ...(OWN_EXTENSION ? [OWN_EXTENSION] : [])], mine: await readMine(), reread: await readReread() };
 
 /** Each step with its times, for the admin pages (scripts/ran.ts). */
 const steps: StepRow[] = [];

@@ -80,7 +80,7 @@ describe("in force", () => {
   });
   test("whatever is set: an address of no feature needs a login, and the account and the admin pages stay as closed as ever", async () => {
     const { out, ann } = await start(open());
-    for (const p of ["/data/names/0.txt", "/data/listed.bin", "/data/sitemap.xml", "/api/new-thing", "/api/account"]) expect([p, await status(out.ask(p))]).toEqual([p, 401]);
+    for (const p of ["/data/names/0.txt", "/data/sitemap.xml", "/api/new-thing", "/api/account"]) expect([p, await status(out.ask(p))]).toEqual([p, 401]);
     expect(await status(out.ask(LIST))).toBe(401);
     expect(await status(ann.ask(LIST))).toBe(403);
     expect(await status(ann.ask(LIST, { body: open() }))).toBe(403);

@@ -73,14 +73,12 @@ export function featuresOf(path: string): Feature[] {
   return path.startsWith("/data/export/") ? ["download"] : [];
 }
 
-/** Every extension's id and the day of its last update, nothing more: the browser extension compares a person's own with it on their computer. */
-const LISTED = "/data/listed.bin";
 /**
  * Files the scan and the Worker keep for themselves: the store's whole name list with its numbers (names/), a day's raw readings, people's
  * lists. They lie beside the ones for the pages, so a new file is closed until it is named above. An address with a "%" is none of
  * ours, and the file store would read it as another one.
  */
-export const internal = (path: string) => /%|\\|\/\//.test(path) || (path.startsWith("/data/") && path !== LISTED && !featuresOf(path).length);
+export const internal = (path: string) => /%|\\|\/\//.test(path) || (path.startsWith("/data/") && !featuresOf(path).length);
 
 /** The answers made of rows about extensions, picked by whoever asks: asked often enough they add up to the whole store, so their rows are counted (rules.ts). */
 const ROWS = new Set(["/api/board", "/api/items", "/api/item", "/api/item/here", "/api/compare", "/api/dev", "/api/devs", "/api/signals", "/api/today", "/api/replay", "/api/week", "/api/alerts", "/api/follow", "/api/firefox", "/api/stores", "/api/term", "/api/name", "/api/sites", "/api/sites/here", "/follow.xml"]);

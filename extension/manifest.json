@@ -10,6 +10,5 @@
   "background": { "service_worker": "background.js", "type": "module" },
   "permissions": ["sidePanel", "storage", "activeTab", "scripting"],
   "web_accessible_resources": [{ "resources": ["sitepanel.html"], "matches": ["http://*/*", "https://*/*"] }],
-  "optional_permissions": ["management"],
   "host_permissions": ["__SITE__/*", "https://chromewebstore.google.com/*"]
 }

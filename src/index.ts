@@ -84,6 +84,8 @@ import { listSetOf } from "./listset";
 import { nameSetOf } from "./nameset";
 import { checkName, NamingError } from "./naming";
 import { portSetOf } from "./portset";
+import { fewIn, fewOf, type FewFile } from "./few";
+import { fewSetOf } from "./fewset";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
 import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
@@ -139,7 +141,10 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
     if (url.pathname === "/api/firefox") return await cached(req, ctx, () => firefoxOf(db, url.searchParams.get("id") ?? ""), (b) => { const f = (b as Awaited<ReturnType<typeof firefoxOf>>).firefox; return f?.ratings && !f.low ? EMPTY_SECONDS : 86400; });
     if (url.pathname === "/api/compare") return await cached(req, ctx, () => compare(db, url.searchParams.get("ids") ?? ""));
     if (url.pathname === "/api/follow") return await cached(req, ctx, async () => ({ items: await followItems(db, parseFollow(url.searchParams).ids) }));
-    return await cached(req, ctx, () => itemPage(db, url.searchParams.get("id") ?? ""));
+    // kept under the conditions of the line about few ratings, so that others make a new answer
+    const id = url.searchParams.get("id") ?? "", { set, at } = await fewSetOf(env), key = new URL(url);
+    key.searchParams.set("few", String(at ?? 0));
+    return await cached(new Request(key), ctx, async () => { const page = await itemPage(db, id); return page && { ...page, few: fewOf(await fewFileOf(env, url.origin), id, set) }; });
   });
 }
 
@@ -261,6 +266,10 @@ const listOf = (env: Env, origin: string, day?: string) => kept(env, day ?? "lat
 /** How the extensions with each term did (fate.ts), counted by the build. */
 const fatesOf = (env: Env, origin: string) => kept(env, "fates.json", () => json<Fates | null>(env, origin, "/data/index/fates.json", null));
 const fateIn = (all: Fates | null, term: string) => (all?.terms && Object.hasOwn(all.terms, term) ? all.terms[term] : null);
+/** The extensions with many users and few ratings (few.ts), counted by the build. */
+const fewFileOf = (env: Env, origin: string) => kept(env, "few.json", () => json<FewFile | null>(env, origin, "/data/index/few.json", null));
+/** Those of them among a brief's biggest extensions. */
+const fewOfBrief = async (env: Env, origin: string, b: Brief) => fewIn(await fewFileOf(env, origin), b.rivals.map((r) => r.id), (await fewSetOf(env)).set);
 const scanDays = async (env: Env, origin: string) => Object.keys(await kept(env, "days.json", () => json<Record<string, DayMeta>>(env, origin, "/data/index/days.json", {}))).sort();
 
 /**
@@ -290,7 +299,7 @@ async function termAnswer(url: URL, env: Env, show: ShowTerms): Promise<Response
     const body: TermAnswer = {
       day: got?.day ?? null, brief: got?.brief ?? null, history: Object.hasOwn(history, term) ? history[term] : {},
       days: Object.hasOwn(idx, term) ? idx[term] : {}, row: latest?.find((t) => t.term === term) ?? null,
-      fate: fateIn(tried, term), store: tried?.store ?? null,
+      fate: fateIn(tried, term), store: tried?.store ?? null, few: got && (await fewOfBrief(env, origin, got.brief)),
     };
     const over = Object.keys(body.days).length ? await show([term], false) : null;
     return over ?? Response.json(body, { headers: { ...headers, [ROWS_HEADER]: String(rowsIn(body)) } });
@@ -781,7 +790,8 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (caller && url.pathname.startsWith("/api/admin/")) return adminApi(req, url, env, caller, (path, fallback) => json(env, url.origin, path, fallback));
   if (url.pathname === "/api/check") {
     try {
-      return Response.json(worth(await check(url.searchParams.get("term") ?? "", env, url.origin, ctx), spent));
+      const r = await check(url.searchParams.get("term") ?? "", env, url.origin, ctx);
+      return Response.json({ ...worth(r, spent), few: await fewOfBrief(env, url.origin, r.brief) });
     } catch (e) {
       if (e instanceof CheckError) return Response.json({ error: e.message }, { status: 400 });
       throw e;

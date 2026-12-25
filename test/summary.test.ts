@@ -111,8 +111,8 @@ describe("the Worker", () => {
     const at = async (p: string) => (await worker.fetch!(new Request(O + p) as never, { ASSETS, DB } as unknown as Env, { waitUntil() {}, passThroughOnException() {} } as never)) as Response;
     const one = await at("/api/term?t=PDF%20tool");
     expect([one.status, one.headers.get("X-Rows")]).toEqual([200, null]);
-    expect(await one.json()).toEqual({ day: DAY, brief: JSON.parse(JSON.stringify(brief({ term: "pdf tool" }))), history: { [DAY]: ["New", 40] }, days: { [DAY]: [3, 500, 420, 0, "W", 40] }, row: null, fate, store } as never);
-    for (const t of ["nothing", "constructor"]) expect(await (await at(`/api/term?t=${t}`)).json()).toEqual({ day: null, brief: null, history: {}, days: {}, row: null, fate: null, store } as never);
+    expect(await one.json()).toEqual({ day: DAY, brief: JSON.parse(JSON.stringify(brief({ term: "pdf tool" }))), history: { [DAY]: ["New", 40] }, days: { [DAY]: [3, 500, 420, 0, "W", 40] }, row: null, fate, store, few: null } as never);
+    for (const t of ["nothing", "constructor"]) expect(await (await at(`/api/term?t=${t}`)).json()).toEqual({ day: null, brief: null, history: {}, days: {}, row: null, fate: null, store, few: null } as never);
     expect((await at("/api/term")).status).toBe(400);
     for (const p of ["/data/index/history.json", "/data/index/fates.json", `/data/runs/${DAY}/briefs.json`]) expect([p, internal(p)]).toEqual([p, true]);
   });

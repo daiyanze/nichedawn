@@ -11,6 +11,7 @@ import { CHECK, SCAN } from "./config";
 import { makeBrief, type Brief } from "./brief";
 import { hasAllIn, stat, toks } from "./check";
 import { staleLeader } from "./gaps";
+import type { Few } from "./few";
 import { fateOf, type Fate, type StoreFate, type Tried } from "./fate";
 import { judge } from "./judge";
 import type { NameRow } from "./names";
@@ -51,6 +52,8 @@ export interface CheckResult {
   /** how the extensions with the term did, and the whole store to compare with */
   fate?: Fate;
   store?: StoreFate | null;
+  /** which of the brief's extensions have few ratings for their users (few.ts); the Worker adds it to each answer */
+  few?: Record<string, Few> | null;
   brief: Brief;
   rows: { id: string; name: string; users: number; age: number | null; updated_days: number | null }[];
 }

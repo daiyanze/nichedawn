@@ -16,6 +16,7 @@ const WHAT: Partial<Record<Feature, string>> = {
 /** The features with settings of their own, beside the switch and the number of uses. */
 const OWN: Partial<Record<Feature, [text: string, to: string][]>> = {
   ports: [["Set the conditions", "/admin/ports"]], names: [["Set the conditions", "/admin/names"]], listing: [["Set the conditions", "/admin/listing"]], weekly: [["Set the sender and times", "/admin/mail?tab=weekly"]],
+  term: [["Set when ratings are few", "/admin/few"]], extension: [["Set when ratings are few", "/admin/few"]],
   mine: [["Set how many it holds", "/admin/limits"], ["Set what counts as a lookalike", "/admin/alike"]],
 };
 

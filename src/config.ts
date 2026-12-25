@@ -1,6 +1,6 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
 import { FEATURES } from "./features";
-import type { Caps, Feature, Limit, Limits, AlikeSet, ListSet, NameSet, PortSet, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices } from "./me";
+import type { Caps, Feature, Limit, Limits, AlikeSet, FewSet, ListSet, NameSet, PortSet, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices } from "./me";
 
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
@@ -331,6 +331,18 @@ export const ALIKE = {
   first: { on: true, days: 30, words: 1, alike: 40, common: 200, alikeCommon: 70 } as AlikeSet,
   floor: { days: 1, words: 0, alike: 20, common: 1, alikeCommon: 20 },
   top: { days: 60, words: 3, alike: 100, common: 100_000, alikeCommon: 100 },
+};
+
+/**
+ * Many users and few ratings (few.ts). first: until an administrator saves others (fewset.ts, /app/admin/few). users: at least so many. share: its ratings
+ * are at most so many percent of the median of the extensions with half to twice its users. others: the median is taken from so many at least, in its
+ * category or else in the whole store. The build keeps what the lowest users and the highest share let in.
+ * Counted on 2026-12-25: 504 of the 8,882 extensions with 10,000 users or more. Most are company and school software; a share of 10 finds 723, and 2 finds 297.
+ */
+export const FEW = {
+  first: { on: true, users: 10_000, share: 5, others: 30 } as FewSet,
+  floor: { users: 1000, share: 1, others: 10 },
+  top: { users: 100_000_000, share: 20, others: 500 },
 };
 
 export const REQUESTS = {

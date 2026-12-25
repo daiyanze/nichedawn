@@ -2,6 +2,43 @@
 
 What changed on [nichedawn.com](https://nichedawn.com) for the people who use it, newest first. How a version is made and numbered is in the [README](README.md#releases).
 
+## 1.1.0 (2026-12-25)
+
+### Before you build
+
+- Extensions by website: look up a website and see which extensions ask for it by name, and which of the big ones are left open
+- A name check against every extension in the Chrome Web Store and the add-ons on Firefox
+- Port gaps, the other way: what people use on Firefox and Chrome has nothing like
+- A term's page shows how the extensions that already have it did, next to the whole store
+- Verdicts ask whether people install the new extensions of a term, not only how many there are
+
+### Looking at the store
+
+- Two to five extensions side by side
+- What users complain about: ways to an extension's bad reviews, the low ratings of its Firefox version, and a mark when its rating falls
+- Which extensions have in-app purchases, and which have many users but few ratings
+- What an extension changed in its name and summary, with its users around that day
+
+### Your own extensions
+
+- My extensions: how yours do beside others launched at the same time, and a notice when a new one looks much like yours
+- A listing check for an extension in the store, or for a manifest before you submit it
+- A launch helper: where to tell people about a new extension, and what each place asks for
+
+### Chrome extension 1.2.0
+
+- On any website, a panel with the extensions made for it: the biggest, the openings and what moved lately
+- On a store page, what the store does not say: its rank in the category, its growth, the keywords in its name and similar extensions
+- No login needed for a few looks a day
+- The terms of the day and the check of terms in store search are gone from it. An older copy you loaded yourself has to be replaced with this one
+
+### The site
+
+- Lists come 25 rows a page, and each page counts as one use. Free and Pro limits for a day have changed: the [pricing page](https://nichedawn.com/pricing) has them
+- New extensions are read again every day, those of the last 90 days about every 3 days, the others about every 14
+- Lists open faster, and an address that names nothing gets a page that says so
+- New posts on the [blog](https://nichedawn.com/blog)
+
 ## 1.0.0 (2026-12-23)
 
 The first numbered version: Nichedawn is open to everyone at [nichedawn.com](https://nichedawn.com).

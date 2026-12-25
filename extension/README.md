@@ -1,15 +1,15 @@
-# Nichedawn side panel (Chrome extension)
+# Nichedawn for Chrome (extension)
 
-While you search the Chrome Web Store, a side panel shows Nichedawn's reading of the term you searched,
-without leaving the page. Anywhere else it lists the terms the newest scan found and takes any term you
-type. Manifest V3, one side panel, no popup, no options page.
+Press the icon on any website and a panel slides in over the page: how many extensions are made for it, which big ones could be
+replaced, and what is new. On the Chrome Web Store, which lets no extension into its pages, the icon opens the side panel instead, with
+Nichedawn's reading of the term you searched. Manifest V3, no popup, no options page.
 
 ## Load it in Chrome
 
 1. `bun install` at the repository root, then `bun run ext:build`. The extension is written to `extension/dist`.
 2. Open `chrome://extensions`, turn on **Developer mode** (top right).
 3. **Load unpacked** and pick the `extension/dist` folder.
-4. Pin Nichedawn from the puzzle-piece menu, then click its icon: the side panel opens.
+4. Pin Nichedawn from the puzzle-piece menu, then click its icon on any website: the panel slides in from the right.
 5. Search the store, e.g. `https://chromewebstore.google.com/search/chatgpt dots`: the panel shows the reading.
 
 After a rebuild, press the reload arrow on the extension's card in `chrome://extensions`.
@@ -18,6 +18,13 @@ To try it against a local copy of the site (`bun run dev` serves on http://local
 `NICHEDAWN_SITE=http://localhost:8787 bun run ext:build`. That build may only be used for testing.
 
 ## What it shows
+
+- **On a website** (`src/sitepanel.ts`, in a frame that `src/slide.ts` puts in the page): the number of extensions made for it and who
+  has the users, then one list at a time. **Openings** are extensions with 1,000 users or more that left the store, had no update for a
+  year or are rated under 3.5; **What's new** has the ones launched in 90 days and the ones growing fast; **Most used** the biggest five.
+  A click on one shows its numbers, its reviews and a prompt that lets your own AI sort the bad ones. Another website can be typed in the box.
+  The icon, the cross and Esc close it. It stays on the next page of the same website; another website needs another press, because
+  Chrome gives access for one website at a time. It works without a login, up to the number of uses set for visitors.
 
 - **On a store search** (`chromewebstore.google.com/search/<words>`): the term, its verdict (Build now, Watch, Skip) and status (New, Heating,
   Crowded, Taken, Suspected spam, Dormant), the window left and the early score, term age with the day
@@ -28,8 +35,7 @@ To try it against a local copy of the site (`bun run dev` serves on http://local
   **Check it now** button (the site's instant check).
 - **Anywhere else**: a box to check any term, and today's new terms (first checked by the newest scan),
   each with status, age, entrants and window left. The icon's badge shows how many there are.
-  Under the box, **Extensions by website** opens that page of the site (`/app/sites`) in a new tab. The link carries nothing:
-  the panel does not know which website the tab shows, so the person picks it there.
+  Under the box, **Extensions by website** opens that page of the site (`/app/sites`) in a new tab.
 
 - **My extensions** (top right): after a click and Chrome's own question, which of the installed extensions are not in the
   store's list any more, and which have had no update in over two years. A name opens Chrome's page of that extension.
@@ -46,6 +52,7 @@ All from the public site in `src/config.ts` (`SITE`), the same files and answers
 | one term: the days it was checked, the leader's users each day (week change), status, early score, age, entrants, leader pace, biggest extensions, days left, openings | `/api/term?t=` |
 | the terms first checked today, the best 50, and how many there are | `/api/new` (`?count=1` for the badge) |
 | every extension in the store with the day of its last update, 2.8 MB (`src/listed.ts` at the root) | `/data/listed.bin` |
+| the extensions made for a website | `/api/sites/here?s=` |
 | a term no scan checked | `/api/check?term=` (limited to 10 a minute; a 429 shows "Try again later") |
 
 Each term's answer is kept in `chrome.storage.local` until the end of the local day. The badge is
@@ -54,10 +61,14 @@ and on install.
 
 ## Privacy and permissions
 
+`activeTab` and `scripting`: pressing the icon, and nothing else, gives access to that one tab until it leaves the website. It is used to read
+the website's name (`github.com`, never the page's address or content) and to put the panel's frame there. The name is sent to the
+Nichedawn site to look the website up. Neither permission shows a warning when the extension is installed.
+
 `sidePanel`, `storage`, `alarms`, the site's own origin, and `chromewebstore.google.com`: with that origin Chrome gives the
 panel the address of store tabs and of no others, so the `tabs` permission ("Read your browsing history") is not needed.
-No content script, no page is read, no browsing history is kept or sent, no remote code. What is sent is
-a term when **Check it now** is pressed and, once you connect your account, your token, to the Nichedawn site and nowhere else. The token
+No content script waits on any page, no page is read, no browsing history is kept or sent, no remote code. What is sent is
+the name of a website when the icon is pressed on it, a term when **Check it now** is pressed and, once you connect your account, your token, to the Nichedawn site and nowhere else. The token
 is kept in this browser (`chrome.storage.local`).
 
 `management` is optional: Chrome asks for it when **My extensions** is used, not at install, and the panel gives it back as
@@ -86,4 +97,4 @@ whose address is entered in the dashboard under Account) and the variables `CWS_
 `src/url.ts` (address to term), `src/model.ts` (a reading from the scan or the instant check),
 `src/words.ts` (conclusion and build brief), `src/i18n.ts` (English and Chinese, from the browser's
 language; the site's terms and its `web/shell/zh.ts`), `src/cache.ts`, `src/api.ts`, `src/token.ts`, `src/data.ts`, `src/installed.ts`,
-`src/panel.ts` (the panel), `src/background.ts` (badge). Tests: `bun test extension`.
+`src/panel.ts` (the side panel), `src/sitepanel.ts` (the panel over a page), `src/slide.ts` (puts it there), `src/background.ts` (badge). Tests: `bun test extension`.

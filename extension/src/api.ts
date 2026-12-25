@@ -6,6 +6,7 @@
 import { readListed } from "../../src/listed";
 import type { CheckResult } from "../../src/live";
 import type { NewAnswer } from "../../src/termlist";
+import type { SitePanel } from "../../src/sitepanel";
 import type { DayMeta } from "../../src/types";
 import type { TermAnswer } from "../../web/lib/model";
 import { CHECKS_PER_MINUTE, INSTALLED, SITE } from "./config";
@@ -82,6 +83,8 @@ export const listed = () => once("listed", async () => {
     throw new ApiError("error", r.status, String((e as Error)?.message ?? e));
   }
 });
+/** the extensions made for a website */
+export const here = (site: string) => once(`site:${site}`, () => json<SitePanel>(`/api/sites/here?s=${encodeURIComponent(site)}`));
 /** the terms the newest scan checked for the first time, and how many they are */
 export const fresh = () => once("new", () => json<NewAnswer>("/api/new"));
 /** only how many, for the badge */

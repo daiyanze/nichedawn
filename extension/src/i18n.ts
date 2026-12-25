@@ -181,3 +181,28 @@ const ZH: Words = {
   instruction: "请基于以上信息设计并实现一个 Chrome 插件。",
 };
 export const WORDS: Record<Lang, Words> = { en: EN, zh: ZH };
+
+/** 1.2M, 340K: the same in both languages, as the store writes them. */
+export const compact = (n: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+/** Months, from two years on years. */
+export const ago = (n: number, L: Lang) => {
+  const years = n >= 730, v = Math.floor(n / (years ? 365 : 30.4));
+  return L === "zh" ? `${v} ${years ? "年" : "个月"}` : `${v} ${years ? "year" : "month"}${v === 1 ? "" : "s"}`;
+};
+
+/** The panel over a web page (sitepanel.ts). */
+const SITE_EN = {
+  close: "Close", site: "Website", made: (n: number) => `${n === 1 ? "extension" : "extensions"} made for this website`, users: (n: string) => `${n} users`, parts: ["Biggest", "Next 4", "Others"],
+  top: "Most used", chances: "Openings", news: "What's new", noChance: "No big one is old, rated low or gone", noNews: "Nothing new in 90 days", fresh: "Launched in the last 90 days", rising: "Growing fast",
+  gone: (day: string) => `Left the store ${day}`, stale: (t: string) => `No update for ${t}`, low: (r: string, n: string) => `${r} from ${n} ratings`,
+  notYet: "None found for this website yet", others: "Other websites", full: "See them all", fullItem: "Full page", read: (pc: string) => `${pc}% of the store read`, login: "Log in to see this",
+  usersOf: "Users", created: "Launched", updated: "Updated", complaints: "What people complain about", readBad: "Open the reviews and copy the bad ones", sortBad: "Let your own AI sort them", open: "Reviews", copy: "Copy prompt",
+};
+const SITE_ZH: typeof SITE_EN = {
+  close: "关闭", site: "网站", made: () => "个插件为这个网站制作", users: (n) => `${n} 用户`, parts: ["最大", "第 2 到 5 名", "其余"],
+  top: "用户最多", chances: "机会", news: "最近动静", noChance: "没有停更、低分或下架的大插件", noNews: "90 天内没有新动静", fresh: "90 天内上架", rising: "涨得快",
+  gone: (day) => `${day} 下架`, stale: (t) => `${t}没更新`, low: (r, n) => `${r} 分，${n} 个评分`,
+  notYet: "还没读到为这个网站制作的插件", others: "看别的网站", full: "看全部插件", fullItem: "看完整数据", read: (pc) => `已读全店 ${pc}%`, login: "登录后可以看",
+  usersOf: "用户", created: "上架", updated: "更新", complaints: "用户在抱怨什么", readBad: "打开评论，复制差评", sortBad: "交给你自己的 AI 归纳", open: "看评论", copy: "复制提示词",
+};
+export const SITE_WORDS: Record<Lang, typeof SITE_EN> = { en: SITE_EN, zh: SITE_ZH };

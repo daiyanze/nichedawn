@@ -34,8 +34,10 @@ export async function readExtra(db: Db, { row, items }: SiteWhole): Promise<Site
 export function chancesOf(items: SiteItem[], { rated, gone }: SiteExtra, set: Pick<SiteSet, "stale">, now = Date.now()): Chance[] {
   const by = new Map(rated.map((r) => [r.id, r]));
   const here = items.filter((x) => x.users >= GAP.minUsers).map((x): Chance => {
-    const r = by.get(x.id), old = x.updated ? daysTo(x.updated, now) : 0, low = r?.rating != null && r.rating < GAP.lowRating && (r.ratings ?? 0) >= GAP.minRatings;
-    return { id: x.id, name: x.name, users: x.users, gone: null, stale: old >= set.stale ? old : null, rating: low ? Math.round(r!.rating! * 10) / 10 : null, ratings: low ? r!.ratings : null };
+    const r = by.get(x.id), old = x.updated ? daysTo(x.updated, now) : 0;
+    // rounded first: 3.46 is shown as 3.5, which would not look low
+    const rating = Math.round((r?.rating ?? 5) * 10) / 10, low = rating < GAP.lowRating && (r?.ratings ?? 0) >= GAP.minRatings;
+    return { id: x.id, name: x.name, users: x.users, gone: null, stale: old >= set.stale ? old : null, rating: low ? rating : null, ratings: low ? r!.ratings : null };
   }).filter((c) => c.stale !== null || c.rating !== null);
   return [...gone.map((g): Chance => ({ id: g.id, name: g.name, users: g.users, gone: g.day, stale: null, rating: null, ratings: null })), ...here].sort((a, b) => b.users - a.users);
 }

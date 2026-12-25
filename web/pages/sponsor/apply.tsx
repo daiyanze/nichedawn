@@ -112,7 +112,6 @@ export default async function applyPage(ctx: PageCtx) {
         <form id="spoform" novalidate onSubmit={(e: Event) => { e.preventDefault(); go(); }}>
           {kind !== "words" && <fieldset><legend>Where</legend>
             {PLACES.map((p) => { const { price, open } = form.prices.places[p]; return <Row name={PLACE[p].name} where={open ? PLACE[p].where : "Not open at the moment"} price={open ? `$${price}` : ""} on={places.peek().includes(p)} off={!open} change={(on) => tick(p, on)} />; })}
-            <Row name="Chrome extension" where="Not open yet. It opens once the extension is in the Chrome Web Store" price="" on={false} off />
             {kind === "new" && <Row name="Scheduled mail" where="Not open yet. Tick it and we write to you when it is" price="No cost" on={mail.peek()} change={(on) => { mail.value = on; if (on) tab.value = "mail"; ship.clear(); keep(); }} />}
           </fieldset>}
           {() => (kind !== "words" && places.value.length > 0 ? <Days /> : null)}

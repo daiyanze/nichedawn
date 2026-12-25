@@ -138,7 +138,3 @@ a.btn{text-decoration:none;color:var(--on-accent)}a.btn .ic{width:14px;height:14
 
 .rest{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;line-height:20px}.rest dt{color:var(--muted)}.rest dd{margin:0;display:flex;flex-wrap:wrap;gap:0 12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .end{display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:1px solid var(--line);padding-top:12px}.end a{display:inline-flex;align-items:center;gap:4px;font-weight:500}.end .ic{width:14px;height:14px;color:var(--muted)}
-
-/* one line at the foot for a sponsor, named as one. Nothing fills it yet, and empty it takes no room (README, "A place for a sponsor") */
-#sponsor{position:sticky;bottom:0;height:52px;padding:0 16px;display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);background:var(--bg);line-height:20px}#sponsor:empty{display:none}
-#sponsor .sub{font-size:12px;margin-left:auto}body:has(#sponsor:not(:empty)) .home{height:calc(100vh - 52px)}

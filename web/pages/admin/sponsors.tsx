@@ -172,7 +172,6 @@ export default async function sponsorsPage(ctx: PageCtx) {
           {SITE.map((p) => <Place p={p} />)}
           <Row name="All three together" per={`for ${SPONSOR.days} days`} get={() => draft.peek().all} put={(all) => set({ all })} />
           <Place p="github" />
-          <tr><td><b>Chrome extension</b></td><td></td><td><span class="meta">Not open yet. It opens once the extension is in the Chrome Web Store</span></td></tr>
           <Row name="Scheduled mail" per="an issue" get={() => ({ price: draft.peek().mail })} put={(v) => set({ mail: v.price })} />
         </tbody></table></div>
         <div class="adlimbar">

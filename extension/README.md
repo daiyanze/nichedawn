@@ -51,12 +51,6 @@ All from the public site in `src/config.ts` (`SITE`), the same files and answers
 Each extension's and website's answer is kept in `chrome.storage.local` until the end of the local day. Nothing
 is asked while the extension is not in use.
 
-## A place for a sponsor
-
-`#sponsor` in `sidepanel.html` is one line at the foot of the side panel. Nothing fills it yet, and empty it takes no room. When it is used: it
-says "Sponsor", can be closed, is not shown to people with Pro, and is the same for everybody, whatever extension or website they look at (the
-Chrome Web Store allows ads, but not ones chosen from what a person does). It stays out of the panel over a web page, where it could pass for the page's own.
-
 ## Privacy and permissions
 
 `activeTab` and `scripting`: pressing the icon, and nothing else, gives access to that one tab until it leaves the website. It is used to read

@@ -152,13 +152,12 @@ export const Preview = ({ words, tab, pick, tabs, mail = false, l = () => lang }
 
 /** Small pictures of where each place is, for the list on the first page. */
 const g = (x: number, y: number, w: number, h = 3) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5"/>`, hot = (x: number, y: number, w: number, h: number) => `<rect class="on" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`;
-const WHERE: Record<SponsorPlace | "all" | "panel" | "mail", string> = {
+const WHERE: Record<SponsorPlace | "all" | "mail", string> = {
   table: g(10, 10, 30, 4) + hot(10, 20, 84, 10) + g(10, 37, 84) + g(10, 46, 84) + g(10, 55, 84),
   rail: `<path d="M34 0V68"/>` + g(8, 10, 18) + g(8, 18, 18) + g(8, 26, 18) + hot(6, 46, 23, 15) + [12, 22, 32, 42, 52].map((y) => g(44, y, 50)).join(""),
   blog: g(26, 9, 40, 4) + [19, 26, 33, 40].map((y) => g(26, y, 52)).join("") + hot(26, 49, 52, 11),
   all: `<path d="M34 0V68"/>` + g(8, 10, 18) + g(8, 18, 18) + g(8, 26, 18) + hot(6, 46, 23, 15) + g(44, 10, 24, 4) + hot(44, 20, 50, 10) + [37, 46, 55].map((y) => g(44, y, 50)).join(""),
   github: `<path d="M1 17H103"/>` + g(8, 7, 14, 4) + g(26, 7, 14, 4) + g(16, 25, 34, 4) + g(16, 34, 72) + hot(16, 42, 72, 10) + g(16, 58, 60),
-  panel: `<path d="M66 0V68"/>` + [12, 22, 32, 42, 52].map((y) => g(10, y, 46)).join("") + g(73, 10, 22, 4) + g(73, 20, 22) + g(73, 28, 22) + hot(72, 48, 25, 13),
   mail: `<path d="M1 8l51 24L103 8"/>` + g(32, 38, 40) + hot(32, 47, 40, 11),
 };
 export const Where = ({ of }: { of: keyof typeof WHERE }) => <Html html={`<svg class="spowhere" viewBox="0 0 104 68" width="104" height="68" aria-hidden="true"><rect class="bg" x=".5" y=".5" width="103" height="67" rx="7"/>${WHERE[of]}</svg>`} />;

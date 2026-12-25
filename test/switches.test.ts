@@ -59,6 +59,17 @@ describe("a stopped feature", () => {
     expect((await boss.json<AdminLimits>(LIST)).rules.features.check).toEqual({ visitor: 1, member: 3, pro: 30 });
     expect(s.rows("SELECT target FROM admin_log WHERE what = 'switch' ORDER BY rowid")).toEqual([{ target: "check:stopped" }, { target: "weekly:started" }, { target: "download:started" }, { target: "check:started" }]);
   });
+  test("the page of the switches changes them alone, for an administrator only", async () => {
+    const { s, boss, ann, save } = await start(["check"]), r = rules(), AT = "/api/admin/switches";
+    r.features.ports = { visitor: 0, member: 7, pro: 70 };
+    await save(r);
+    expect((await ann.ask(AT, { body: { off: [] } })).status).toBeGreaterThanOrEqual(403);
+    for (const off of [undefined, "ports", ["nothing"]]) expect((await boss.ask(AT, { body: { off } })).status).toBe(400);
+    const now = (await boss.json<AdminLimits>(AT, { body: { off: ["ports"] } })).rules;
+    expect([now.off, now.on, now.features.ports]).toEqual([["ports"], true, { visitor: 0, member: 7, pro: 70 }]);
+    expect((await ann.ask("/api/ports")).status).toBe(403);
+    expect(s.rows<{ target: string }>("SELECT target FROM admin_log WHERE what = 'switch' ORDER BY rowid").slice(-2)).toEqual([{ target: "check:started" }, { target: "ports:stopped" }]);
+  });
   test("takes its tools from the AI apps, and the others do not name them", async () => {
     const all = (await (await start([], true, {} as Db)).tools()).map((t) => t.name);
     expect(Object.keys(TOOL_OF).filter((t) => !all.includes(t))).toEqual([]);

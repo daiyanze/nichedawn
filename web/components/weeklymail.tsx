@@ -19,7 +19,7 @@ export const WeeklyPart = ({ page }: { page: AdminWeekly }) => {
       <section class="set">
         <div class="setname"><h2>State</h2><p>It goes out once all three are ready. What changed since the last mail is in the next, and nobody gets one when nothing changed</p></div>
         <div>
-          <Needs ok={() => p.value.running} name="The feature is started" how="Start Scheduled mail under Access and limits" />
+          <Needs ok={() => p.value.running} name="The feature is started" how="Start Scheduled mail under Feature switches" />
           <Needs ok={() => !!p.value.sender} name="A sender with a postal address" how="Fill it in below" />
           {page.trial ? <div class="setrow"><span><span>The key of Resend</span><small>Mail goes through Cloudflare here, to administrators only</small></span><span class="meta">Not needed on staging</span></div> : <Needs ok={() => p.value.key} name="The key of Resend" how="Put it in the environment production on GitHub as RESEND_KEY, then update the site" />}
           <div class="setrow"><span>Next mail</span><span>{() => `${p.value.plan.first} ${at(p.value.plan.hour)}`}</span></div>

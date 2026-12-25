@@ -1,12 +1,12 @@
-/** /admin/limits: which features run at all (src/switches.ts), who may use each and how often a day, for people without a login, with one, and with Pro. Nothing changes before Save. */
+/** /admin/limits: who may use each feature and how often a day, for people without a login, with one, and with Pro. Nothing changes before Save. */
 import type { AdminLimits, Caps, Feature, Limit, Rules } from "../../../src/me";
 import { FEATURES } from "../../../src/features";
 import { LIST } from "../../../src/config";
 import { action, computed, signal } from "../../../lean";
+import { Gone } from "../../components/gone";
 import { FEATURE } from "../../lib/features";
-import { touches } from "../../lib/touches";
 import { ago } from "../../lib/when";
-import { data, fmt, load, send, show, title } from "../../lib/site";
+import { BASE, data, fmt, load, send, show, title } from "../../lib/site";
 
 const AT = "/api/admin/limits";
 type Who = "visitor" | "member" | "pro";
@@ -20,7 +20,7 @@ const WHAT: Partial<Record<Feature, string>> = {
 };
 
 /** The settings to begin with. How many extensions a list holds is there also when nobody saved it yet. */
-const start = (p: AdminLimits): Rules => ({ on: p.rules.on, features: structuredClone(p.rules.features), holds: { ...p.holds }, caps: structuredClone(p.caps), off: [...(p.rules.off ?? [])] });
+const start = (p: AdminLimits): Rules => ({ on: p.rules.on, features: structuredClone(p.rules.features), holds: { ...p.holds }, caps: structuredClone(p.caps) });
 
 export default async function limitsPage() {
   title("Access and limits");
@@ -29,36 +29,18 @@ export default async function limitsPage() {
   const set = (part: Partial<Rules>) => { sure.value = false; save.clear(); draft.value = { ...draft.peek(), ...part }; };
   const put = (f: Feature, who: Who, v: Limit) => set({ features: { ...draft.peek().features, [f]: { ...draft.peek().features[f], [who]: v } } });
   const save = action(() => send<AdminLimits>(AT, draft.peek()), { done: (p) => { data.clear(); page.value = p; draft.value = start(p); sure.value = false; } });
-  /** Three times Closed is the same as stopped (rules.ts, isOff), so it is said with the switch. */
+  /** Three times Closed is the same as stopped (rules.ts, isOff). The switches themselves are on /admin/features. */
   const shut = (f: Feature) => { const x = draft.value.features[f]; return draft.value.on && x.visitor === 0 && x.member === 0 && x.pro === 0; };
-  const stopped = (f: Feature) => draft.value.off!.includes(f);
+  const stopped = (f: Feature) => !!page.value.rules.off?.includes(f);
   const all = () => FEATURES.filter((f) => stopped(f) || shut(f));
-  const turn = (f: Feature, on: boolean) => set({ off: on ? draft.peek().off!.filter((x) => x !== f) : FEATURES.filter((x) => x === f || draft.peek().off!.includes(x)) });
-  const stops = computed(() => draft.value.off!.filter((f) => !start(page.value).off!.includes(f)));
-  const starts = computed(() => start(page.value).off!.filter((f) => !draft.value.off!.includes(f)));
-  /** Saving this can stop people who are on the site now. */
-  const bites = () => draft.value.on || stops.value.length > 0;
   const closed = (who: Who) => FEATURES.filter((f) => draft.value.features[f][who] === 0).length;
 
-  const List = ({ head, of, code }: { head: string; of: string[]; code?: boolean }) => (of.length
-    ? <div><dt>{head}</dt>{of.map((x) => <dd translate={code ? "no" : undefined}>{x}</dd>)}</div> : null);
-  /** The switch of a feature, and what goes with it once it is off. */
   const Main = ({ f }: { f: Feature }) => (
     <td>
       <b>{FEATURE[f]}</b>{WHAT[f] && <span class="meta">{WHAT[f]}</span>}
-      <label class="adsw"><input type="checkbox" role="switch" aria-label={FEATURE[f]} checked={() => !stopped(f)} onChange={(e: Event) => turn(f, (e.target as HTMLInputElement).checked)} />
-        <span>{() => (stopped(f) ? "Stopped" : shut(f) ? "Closed to everybody, so it counts as stopped" : "Running")}</span></label>
+      {() => (stopped(f) ? <span class="meta"><a href={`${BASE}/admin/features`}>Stopped</a></span> : shut(f) ? <span class="meta">Closed to everybody, so it counts as stopped</span> : null)}
     </td>
   );
-  const Gone = ({ f }: { f: Feature }) => {
-    const t = touches(f, all());
-    return (
-      <tr class="adgone"><td colspan="4"><dl>
-        <List head="Pages that close" of={t.pages} /><List head="Also" of={t.also} /><List head="Tools of AI apps" of={t.tools} code />
-      </dl></td></tr>
-    );
-  };
-  const names = (of: Feature[]) => of.map((f) => <b>{FEATURE[f]}</b>);
 
   const Cell = ({ f, who }: { f: Feature; who: Who }) => {
     const now = computed(() => draft.value.features[f][who]), used = who === "pro" ? [] : page.peek().used[f][who];
@@ -109,7 +91,7 @@ export default async function limitsPage() {
       : "Everything is open to everybody and nobody is stopped. Uses are counted, to help you choose the numbers")}</p>,
     <div class="adlist"><table class="adlimits">
       <thead><tr><th>Feature</th><th>Without a login</th><th>Logged in</th><th>With Pro</th></tr></thead>
-      <tbody>{() => { page.value; return FEATURES.map((f) => <><tr class={() => ({ adoff: stopped(f) || shut(f) })}><Main f={f} /><Cell f={f} who="visitor" /><Cell f={f} who="member" /><Cell f={f} who="pro" /></tr>{() => (stopped(f) || shut(f)) && <Gone f={f} />}</>); }}</tbody>
+      <tbody>{() => { page.value; return FEATURES.map((f) => <><tr class={() => ({ adoff: stopped(f) || shut(f) })}><Main f={f} /><Cell f={f} who="visitor" /><Cell f={f} who="member" /><Cell f={f} who="pro" /></tr>{() => !stopped(f) && shut(f) && <Gone f={f} off={all()} cols={4} />}</>); }}</tbody>
     </table></div>,
     <h2>How many extensions fit on My extensions</h2>,
     <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Who</th><th>Extensions</th></tr></thead>
@@ -136,16 +118,12 @@ export default async function limitsPage() {
     </table></div>,
     <div class="adlimbar">
       {() => (sure.value
-        ? <>{() => stops.value.length > 0 && <span class="adnames"><span>Will be stopped</span>{names(stops.value)}</span>}
-          {() => starts.value.length > 0 && <span class="adnames"><span>Will be started</span>{names(starts.value)}</span>}
-          <span>{!draft.value.on || page.value.rules.on ? "This holds for everybody at once. Save it?" : `This starts to stop people: ${closed("visitor")} features will ask for a login. Turn it on?`}</span><button type="button" class="primary" disabled={() => save.busy.value} onClick={() => save.run()}>{!draft.value.on || page.value.rules.on ? "Yes, save" : "Yes, turn it on"}</button><button type="button" onClick={() => { sure.value = false; }}>Cancel</button></>
-        : <><button type="button" class="primary" disabled={() => !changed.value || save.busy.value} onClick={() => { if (bites()) sure.value = true; else void save.run(); }}>Save</button>
+        ? <><span>{!draft.value.on || page.value.rules.on ? "This holds for everybody at once. Save it?" : `This starts to stop people: ${closed("visitor")} features will ask for a login. Turn it on?`}</span><button type="button" class="primary" disabled={() => save.busy.value} onClick={() => save.run()}>{!draft.value.on || page.value.rules.on ? "Yes, save" : "Yes, turn it on"}</button><button type="button" onClick={() => { sure.value = false; }}>Cancel</button></>
+        : <><button type="button" class="primary" disabled={() => !changed.value || save.busy.value} onClick={() => { if (draft.peek().on) sure.value = true; else void save.run(); }}>Save</button>
           {changed.value && <button type="button" onClick={() => { save.clear(); draft.value = start(page.peek()); page.value = { ...page.peek() }; }}>Undo the changes</button>}</>)}
       {() => save.error.value && <p class="ferr" role="alert">{save.error.value}</p>}
     </div>,
     <ul class="adlimfoot meta">
-      <li>A stopped feature is gone for everybody, administrators too, also while uses are only counted. Its numbers are kept for when it runs again</li>
-      <li>The menu, the search, the home page, the manual, the price page and the site map leave a stopped feature out. Elsewhere its links become plain words</li>
       <li>{`The numbers under each setting are of the last ${page.peek().days} days, by one person in one day`}</li>
       <li>{`A saved change holds everywhere within ${page.peek().seconds} seconds`}</li>
       <li>The numbers never stop an administrator. To see what others see, open the site in a private window</li>

@@ -1,5 +1,5 @@
 /**
- * The main switch of each feature (/app/admin/limits): a stopped one is there for nobody, administrators included, and nothing on the site
+ * The main switch of each feature (/app/admin/features): a stopped one is there for nobody, administrators included, and nothing on the site
  * speaks of it. This file says what that means for an address, a link and a text. Shared by the Worker, the build and the pages: no imports
  * but types and features.ts. rules.ts keeps which ones are stopped, beside the numbers, so that starting one brings back what was set.
  *

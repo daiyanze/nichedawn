@@ -224,6 +224,13 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     await saveRules(env, c.person.id, rules, now);
     return done(await limitsPage(env, now));
   }
+  // only the switches: the numbers stay as they are saved
+  if (what === "switches") {
+    const rules = readRules({ ...(await rulesOf(env, now, true)).rules, off: (b as { off?: unknown } | null)?.off ?? null });
+    if (typeof rules === "string") return fail(400, rules);
+    await saveRules(env, c.person.id, rules, now);
+    return done(await limitsPage(env, now));
+  }
   // ports-try: how long the lists would be, without saving anything
   if (what === "ports" || what === "ports-try") {
     const set = readPortSet(b);

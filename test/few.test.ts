@@ -4,7 +4,7 @@ import { expect, test } from "bun:test";
 import { ITEMS_SCHEMA } from "../src/backfill";
 import { FEW } from "../src/config";
 import { internal } from "../src/features";
-import { countFew, FEW_WHY, fewFile, fewIn, fewOf, fewSays, fewShort } from "../src/few";
+import { countFew, FEW_WHY, fewFile, fewIn, fewOf, fewSays } from "../src/few";
 import { readFewSet } from "../src/fewset";
 import type { Db } from "../src/items";
 import type { AdminFew, FewSet } from "../src/me";
@@ -47,10 +47,9 @@ test("the conditions decide, and the file holds all that they can let in", () =>
 test("only figures and the ordinary reason are given, in both languages", () => {
   const a = fewOf(file, id("a"), first)!, b = fewOf(file, id("b"), first)!;
   expect(fewSays(a)).toBe("3 ratings for 100,000 users. The 43 extensions in its category with 50,000 to 200,000 users have a median of 200.");
-  expect(fewShort({ ...a, ratings: 1 })).toBe("1 rating, the median of 43 of its size in its category is 200");
   expect(zh(fewSays(a))).toBe("100,000 个用户，3 个评分。同类别用户数在 50,000 到 200,000 之间的插件有 43 个，评分数的中位数是 200。");
-  expect(zh(fewShort(b))).toStartWith("0 个评分，全商店规模相近的 84 个插件中位数是 ");
-  for (const s of [fewSays(a), fewSays(b), fewShort(a), fewShort(b), FEW_WHY]) {
+  expect(zh(fewSays(b))).toStartWith("100,000 个用户，0 个评分。全商店用户数在 ");
+  for (const s of [fewSays(a), fewSays(b), FEW_WHY, "Its ratings", "Median at similar users", "median 200", "Few is usual for", "Company installs", "School installs", "Bundled software", "What is compared"]) {
     expect(zh(s)).toMatch(/[一-龥]/);
     expect(`${s} ${zh(s)}`).not.toMatch(/fake|suspicious|bought|inflated|spam|刷|造假|可疑|异常/i);
   }

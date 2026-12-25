@@ -182,8 +182,14 @@ h3{font-size:13px;font-weight:500;margin:0}
 .sub{color:var(--text-secondary);margin:0 0 12px;max-width:75ch}
 #app>h1:has(+.sub){display:inline-block;margin-right:10px}#app>h1+.sub{display:inline-block}
 .meta{color:var(--text-secondary)}.small{font-size:12px}
-/* the line about few ratings (components/few.tsx), and under a name in a table */
-p.few{max-width:72ch;line-height:1.6}p.few span{display:block}td .few{display:block;max-width:44ch;white-space:normal}
+/* few ratings (components/few.tsx): the bar's full length is the median, in one neutral colour */
+.fewbar{display:block;height:8px;border-radius:3px;background:var(--grid);overflow:hidden}.fewbar i{display:block;height:100%;min-width:3px;background:var(--text-secondary)}
+.fewfig{margin:0 0 12px;max-width:560px;box-sizing:border-box}.fewfig dl{margin:0 0 12px;display:grid;gap:8px}.fewfig dl>div{display:grid;grid-template-columns:11.5rem 1fr;gap:12px;align-items:center}
+.fewfig dt{color:var(--text-secondary)}.fewfig dd{margin:0;display:grid;grid-template-columns:1fr 4rem;gap:12px;align-items:center}.fewfig dd b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.fewwhy{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0}.fewtag{display:inline-flex;align-items:center;gap:5px}
+.fewwhy .help{position:static;margin:0 0 0 7px}.fewwhy .help summary{position:relative}.fewwhy .help summary:after{content:"";position:absolute;inset:-10px}.fewwhy .help p{margin:0}.fewwhy .help p+p{margin-top:8px}
+.fewmark{display:flex;align-items:center;justify-content:flex-end;gap:6px;white-space:nowrap}.fewmark .fewbar{width:40px;height:6px}
+@media (max-width:640px){.fewfig dl>div{grid-template-columns:9.5rem 1fr}.fewfig dd{grid-template-columns:1fr 3rem}.fewmark{flex-direction:column-reverse;align-items:stretch;gap:3px}.fewmark .fewbar{width:auto}}
 .lab,th{font-size:12px;color:var(--text-secondary);font-weight:400}
 .mono,td.n{font-variant-numeric:tabular-nums}
 /* a link inside the app is quiet until it is pointed at; one that leaves the site keeps its line */
@@ -559,7 +565,7 @@ form.grow{flex:1 1 320px}
 .asks button{flex:none;background:none;padding:0 8px}
 /* /item: facts as aligned label and value rows, the label said once */
 .kv th{position:static;box-shadow:none;background:none;font-weight:400;color:var(--text-secondary);width:11rem;white-space:nowrap;vertical-align:top}
-.kv td,.kv th{border-bottom:0;padding:6px 8px}
+.kv td,.kv th{border-bottom:0;padding:6px 8px}.kv td{overflow-wrap:anywhere}
 
 /* a number box in a table head, with ▲ ▼ inside its right edge */
 .dtf .num{position:relative;display:inline-flex}.dtf .num input[type=search]{padding-right:18px}

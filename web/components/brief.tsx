@@ -11,7 +11,8 @@ import { esc, fmt, load, q, request } from "../lib/site";
 import type { Fate, StoreFate } from "../../src/fate";
 import { SCAN } from "../../src/config";
 import { FateView } from "./fate";
-import { FEW_WHY, fewShort, type Few } from "../../src/few";
+import { fewSays, type Few } from "../../src/few";
+import { FewMark, FewUsual } from "./few";
 
 export type H = { esc: typeof esc; fmt: typeof fmt };
 
@@ -108,18 +109,18 @@ export function BriefView({ b, payoff, afterLead, fate, store, few }: { few?: Re
                 const name = <a href={`/item?id=${x.id}`}>{x.name}</a>;
                 return (
                   <tr>
-                    <td><Icon id={x.id} />{i ? name : <b>{name}</b>}{x.publisher_id ? <><br /><a class="meta" href={`/dev?id=${q(x.publisher_id)}`}>{x.publisher || "publisher"}</a></> : ""}{few?.[x.id] ? <span class="meta few">{fewShort(few[x.id])}</span> : null}</td>
+                    <td><Icon id={x.id} />{i ? name : <b>{name}</b>}{x.publisher_id ? <><br /><a class="meta" href={`/dev?id=${q(x.publisher_id)}`}>{x.publisher || "publisher"}</a></> : ""}</td>
                     <td class="n">{fmt(x.users)}</td><td class="n">{x.age ?? ""}</td>
-                    <td class="n">{x.rating !== null && (x.ratings ?? 0) > 0 ? `${x.rating.toFixed(1)} (${fmt(x.ratings)})` : ""}</td><td class="n">{x.updated_days ?? ""}</td>
+                    <td class="n">{x.rating !== null && (x.ratings ?? 0) > 0 ? `${x.rating.toFixed(1)} (${fmt(x.ratings)})` : few?.[x.id] ? "(0)" : ""}<FewMark f={few?.[x.id]} /></td><td class="n">{x.updated_days ?? ""}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
           <p class="meta">{fmt(b.matched)}{b.matched >= SCAN.matchCap ? " or more" : ""} {plural(b.matched, "extension has the term in its name or summary", "extensions have the term in their name or summary")}; the biggest {shown} {plural(shown, "is", "are")} shown.</p>
-          {few ? <p class="meta">{FEW_WHY}</p> : null}
         </div>
       ) : <div class="card"><p class="meta">Nobody yet.</p></div>}
+      {few ? <FewUsual>{b.rivals.filter((x) => few[x.id]).map((x) => <p><b translate="no">{x.name}</b><br /><span>{fewSays(few[x.id])}</span></p>)}</FewUsual> : null}
       {prompt}
     </>
   );

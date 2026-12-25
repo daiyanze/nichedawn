@@ -120,7 +120,7 @@ export const RECORD = {
 export const DEVS = { days: 30, bulkLaunches: 5, bulkMedianUsers: 20, listItems: 3 };
 
 /** Every list goes out this many rows at a time, on the site and to AI apps, and no address can ask for more: a page of a list is one use, so its size is part of the limits. */
-export const LIST = { rows: 50 };
+export const LIST = { rows: 25 };
 
 /**
  * The instant check (see live.ts). It takes the scan's reading of an extension when it is recent enough: freshDays for

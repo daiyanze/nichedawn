@@ -61,7 +61,7 @@ test("the list in the database is the last day's, and a page of it is sorted and
   expect([got.day, got.rows.length]).toEqual(["2026-12-25", 61]);
   expect(got.rows).toEqual(rows);
   const p = await portInsPage(got, new URLSearchParams());
-  expect([p.total, p.rows.length, p.rows[0].name, p.day, p.facets]).toEqual([61, 50, "Blocky", "2026-12-25", { way: [["same", 60], ["blocking", 1]] }]);
+  expect([p.total, p.rows.length, p.rows[0].name, p.day, p.facets]).toEqual([61, 25, "Blocky", "2026-12-25", { way: [["same", 60], ["blocking", 1]] }]);
   expect((await portInsPage(got, new URLSearchParams("f.name=holds&f.way=blocking"))).rows.map((r) => r.name)).toEqual(["Blocky"]);
   d.exec(portInsSql("2026-12-26", []));
   expect((await readPortIns(db)).rows).toEqual([]);

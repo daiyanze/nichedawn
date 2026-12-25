@@ -1,6 +1,6 @@
 // The lists of terms, a page at a time: what each view gives, how many different terms one person gets in a day, and that the files stay closed.
 import { expect, test } from "bun:test";
-import { LIMITS } from "../src/config";
+import { LIMITS, LIST } from "../src/config";
 import { handed, marksPage, newOnes, offers, SHOWN, termsPage, type MarksAnswer, type TermsAnswer } from "../src/termlist";
 import type { AdminLimits, Caps, DayOver } from "../src/me";
 import type { TermIndex } from "../src/types";
@@ -16,19 +16,19 @@ const list = termsFromCsv(NOW), before = termsFromCsv(WAS), ask = (q: string) =>
 
 test("the table: one page, in the order asked for, with the counts of the whole list", () => {
   const a = ask("page=1&sort=pace&dir=desc");
-  expect([a.total, a.match, a.page, a.rows.length, a.rows[0].pace]).toEqual([300, 270, 1, 50, 243]);
+  expect([a.total, a.match, a.page, a.rows.length, a.rows[0].pace]).toEqual([300, 270, 1, LIST.rows, 271]);
   expect(a.rows.map((t) => t.pace)).toEqual([...a.rows.map((t) => t.pace)].sort((x, y) => y - x));
   expect(a.status).toMatchObject({ New: 270, Dormant: 30 });
   expect(ask("sort=term&dir=asc").rows[0].term).toBe(name(0));
   // a filter and a search narrow it, and a size or a column that is none of ours changes nothing
   expect(ask("q=chatgpt&theme=chatgpt&min=60").rows.every((t) => t.theme === "chatgpt" && t.score >= 60)).toBe(true);
-  expect(ask("size=5000&sort=constructor").rows).toHaveLength(50);
+  expect(ask("size=5000&sort=constructor").rows).toHaveLength(LIST.rows);
   const w = ask("q=word001").rows[0];
   expect([w.moved, w.users, w.du, w.first, w.trend]).toEqual(["Was Heating yesterday", 3, 2, OLD, [1, 3]]);
 });
 
 test("no view names more than its share of the list", () => {
-  for (const [q, most] of [["view=map", SHOWN.dots + SHOWN.side], ["view=lanes&status=012345", 6 * SHOWN.lane], ["view=themes", SHOWN.themes], ["view=similar", SHOWN.like + 1], ["view=compare", 50 + 2], ["size=100", 50]] as const) {
+  for (const [q, most] of [["view=map", SHOWN.dots + SHOWN.side], ["view=lanes&status=012345", 6 * SHOWN.lane], ["view=themes", SHOWN.themes], ["view=similar", SHOWN.like + 1], ["view=compare", LIST.rows + 2], ["size=100", LIST.rows]] as const) {
     const n = handed(ask(q)).length;
     expect([q, n > 0 && n <= most]).toEqual([q, true]);
   }
@@ -66,21 +66,21 @@ function start(terms: Partial<Caps["terms"]>) {
 }
 
 test("different terms a day: one seen again is free, past the end nothing new comes, and other accounts of the connection count too", async () => {
-  const { s, set } = start({ visitor: 40, member: 120, network: 200 }), boss = s.browser(), ann = s.browser(), bob = s.browser(), out = s.browser();
+  const { s, set } = start({ visitor: 20, member: 60, network: 100 }), boss = s.browser(), ann = s.browser(), bob = s.browser(), out = s.browser();
   await boss.byCode("boss@x.test"); await ann.byCode("ann@x.test"); await bob.byCode("bob@x.test");
   expect((await set(boss)).status).toBe(200);
   const page = (n: number) => `/api/terms?day=${DAY}&page=${n}`;
   // the page that crosses the line still goes
   for (const n of [0, 1, 0, 2, 1]) expect((await ann.ask(page(n))).status).toBe(200);
   const no = await ann.ask(page(3)), b = (await no.json()) as DayOver;
-  expect([no.status, b.terms, b.rows, b.limit, b.pro]).toEqual([429, true, undefined, 120, { limit: 400 }]);
+  expect([no.status, b.terms, b.rows, b.limit, b.pro]).toEqual([429, true, undefined, 60, { limit: 400 }]);
   expect((await ann.ask(page(2))).status).toBe(200);
   // the same terms by another way are no new ones; another term's page is
   const seen = (await ann.json<TermsAnswer>(page(0))).rows[0].term;
   expect([(await ann.ask(`/api/term?t=${encodeURIComponent(seen)}`)).status, (await ann.ask(`/api/term?t=${name(1)}`)).status]).toEqual([200, 429]);
   expect(await ann.json<unknown[]>("/api/suggest?q=word00")).toEqual([]);
   expect((await ann.json<string[]>("/api/names")).length).toBe(N);
-  // the free accounts of one connection together: 150 by ann, 50 more by bob, and no more
+  // the free accounts of one connection together: 75 by ann, 25 more by bob, and no more
   expect((await bob.ask(page(0))).status).toBe(200);
   for (const n of [3, 4]) expect([n, (await bob.ask(page(n))).status]).toEqual([n, n === 3 ? 200 : 429]);
   expect((await boss.ask(page(6))).status).toBe(200);
@@ -94,7 +94,7 @@ test("different terms a day: one seen again is free, past the end nothing new co
   expect(s.rows<{ n: number }>("SELECT count(DISTINCT who) AS n FROM seen_terms")[0].n).toBe(3);
   // nothing in the table says who or what
   expect(JSON.stringify(s.rows("SELECT * FROM seen_terms"))).not.toMatch(new RegExp(`word|${id}`));
-  expect((await boss.json<AdminLimits>("/api/admin/limits")).caps.terms.member).toBe(120);
+  expect((await boss.json<AdminLimits>("/api/admin/limits")).caps.terms.member).toBe(60);
 });
 
 test("every page, order and filter of a list is a use; one term's answer has all its page needs", async () => {

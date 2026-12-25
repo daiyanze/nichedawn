@@ -16,8 +16,7 @@ import { SampleData } from "./sample";
 import { compare, readInstalled, type Found, type Installed, type Report } from "./installed";
 import { days, langOf, mineRest, termCount, windowLeft, num, pct, siteText, statusLabel, users, verdictLabel, WORDS, type Lang } from "./i18n";
 import type { Reading } from "./model";
-import { compact, siteOf, sitesFile, sitesPage, type SiteRow } from "./sites";
-import type { SiteFacts } from "../../src/sites";
+import { compact, siteOf, sitesFile, sitesPage, type Site, type SiteRow } from "./sites";
 import { tokenIn, TokenStore } from "./token";
 import { cleanWords, placeOf, type Place } from "./url";
 import { buildBrief, conclusion, itemUrl, termUrl } from "./words";
@@ -48,6 +47,9 @@ const cache = new DayCache(area);
 /** On the site's landing page (?sample): made-up keywords, said to be, and no links to pages they do not have. */
 const SAMPLE = INSTALLED || new URLSearchParams(location.search).has("sample");
 const data: Pick<Data, "lookup" | "live" | "trend" | "today"> = SAMPLE ? new SampleData("sample.json") : new Data(cache);
+/** Slid in over a web page: the website it was opened on. Null in the side panel. */
+const HERE = new URLSearchParams(location.search).get("site");
+const shut = () => void chrome.runtime.sendMessage("shut");
 const mine = new TokenStore(area);
 api.useToken(() => mine.get());
 const root = document.getElementById("app")!;
@@ -86,7 +88,8 @@ function header(back: boolean): HTMLElement {
     h("span", { class: "brand" }, svg(MARK), W.brand, SAMPLE && h("span", { class: "sample sub" }, W.sample)),
     back ? h("button", { class: "back", type: "button", click: () => show({ screen: "today" }) }, icon("left"), view.screen === "site" && way === "A" ? T.sites : W.back)
       // the site's copy of the panel has no extensions to read
-      : INSTALLED && view.screen === "today" && h("button", { class: "back way", type: "button", click: () => show({ screen: "installed" }) }, W.mine));
+      : INSTALLED && HERE === null && view.screen === "today" && h("button", { class: "back way", type: "button", click: () => show({ screen: "installed" }) }, W.mine),
+    HERE !== null && h("button", { class: "back shut", type: "button", "aria-label": T.close, title: T.close, click: shut }, icon("close")));
 }
 
 /** Shown where the data needs a login: how to get a token, and the box to paste it in. */
@@ -310,21 +313,25 @@ function searchBox(): HTMLElement {
 // ---------------------------------------------------------------- the preview of three ways to show extensions by website
 
 type Way = "A" | "B" | "C";
-let way: Way = "A", tab: "terms" | "sites" = "sites";
+const way = "A" as Way;
+let tab: "terms" | "sites" = "sites";
 const T = L === "zh"
-  ? { terms: "关键词", sites: "网站", siteHint: "输入一个网站", anyHint: "关键词或网站", most: "用户最多的网站", users: "用户", n: "插件", share: "最大占比", recent: "90 天内新增", growing: "在增长", updated: "最大的上次更新", top: "最大", next: "第 2 到 5 名", rest: "其余", full: "看完整数据", now: "当前网站", none: "样本里没有这个网站的插件", ask: "点浏览器工具栏上的 Nichedawn 图标，看这个网站的插件", count: (n: number) => `${num(n, L)} 个插件`, A: "A 标签", B: "B 当前网站", C: "C 搜索框", sample: "预览方案" }
-  : { terms: "Terms", sites: "Websites", siteHint: "Type a website", anyHint: "A term or a website", most: "Most users", users: "Users", n: "Extensions", share: "Biggest", recent: "New in 90 days", growing: "Growing", updated: "Biggest updated", top: "Biggest", next: "Next 4", rest: "Others", full: "See everything", now: "This website", none: "The sample has no extension for this website", ask: "Click the Nichedawn icon in the toolbar to see this website", count: (n: number) => `${num(n, L)} ${n === 1 ? "extension" : "extensions"}`, A: "A Tabs", B: "B This website", C: "C One box", sample: "Preview" };
+  ? { terms: "关键词", sites: "网站", siteHint: "输入一个网站", anyHint: "关键词或网站", most: "用户最多的网站", users: "用户", n: "插件", share: "最大占比", recent: "90 天内新增", growing: "在增长", updated: "最大的上次更新", top: "最大", next: "第 2 到 5 名", rest: "其余", full: "看完整数据", close: "关闭", made: "个插件为这个网站制作", people: "用户", biggest: "用户最多的插件", now: "当前网站", none: "样本里没有这个网站的插件", ask: "点浏览器工具栏上的 Nichedawn 图标，看这个网站的插件", count: (n: number) => `${num(n, L)} 个插件`, A: "A 标签", B: "B 当前网站", C: "C 搜索框", sample: "预览方案" }
+  : { terms: "Terms", sites: "Websites", siteHint: "Type a website", anyHint: "A term or a website", most: "Most users", users: "Users", n: "Extensions", share: "Biggest", recent: "New in 90 days", growing: "Growing", updated: "Biggest updated", top: "Biggest", next: "Next 4", rest: "Others", full: "See everything", close: "Close", made: "extensions made for this website", people: "users", biggest: "Most used", now: "This website", none: "The sample has no extension for this website", ask: "Click the Nichedawn icon in the toolbar to see this website", count: (n: number) => `${num(n, L)} ${n === 1 ? "extension" : "extensions"}`, A: "A Tabs", B: "B This website", C: "C One box", sample: "Preview" };
 
-function siteCard(site: string, f: SiteFacts | null): HTMLElement {
+function siteCard(site: string, f: Site | null): HTMLElement {
   if (!f) return h("section", { class: "site" }, h("h1", { translate: "no" }, site), h("p", { class: "sub" }, T.none));
   const pc = f.share.map((v) => (f.users ? Math.round((v / f.users) * 100) : 0)), old = f.top.updated ? Math.floor((Date.now() - Date.parse(f.top.updated)) / 864e5) : null;
   const key = [T.top, T.next, T.rest].map((t, i) => (f.share[i] || !i ? h("span", {}, h("i", { class: `p${i}` }), `${t} ${pc[i]}%`) : null));
   const fact = (v: Kid, t: string) => h("div", {}, h("dt", {}, t), h("dd", {}, v));
   return h("section", { class: "site" },
-    h("div", { class: "hrow" }, h("h1", { translate: "no" }, f.site), h("span", { class: "sub num" }, T.count(f.n))),
+    h("h1", { translate: "no" }, f.site),
+    h("p", { class: "hero" }, h("b", {}, num(f.n, L)), h("span", {}, T.made)),
     h("div", { class: "split", "aria-hidden": "true" }, ...f.share.map((v, i) => (v || !i ? h("i", { class: `p${i}`, style: `flex-grow:${Math.max(v, 1)}` }) : null))),
     h("div", { class: "skey" }, ...key),
     h("dl", { class: "sfacts" }, fact(num(f.recent, L), T.recent), fact(num(f.growing, L), T.growing), fact(old === null ? "–" : days(old, L), T.updated)),
+    h("div", { class: "tops" }, h("div", { class: "cols", "aria-hidden": "true" }, h("span", {}, T.biggest), h("span", {}, T.people)),
+      h("ol", {}, ...f.items.slice(0, 5).map((x) => h("li", {}, out(`https://chromewebstore.google.com/detail/${x.id}`, x.name), h("span", { class: "num" }, compact(x.users)), h("i", { "aria-hidden": "true", style: `width:${Math.max(1, (x.users / Math.max(1, f.items[0]!.users)) * 100)}%` }))))),
     h("div", { class: "acts" }, h("a", { class: "btn", href: sitesPage(f.site), target: "_blank", rel: "noopener" }, T.full, icon("external"))));
 }
 const siteList = (rows: SiteRow[]) => h("section", { class: "today sites" },
@@ -337,8 +344,7 @@ function siteBox(value = ""): HTMLElement {
   input.addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === "Enter" && !(e as KeyboardEvent).isComposing && input.value.trim()) void show({ screen: "site", site: input.value.trim() }); });
   return h("div", { class: "search" }, icon("globe"), input, h("kbd", { "aria-hidden": "true" }, "/"));
 }
-const tabs = () => h("div", { class: "ptabs", role: "tablist" }, ...(["terms", "sites"] as const).map((t) => h("button", { type: "button", role: "tab", "aria-selected": String(t === tab), click: () => { tab = t; void show({ screen: "today" }); } }, T[t])));
-const switcher = () => h("footer", { class: "pswitch" }, h("span", { class: "sub" }, T.sample), h("div", {}, ...(["A", "B", "C"] as const).map((k) => h("button", { type: "button", "aria-pressed": String(k === way), click: () => { way = k; void chrome.storage?.local.set({ way }); void show({ screen: "today" }); } }, T[k]))));
+const tabs = () => h("div", { class: "ptabs", role: "tablist" }, ...(["sites", "terms"] as const).map((t) => h("button", { type: "button", role: "tab", "aria-selected": String(t === tab), click: () => { tab = t; void show({ screen: "today" }); } }, T[t])));
 
 /** The website of the tab, when Chrome tells it: after a click on the toolbar icon, until the tab leaves that website. */
 async function siteNow(): Promise<string | null> {
@@ -352,7 +358,7 @@ async function nowSection(): Promise<HTMLElement> {
 }
 
 function paint(back: boolean, ...body: Kid[]): void {
-  root.replaceChildren(header(back), ...body.filter((x): x is Node | string => !!x), switcher());
+  root.replaceChildren(header(back), ...body.filter((x): x is Node | string => !!x));
 }
 
 async function show(v: View): Promise<void> {
@@ -367,8 +373,8 @@ async function show(v: View): Promise<void> {
     return;
   }
   if (v.screen === "today" && way === "A" && tab === "sites") {
-    const { board } = await sitesFile();
-    if (n === seq) paint(false, tabs(), siteBox(), siteList(board));
+    const file = await sitesFile(), f = HERE ? siteOf(file, HERE) : null;
+    if (n === seq) paint(false, tabs(), siteBox(), HERE ? siteCard(HERE, f) : null, f ? null : siteList(file.board));
     return;
   }
   if (v.screen === "today") {
@@ -412,7 +418,10 @@ function follow(p: Place): void {
 
 async function start(): Promise<void> {
   void cache.prune();
-  way = ((await chrome.storage?.local.get("way"))?.way as Way) ?? "A";
+  if (HERE !== null) {
+    window.addEventListener("keydown", (e: KeyboardEvent) => { if (e.key === "Escape" && !e.isComposing) shut(); });
+    return show({ screen: "today" });
+  }
   // the icon was clicked: Chrome now tells the website of this tab
   chrome.runtime?.onMessage.addListener((m) => { if (m === "icon" && way === "B") void show({ screen: "today" }); });
   const preview = new URLSearchParams(location.search).get("url");

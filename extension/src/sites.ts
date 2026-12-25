@@ -2,11 +2,12 @@
 import { above, type SiteFacts } from "../../src/sites";
 import { hostIn } from "../../src/sitehost";
 
+export type Site = SiteFacts & { items: { id: string; name: string; users: number }[] };
 export interface SiteRow { site: string; n: number; users: number; share: number }
-interface SitesFile { board: SiteRow[]; sites: Record<string, SiteFacts>; alias: Record<string, string> }
+interface SitesFile { board: SiteRow[]; sites: Record<string, Site>; alias: Record<string, string> }
 let file: Promise<SitesFile> | null = null;
 export const sitesFile = () => (file ??= fetch("sites.json").then((r) => r.json() as Promise<SitesFile>));
-export function siteOf(f: SitesFile, typed: string): SiteFacts | null {
+export function siteOf(f: SitesFile, typed: string): Site | null {
   const host = hostIn(typed);
   for (const s of host ? above(host) : []) { const x = f.sites[s] ?? f.sites[f.alias[s] ?? ""]; if (x) return x; }
   return null;

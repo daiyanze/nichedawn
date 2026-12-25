@@ -847,7 +847,7 @@ const PHRASES: Record<string, string> = {
   "Mail goes through Cloudflare here, to administrators only": "这里的邮件走 Cloudflare，只发给管理员", "Not needed on staging": "测试站不需要", "Goes through Cloudflare": "走 Cloudflare",
   "Next mail": "下一次发送", "Still to get the latest one": "最近一次还没轮到的人", "Schedule": "发送计划", "Days between two mails": "间隔天数", "Day of the next one": "下一次发送日期", "Time, in Tokyo": "发送时间（东京时间）",
   "More people turned it on than one mail reaches in time. The rest get theirs with the next one": "开启的人太多，一次发不完，剩下的人要等下一次",
-  "Choose an hour.": "请选择时间。", "Choose a day from today on, within a year.": "请选择今天起一年内的日期。", "That hour is over today. Choose a later one, or another day.": "今天这个时间已经过了，请选晚一点的时间，或换一天。", "The feature is started": "功能已启用", "Start Scheduled mail under Access and limits": "在“开放和限制”里启用计划邮件",
+  "Choose an hour.": "请选择时间。", "Choose a day from today on, within a year.": "请选择今天起一年内的日期。", "That hour is over today. Choose a later one, or another day.": "今天这个时间已经过了，请选晚一点的时间，或换一天。", "The feature is started": "功能已启用", "Start Scheduled mail under Feature switches": "在“功能开关”里启用计划邮件",
   "A sender with a postal address": "发件人姓名和地址", "Fill it in below": "在下面填写", "Postal address": "通信地址", "Missing": "还没有", "Ready": "已就绪", "Sender": "发件人", "Sample": "样例", "The key of Resend": "Resend 的密钥", "Put it in the environment production on GitHub as RESEND_KEY, then update the site": "在 GitHub 的 production 环境里存为 RESEND_KEY，然后更新网站",
   "Goes through Resend, like the real mail: when it arrives, the key and the domain work": "和正式邮件一样走 Resend：收到就说明密钥和域名都没问题", "Goes through Cloudflare until the key of Resend is there": "没有 Resend 密钥时走 Cloudflare",
   "People who turned it on": "开启的人数", "Sent in the last 7 days": "最近 7 天发出", "Did not go out": "没有发出",
@@ -918,6 +918,10 @@ const PHRASES: Record<string, string> = {
   "Fill in the first conditions": "填回最初的条件",
   "Always left out: downloaders, VPNs and other restricted categories, and extensions that need what Chrome does not have": "下载器、VPN 等受限类别，以及需要 Chrome 没有的能力的插件，始终不列",
   "One of the numbers of users is out of its range.": "有一个用户数超出了可填的范围。",
+  // the groups of the admin rail, and the switches (/admin/features)
+  "Running the site": "网站运行", "Features": "功能", "People and requests": "用户和来信", "Income": "收入",
+  "Feature switches": "功能开关", "Set the conditions": "设置条件", "Set the sender and times": "设置发件人和时间", "Set how many it holds": "设置能放多少个",
+  "Explore and Compare": "探索和对比", "Up to 5 extensions side by side": "最多 5 个插件并排", "All extensions, new, gone and rising": "全部、新上架、下架和上涨",
   // access and limits (/admin/limits), and what people see once a day's uses are used up
   "Access and limits": "开放和限制", "Not saved yet: these are first guesses": "还没保存过，这些是建议的初始值", "What the settings do": "设置是否生效", "Only count": "只记数", "In force": "生效",
   "Everything is open to everybody and nobody is stopped. Uses are counted, to help you choose the numbers": "现在所有功能对所有人开放，不拦任何人，只统计次数，帮你定数字",
@@ -1415,6 +1419,7 @@ const RULES: Rule[] = [
   [/^Publisher name (.+) to (.+)$/, (m) => `发布者名称 ${m[1]} 改为 ${m[2]}`],
   [/^Terms of the latest Chrome scan whose biggest Chrome extension has ([\d,]+) users or more, while another browser's store has no extension with the term, or none with ([\d,]+) users\.$/, (m) => `最近一次 Chrome 扫描里的词：Chrome 上最大的插件已有 ${m[1]} 以上用户，而另一个浏览器的商店里没有带这个词的插件，或没有一个到 ${m[2]} 用户。`],
   [/^Extensions with ([\d,]+) users or more on Firefox, while Chrome has none of that name with ([\d,]+) users and none with ([\d,]+) users that describes itself alike\. Each is a lead: search the Chrome store for what it does before you build\.$/, (m) => `Firefox 上有 ${m[1]} 以上用户的插件，Chrome 上没有到 ${m[2]} 用户的同名插件，${m[3]} 用户以上的插件里也没有简介相近的。这些只是线索，动手前先到 Chrome 商店按功能搜一遍。`],
+  [/^(\d+) of (\d+) features run$/, (m) => `${m[2]} 项功能里有 ${m[1]} 项启用中`],
   [/^The list shows ([\d,]+) now$/, (m) => `名单现在有 ${m[1]} 个`],
   [/^The list shows ([\d,]+) now\. Counting…$/, (m) => `名单现在有 ${m[1]} 个，正在算改后的数量…`],
   [/^The list shows ([\d,]+) now, and ([\d,]+) with these changes$/, (m) => `名单现在有 ${m[1]} 个，改后会是 ${m[2]} 个`],

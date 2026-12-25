@@ -50,6 +50,8 @@ const FILES: Record<string, Feature[]> = {
   "/api/suggest": ["following"],
   // part of My extensions, whose use /api/mine already counts
   "/api/mine/alike": ["mine"],
+  // the numbers a draft is checked by in the browser: nothing is compared yet
+  "/api/listing/set": ["listing"],
   // the terms alone, which the public pages list as well
   "/api/names": ["today", "terms", "term", "following", "reports"],
   "/data/index/days.json": FEATURES,

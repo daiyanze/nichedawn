@@ -80,6 +80,7 @@ import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
 import { fateSays, type Fates, type StoreFate } from "./fate";
 import { readPortIns } from "./portins";
+import { listSetOf } from "./listset";
 import { nameSetOf } from "./nameset";
 import { checkName, NamingError } from "./naming";
 import { portSetOf } from "./portset";
@@ -701,13 +702,13 @@ const dress = async (env: Env, text: string, origin: string, off: Feature[]) => 
   return withoutLinks(bySwitch(withSponsoring(withSelling(text, selling), sponsoring), off), off, ORIGIN).replaceAll(ORIGIN, origin);
 };
 
-/** The listing check (listing.ts). What was typed comes in the body and is not kept. */
+/** The listing check (listing.ts). The term comes in the body and is not kept; a draft stays in the browser (draft.ts). */
 async function listing(req: Request, url: URL, env: Env): Promise<Response> {
   const none = { "Cache-Control": "no-store" };
   if (req.method !== "POST") return Response.json({ error: "Use POST." }, { status: 405, headers: none });
   const b: unknown = await req.json().catch(() => null);
   try {
-    return Response.json(await checkListing(env.DB, b && typeof b === "object" ? (b as Record<string, unknown>) : {}, storeReader(env, url.origin)), { headers: none });
+    return Response.json(await checkListing(env.DB, b && typeof b === "object" ? (b as Record<string, unknown>) : {}, storeReader(env, url.origin), (await listSetOf(env)).set), { headers: none });
   } catch (e) {
     if (e instanceof ListingError) return Response.json({ error: e.message }, { status: e.status, headers: none });
     throw e;
@@ -792,6 +793,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
   if (url.pathname === "/api/mine/alike") return caller ? Response.json(await alikePage(env, caller, (await mostOf(env, caller, Date.now())).most, (path, fallback) => json(env, url.origin, path, fallback)), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
   if (url.pathname === "/api/listing") return listing(req, url, env);
+  if (url.pathname === "/api/listing/set") return Response.json((await listSetOf(env)).set, { headers: { "Cache-Control": "no-store" } });
   if (url.pathname === "/api/name") return naming(req, url, env);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
   if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);

@@ -34,6 +34,9 @@ description: 命令面板、页面快捷键和左栏里的设置
 <!--on names-->
 | <kbd>G</kbd> <kbd>K</kbd> | 查名字 |
 <!--/on-->
+<!--on listing-->
+| <kbd>G</kbd> <kbd>B</kbd> | 上架检查 |
+<!--/on-->
 <!--on lists|search-->
 | <kbd>G</kbd> <kbd>X</kbd> | 插件 |
 <!--/on-->

@@ -38,9 +38,12 @@ The box on Following offers terms the scan already has readings of: some worth a
 <!--on listing-->
 ## Check a listing
 
-[Check a listing](/mine/check) takes a store link, or a draft you have not published: name, summary, languages and permissions. It compares them with up to {{listingOthers}} of the biggest extensions that have your term in their name or summary, and says where yours differs from most of them.
+[Check a listing](/mine/check) has two sides.
 
-What the store ranks by is not public, so this counts what others do and promises no place in the search. A draft is not kept.
+- **Before you submit.** Paste your `manifest.json`, and the description for the store page if you have one. The page goes through {{draftRules}} rules taken from Google's own pages: what Chrome does not accept, what the store refuses, and what can make the review longer. Each finding links the page it comes from and says when we read it. This happens in your browser, and neither text is sent to us. The page cannot see your code or pictures, so passing it does not mean the review will pass.
+- **In the store.** Paste the store link of an extension.
+
+Both can be compared with the biggest extensions that have your term in their name or summary, to see where yours differs from most of them: for example, how many of them ask for access to every site. For a draft only the term is sent. What the store ranks by is not public, so this counts what others do and promises no place in the search.
 <!--/on-->
 
 <!--on feed-->

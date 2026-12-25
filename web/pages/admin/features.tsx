@@ -11,11 +11,11 @@ import { BASE, data, load, send, show, title } from "../../lib/site";
 const WHAT: Partial<Record<Feature, string>> = {
   today: "The first page", check: "Judging one term now, also from the extension and MCP", term: "The full page of a term. The summary needs no login", terms: "Explore and Compare",
   extension: "The full page of an extension. The summary needs no login", compare: "Up to 5 extensions side by side", lists: "All extensions, new, gone and rising", reports: "Days, this week and scan log",
-  download: "A data file opened from a link", mcp: "Calls by AI apps", listing: "One extension or draft beside the biggest of its term", names: "Who already has a name, and whose brand is in it",
+  download: "A data file opened from a link", mcp: "Calls by AI apps", listing: "A manifest against the rules of the store, and an extension or draft beside the biggest of its term", names: "Who already has a name, and whose brand is in it",
 };
 /** The features with settings of their own, beside the switch and the number of uses. */
 const OWN: Partial<Record<Feature, [text: string, to: string][]>> = {
-  ports: [["Set the conditions", "/admin/ports"]], names: [["Set the conditions", "/admin/names"]], weekly: [["Set the sender and times", "/admin/mail?tab=weekly"]],
+  ports: [["Set the conditions", "/admin/ports"]], names: [["Set the conditions", "/admin/names"]], listing: [["Set the conditions", "/admin/listing"]], weekly: [["Set the sender and times", "/admin/mail?tab=weekly"]],
   mine: [["Set how many it holds", "/admin/limits"], ["Set what counts as a lookalike", "/admin/alike"]],
 };
 

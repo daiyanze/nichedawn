@@ -48,6 +48,9 @@ If you already have an idea of your own, type it into [Check an idea](/check). T
 <!--on names-->
 | Is my name taken? | [Check a name](/name) |
 <!--/on-->
+<!--on listing-->
+| Is my extension ready to submit? | [Check a listing](/mine/check) |
+<!--/on-->
 | Where do I launch my extension? | [Launch helper](/launch) |
 <!--on feed|download|mcp-->
 | How do I get the data out? | <!--on feed|download-->[Alerts<!--on download--> and data<!--/on-->](/export)<!--on mcp-->, <!--/on--><!--/on--><!--on mcp-->[Agent](/agent)<!--/on--> |

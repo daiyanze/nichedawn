@@ -18,6 +18,7 @@ import { readWaiting, startAdmin } from "./shell/admin";
 import { closedNote, loginInstead, overNote } from "./components/login";
 import { lostPage } from "./components/lost";
 import { useAt } from "../src/features";
+import { hostIn } from "../src/sitehost";
 import { homeOf } from "../src/switches";
 import { closedPage, me, over, ready, whenOver } from "./lib/me";
 import { startSponsor } from "./shell/sponsor";
@@ -71,7 +72,7 @@ function startPages() {
       place.value = p;
       // the pages for sponsors stand alone, without the rail (index.html says so before the first paint)
       document.documentElement.toggleAttribute("data-bare", BARE.test(p));
-      document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", stripBase((a as HTMLAnchorElement).pathname, BASE) === (p.startsWith("/day/") ? "/stats" : p.startsWith("/method/") ? "/method" : p.startsWith("/admin/mail/") ? "/admin/mail" : p === "/wins/new" ? "/wins" : p === "/dev" ? "/devs" : p === "/item" || p === "/compare" || p === "/store" ? "/items" : p)));
+      document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", stripBase((a as HTMLAnchorElement).pathname, BASE) === (p.startsWith("/day/") ? "/stats" : p.startsWith("/method/") ? "/method" : p.startsWith("/admin/mail/") ? "/admin/mail" : p === "/wins/new" ? "/wins" : p === "/dev" ? "/devs" : p === "/item" || p === "/sites" || p === "/compare" || p === "/store" ? "/items" : p)));
       rail.classList.remove("open");
       menu.setAttribute("aria-expanded", "false");
     },
@@ -207,6 +208,7 @@ startKeyboard({
   // what was typed, as a search: the idea checked now, or extensions by name
   palette: (raw) => (raw ? [
     ...(stopped("check") ? [] : [{ group: "Search", label: "Check the idea", tail: raw, run: () => move(`/check?t=${q(raw)}`) }]),
+    ...(stopped("sites") || !hostIn(raw) ? [] : [{ group: "Search", label: "Extensions made for", tail: hostIn(raw)!, run: () => move(`/sites?s=${q(hostIn(raw)!)}`) }]),
     ...(stopped("search") ? [] : [{ group: "Search", label: "Search extensions for", tail: raw, run: () => move(`/items?q=${q(raw)}`) }]),
   ] : []),
   terms: () => !stopped("term"),

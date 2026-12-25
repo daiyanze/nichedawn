@@ -1,0 +1,130 @@
+// Extensions by website: which sites an extension is made for, what the daily count writes, and what the page and the administrator get.
+import { Database } from "bun:sqlite";
+import { expect, test } from "bun:test";
+import { ITEMS_SCHEMA } from "../src/backfill";
+import { SITES } from "../src/config";
+import type { Db } from "../src/items";
+import type { AdminSites, SiteSet } from "../src/me";
+import { hostIn } from "../src/sitehost";
+import { above, readSite, siteFacts, type SiteAnswer, type SitesAnswer, type Suggested } from "../src/sites";
+import { readSiteSet } from "../src/siteset";
+import { askingPageSql, hostsOf, MARKS_SQL, sitesSql, tallySites, type Asking } from "../src/sitesmake";
+import { SCHEMA } from "../scripts/d1";
+import { zh } from "../web/shell/zh";
+import { site } from "./help/site";
+
+const NOW = Date.parse("2026-12-25"), first = SITES.first, id = (n: number) => [...String(n).padStart(32, "0")].map((c) => String.fromCharCode(97 + Number(c))).join("");
+const one = (n: number, hosts: string[], over: Partial<Asking> = {}): Asking => ({ id: id(n), name: `Ext ${n}`, users: n * 100, created: "2025-01-01", updated: "2026-12-01", publisher: `p${n}`, site: null, hosts: JSON.stringify(hosts), before: null, ...over });
+
+test("a website is found in whatever was typed", () => {
+  expect(["https://www.LinkedIn.com/in/x?y#z", "*://*.linkedin.com/*", "linkedin.com:443", " user@linkedin.com. "].map(hostIn)).toEqual(Array(4).fill("linkedin.com"));
+  expect(["linkedin", "", "a b.com", "<all_urls>", "'; DROP"].map(hostIn)).toEqual(Array(5).fill(null));
+  expect(above("mail.google.com")).toEqual(["mail.google.com", "google.com"]);
+});
+
+test("an extension for every site is made for none", () => {
+  for (const all of ["<all_urls>", "*://*/*", "https://*/*"]) expect(hostsOf(JSON.stringify(["https://x.com/*", all]))).toBeNull();
+  expect(hostsOf(JSON.stringify(["https://www.x.com/*", "*://x.com/a", "https://api.x.com/*", "file:///*"]))).toEqual(["x.com"]);
+  expect([hostsOf(null), hostsOf("nonsense"), hostsOf("[]")]).toEqual([[], [], []]);
+  const t = tallySites([one(1, ["<all_urls>"]), one(2, Array.from({ length: 11 }, (_, i) => `https://s${i}.com/*`)), one(3, ["https://x.com/*"])], 10, NOW);
+  expect([[...t.sites.keys()], t.read]).toEqual([["x.com"], 3]);
+});
+
+test("country addresses count with the main one, parts have a count of their own", () => {
+  const shop = ["https://www.shop.com/*", "https://www.shop.de/*", "https://www.shop.co.uk/*"], t = tallySites([one(1, shop), one(2, shop), one(3, ["https://mail.shop.com/*"]), one(4, ["https://mail.shop.com/*"]), one(5, ["https://mail.shop.com/*"], { created: "2026-12-01" }), one(6, ["https://other.de/*", "https://other.org/*"])], 10, NOW);
+  expect(Object.fromEntries(t.alias)).toEqual({ "shop.de": "shop.com", "shop.co.uk": "shop.com" });
+  expect(t.sites.get("shop.com")).toMatchObject({ n: 5, users: 1500, recent: 1, pubs: 5, own: false, topName: "Ext 5", parent: null, parts: [["mail.shop.com", 3]] });
+  expect(t.sites.get("mail.shop.com")).toMatchObject({ n: 3, parent: "shop.com" });
+  expect([...t.sites.keys()].filter((s) => s.startsWith("other"))).toEqual(["other.de", "other.org"]);
+  expect(tallySites([one(1, ["https://zoom.com/*"], { site: "zoom.com" })], 10, NOW).sites.get("zoom.com")!.own).toBe(true);
+});
+
+const run = (d: Database): Db => ({ prepare: (sql) => ({ bind: (...v) => ({ all: async <T>() => ({ results: d.query(sql).all(...(v as string[])) as T[] }) }) }) });
+const marks = (d: Database) => new Map((d.query(MARKS_SQL).all() as { site: string; mark: string }[]).map((r) => [r.site, r.mark]));
+
+test("the count goes into D1 in statements it takes, and only what changed is written", async () => {
+  const d = new Database(":memory:"), many = Array.from({ length: 900 }, (_, i) => one(i + 1, ["https://big.com/*"], { name: `It's "${"長".repeat(40)}" ${i}` })), all = [...many, one(1000, ["https://gone.com/*"]), one(1001, ["https://still.com/*"])];
+  const sql = sitesSql(tallySites(all, 10, NOW), new Map(), 1000, "2026-12-25");
+  expect(Math.max(...sql.map((s) => Buffer.byteLength(s)))).toBeLessThan(100_000);
+  for (const s of sql) d.exec(s);
+  const { items } = await readSite(run(d), "big.com");
+  expect([items.length, items[0]]).toEqual([900, { id: id(900), name: many[899].name!, users: 90_000, created: "2025-01-01", updated: "2026-12-01", gain: null }]);
+  const next = sitesSql(tallySites([...many.slice(0, 899), one(1001, ["https://still.com/*"])], 10, NOW), marks(d), 1000, "2026-12-26");
+  expect(next.join("\n")).not.toContain("still.com");
+  for (const s of next) d.exec(s);
+  expect([(await readSite(run(d), "big.com")).items.length, (await readSite(run(d), "gone.com")).row]).toEqual([899, null]);
+  expect(sitesSql(tallySites([...many.slice(0, 899), one(1001, ["https://still.com/*"])], 10, NOW), marks(d), 1000, "2026-12-26")).toHaveLength(2);
+});
+
+test("the manifests are read a page at a time, without the ones that left", () => {
+  const d = new Database(":memory:"); d.exec(SCHEMA + ITEMS_SCHEMA);
+  for (const n of [1, 2, 3]) { d.query("INSERT INTO items (id, name, users, read) VALUES (?, 'X', 200, '2026-12-24')").run(id(n)); d.query("INSERT INTO details (id, perms, hosts, read) VALUES (?, '[]', ?, '2026-12-24')").run(id(n), JSON.stringify(n === 3 ? ["https://x.com/*", "<all_urls>"] : ["https://x.com/*"])); }
+  for (const [n, day, u] of [[1, "2026-11-01", 90], [1, "2026-11-20", 100], [1, "2026-12-24", 200], [2, "2026-12-24", 200]] as const) d.query("INSERT INTO users VALUES (?, ?, ?)").run(id(n), day, u);
+  const page = (after: string, limit: number) => d.query(askingPageSql(after, "2026-11-25", limit)).all() as Asking[];
+  expect(page("", 2).map((x) => [x.id, x.before])).toEqual([[id(1), 100], [id(2), null]]);
+  expect(page(id(2), 2).map((x) => x.hosts)).toEqual(['["<all_urls>"]']);
+  d.exec(`INSERT INTO items_gone (id, day) VALUES ('${id(2)}', '2026-12-25')`);
+  expect(page("", 9).map((x) => x.id)).toEqual([id(1), id(3)]);
+});
+
+test("the numbers of a site", () => {
+  const items = [1000, 400, 300, 200, 100, 50, 50].map((users, i) => ({ id: id(i), name: `E${i}`, users, gain: [null, 0, 15, 5, 40, null, null][i], created: i > 4 ? "2026-12-01" : "2020-01-01", updated: "2025-12-01" }));
+  const f = siteFacts({ site: "x.com", parent: null, parts: null }, items, first, NOW);
+  // 15 of 285 is 5%, 5 users are too few to say
+  expect(f).toMatchObject({ n: 7, users: 2100, recent: 2, again: 4, growing: 2, share: [1000, 1000, 100], stale: 389 });
+  expect(siteFacts({ site: "x.com", parent: null, parts: null }, items, { ...first, stale: 390 }, NOW).stale).toBeNull();
+});
+
+/** A site whose store has 100 extensions, `read` of them read. busy.com has 12 of them, open.com 2 of two publishers, own.com its own, and cdn.net is left out. */
+async function start(read: number) {
+  const d = new Database(":memory:"); d.exec(ITEMS_SCHEMA);
+  const items = [...Array.from({ length: 12 }, (_, i) => one(i + 1, ["https://busy.com/*"], { users: 5000 })), one(20, ["https://open.com/*", "https://cdn.net/*"], { users: 90_000, updated: "2024-01-01" }), one(21, ["https://open.com/*", "https://cdn.net/*"], { users: 10_000 }), one(22, ["https://own.com/*"], { users: 70_000, site: "own.com" }), one(23, ["https://own.com/*"])];
+  const t = tallySites(items, 10); t.read = read;
+  for (const s of sitesSql(t, new Map(), 100, "2026-12-25")) d.exec(s);
+  (globalThis as { caches?: unknown }).caches = { default: { match: async () => undefined, put: async () => {} } };
+  const s = site({ DB: run(d) }), ann = s.browser(), boss = s.browser();
+  await ann.byCode("ann@x.test"); await boss.byCode("boss@x.test");
+  return { d, ann, boss, out: s.browser() };
+}
+const skip = [...first.skip, "cdn.net"];
+
+test("until enough is read, the list of open websites stays closed", async () => {
+  const { ann, boss, out } = await start(94);
+  await boss.ask("/api/admin/sites", { body: { ...first, skip } });
+  const a = await ann.json<SitesAnswer>("/api/sites?view=few");
+  expect([a.view, a.coverage, a.rows.map((r) => r.site)]).toEqual(["used", { read: 94, store: 100, day: "2026-12-25", ready: false, at: 95 }, ["open.com", "own.com", "busy.com"]]);
+  expect((await out.ask("/api/sites")).status).toBe(401);
+});
+
+test("one website, the lists, and what an administrator sets", async () => {
+  const { d, ann, boss } = await start(95), AT = "/api/admin/sites", few = async () => (await ann.json<SitesAnswer>("/api/sites?view=few")).rows.map((r) => r.site);
+  expect((await ann.ask(AT)).status).toBeGreaterThanOrEqual(403);
+  expect(await boss.json<AdminSites>(AT)).toMatchObject({ set: first, at: null, count: 2, read: 95, store: 100 });
+  const set: SiteSet = { ...first, skip };
+  expect(await boss.json<AdminSites>(`${AT}-try`, { body: { ...set, most: 12 } })).toMatchObject({ count: 2 });
+  expect(await boss.json<AdminSites>(AT, { body: set })).toMatchObject({ set, at: expect.any(Number), count: 1 });
+  expect(await few()).toEqual(["open.com"]);
+  const got = await ann.json<SiteAnswer>("/api/sites?s=https%3A%2F%2Fwww.open.com%2Fjobs");
+  expect(got).toMatchObject({ asked: "open.com", total: 2, facts: { site: "open.com", n: 2, users: 100_000, share: [90_000, 10_000, 0] } });
+  expect(got.facts!.stale).toBeGreaterThan(365);
+  expect((await ann.json<SiteAnswer>("/api/sites?s=open")).facts!.site).toBe("open.com");
+  expect(await ann.json<SiteAnswer>("/api/sites?s=open.xyz")).toMatchObject({ facts: null, rows: [], near: [{ site: "open.com", n: 2 }] });
+  expect(await ann.json<Suggested[]>("/api/sites/like?q=o")).toEqual([]);
+  expect((await ann.json<Suggested[]>("/api/sites/like?q=cdn")).length + (await ann.json<Suggested[]>("/api/sites/like?q=cdn.net")).length).toBe(1);
+  // taken off at its publisher's wish: gone at once, before the next count
+  d.exec(`CREATE TABLE IF NOT EXISTS removed (id TEXT PRIMARY KEY); INSERT INTO removed (id) VALUES ('${id(20)}')`);
+  expect((await ann.json<SiteAnswer>("/api/sites?s=open.com")).rows.map((r) => r.id)).toEqual([id(21)]);
+  expect((await ann.json<SitesAnswer>("/api/sites")).rows.find((r) => r.site === "open.com")).toMatchObject({ top: "", topName: "" });
+});
+
+test("a list is 25 to a page", async () => {
+  const { ann, d } = await start(95);
+  for (const s of sitesSql(tallySites(Array.from({ length: 60 }, (_, i) => one(i + 1, ["https://many.com/*"])), 10), marks(d), 100, "2026-12-25")) d.exec(s);
+  const a = await ann.json<SiteAnswer>("/api/sites?s=many.com&page=2");
+  expect([a.rows.length, a.total]).toEqual([10, 60]);
+});
+
+test("conditions that make no sense are refused, in both languages", () => {
+  expect(readSiteSet({ ...first, skip: ["https://www.A.com/x", "a.com", ""] })).toEqual({ ...first, skip: ["a.com"] });
+  for (const bad of [null, { ...first, users: 999 }, { ...first, ready: 101 }, { ...first, wide: 1.5 }, { ...first, skip: ["nonsense"] }, { ...first, skip: "a.com" }]) { const said = readSiteSet(bad); expect(typeof said).toBe("string"); expect(zh(said as string)).toMatch(/[一-龥]/); }
+});

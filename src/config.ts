@@ -1,6 +1,6 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
 import { FEATURES } from "./features";
-import type { Caps, Feature, Limit, Limits, AlikeSet, FewSet, ListSet, NameSet, PortSet, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices, RereadSet } from "./me";
+import type { Caps, Feature, Limit, Limits, AlikeSet, FewSet, ListSet, NameSet, PortSet, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices, RereadSet, SiteSet } from "./me";
 
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
@@ -218,7 +218,7 @@ export const LOGIN = {
 const DATA = { visitor: 0, member: 5, pro: 100 }, PAGES = (member: number) => ({ visitor: 0, member, pro: 300 }), READ = { visitor: 0, member: null, pro: null };
 export const LIMITS = {
   first: {
-    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: PAGES(4), extension: READ, compare: DATA, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, names: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: PAGES(5), publisher: PAGES(4), ports: PAGES(2), signals: PAGES(3),
+    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: PAGES(4), extension: READ, compare: DATA, mine: READ, sites: PAGES(4), listing: { visitor: 0, member: 3, pro: 30 }, names: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: PAGES(5), publisher: PAGES(4), ports: PAGES(2), signals: PAGES(3),
     reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, weekly: { visitor: 0, member: null, pro: null }, download: { visitor: 0, member: 0, pro: 1 }, mcp: { visitor: 0, member: 5, pro: 150 },
   } as Record<Feature, Limits>,
   // stopped for everybody until the administrator starts them (switches.ts)
@@ -344,6 +344,26 @@ export const FEW = {
   first: { on: true, users: 10_000, share: 5, others: 30 } as FewSet,
   floor: { users: 1000, share: 1, others: 10 },
   top: { users: 100_000_000, share: 20, others: 500 },
+};
+
+/**
+ * Extensions by website (sites.ts, sitesmake.ts). first: until an administrator saves others (siteset.ts, /app/admin/sites). users, most: Few extensions lists a site
+ * whose extensions have so many users together and are so many at most. ready: percent of the store that has to be read before that list opens. stale: days
+ * without an update that are said of the biggest. grow: percent gained in growDays that counts as growing, with growUsers at least. wide: an extension that
+ * names more sites than this is made for none of them (coupon finders, download helpers). skip: what extensions talk to, not what people visit.
+ * publishers: a site one publisher alone asks for is mostly its own server. parts, partLeast: subdomains shown, and how many extensions ask for one of them.
+ * bytes: of one packed row, as D1 takes 100,000 in a statement.
+ */
+export const SITES = {
+  growDays: 30, growUsers: 10, publishers: 2, parts: 6, partLeast: 3, suggest: 8, perPage: 5000, bytes: 60_000,
+  first: {
+    users: 10_000, most: 10, ready: 95, stale: 365, grow: 5, wide: 10,
+    skip: ["googleapis.com", "gstatic.com", "googleusercontent.com", "google-analytics.com", "googletagmanager.com", "doubleclick.net", "firebaseio.com", "firebaseapp.com", "cloudfunctions.net", "run.app",
+      "amazonaws.com", "cloudfront.net", "cloudflare.com", "workers.dev", "jsdelivr.net", "ytimg.com", "ggpht.com", "googlevideo.com", "youtube-nocookie.com", "fbcdn.net", "cdninstagram.com", "twimg.com", "ttvnw.net", "jtvnw.net", "twitchcdn.net", "ext-twitch.tv", "live-video.net", "media-amazon.com", "licdn.com", "tiktokcdn.com", "akamaihd.net", "com.be", "unpkg.com", "sentry.io", "mixpanel.com", "amplitude.com", "posthog.com", "supabase.co", "herokuapp.com", "azurewebsites.net",
+      "windows.net", "microsoftonline.com", "stripe.com", "paypal.com", "auth0.com", "gumroad.com", "lemonsqueezy.com", "extensionpay.com", "exchangerate-api.com"],
+  } as SiteSet,
+  floor: { users: 1000, most: 1, ready: 1, stale: 30, grow: 1, wide: 1 },
+  top: { users: 100_000_000, most: 100, ready: 100, stale: 3650, grow: 1000, wide: 100, lines: 500, letters: 100 },
 };
 
 export const REQUESTS = {

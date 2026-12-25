@@ -28,10 +28,13 @@ function schedule(): void {
   chrome.alarms.create(ALARM, { when: nextRefresh(Date.now(), REFRESH_UTC), periodInMinutes: 24 * 60 });
 }
 
-chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
-chrome.runtime.onInstalled.addListener(() => { schedule(); void refreshBadge(); });
-chrome.runtime.onStartup.addListener(async () => {
-  if (!(await chrome.alarms.get(ALARM))) schedule();
-  void refreshBadge();
+// a click handled here, not by Chrome, is what gives the panel the address of the tab (activeTab)
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
+chrome.action.onClicked.addListener((tab) => {
+  void chrome.sidePanel.open({ windowId: tab.windowId });
+  void chrome.runtime.sendMessage("icon").catch(() => {});
 });
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === ALARM) void refreshBadge(); });
+chrome.runtime.onInstalled.addListener(() => { /* the preview asks the site for nothing */ });
+chrome.runtime.onStartup.addListener(async () => {
+});
+void [schedule, refreshBadge];

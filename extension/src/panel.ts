@@ -16,6 +16,8 @@ import { SampleData } from "./sample";
 import { compare, readInstalled, type Found, type Installed, type Report } from "./installed";
 import { days, langOf, mineRest, termCount, windowLeft, num, pct, siteText, statusLabel, users, verdictLabel, WORDS, type Lang } from "./i18n";
 import type { Reading } from "./model";
+import { compact, siteOf, sitesFile, sitesPage, type SiteRow } from "./sites";
+import type { SiteFacts } from "../../src/sites";
 import { tokenIn, TokenStore } from "./token";
 import { cleanWords, placeOf, type Place } from "./url";
 import { buildBrief, conclusion, itemUrl, termUrl } from "./words";
@@ -44,7 +46,7 @@ function memory(): Area {
 const area: Area = INSTALLED ? chrome.storage.local : memory();
 const cache = new DayCache(area);
 /** On the site's landing page (?sample): made-up keywords, said to be, and no links to pages they do not have. */
-const SAMPLE = !INSTALLED && new URLSearchParams(location.search).has("sample");
+const SAMPLE = INSTALLED || new URLSearchParams(location.search).has("sample");
 const data: Pick<Data, "lookup" | "live" | "trend" | "today"> = SAMPLE ? new SampleData("sample.json") : new Data(cache);
 const mine = new TokenStore(area);
 api.useToken(() => mine.get());
@@ -74,7 +76,7 @@ const VERDICT_CLASS: Record<VerdictKind, string> = { GO: "go", WATCH: "watch", S
 const verdictChip = (v: VerdictKind) => h("span", { class: `chip v-${VERDICT_CLASS[v] ?? "skip"}` }, h("i", { "aria-hidden": "true" }), verdictLabel(v, L));
 
 /** What the panel shows, and why: the tab's address, or a term typed in the box. */
-type View = { screen: "term"; term: string; typed: boolean } | { screen: "unreadable"; typed: string } | { screen: "today" } | { screen: "installed" };
+type View = { screen: "term"; term: string; typed: boolean } | { screen: "unreadable"; typed: string } | { screen: "today" } | { screen: "installed" } | { screen: "site"; site: string };
 let view: View = { screen: "today" };
 /** bumped on every new view, so an answer for an old one is dropped */
 let seq = 0;
@@ -82,7 +84,7 @@ let seq = 0;
 function header(back: boolean): HTMLElement {
   return h("header", {},
     h("span", { class: "brand" }, svg(MARK), W.brand, SAMPLE && h("span", { class: "sample sub" }, W.sample)),
-    back ? h("button", { class: "back", type: "button", click: () => show({ screen: "today" }) }, icon("left"), W.back)
+    back ? h("button", { class: "back", type: "button", click: () => show({ screen: "today" }) }, icon("left"), view.screen === "site" && way === "A" ? T.sites : W.back)
       // the site's copy of the panel has no extensions to read
       : INSTALLED && view.screen === "today" && h("button", { class: "back way", type: "button", click: () => show({ screen: "installed" }) }, W.mine));
 }
@@ -294,9 +296,10 @@ function todayView(list: { day: string | null; n: number; terms: NewTerm[] }): H
 }
 
 function searchBox(): HTMLElement {
-  const input = h("input", { type: "search", placeholder: W.searchHint, "aria-label": W.search, autocomplete: "off", spellcheck: "false", "aria-keyshortcuts": "/" }) as HTMLInputElement;
+  const input = h("input", { type: "search", placeholder: way === "C" ? T.anyHint : W.searchHint, "aria-label": W.search, autocomplete: "off", spellcheck: "false", "aria-keyshortcuts": "/" }) as HTMLInputElement;
   input.addEventListener("keydown", (e) => {
     if ((e as KeyboardEvent).key !== "Enter" || (e as KeyboardEvent).isComposing) return;
+    if (way === "C" && /^\S+\.\S+$/.test(input.value.trim())) return void show({ screen: "site", site: input.value.trim() });
     const term = cleanWords(input.value);
     if (term) show({ screen: "term", term, typed: true });
     else if (input.value.trim()) show({ screen: "unreadable", typed: input.value.trim() });
@@ -304,11 +307,52 @@ function searchBox(): HTMLElement {
   return h("div", { class: "search" }, icon("search"), input, h("kbd", { "aria-hidden": "true" }, "/"));
 }
 
-/** Under the box: the site's page of extensions by website. The panel does not know which website the tab shows, so it is chosen there. */
-const sitesLink = () => (SAMPLE ? null : h("nav", { class: "more" }, out(`${SITE}/app/sites`, icon("globe"), h("span", {}, W.sites), icon("external"))));
+// ---------------------------------------------------------------- the preview of three ways to show extensions by website
+
+type Way = "A" | "B" | "C";
+let way: Way = "A", tab: "terms" | "sites" = "sites";
+const T = L === "zh"
+  ? { terms: "关键词", sites: "网站", siteHint: "输入一个网站", anyHint: "关键词或网站", most: "用户最多的网站", users: "用户", n: "插件", share: "最大占比", recent: "90 天内新增", growing: "在增长", updated: "最大的上次更新", top: "最大", next: "第 2 到 5 名", rest: "其余", full: "看完整数据", now: "当前网站", none: "样本里没有这个网站的插件", ask: "点浏览器工具栏上的 Nichedawn 图标，看这个网站的插件", count: (n: number) => `${num(n, L)} 个插件`, A: "A 标签", B: "B 当前网站", C: "C 搜索框", sample: "预览方案" }
+  : { terms: "Terms", sites: "Websites", siteHint: "Type a website", anyHint: "A term or a website", most: "Most users", users: "Users", n: "Extensions", share: "Biggest", recent: "New in 90 days", growing: "Growing", updated: "Biggest updated", top: "Biggest", next: "Next 4", rest: "Others", full: "See everything", now: "This website", none: "The sample has no extension for this website", ask: "Click the Nichedawn icon in the toolbar to see this website", count: (n: number) => `${num(n, L)} ${n === 1 ? "extension" : "extensions"}`, A: "A Tabs", B: "B This website", C: "C One box", sample: "Preview" };
+
+function siteCard(site: string, f: SiteFacts | null): HTMLElement {
+  if (!f) return h("section", { class: "site" }, h("h1", { translate: "no" }, site), h("p", { class: "sub" }, T.none));
+  const pc = f.share.map((v) => (f.users ? Math.round((v / f.users) * 100) : 0)), old = f.top.updated ? Math.floor((Date.now() - Date.parse(f.top.updated)) / 864e5) : null;
+  const key = [T.top, T.next, T.rest].map((t, i) => (f.share[i] || !i ? h("span", {}, h("i", { class: `p${i}` }), `${t} ${pc[i]}%`) : null));
+  const fact = (v: Kid, t: string) => h("div", {}, h("dt", {}, t), h("dd", {}, v));
+  return h("section", { class: "site" },
+    h("div", { class: "hrow" }, h("h1", { translate: "no" }, f.site), h("span", { class: "sub num" }, T.count(f.n))),
+    h("div", { class: "split", "aria-hidden": "true" }, ...f.share.map((v, i) => (v || !i ? h("i", { class: `p${i}`, style: `flex-grow:${Math.max(v, 1)}` }) : null))),
+    h("div", { class: "skey" }, ...key),
+    h("dl", { class: "sfacts" }, fact(num(f.recent, L), T.recent), fact(num(f.growing, L), T.growing), fact(old === null ? "–" : days(old, L), T.updated)),
+    h("div", { class: "acts" }, h("a", { class: "btn", href: sitesPage(f.site), target: "_blank", rel: "noopener" }, T.full, icon("external"))));
+}
+const siteList = (rows: SiteRow[]) => h("section", { class: "today sites" },
+  h("div", { class: "cols", "aria-hidden": "true" }, h("span", {}, T.most), h("span", {}, T.users), h("span", {}, T.n), h("span", {}, T.share)),
+  h("ul", { class: "terms" }, ...rows.map((r) => h("li", {}, h("button", { type: "button", click: () => show({ screen: "site", site: r.site }) },
+    h("span", { class: "t", translate: "no" }, r.site), h("span", { class: "c" }, compact(r.users)), h("span", { class: "c" }, num(r.n, L)),
+    h("span", { class: "mini", title: `${r.share}%` }, h("i", { style: `width:${r.share}%` })))))));
+function siteBox(value = ""): HTMLElement {
+  const input = h("input", { type: "search", placeholder: T.siteHint, "aria-label": T.siteHint, autocomplete: "off", spellcheck: "false", value }) as HTMLInputElement;
+  input.addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === "Enter" && !(e as KeyboardEvent).isComposing && input.value.trim()) void show({ screen: "site", site: input.value.trim() }); });
+  return h("div", { class: "search" }, icon("globe"), input, h("kbd", { "aria-hidden": "true" }, "/"));
+}
+const tabs = () => h("div", { class: "ptabs", role: "tablist" }, ...(["terms", "sites"] as const).map((t) => h("button", { type: "button", role: "tab", "aria-selected": String(t === tab), click: () => { tab = t; void show({ screen: "today" }); } }, T[t])));
+const switcher = () => h("footer", { class: "pswitch" }, h("span", { class: "sub" }, T.sample), h("div", {}, ...(["A", "B", "C"] as const).map((k) => h("button", { type: "button", "aria-pressed": String(k === way), click: () => { way = k; void chrome.storage?.local.set({ way }); void show({ screen: "today" }); } }, T[k]))));
+
+/** The website of the tab, when Chrome tells it: after a click on the toolbar icon, until the tab leaves that website. */
+async function siteNow(): Promise<string | null> {
+  const win = await chrome.windows.getCurrent(), [t] = await chrome.tabs.query({ active: true, windowId: win.id });
+  return t?.url && /^https?:/.test(t.url) ? new URL(t.url).hostname.replace(/^www\./, "") : null;
+}
+let shown: string | null = null;
+async function nowSection(): Promise<HTMLElement> {
+  const site = shown = await siteNow();
+  return h("div", { class: "now" }, h("h2", {}, T.now), site ? siteCard(site, siteOf(await sitesFile(), site)) : h("p", { class: "ask" }, icon("globe"), h("span", {}, T.ask)));
+}
 
 function paint(back: boolean, ...body: Kid[]): void {
-  root.replaceChildren(header(back), ...body.filter((x): x is Node | string => !!x));
+  root.replaceChildren(header(back), ...body.filter((x): x is Node | string => !!x), switcher());
 }
 
 async function show(v: View): Promise<void> {
@@ -317,8 +361,18 @@ async function show(v: View): Promise<void> {
   const back = v.screen !== "today" && (v.screen !== "term" || v.typed);
   if (v.screen === "unreadable") return paint(back, h("article", { class: "reading" }, h("div", { class: "head" }, h("h1", {}, v.typed), h("p", { class: "sub" }, W.unreadable))));
   if (v.screen === "installed") return paint(back, mineView());
+  if (v.screen === "site") {
+    const f = siteOf(await sitesFile(), v.site);
+    if (n === seq) paint(true, way === "A" ? tabs() : null, way === "A" ? siteBox(v.site) : searchBox(), siteCard(v.site, f));
+    return;
+  }
+  if (v.screen === "today" && way === "A" && tab === "sites") {
+    const { board } = await sitesFile();
+    if (n === seq) paint(false, tabs(), siteBox(), siteList(board));
+    return;
+  }
   if (v.screen === "today") {
-    const box = h("div", {}, searchBox(), sitesLink());
+    const box = h("div", { class: "pbox" }, way === "A" ? tabs() : null, searchBox(), way === "B" ? await nowSection() : null);
     paint(false, box, state("loading"));
     try {
       const list = await data.today();
@@ -352,11 +406,15 @@ function follow(p: Place): void {
     void show({ screen: "term", term: p.term, typed: false });
   } else if (p.kind === "search-unreadable") void show({ screen: "unreadable", typed: p.typed });
   // the report stays while the person goes through Chrome's pages of those extensions
-  else if (view.screen !== "today" && view.screen !== "installed") void show({ screen: "today" });
+  else if (way === "B") void siteNow().then((site) => { if (site !== shown && view.screen !== "installed") void show({ screen: "today" }); });
+  else if (view.screen !== "today" && view.screen !== "installed" && view.screen !== "site") void show({ screen: "today" });
 }
 
 async function start(): Promise<void> {
   void cache.prune();
+  way = ((await chrome.storage?.local.get("way"))?.way as Way) ?? "A";
+  // the icon was clicked: Chrome now tells the website of this tab
+  chrome.runtime?.onMessage.addListener((m) => { if (m === "icon" && way === "B") void show({ screen: "today" }); });
   const preview = new URLSearchParams(location.search).get("url");
   if (preview !== null) {
     view = { screen: "term", term: "", typed: false }; // so the first follow always paints
@@ -375,4 +433,5 @@ async function start(): Promise<void> {
   addEventListener("online", () => { if (root.querySelector(".state.offline")) void show(view); });
 }
 
+// the box of any screen
 void start();

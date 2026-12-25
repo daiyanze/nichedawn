@@ -10,6 +10,7 @@ import type { SiteItem } from "../../src/sites";
 import { ic, type IconName } from "../../web/components/icons";
 import * as api from "./api";
 import { ApiError } from "./api";
+import { DayCache } from "./cache";
 import { SITE } from "./config";
 import { ago, compact, langOf, num, SITE_WORDS, WORDS } from "./i18n";
 import { TokenStore } from "./token";
@@ -17,14 +18,14 @@ import { itemUrl } from "./words";
 
 const L = langOf(chrome.i18n.getUILanguage()), W = SITE_WORDS[L], C = WORDS[L];
 document.documentElement.lang = L === "zh" ? "zh-Hans" : "en";
-const mine = new TokenStore(chrome.storage.local);
+const mine = new TokenStore(chrome.storage.local), cache = new DayCache(chrome.storage.local);
 api.useToken(() => mine.get());
 
 const root = document.getElementById("app")!, HERE = new URLSearchParams(location.search).get("site") ?? "";
 type Tab = "top" | "chances" | "news";
 /** An extension of any of the lists, with what that list knows about it. */
 type Row = Pick<SiteItem, "id" | "name" | "users"> & Partial<SiteItem> & Partial<Chance>;
-let asked = HERE, tab: Tab | null = null, seq = 0;
+let asked = HERE, tab: Tab | null = null, seq = 0, icons: Record<string, string> = {};
 
 type Kid = Node | string | number | false | null | undefined;
 function h(tag: string, attrs: Record<string, string | ((e: Event) => void)> = {}, ...kids: Kid[]): HTMLElement {
@@ -52,7 +53,8 @@ function box(): HTMLElement {
 }
 
 function logo(id: string): HTMLElement {
-  const img = h("img", { class: "logo", src: `${SITE}/icon/${id}?s=64`, alt: "", loading: "lazy" });
+  if (!icons[id]) return h("span", { class: "logo blank" });
+  const img = h("img", { class: "logo", src: `${icons[id]}=s64`, alt: "", loading: "lazy" });
   img.addEventListener("error", () => img.replaceWith(h("span", { class: "logo blank" })));
   return img;
 }
@@ -110,12 +112,22 @@ function one(x: Row, p: SitePanel): void {
   scrollTo(0, 0);
 }
 
+/** What the site says about a website. The numbers change once a day, so it is asked once a day. */
+async function read(site: string): Promise<SitePanel> {
+  const had = await cache.get<SitePanel>(`site:${site}`);
+  if (had) return had;
+  const p = await api.here(site);
+  // before the first count there is nothing worth keeping
+  if (p.coverage.day) await cache.set(`site:${site}`, p);
+  return p;
+}
+
 async function show(): Promise<void> {
   const n = ++seq;
   root.replaceChildren(header(), box(), h("div", { class: "skel", role: "status", "aria-label": C.loading }, h("i"), h("i"), h("i")));
   try {
-    const p = await api.here(asked);
-    if (n === seq) paint(p);
+    const p = await read(asked);
+    if (n === seq) { icons = p.icons ?? {}; paint(p); }
   } catch (e) {
     if (n !== seq) return;
     const kind = e instanceof ApiError ? e.kind : "error", say = { offline: C.offline, login: W.login, busy: C.busyApi, spent: C.spent, stopped: C.stopped, error: C.error }[kind];
@@ -125,4 +137,5 @@ async function show(): Promise<void> {
 }
 
 window.addEventListener("keydown", (e: KeyboardEvent) => { if (e.key === "Escape" && !e.isComposing) shut(); });
+void cache.prune();
 void show();

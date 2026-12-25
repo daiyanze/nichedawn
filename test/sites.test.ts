@@ -150,8 +150,11 @@ test("the extension is told about the website a person is on, without a login", 
   }
   d.query("INSERT INTO items (id, name, users, rating, ratings) VALUES (?, 'x', 10000, 2.5, 40)").run(id(21));
   for (const s of goneSql(goneSites(d.query(leftSql("2026-09-26")).all() as Left[], new Map()))) d.exec(s);
+  d.query("INSERT INTO icons (id, url) VALUES (?, 'https://lh3.googleusercontent.com/x'), (?, 'https://lh3.googleusercontent.com/y')").run(id(21), id(1));
   const got = await out.json<SitePanel>("/api/sites/here?s=https%3A%2F%2Fwww.open.com%2Fjobs");
   expect(got).toMatchObject({ asked: "open.com", facts: { n: 2 }, more: 0, coverage: { ready: false } });
+  // only of the ones it shows
+  expect(got.icons).toEqual({ [id(21)]: "https://lh3.googleusercontent.com/x" });
   expect(got.chances.map((c) => [c.name, !!c.gone, !!c.stale, c.rating])).toEqual([["Ext 20", false, true, null], ["Ext 21", false, false, 2.5], ["It's gone", true, false, null]]);
   expect((await out.ask("/api/sites?s=open.com")).status).toBe(401);
   expect(await out.json<SitePanel>("/api/sites/here?s=nobody.org")).toMatchObject({ facts: null, top: [], chances: [], news: { fresh: [], rising: [] } });

@@ -4,7 +4,7 @@
  * ones that left the store, which the daily job keeps in `site_gone` (sitesmake.ts).
  */
 import { GAP, SITES } from "./config";
-import type { Db } from "./items";
+import { missingTable, type Db } from "./items";
 import type { SiteSet } from "./me";
 import { recentSince } from "./namecounts";
 import { hostIn } from "./sitehost";
@@ -13,7 +13,9 @@ import { daysTo, removedIds, siteFacts, type Coverage, type SiteFacts, type Site
 /** An extension many people use that can be replaced, and why: gone since a day, days without an update, or a low rating. At least one is there. */
 export interface Chance { id: string; name: string; users: number; gone: string | null; stale: number | null; rating: number | null; ratings: number | null }
 export interface SiteNews { fresh: SiteItem[]; rising: SiteItem[] }
-export interface SitePanel { asked: string; facts: SiteFacts | null; top: SiteItem[]; chances: Chance[]; more: number; news: SiteNews; coverage: Coverage }
+export interface SitePanel { asked: string; facts: SiteFacts | null; top: SiteItem[]; chances: Chance[]; more: number; news: SiteNews; coverage: Coverage;
+  /** Where the icons of all of them are, by id: the panel takes them from Google itself, not one by one through /icon/. */
+  icons?: Record<string, string> }
 export interface Rated { id: string; rating: number | null; ratings: number | null }
 export interface GoneItem { id: string; name: string; users: number; day: string }
 
@@ -29,6 +31,18 @@ export async function readExtra(db: Db, { row, items }: SiteWhole): Promise<Site
     rows<GoneItem>(db, "SELECT id, name, users, day FROM site_gone WHERE site = ? ORDER BY users DESC", row.site), removedIds(db),
   ]);
   return { rated, gone: gone.filter((x) => !off.has(x.id)) };
+}
+
+/** The addresses of the icons that a panel shows. */
+export async function readIcons(db: Db, p: SitePanel): Promise<Record<string, string>> {
+  const ids = [...new Set([...p.top, ...p.chances, ...p.news.fresh, ...p.news.rising].map((x) => x.id))];
+  if (!ids.length) return {};
+  try {
+    return Object.fromEntries((await rows<{ id: string; url: string }>(db, `SELECT id, url FROM icons WHERE id IN (${ids.map(() => "?").join(",")}) AND url IS NOT NULL`, ...ids)).map((r) => [r.id, r.url]));
+  } catch (e) {
+    if (missingTable(e)) return {};
+    throw e;
+  }
 }
 
 export function chancesOf(items: SiteItem[], { rated, gone }: SiteExtra, set: Pick<SiteSet, "stale">, now = Date.now()): Chance[] {

@@ -55,7 +55,7 @@ All from the public site in `src/config.ts` (`SITE`), the same files and answers
 | the extensions made for a website | `/api/sites/here?s=` |
 | a term no scan checked | `/api/check?term=` (limited to 10 a minute; a 429 shows "Try again later") |
 
-Each term's answer is kept in `chrome.storage.local` until the end of the local day. The badge is
+Each term's and each website's answer is kept in `chrome.storage.local` until the end of the local day. The badge is
 refreshed by `chrome.alarms` once a day at 23:30 UTC (08:30 JST, after the daily deploy), at browser start
 and on install.
 

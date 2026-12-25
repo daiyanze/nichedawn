@@ -1,4 +1,4 @@
-/** The foot of the rail: who is logged in, a link to the account page and what is left today; or the way to log in. Whoever has no Pro is led to the prices while it is sold. Empty while accounts are off. An administrator also gets a link to the admin pages in the footer, and everybody one to the prices while Pro is sold. */
+/** The foot of the rail: who is logged in, a link to the account page and what is left today; or the way to log in. Whoever has no Pro is led to the prices while it is sold. Empty while accounts are off. An administrator also gets a link to the admin pages in the footer, and everybody one to the prices while Pro is sold and one to the page for sponsors while it is open to them. */
 import { effect, Html, render } from "../../lean";
 import { ic } from "../components/icons";
 import { RailLeft } from "../components/uses";
@@ -12,7 +12,9 @@ export function startAccount(at: HTMLElement, footer: HTMLElement) {
   // added only for an administrator: nobody else is to learn from the page that there is an admin
   const admin = (<a href={`${BASE}/admin`}>Admin</a>) as HTMLElement;
   const prices = (<a href="/pricing">Pricing</a>) as HTMLElement;
+  const sponsor = (<a href={`${BASE}/sponsor`}>Sponsor us</a>) as HTMLElement;
   effect(() => { if (me.value.selling) footer.insertBefore(prices, footer.children[1]); else prices.remove(); });
+  effect(() => { if (me.value.sponsoring) footer.querySelector('[href^="/blog"]')!.after(sponsor); else sponsor.remove(); });
   effect(() => { if (me.value.user?.admin) footer.append(admin); else admin.remove(); });
   render(at, () => <>{() => {
     const { login, user } = me.value;

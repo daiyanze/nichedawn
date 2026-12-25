@@ -54,20 +54,22 @@ The landing page is at `/`; every page of the app lives under `/app`, with Today
 - **Prototype prompt.** One button on every brief copies a prompt for a coding agent (Claude Code, Cursor, …) with the term, the rivals and the limits that keep a new extension reviewable.
 - **Wins** at `/app/wins`. Extensions people built from a term found here, sent in by their authors and looked at by an administrator before they are shown, with their users day by day. Open to everybody.
 - **Launch helper** at `/app/launch`. Where to tell people about a new extension, the rules of each place with the day they were read, and a prompt for an AI of your own that helps with the text. It runs in the browser: nothing typed there is sent, and the site calls no AI. The places are a list in [`src/launch.ts`](src/launch.ts). Open to everybody; another page can fill it in with `?name=&words=&term=&link=&site=`.
+- **Name check** at `/app/name`. Type the name you want: the extensions in the Chrome and Firefox stores with the same name or one close to it, and whether it carries somebody's brand ([`src/naming.ts`](src/naming.ts)). It reads the scan's own lists, never a store's search. What counts as close and the list of brands are set on `/app/admin/names`.
 - **Openings.** A term is flagged when its biggest extension left the store, has had no update for a year, or is rated under 3.5.
 - **Track record** at `/app/record`. Every term the scan flagged, with its leader's users 7, 30 and 90 days later, hits and misses alike, and a table of what entrants got by how late they launched. Nothing on it is picked by hand.
 - **Replay** at `/app/replay`. The term finder run on the past year from the store as it is today: what it would have found, and what became of it.
-- **Port gaps** at `/app/ports`. Terms with users on Chrome that few or no Firefox add-ons cover, from a daily read of Mozilla's add-ons API.
+- **Port gaps** at `/app/ports`. Terms with users on Chrome that few or no Firefox add-ons cover, from a daily read of Mozilla's add-ons API; and the other way, extensions people use on Firefox that Chrome has nothing like ([`src/portins.ts`](src/portins.ts)). How many users count, how alike is alike and what is left out is set on `/app/admin/ports` ([`src/portset.ts`](src/portset.ts)).
 - **Warning signs** at `/app/signals`. Big extensions that lose users, ask for new permissions, change publisher name, drop in rating, go a year without an update or are still on Manifest V2.
 - **Compare extensions** at `/app/compare`. Tick two to five extensions in any list and see their users, growth, ratings, permissions and in-app purchases side by side.
-- **My extensions** at `/app/mine`. Put your own extensions on a list and see every day how their users compare with the extensions launched in the same days. `/app/mine/check` compares a listing, or a draft that is not in the store yet, with the biggest extensions of its term.
+- **My extensions** at `/app/mine`. Put your own extensions on a list and see every day how their users compare with the extensions launched in the same days. Below each come the new extensions of other publishers whose name and description are both close to it ([`src/alike.ts`](src/alike.ts); an administrator sets what counts at `/app/admin/alike`). `/app/mine/check` compares a listing, or a draft that is not in the store yet, with the biggest extensions of its term.
 - **Following** at `/app/following`. Follow terms and extensions and see what changed for them, with a feed of your own list: calls and users, and an extension's name, summary, version and permissions. The scan checks followed terms and reads followed extensions every day.
 - **This week** at `/app/week`. The last seven days on one page: new Build now and Watch terms, the leaders that grew most, the openings.
-- **Extensions** at `/app/items`. Every extension on four tabs: all of them, new listings, ones that left, and ones gaining users. Look up any extension the scan has read by name, id or store address, and see its user counts over time. Extension lists show each one's icon and the day its user count was read.
+- **Extensions** at `/app/items`. Every extension on four tabs: all of them, new listings, ones that left, and ones gaining users. Look up any extension the scan has read by name, id or store address, and see its user counts over time. Extension lists show each one's icon and the day its user count was read. One with far fewer ratings than others of its size gets two bars with both figures ([`src/few.ts`](src/few.ts); an administrator sets when at `/app/admin/few`).
+- **Extensions by website** at `/app/sites`. Type a website: how many extensions are made for it, who has their users, what is new there and whether the biggest is still kept up; and, once the store is read, the websites with many users and few extensions. It goes by the sites a manifest asks for, counted once a day into D1 ([`src/sitesmake.ts`](src/sitesmake.ts), `bun run sites`). An administrator sets the conditions at `/app/admin/sites`.
 - **Publishers** at `/app/devs`. Who is behind the new extensions, and who launches in bulk.
 - **Alerts.** An Atom feed at `/feed.xml`, plus an optional daily Slack message and e-mail, for terms that became Build now or Watch and for new openings.
 - **MCP endpoint and downloads.** `/mcp` lets an AI assistant read the scan and run the instant check, with a personal token; `/app/export` lists every file (CSV and JSON) you can download.
-- **Chrome side panel.** While you search the store, it shows the reading of the term you searched. It lives in [`extension/`](extension/README.md).
+- **Chrome extension.** Press its icon on any website and a panel slides in with the extensions made for it: the big ones that could be replaced, what is new, and who has the users. Beside an extension's store page it shows how that one moved and what it changed. It lives in [`extension/`](extension/README.md).
 - **Accounts and Pro.** Log in with Google, GitHub or a code by e-mail. Pro raises the daily limits, for a day, a month or a year; the prices are on the landing page (`/#pricing`), with every limit at `/pricing`.
 - **Shareable filters.** Every filter lives in the URL.
 - **Works like a desktop app.** A fixed window with a rail that folds to icons and can be resized, a command palette (Cmd/Ctrl+K), keyboard shortcuts for every page, and no blank screen between pages. It can be installed as an app from Chrome, Edge or Safari; see [Using the site](#using-the-site).
@@ -245,7 +247,7 @@ bun run backfill:import [OUT_DIR] [DATA_DIR] [--local] [--no-d1] [--no-data]
 
 `backfill` can be stopped with Ctrl-C and run again: it goes on where it stopped, and tries failed pages again. Each page read is one line in `OUT_DIR/items.jsonl`; ids the store no longer shows go to `OUT_DIR/gone.txt`. It stops by itself after 40 failed pages in a row. `backfill:import` writes `DATA_DIR/backfill/items-<a..p>.csv` (commit and push the data repository yourself) and fills the D1 tables `items` and `users`; it needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` unless `--local` or `--no-d1` is given. Both keep the newer reading of an extension, so importing twice is safe.
 
-After the backfill, the daily scan keeps the store-wide data current by itself: once the day's results are written it reads again, in tiers by age (`REFRESH.tiers`), every extension launched in the last 30 days, a third of those launched in the last 90 days, and a fourteenth of the rest (`REFRESH.cycleDays`), chosen from the id so no ledger is needed; the youngest come first. With the whole store's launch dates in the catalog that is about 80,000 pages a day, roughly 55 minutes at the scan's pace. It is bounded (`REFRESH.max` pages, `REFRESH.maxMinutes`, two tries a page, and it stops when a batch mostly fails), so it cannot cost the day its results.
+After the backfill, the daily scan keeps the store-wide data current by itself: once the day's results are written it reads again, in tiers by age, every extension launched in the last 30 days, a third of those launched in the last 90 days, and a fourteenth of the rest (`REFRESH.first`), chosen from the id so no ledger is needed; the youngest come first. With the whole store's launch dates in the catalog that is about 80,000 pages a day, roughly 55 minutes at the scan's pace. An administrator turns this off or sets other ages, intervals and a daily maximum at `/app/admin/reread` ([`src/rereadset.ts`](src/rereadset.ts)); the scan takes them from the accounts database before it starts, and every text of the site that names a day count comes from the same settings ([`src/reread.ts`](src/reread.ts)). It is bounded (the daily maximum, `REFRESH.maxMinutes`, two tries a page, and it stops when a batch mostly fails), so it cannot cost the day its results.
 
 To preview with real data, clone the data repository and point `DATA_DIR` at it.
 
@@ -330,7 +332,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests (lean's 
 │   ├── icons/            the tab and app icons
 │   ├── manifest.webmanifest  the installable app
 │   └── app.css
-├── extension/            the Chrome side panel (extension/README.md)
+├── extension/            the Chrome extension (extension/README.md)
 ├── docs/                 the User Manual, blog posts and legal pages, as Markdown
 ├── scripts/
 │   ├── scan.ts           bun run scan
@@ -341,6 +343,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests (lean's 
 │   ├── backfill.ts       bun run backfill
 │   ├── backfill-import.ts  bun run backfill:import
 │   ├── firefox.ts        bun run firefox: Firefox add-ons into D1, compared with the scan's terms
+│   ├── portins.ts        bun run portins: what Chrome has next to the big Firefox add-ons, into D1 (port_items)
 │   ├── replay.ts         bun run replay
 │   ├── d1.ts             bun run d1, and the D1 tables
 │   ├── accounts.ts       bun run accounts: the accounts database
@@ -385,7 +388,7 @@ Anything that knows which extensions belong to a term can add them. Write rows t
 
 The data as a whole is not handed out. Every extension in an answer of the lists, searches, extension pages and the MCP tools counts as a row, and one person gets so many rows a day, and so many in 30 days, whatever they pay (`capsOf` in [`src/rules.ts`](src/rules.ts), set on `/app/admin/limits`); free accounts behind one connection also share a number. Files under `/data/` that no page needs, the name list among them, answer 404 (`internal` in [`src/features.ts`](src/features.ts)): a new file is closed until it is named there. Downloads belong to no account since migration 0025; the links to files show only while they are open to the reader.
 
-Every list goes out a page at a time ([`src/lists.ts`](src/lists.ts), [`src/boards.ts`](src/boards.ts), [`src/termlist.ts`](src/termlist.ts)): the Worker filters, sorts and cuts it, and a page is `LIST.rows` (50) rows on the site and for AI apps alike. In the extension lists, the keyword lists, publishers, port gaps and warning signs every page asked for is one use of the day, also another order or filter; a browser keeps a page for an hour, so going back to it asks for nothing. Once the day's uses are used up a page takes credits, and with them a free account goes on past its own rows and terms of the day, to the numbers of Pro (`within` in [`src/index.ts`](src/index.ts)).
+Every list goes out a page at a time ([`src/lists.ts`](src/lists.ts), [`src/boards.ts`](src/boards.ts), [`src/termlist.ts`](src/termlist.ts)): the Worker filters, sorts and cuts it, and a page is `LIST.rows` (25) rows on the site and for AI apps alike. In the extension lists, the keyword lists, publishers, port gaps and warning signs every page asked for is one use of the day, also another order or filter; a browser keeps a page for an hour, so going back to it asks for nothing. Once the day's uses are used up a page takes credits, and with them a free account goes on past its own rows and terms of the day, to the numbers of Pro (`within` in [`src/index.ts`](src/index.ts)).
 
 ### Term brief and prototype prompt
 
@@ -409,13 +412,13 @@ Three signals, written to `runs/<day>/gaps.json` and shown on the day page:
 
 `/app/items` lists every extension the scan has read as one table, the biggest first: every column sorts, and the boxes under the column names filter it (words of a name, a range of users, rating or ratings, a category, ranges of the launch, update and missing-since days). The view lives in the address, so a filtered list can be shared. It is the fourth board of [`src/boards.ts`](src/boards.ts) (`GET /api/board?kind=all`, and the MCP tool `list_extensions`). The box above the table finds extensions by the words of their name, by id or by store address, and `/app/item?id=` shows one: its listing facts, the user counts kept for it as a chart and a table, the change over a week and a month, whether it left the store, and the publisher's other extensions. The Worker answers both pages from D1 ([`src/items.ts`](src/items.ts): `GET /api/items?q=` and `GET /api/item?id=`, each cached for an hour); `wrangler.jsonc` binds the database by name.
 
-The scan does not read every extension every day. One launched in the last 30 days is read every day, one launched in the last 90 days about every 3 days (`REFRESH.tiers`), any other about every `REFRESH.cycleDays` (14), and a count is kept only when it changed, so the chart has a point per change seen, not per day. A name search walks the `items` table from the biggest extension down until it has 30 matches, which for a rare word is the whole table (about 415,000 rows read); `/api/items` is limited per visitor (`LIMIT_API`, 60 a minute).
+The scan does not read every extension every day. One launched in the last 30 days is read every day, one launched in the last 90 days about every 3 days, any other about every 14 (until an administrator sets others), and a count is kept only when it changed, so the chart has a point per change seen, not per day. A name search walks the `items` table from the biggest extension down until it has 30 matches, which for a rare word is the whole table (about 415,000 rows read); `/api/items` is limited per visitor (`LIMIT_API`, 60 a minute).
 
 To try it locally: `bun run d1 <DATA_DIR> --day <day> --local` fills the local database that `bun run dev` serves from.
 
 ### Store changes (tabs of Extensions)
 
-The New listings, Left the store and Rising tabs of `/app/items` (`?b=new|gone|rising`; `/app/store` redirects there) show three boards of the whole store from `GET /api/board?kind=new|gone|rising` ([`src/boards.ts`](src/boards.ts), D1, cached for an hour). Each board is a table that pages, sorts by any column and filters under each column head; the database does the work, so every row of the window can be reached. The query takes `order`, `dir` (`asc` or `desc`), `page` (from 0; a page is `LIST.rows`, 50 rows, and no address can ask for more) and a filter per column as `f.<column>`: words for a name, `min..max` for a number or a day (either end can be left out, and a day can be `2026` or `2026-12`), or one value for the category. The answer gives `matched` (rows that pass the filters) and `facets` (each category with its count). The table itself is [`web/components/datatable.tsx`](web/components/datatable.tsx), with its rules in [`web/lib/tableview.ts`](web/lib/tableview.ts); it keeps the order, page and filters in the address.
+The New listings, Left the store and Rising tabs of `/app/items` (`?b=new|gone|rising`; `/app/store` redirects there) show three boards of the whole store from `GET /api/board?kind=new|gone|rising` ([`src/boards.ts`](src/boards.ts), D1, cached for an hour). Each board is a table that pages, sorts by any column and filters under each column head; the database does the work, so every row of the window can be reached. The query takes `order`, `dir` (`asc` or `desc`), `page` (from 0; a page is `LIST.rows`, 25 rows, and no address can ask for more) and a filter per column as `f.<column>`: words for a name, `min..max` for a number or a day (either end can be left out, and a day can be `2026` or `2026-12`), or one value for the category. The answer gives `matched` (rows that pass the filters) and `facets` (each category with its count). The table itself is [`web/components/datatable.tsx`](web/components/datatable.tsx), with its rules in [`web/lib/tableview.ts`](web/lib/tableview.ts); it keeps the order, page and filters in the address.
 
 - **New listings**: extensions that joined the store's public list in the latest scan, the last 7 or the last 30 scan days, the ones with most users first. Some were made long before they were listed, so the launch date is next to the listing day.
 - **Left the store**: extensions missing from the list since a day in the window, biggest first. Only extensions the scan had read have a name to show; the count covers all of them. One the scan has read again since is not listed.
@@ -439,15 +442,15 @@ An alert is a term that became Build now or Watch (or went from Watch to Build n
 
 The Worker sends both once a day at 09:30 JST ([`src/digest.ts`](src/digest.ts)). A button on the admin's monitoring page sends a test mail and says what is missing when it cannot.
 
-### Weekly mail
+### Scheduled mail
 
-Somebody with an account can turn on a mail that tells, on Mondays, what changed in the week for the terms and extensions they follow ([`src/weeklymail.ts`](src/weeklymail.ts)). In a week without a change there is none. It is the feature `weekly` of the main switches and begins stopped. Three things have to be there before any goes out, and `/app/admin/mail?tab=weekly` says which are missing:
+Somebody with an account can turn on a mail that tells every few days what changed since the last one for the terms and extensions they follow ([`src/weeklymail.ts`](src/weeklymail.ts)). Without a change there is none. Every how many days (7 until changed), on which day and at what hour is set at `/app/admin/mail?tab=weekly`; each person is told from where their last mail ended, so a change of plan leaves no day out, and who turned it on at a longer interval keeps that. It is the feature `weekly` of the main switches and begins stopped. Three things have to be there before any goes out, and the same page says which are missing:
 
-- the feature is started at `/app/admin/limits`;
+- the feature is started at `/app/admin/features`;
 - the sender's name and postal address, typed in on that page: Japanese law wants them in each mail, and they are kept in the settings, not in this repository;
 - the secret `RESEND_KEY` in the environment `production`: this mail goes through [Resend](https://resend.com), from the domain of `WEEKLY.from` in [`src/config.ts`](src/config.ts), because Cloudflare Email Service takes transactional mail only.
 
-The same page sends a sample to the administrator who presses the button. With the key it goes through Resend, which tries the key and the domain before anybody else gets a mail; without one, as always on staging, it goes through Cloudflare.
+The same page sends a sample to the administrator who presses the button. With the key it goes through Resend, which tries the key and the domain before anybody else gets a mail; without one, as always on staging, it goes through Cloudflare. Staging has no cron trigger, so there the page has one more button: it sends the scheduled mail itself at once, by the same code, to administrators only.
 
 ### MCP
 
@@ -482,7 +485,7 @@ Besides the uses a day (see [Accounts](#accounts)), requests are limited per vis
 
 People log in with Google, GitHub or a six-digit code by e-mail ([`src/auth.ts`](src/auth.ts), on [Better Auth](https://www.better-auth.com)); there are no passwords. Accounts live in their own D1 database, `nichedawn-accounts`; `bun run accounts` makes it and runs the files of `migrations/accounts` it has not run yet, and the deploy does that first. The weekly backup leaves it out: D1's Time Travel can put back any minute of the last 30 days.
 
-The variable `LOGIN` in `wrangler.jsonc` turns accounts on: `off` (none, the site is open), `try` or `on`. Who may use what is then set by an administrator on `/app/admin/limits` ([`src/rules.ts`](src/rules.ts)), without a deploy: for each feature ([`src/features.ts`](src/features.ts)) no limit, a number of uses a day, or closed, once for people without a login and once for those with one. The settings are only counted against until they are put in force there. Before anything is saved, `try` stops nobody and `on` asks for a login for all data. [`src/gate.ts`](src/gate.ts) lists what stays open to everyone whatever is set; an address that neither file knows needs a login. A day is a UTC day, and people without a login are counted by a fingerprint of their network address that changes every day.
+The variable `LOGIN` in `wrangler.jsonc` turns accounts on: `off` (none, the site is open), `try` or `on`. Which features run at all is set on `/app/admin/features` ([`src/switches.ts`](src/switches.ts)). Who may use what is then set by an administrator on `/app/admin/limits` ([`src/rules.ts`](src/rules.ts)), without a deploy: for each feature ([`src/features.ts`](src/features.ts)) no limit, a number of uses a day, or closed, once for people without a login and once for those with one. The settings are only counted against until they are put in force there. Before anything is saved, `try` stops nobody and `on` asks for a login for all data. [`src/gate.ts`](src/gate.ts) lists what stays open to everyone whatever is set; an address that neither file knows needs a login. A day is a UTC day, and people without a login are counted by a fingerprint of their network address that changes every day.
 
 Each feature also has a main switch there. A stopped one is gone for everybody, administrators included: its addresses answer 403 or 404, its MCP tools are not listed, and no page speaks of it; its numbers wait for when it runs again. [`src/switches.ts`](src/switches.ts) says how. A sentence about a feature in the landing page, the manual, `web/index.html` or `llms.txt` stands between `<!--on ports-->` and `<!--/on-->`, one in the app in `<On f="ports">`; links need nothing, dead ones are taken out. A new feature gets its words in [`web/lib/touches.ts`](web/lib/touches.ts), which tells the administrator what stopping it takes away.
 
@@ -561,7 +564,7 @@ Never set one of these for the whole repository as well: a name the environment 
 | Name | Needed for |
 | --- | --- |
 | `RUN_JOBS_TOKEN` (optional) | a fine-grained GitHub token for this repository with Actions read and write: the admin pages can then start a scan, the Firefox comparison, a site update or a backup |
-| `RESEND_KEY` (optional) | sending the weekly mail (see [Weekly mail](#weekly-mail)) |
+| `RESEND_KEY` (optional) | sending the scheduled mail (see [Scheduled mail](#scheduled-mail)) |
 | `SLACK_WEBHOOK_URL` (optional) | daily alerts to Slack |
 | `VIEW_PASSWORD` + variable `KEEP_PASSWORD=true` (optional) | keeps a copy private: every page and answer then needs the password (HTTP Basic with any user name, or `Authorization: Bearer <password>`). Without `KEEP_PASSWORD` the deploy removes any password and anybody can open the site |
 
@@ -582,7 +585,7 @@ What is done is in the [changelog](CHANGELOG.md). Not yet:
 
 - [ ] Theme clustering beyond the product list
 - [ ] Self-serve e-mail subscriptions
-- [ ] The side panel in the Chrome Web Store
+- [ ] The extension in the Chrome Web Store
 
 ## Self-hosting
 

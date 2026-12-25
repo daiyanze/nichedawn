@@ -5,27 +5,28 @@ import { TOOL_OF } from "../../src/features";
 /** The pages that close, by their names in the rail. */
 const PAGES: Record<Feature, string[]> = {
   today: ["Today"], check: ["Check an idea"], term: ["The page of every term"], terms: ["Explore", "Compare"], extension: ["The page of every extension"], compare: ["Compare extensions"],
-  mine: ["My extensions"], listing: ["Check a listing"], search: [], lists: [], publisher: ["Publishers"], ports: ["Port gaps"], signals: ["Warning signs"],
+  mine: ["My extensions"], listing: ["Check a listing"], names: ["Check a name"], search: [], lists: [], publisher: ["Publishers"], sites: ["Extensions by website"], here: [], beside: [], ports: ["Port gaps"], signals: ["Warning signs"],
   reports: ["The page of every scan day", "This week", "Scan log"], record: ["Track record"], replay: ["Replay"], following: ["Following"], feed: [], weekly: [], download: [], mcp: ["Agent"],
 };
 /** Parts of other pages, and what else ends. */
 const ALSO: Record<Feature, string[]> = {
   today: ["The app opens on the next page of the list at the left"],
-  check: ["The check for new terms in the Chrome extension", "Check the idea, in the search"],
-  term: ["The public summary of every term, which search engines show", "What the Chrome extension says about a term"],
+  check: ["Check the idea, in the search"],
+  term: ["The public summary of every term, which search engines show"],
   terms: [],
   extension: ["The public summary of every extension, which search engines show"],
   compare: ["The Compare button on every extension", "The boxes to tick in the lists of extensions"],
-  mine: ["The lists people made are kept"],
+  mine: ["New extensions like theirs, also in the scheduled mail", "The lists people made are kept"],
   listing: ["Two buttons on My extensions"],
+  names: ["The links to it on Launch helper and Check a listing"],
   search: ["The search box on Extensions", "Search extensions for, in the search"],
   lists: ["The tabs and tables on Extensions"],
-  publisher: [], ports: [], signals: [], reports: [],
+  publisher: [], sites: ["The tab By website on Extensions", "The links from the sites an extension asks for", "Extensions made for a website, in the search"], here: ["What the Chrome extension says about the website a person is on"], beside: ["What the Chrome extension says beside a store page"], ports: [], signals: [], reports: [],
   record: ["The public page of the record, without a login"],
   replay: [],
   following: ["The Follow button on terms and extensions", "The feed of a person’s own list", "The lists people made are kept"],
   feed: ["Feed addresses people put in a reader stop answering", "The feed on the account page, on Following and on Alerts"],
-  weekly: ["The weekly mail to everybody who turned it on, and its place on the account page", "Who turned it on is kept"],
+  weekly: ["The scheduled mail to everybody who turned it on, and its place on the account page", "Who turned it on is kept"],
   download: ["The Downloads part of Alerts and data, which is then called Alerts"],
   mcp: ["AI apps people connected stop getting answers", "agent.md"],
 };

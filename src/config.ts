@@ -1,6 +1,6 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
 import { FEATURES } from "./features";
-import type { Caps, Feature, Limit, Limits, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices } from "./me";
+import type { Caps, Feature, Limit, Limits, AlikeSet, FewSet, ListSet, NameSet, PortSet, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices, RereadSet, SiteSet } from "./me";
 
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
@@ -60,15 +60,16 @@ export const SCAN = {
 };
 
 /**
- * The rolling re-read (see refresh.ts), in tiers by age: an extension launched within tiers[i][0] days is read
- * once per tiers[i][1] days (the first tier that fits), any other once per cycleDays. Youngest first, and bounded
- * so it can never cost the day its results: at most max pages and maxMinutes, two tries a page, and it stops when
- * a batch mostly fails.
+ * The rolling re-read (see refresh.ts), in three tiers by age. first: until an administrator saves others (rereadset.ts, /app/admin/reread).
+ * An extension launched in the last `young` days is read once in `youngEvery` days, one of the last `mid` days once in `midEvery`, any other
+ * once in `every`. max: pages a day. It is bounded so that it can never cost the day its results: youngest first, at most max pages and maxMinutes,
+ * two tries a page, and it stops when a batch mostly fails. top.every stays under SCAN.keepRunsDays and CHECK.staleDays, top.youngEvery
+ * within CHECK.freshDays, or the instant check would read the store itself instead.
  */
 export const REFRESH = {
-  tiers: [[30, 1], [90, 3]] as [number, number][],
-  cycleDays: 14,
-  max: 90_000,
+  first: { on: true, young: 30, youngEvery: 1, mid: 90, midEvery: 3, every: 14, max: 90_000 } as RereadSet,
+  floor: { young: 1, youngEvery: 1, mid: 2, midEvery: 1, every: 1, max: 1000 },
+  top: { young: 180, youngEvery: 3, mid: 365, midEvery: 14, every: 28, max: 90_000 },
   maxMinutes: 55,
   tries: 2,
 };
@@ -98,6 +99,11 @@ export const RULE1_LATE_DAYS = 14;
 
 /** Openings (see gaps.ts): the biggest extension of a term must have this many users; "stale" is this long without
  * an update; "low rating" is a rating under lowRating from at least minRatings ratings. */
+/**
+ * How the extensions with a term did (fate.ts): fewer than `few` users counts as next to none, `days` is how long one has had to find
+ * its users, and under `enough` extensions nothing is concluded. `from`: the first day the scan could see that one had left the store.
+ */
+export const FATE = { few: 100, some: 1000, days: 365, enough: 10, from: "2026-12-20" };
 export const GAP = { minUsers: 1000, staleDays: 365, lowRating: 3.5, minRatings: 10 };
 
 /** The track record (see record.ts): flagged terms are checked again at these ages (days), at most
@@ -115,11 +121,11 @@ export const RECORD = {
 export const DEVS = { days: 30, bulkLaunches: 5, bulkMedianUsers: 20, listItems: 3 };
 
 /** Every list goes out this many rows at a time, on the site and to AI apps, and no address can ask for more: a page of a list is one use, so its size is part of the limits. */
-export const LIST = { rows: 50 };
+export const LIST = { rows: 25 };
 
 /**
  * The instant check (see live.ts). It takes the scan's reading of an extension when it is recent enough: freshDays for
- * one launched in the last youngDays, staleDays for any other (the rolling re-read keeps those within REFRESH.cycleDays).
+ * one launched in the last youngDays, staleDays for any other (the rolling re-read keeps those within REFRESH.top.every).
  * It reads at most maxLive store pages itself; once the store answers 429/503 or a page without data, it reads none
  * for busyMinutes (every check in that Cloudflare location then answers from the scan's readings).
  */
@@ -158,7 +164,36 @@ export const AMO = {
 /** Words a term may not begin or end with to count as open elsewhere: such a term is a piece of a longer name, not a thing to build. */
 export const PORT_EDGE_WORDS = ["a", "an", "the", "for", "to", "from", "of", "in", "on", "at", "by", "as", "and", "or", "with", "that", "it", "any", "no", "vs", "before", "you", "your", "my", "is"];
 
-export const PORT = { minChromeUsers: 1000, low: { firefox: 100 } as Record<string, number>, termsPerQuery: 25, itemsPerPage: 20_000, listMax: 500 };
+export const PORT = { termsPerQuery: 25, itemsPerPage: 20_000 };
+
+/** The other way (portins.ts): extensions people use on Firefox while Chrome has none like them. What the daily job compares; what the list shows of it is PORT_SET. */
+export const PORT_IN = {
+  rare: 60, // a word in fewer Chrome names than this can be a product's own name
+  summary: 250, // letters of a description that are compared
+  perPage: 20_000,
+  minFirefox: 2500, minChrome: 40_000, // fewer than this to compare = an incomplete read, the run fails
+};
+
+/** The conditions of both ways, until an administrator saves others (portset.ts, /app/admin/ports). */
+export const PORT_SET = {
+  first: {
+    // a term is open on Firefox when its biggest Chrome extension has chromeUsers, and none there has otherUsers
+    firefox: { chromeUsers: 1000, otherUsers: 100 },
+    chrome: {
+      users: 1000, // on Firefox
+      sameUsers: 100, // a Chrome extension with fewer does not count as having the name
+      alikeUsers: 1000, alike: 35, // one with this many users that describes itself this much alike (percent) does the same job; read off the list of 2026-12-25 by hand
+      blocking: true, // list those that hold up requests, too
+      /** besides OFF_LIMITS: ways round a paywall or a block, shopping rewards, extensions that only change the search engine, the browser half of an antivirus, and what its maker gave up */
+      words: ["paywall", "deprecated", "web protection", "unblock", "widevine", "cashback", "cash back", "coupon", "web search", "search engine", "sponsored search", "default search", "suchmaschine", "suchanfragen", "votre recherche google"],
+      /** user script managers: Chrome has those under other names (Tampermonkey, Violentmonkey) */
+      skip: ["greasemonkey", "firemonkey"],
+    },
+  } as PortSet,
+  // the daily job compares nothing smaller or less alike, so nothing lower can be set. A Chrome extension this much alike is shown as the nearest
+  floor: { users: 500, chrome: 100, alike: 25 },
+  most: { users: 100_000_000, lines: 200, letters: 60 },
+};
 
 /** Login (auth.ts). How many codes go out to everybody in a day is set by the administrator: LIMITS.caps. */
 export const LOGIN = {
@@ -176,14 +211,14 @@ export const LOGIN = {
 /**
  * Who may use each feature and how often a day, until the administrator saves settings of their own (rules.ts, /app/admin/limits).
  * 0: closed, null: no limit. The numbers start tight: raising one later bothers nobody, and a free login is for trying the site.
- * A list counts by the page (LIST.rows rows): opening it, turning a page, sorting and filtering are a use each, in every list alike. Ten pages are
- * the rows a free account may see in a day (caps.rows); credits go on from there to those of Pro. The feed allows one read an hour. They stop nobody before the rules are turned on.
+ * A list counts by the page (LIST.rows rows): opening it, turning a page, sorting and filtering are a use each, in every list alike. A short list
+ * gets fewer, so that a free account cannot read it to the end in a day; credits go on from there, up to the rows of Pro. The feed allows one read an hour. They stop nobody before the rules are turned on.
  * pro: for whoever pays (pro.ts). More than a person needs in a day, too few to copy the data by program; checks stay low, because each can read pages of the store.
  */
-const DATA = { visitor: 0, member: 5, pro: 100 }, PAGES = { visitor: 0, member: 10, pro: 300 }, READ = { visitor: 0, member: null, pro: null };
+const DATA = { visitor: 0, member: 5, pro: 100 }, PAGES = (member: number) => ({ visitor: 0, member, pro: 300 }), READ = { visitor: 0, member: null, pro: null };
 export const LIMITS = {
   first: {
-    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: PAGES, extension: READ, compare: DATA, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: PAGES, publisher: PAGES, ports: PAGES, signals: PAGES,
+    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: PAGES(4), extension: READ, compare: DATA, mine: READ, sites: PAGES(4), here: { visitor: 20, member: null, pro: null }, beside: { visitor: 10, member: null, pro: null }, listing: { visitor: 0, member: 3, pro: 30 }, names: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: PAGES(5), publisher: PAGES(4), ports: PAGES(2), signals: PAGES(3),
     reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, weekly: { visitor: 0, member: null, pro: null }, download: { visitor: 0, member: 0, pro: 1 }, mcp: { visitor: 0, member: 5, pro: 150 },
   } as Record<Feature, Limits>,
   // stopped for everybody until the administrator starts them (switches.ts)
@@ -220,13 +255,15 @@ export const MAILING = {
   templates: 50,
   keepDays: 180, // who got what is deleted after this
 };
-/** The weekly mail (weeklymail.ts). */
+/** The scheduled mail (weeklymail.ts). It began as a weekly one and keeps that name in the code, the switches and the links in mails. */
 export const WEEKLY = {
   // a name of its own under the domain, set up at Resend: what happens to this mail does not touch the login codes
-  from: { name: "Nichedawn", address: "weekly@news.nichedawn.com" },
-  days: 3, // Monday to Wednesday: later than that a week is old news
+  from: { name: "Nichedawn", address: "updates@news.nichedawn.com" },
+  plan: { every: 7, first: "2026-12-28", hour: 9 }, // until the administrator sets it: days between two, the day of one, and the hour in Tokyo
+  most: 30, // days between two at the longest: follow.ts reads back 40
+  days: 3, // how many days in a row one of them may take to reach everybody
   perRun: 100, // people a day. Resend's free plan sends 100 a day, and one run of a Worker may ask D1 1,000 times (about 8 for each person)
-  share: 0.05, // a user count that moved by this share in the week is news
+  share: 0.05, // a user count that moved by this share since the last one is news
   leastUsers: 10, // and by this many users at least
   keepOffDays: 40, // that somebody had asked for it is kept this long after they turned it off
 };
@@ -250,8 +287,84 @@ export const WINS = {
 /** My extensions (mine.ts). free, pro: how many somebody can have there until the administrator saves others at /app/admin/limits, most: the highest number there. near: days between two launches that count as the same time. enough: fewer than this say nothing. */
 export const MINE = { free: 1, pro: 20, most: 100, near: 3, enough: 100 };
 
-/** The listing check (listing.ts). others: how many it compares with, out of `found` read. enough: of them, known in one part. nameMax, summaryMax: what Chrome takes (developer.chrome.com/docs/extensions/reference/manifest). */
-export const LISTING = { words: 6, term: 60, found: 60, others: 10, enough: 3, ratings: 5, staleDays: 180, nameMax: 75, summaryMax: 132 };
+/**
+ * The listing check (listing.ts, notes.ts) and the check of a draft (draft.ts). found: extensions read to pick the others from. nameMax, shortMax, summaryMax: what Chrome takes
+ * (developer.chrome.com/docs/extensions/reference/manifest). first: until an administrator saves others (listset.ts, /app/admin/listing). others: how many it compares
+ * with. enough: of them, known in one part. every: asking for every site stands out when fewer than this many percent of them do. few: the same for one permission.
+ * repeats: a word used more often in the description stands out; the store's rule on keyword spam says 5. slow, slowHosts: permissions that make a review longer, alone and with sites.
+ */
+export const LISTING = {
+  words: 6, term: 60, found: 60, ratings: 5, staleDays: 180, nameMax: 75, shortMax: 12, summaryMax: 132,
+  first: { others: 10, enough: 3, every: 50, few: 25, repeats: 5, slow: ["tabs", "downloads"], slowHosts: ["cookies", "webRequest"], off: [] } as ListSet,
+  floor: { others: 3, enough: 2, every: 1, few: 1, repeats: 2 },
+  top: { others: 20, enough: 20, every: 100, few: 100, repeats: 50, lines: 60 },
+};
+
+/**
+ * The name check (naming.ts). shards: files of Chrome's names, perPart: Firefox's in one row of D1, most: letters that can be typed. letters: a name
+ * this long can be a slip of the finger away from another. inside: a brand this long is found inside a longer word too ("YouTubeSaver").
+ * first: until an administrator saves others (nameset.ts, /app/admin/names). words: a near name differs by so many words at most, and has this many users.
+ */
+export const NAMING = {
+  shards: 8, perPart: 600, most: 150, letters: 6, inside: 7,
+  first: {
+    words: 2, users: 100,
+    // written as their owners write them, as the better name takes them from here. Everyday words (Zoom, Teams, Word) are left out
+    brands: ["Google", "Google Docs", "Google Sheets", "Google Slides", "Google Drive", "Google Maps", "Google Meet", "Google Calendar", "Google Translate", "Google Chrome", "Gmail", "YouTube", "NotebookLM",
+      "Facebook", "Instagram", "WhatsApp", "Twitter", "TikTok", "LinkedIn", "Reddit", "Pinterest", "Snapchat", "Discord", "Telegram", "Slack", "Netflix", "Spotify", "Twitch", "Steam", "Roblox",
+      "Amazon", "eBay", "Etsy", "AliExpress", "Shopify", "Walmart", "Airbnb", "PayPal", "Microsoft", "Microsoft Teams", "Outlook", "Firefox", "Mozilla", "Wikipedia",
+      "GitHub", "GitLab", "Jira", "Trello", "Notion", "Figma", "Canva", "Adobe", "Photoshop", "Salesforce", "HubSpot", "WordPress", "Dropbox", "Evernote", "Grammarly", "Duolingo",
+      "OpenAI", "ChatGPT", "Claude", "Anthropic", "Perplexity", "DeepSeek", "Midjourney", "Bilibili", "微信", "小红书", "抖音", "哔哩哔哩", "淘宝", "知乎", "微博"],
+  } as NameSet,
+  floor: { words: 0, users: 0 },
+  top: { words: 3, users: 100_000_000, lines: 500, letters: 40 },
+};
+
+/**
+ * New extensions that look like one on My extensions (alike.ts). shards: files the build writes. marks: the most one person can have marked or been told of.
+ * perMail: told about one extension in one mail. first: until an administrator saves others (alikeset.ts, /app/admin/alike). days: how long ago the new one
+ * was launched at most. words: its name differs by so many at most. alike: percent of the words of both descriptions that they share. Where every word
+ * the names share is in the names of `common` extensions or more, alikeCommon takes its place.
+ * Tried on 2026-12-25 with 21,134 extensions of 100 users or more against the 28,366 launched in 30 days: about 1 in 200 has one.
+ */
+export const ALIKE = {
+  shards: 4, marks: 2000, perMail: 5,
+  first: { on: true, days: 30, words: 1, alike: 40, common: 200, alikeCommon: 70 } as AlikeSet,
+  floor: { days: 1, words: 0, alike: 20, common: 1, alikeCommon: 20 },
+  top: { days: 60, words: 3, alike: 100, common: 100_000, alikeCommon: 100 },
+};
+
+/**
+ * Many users and few ratings (few.ts). first: until an administrator saves others (fewset.ts, /app/admin/few). users: at least so many. share: its ratings
+ * are at most so many percent of the median of the extensions with half to twice its users. others: the median is taken from so many at least, in its
+ * category or else in the whole store. The build keeps what the lowest users and the highest share let in.
+ * Counted on 2026-12-25: 504 of the 8,882 extensions with 10,000 users or more. Most are company and school software; a share of 10 finds 723, and 2 finds 297.
+ */
+export const FEW = {
+  first: { on: true, users: 10_000, share: 5, others: 30 } as FewSet,
+  floor: { users: 1000, share: 1, others: 10 },
+  top: { users: 100_000_000, share: 20, others: 500 },
+};
+
+/**
+ * Extensions by website (sites.ts, sitesmake.ts). first: until an administrator saves others (siteset.ts, /app/admin/sites). users, most: Few extensions lists a site
+ * whose extensions have so many users together and are so many at most. ready: percent of the store that has to be read before that list opens. stale: days
+ * without an update that are said of the biggest. grow: percent gained in growDays that counts as growing, with growUsers at least. wide: an extension that
+ * names more sites than this is made for none of them (coupon finders, download helpers). skip: what extensions talk to, not what people visit.
+ * publishers: a site one publisher alone asks for is mostly its own server. parts, partLeast: subdomains shown, and how many extensions ask for one of them.
+ * bytes: of one packed row, as D1 takes 100,000 in a statement.
+ */
+export const SITES = {
+  growDays: 30, growUsers: 10, goneDays: 90, panel: { top: 5, chances: 10, news: 5, rated: 90 }, publishers: 2, parts: 6, partLeast: 3, suggest: 8, perPage: 5000, bytes: 60_000,
+  first: {
+    users: 10_000, most: 10, ready: 95, stale: 365, grow: 5, wide: 10,
+    skip: ["googleapis.com", "gstatic.com", "googleusercontent.com", "google-analytics.com", "googletagmanager.com", "doubleclick.net", "firebaseio.com", "firebaseapp.com", "cloudfunctions.net", "run.app",
+      "amazonaws.com", "cloudfront.net", "cloudflare.com", "workers.dev", "jsdelivr.net", "ytimg.com", "ggpht.com", "googlevideo.com", "youtube-nocookie.com", "fbcdn.net", "cdninstagram.com", "twimg.com", "ttvnw.net", "jtvnw.net", "twitchcdn.net", "ext-twitch.tv", "live-video.net", "media-amazon.com", "licdn.com", "tiktokcdn.com", "akamaihd.net", "com.be", "unpkg.com", "sentry.io", "mixpanel.com", "amplitude.com", "posthog.com", "supabase.co", "herokuapp.com", "azurewebsites.net",
+      "windows.net", "microsoftonline.com", "stripe.com", "paypal.com", "auth0.com", "gumroad.com", "lemonsqueezy.com", "extensionpay.com", "exchangerate-api.com"],
+  } as SiteSet,
+  floor: { users: 1000, most: 1, ready: 1, stale: 30, grow: 1, wide: 1 },
+  top: { users: 100_000_000, most: 100, ready: 100, stale: 3650, grow: 1000, wide: 100, lines: 500, letters: 100 },
+};
 
 export const REQUESTS = {
   days: 7, // the promise: handled within this many days

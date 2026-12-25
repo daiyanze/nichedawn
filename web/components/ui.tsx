@@ -53,8 +53,8 @@ export const Stars = ({ v }: { v: number }) => (
 );
 
 /** The "?" beside a heading, with what the page needs to say in words. */
-export const Help = ({ children }: { children?: Child }) => (
-  <details class="help"><summary aria-label="About this page" title="About this page">?</summary><div>{children}</div></details>
+export const Help = ({ children, label = "About this page" }: { children?: Child; label?: string }) => (
+  <details class="help"><summary aria-label={label} title={label}>?</summary><div>{children}</div></details>
 );
 
 const LEVEL = ["none", "weak", "fair", "strong"];

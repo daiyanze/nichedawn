@@ -25,7 +25,7 @@ const DAY = 86400_000;
 
 // ---------------------------------------------------------------- turning these mails off
 
-/** mails: what an administrator writes. weekly: the weekly mail (weeklymail.ts). */
+/** mails: what an administrator writes. weekly: the scheduled mail (weeklymail.ts). */
 type Kind = "mails" | "weekly";
 /** The key in a mail's link: whose it is, and a signature only this site can make. It turns mails of this kind off and nothing else. */
 const sign = async (secret: string, id: string, kind: Kind) => (await hmac(secret, `${kind}:${id}`)).slice(0, 32);

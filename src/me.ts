@@ -1,4 +1,6 @@
 /** The shapes of the account answers, shared by the Worker (account.ts) and the pages. Types only. */
+import type { Side } from "./notes";
+import type { Ages } from "./reread";
 
 /** See auth.ts. */
 export type LoginMode = "off" | "try" | "on";
@@ -26,8 +28,8 @@ export interface OverCredits { cost: number; left: number; sold: boolean }
 /** The languages the site is in. A person's is null until a page has told it. */
 export type Tongue = "en" | "zh";
 
-/** The answer of /api/me. closed: the features this person may not use now. off: those stopped for everybody, which the site does not speak of. mcpToken: the MCP server wants a personal token. sold: this person can buy Pro. selling: everybody can. pro: until when this person has it, in ms. */
-export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; /** an administrator with real charges on: held to the limits like anybody */ held?: true; follows: Followed; lang: Tongue | null; pro: number | null } | null; closed?: Feature[]; off?: Feature[]; mcpToken?: boolean; sold?: boolean; selling?: boolean }
+/** The answer of /api/me. closed: the features this person may not use now. off: those stopped for everybody, which the site does not speak of. reread: how often extensions are read again, for the texts that say so. mcpToken: the MCP server wants a personal token. sold: this person can buy Pro. selling: everybody can. sponsoring: this person can ask for a place for a sponsor. pro: until when this person has it, in ms. */
+export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; /** an administrator with real charges on: held to the limits like anybody */ held?: true; follows: Followed; lang: Tongue | null; pro: number | null } | null; closed?: Feature[]; off?: Feature[]; reread?: RereadSet; mcpToken?: boolean; sold?: boolean; selling?: boolean; sponsoring?: boolean }
 
 /** The answer of /api/account. */
 export interface AccountPage {
@@ -40,8 +42,10 @@ export interface AccountPage {
   feed: string;
   /** false: they turned off the mails an administrator writes to people with an account */
   mails: boolean;
-  /** the weekly mail (weeklymail.ts); null when it is not for them and they do not have it */
+  /** the scheduled mail (weeklymail.ts); null when it is not for them and they do not have it */
   weekly: boolean | null;
+  /** of that mail: every how many days, and the day of the next (theirs, once it is on) */
+  plan: MailTimes;
   /** the language mails to them are in */
   lang: Tongue | null;
   sessions: { id: string; agent: string; seen: string; here: boolean }[];
@@ -72,11 +76,19 @@ export interface MineFacts {
  */
 export interface Cohort { from: string; to: string; n: number; uncounted: number; below: number | null; median: number | null; top: number | null; category: { n: number; below: number } | null }
 
+/** A new extension that looks like one on somebody's list (alike.ts). how, n: its name against theirs, as on NameHit. alike: percent of the words of both descriptions that they share. */
+export interface AlikeHit { id: string; name: string; summary: string; users: number | null; created: string; how: NameHit["how"]; n: number; alike: number }
+/** GET /api/mine/alike. on: false when an administrator turned it off. day: of the list it was looked up in. list: by the extension on the list, only those with one; more: past the ones in hits; passed: marked by this person as no copy. */
+export interface AlikePage { on: boolean; day: string; days: number; list: Record<string, { hits: AlikeHit[]; more: number; passed: AlikeHit[] }> }
+
 /** POST /api/listing (listing.ts). read: the day of what is said about the extension itself; null for a draft. known: how many of the others have their languages, permissions and privacy policy read. */
 export interface ListingPage {
-  term: string; id: string | null; name: string; summary: string | null; read: string | null; known: number; notes: ListingNote[];
+  term: string; id: string | null; name: string; summary: string | null; read: string | null; known: number; enough: number; notes: ListingNote[];
   others: { id: string; name: string; summary: string | null; users: number; inName: boolean; inSummary: boolean; langs: number | null }[];
 }
+/** One of the others with all that is compared, and POST /api/listing without an item: the others alone, for a draft that stays in the browser. */
+export interface ListPeer extends Side { id: string; users: number }
+export interface ListPeers { term: string; words: string[]; others: ListPeer[] }
 /** One thing the check found. n of `of`: how many of the others do it; yes: whether this one does. mine, theirs: a number, and the middle one of theirs or the limit. */
 export interface ListingNote {
   id: "nameLong" | "noSummary" | "summaryLong" | "manifest" | "twins" | "name" | "summary" | "summaryShort" | "languages" | "sites" | "permissions" | "privacy" | "rating" | "updated";
@@ -136,7 +148,7 @@ export interface AdminMonitor {
   quotas: { id: "size" | "mail" | "rows" | "requests"; used: number; of: number }[];
 }
 
-export type Feature = "today" | "terms" | "reports" | "record" | "replay" | "check" | "term" | "extension" | "compare" | "mine" | "listing" | "search" | "lists" | "publisher" | "ports" | "signals" | "following" | "feed" | "weekly" | "download" | "mcp";
+export type Feature = "today" | "terms" | "reports" | "record" | "replay" | "check" | "term" | "extension" | "compare" | "mine" | "listing" | "names" | "search" | "lists" | "publisher" | "ports" | "sites" | "here" | "beside" | "signals" | "following" | "feed" | "weekly" | "download" | "mcp";
 /** /api/admin/usage (usage.ts): how often each feature was used, and each MCP tool. step: ms between two points. ready: false when the counts could not be read. */
 export interface AdminUsage { now: number; range: MonitorRange; step: number; from: number; ready: boolean; features: { id: Feature; n: number; points: number[] }[]; tools: { name: string; n: number }[] }
 
@@ -152,6 +164,49 @@ export interface AdminVisits extends Record<VisitList, { name: string; n: number
 
 /** /api/admin/limits. at: when the settings were saved, null when they never were. days, used: of the last days, how many times somebody used a feature n times in one day, as [n, times]. rows: the most rows one of them was given in a day. live: store pages read today. codes: login codes asked for in the last 24 hours. seconds: how long until the settings hold everywhere. */
 export interface AdminLimits { rules: Rules; at: number | null; days: number; most: number; holds: Holds; mostHeld: number; caps: Caps; rows: { visitor: number; member: number; network: number }; live: number; codes: number; resets: number; seconds: number; used: Record<Feature, { visitor: [number, number][]; member: [number, number][] }> }
+
+/** The conditions of Port gaps (portset.ts). firefox: a term is open there when its biggest Chrome extension has chromeUsers and none there has otherUsers. chrome: which Firefox extensions pass for missing there; alike in percent. */
+export interface PortSet {
+  firefox: { chromeUsers: number; otherUsers: number };
+  chrome: { users: number; sameUsers: number; alikeUsers: number; alike: number; blocking: boolean; words: string[]; skip: string[] };
+}
+/** How long the lists are. null: nothing compared yet. */
+export interface PortCounts { firefox: number | null; chrome: number | null }
+/** /api/admin/ports. at: when the conditions were saved, null when they never were. first: the ones to begin with. floor: the lowest that can be set. */
+export interface AdminPorts { set: PortSet; at: number | null; first: PortSet; floor: { users: number; chrome: number; alike: number }; most: number; counts: PortCounts; seconds: number }
+
+/** What the name check goes by (nameset.ts). words: how many may differ in a near name, users: how many a near one has at least, brands: as their owners write them. */
+export interface NameSet { words: number; users: number; brands: string[] }
+/** /api/admin/names, as AdminPorts. top: the highest that can be set. */
+export interface AdminNames { set: NameSet; at: number | null; first: NameSet; floor: { words: number; users: number }; top: { words: number; users: number }; seconds: number }
+/** What the listing check goes by (listset.ts); the numbers are explained at LISTING in config.ts. off: rules of draft.ts that are not looked at. */
+export interface ListSet { others: number; enough: number; every: number; few: number; repeats: number; slow: string[]; slowHosts: string[]; off: string[] }
+/** /api/admin/listing, as AdminNames. */
+export interface AdminListing { set: ListSet; at: number | null; first: ListSet; floor: ListNumbers; top: ListNumbers; seconds: number }
+export type ListNumbers = Pick<ListSet, "others" | "enough" | "every" | "few" | "repeats">;
+/** What counts as a lookalike (alikeset.ts); the numbers are explained at ALIKE in config.ts. */
+export interface AlikeSet { on: boolean; days: number; words: number; alike: number; common: number; alikeCommon: number }
+/** /api/admin/alike, as AdminNames. count: extensions on people's lists, those with a new one like them, and how many such there are; null: the new ones are not listed yet. */
+export interface AdminAlike { set: AlikeSet; at: number | null; first: AlikeSet; floor: Omit<AlikeSet, "on">; top: Omit<AlikeSet, "on">; count: { own: number; with: number; hits: number } | null; seconds: number }
+/** When an extension has few ratings for its users (fewset.ts); the numbers are explained at FEW in config.ts. */
+export interface FewSet { on: boolean; users: number; share: number; others: number }
+/** /api/admin/few, as AdminNames. count: extensions of the store that have; null: nothing is counted yet. */
+export interface AdminFew { set: FewSet; at: number | null; first: FewSet; floor: Omit<FewSet, "on">; top: Omit<FewSet, "on">; count: number | null; seconds: number }
+/** How often the scan reads an extension again (rereadset.ts); the numbers are explained at REFRESH in config.ts. */
+export interface RereadSet { on: boolean; young: number; youngEvery: number; mid: number; midEvery: number; every: number; max: number }
+/** /api/admin/reread, as AdminNames. ages: null before the build has counted them. last: the last scan's, null when not known. minutes: the most it may take. */
+export interface AdminReread { set: RereadSet; at: number | null; first: RereadSet; floor: Omit<RereadSet, "on">; top: Omit<RereadSet, "on">; ages: Ages | null; last: { pages: number; minutes: number } | null; minutes: number; seconds: number }
+/** What the list of websites goes by (siteset.ts); the numbers are explained at SITES in config.ts. wide is used by the daily count, the others at the next look. */
+export interface SiteSet { users: number; most: number; ready: number; stale: number; grow: number; wide: number; skip: string[] }
+type SiteNumbers = Omit<SiteSet, "skip">;
+/** /api/admin/sites, as AdminNames. count: how long Few extensions would be. read, store: extensions whose sites are known, of all; null: nothing is counted yet. */
+export interface AdminSites { set: SiteSet; at: number | null; first: SiteSet; floor: SiteNumbers; top: SiteNumbers; count: number | null; read: number; store: number; seconds: number }
+/** An extension with the name or one near it. id: in Mozilla's store the last part of its address. n: how many words it is apart. */
+export interface NameHit { store: "chrome" | "firefox"; id: string; name: string; users: number | null; how: "same" | "letter" | "word" | "words"; n: number }
+/** ok: the name says that it works with the brand. better: the name with the brand at its end, where that helps. */
+export interface NameBrand { brand: string; ok: boolean; better: string | null }
+/** POST /api/name (naming.ts). most: users of the biggest one with the same name, null when nobody has it. firefox: its names are read. rows: the first ones only. */
+export interface NameAnswer { name: string; letters: number; max: number; day: string; firefox: boolean; same: number; near: number; most: number | null; rows: NameHit[]; brands: NameBrand[]; set: { words: number; users: number } }
 
 /** /api/admin/home. today: the runs since midnight in Tokyo. waiting: how many things each page has to look at. people.week, people.token: who used the site, or a token, in the last 7 days. */
 export interface AdminHome {
@@ -212,10 +267,14 @@ export interface MailPerson { id: string; email: string; name: string; off: bool
 export interface AdminMailing extends MailDraft { id: string; at: number; draft: boolean; to: number; sent: number; failed: number; unsure: number; off: number; wait: number }
 /** /api/admin/mail: the drafts first, then the sent ones. testTo: where a test goes; empty when no address is set. perDay: how many may go out in 24 hours, room: how many of them are left. */
 export interface AdminMail { templates: MailTemplate[]; mailings: AdminMailing[]; testTo: string[]; most: number; perDay: number; room: number }
-/** Who a weekly mail says it is from: a name and a postal address, as the law asks. */
+/** every: days between two scheduled mails. next: the day of the next one, in Tokyo. */
+export interface MailTimes { every: number; next: string }
+/** When scheduled mails go out. first: the day of one, the others follow every so many days. hour: in Tokyo. */
+export interface MailPlan { every: number; first: string; hour: number }
+/** Who a scheduled mail says it is from: a name and a postal address, as the law asks. */
 export interface WeeklySender { name: string; address: string }
-/** /api/admin/mail-weekly. running: the feature is not stopped. key: Resend's key is there. on: people who have it. sent: of them, in the last 7 days. failed: whose last one did not go out. email: where a sample goes. */
-export interface AdminWeekly { running: boolean; key: boolean; sender: WeeklySender | null; on: number; sent: number; failed: number; email: string }
+/** /api/admin/mail-weekly. running: the feature is not stopped. key: Resend's key is there. on: people who have it. sent: of them, in the last 7 days. failed: whose last one did not go out. plan.first: the day of the next one. today: in Tokyo. wait: who the latest one has not reached yet. slower: who turned it on when it came less often and keeps that. perDay, room: how many people it can reach in a day, and one of them in all its days. trial: this is staging, where a button sends it at once. email: where a sample goes. */
+export interface AdminWeekly { running: boolean; key: boolean; sender: WeeklySender | null; on: number; sent: number; failed: number; plan: MailPlan; today: string; most: number; wait: number; slower: number; perDay: number; room: number; trial: boolean; email: string }
 /** /api/admin/mail-one: with whoever it did not reach, and why; people: whom a draft is for. */
 export interface AdminMailingPage extends AdminMailing { missed: { email: string; state: "failed" | "unsure" | "off"; error: string | null }[]; people: MailPerson[] }
 /** The answer to one step of the sending. error: why it stopped for now. */
@@ -256,14 +315,14 @@ export interface AdminPro { now: number; sale: ProSale; keys: { secret: boolean;
 
 /** The first row of the extension tables, the foot of the rail, the end of a blog post. */
 export type SponsorPlace = "table" | "rail" | "blog" | "github";
-/** What the administrator sets. on: the pages for sponsors are open and sponsors are shown; until then only an administrator sees any of it. Each place is open or paused on its own. all: the three on the site together. mail: the weekly mail, an issue; not sold yet. */
+/** What the administrator sets. on: the pages for sponsors are open and sponsors are shown; until then only an administrator sees any of it. Each place is open or paused on its own. all: the three on the site together. mail: the scheduled mail, an issue; not sold yet. */
 export interface SponsorPrices { on: boolean; places: Record<SponsorPlace, { price: number; open: boolean }>; all: { price: number; open: boolean }; mail: number }
 /** Days a place is taken, both included. */
 export interface SponsorTaken { place: SponsorPlace; start: string; ends: string }
 /** logo: the address of the picture. zh: the line for people who read Chinese, "" when there is none. */
 export interface SponsorWords { name: string; line: string; zh: string; url: string; logo: string }
-/** GET /api/sponsor: what to show where. Empty for whoever pays. offer: the free place in the rail may say that it can be had. */
-export interface SponsorsNow { shown: Partial<Record<SponsorPlace, SponsorWords & { id: string }>>; offer: boolean }
+/** GET /api/sponsor: what to show where. Empty for whoever pays. */
+export interface SponsorsNow { shown: Partial<Record<SponsorPlace, SponsorWords & { id: string }>> }
 /** GET /api/sponsor/form. visits: to the site in the last 30 days, null when not known. trial: still closed to others. */
 export interface SponsorForm { prices: SponsorPrices; today: string; first: string; last: string; taken: SponsorTaken[]; visits: number | null; trial: boolean }
 /**
@@ -282,7 +341,7 @@ export interface Sponsorship extends SponsorWords {
 /** GET /api/sponsor/mine, and the answer to every change there. */
 export interface MySponsorships { today: string; list: Sponsorship[]; wish: boolean }
 export interface AdminSponsorship extends Sponsorship { email: string; lang: Tongue; account: boolean }
-/** /api/admin/sponsors. The ones to look at first. wishes: how many people want to hear of the weekly mail. */
+/** /api/admin/sponsors. The ones to look at first. wishes: how many people want to hear of the scheduled mail. */
 export interface AdminSponsors { now: number; today: string; prices: SponsorPrices; list: AdminSponsorship[]; wishes: number }
 /** What a change there answers. error: why the mail to the sponsor did not go out. */
 export interface AdminSponsorDone { page: AdminSponsors; id: string; error: string | null }

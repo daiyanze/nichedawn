@@ -11,6 +11,8 @@ import { CHECK, SCAN } from "./config";
 import { makeBrief, type Brief } from "./brief";
 import { hasAllIn, stat, toks } from "./check";
 import { staleLeader } from "./gaps";
+import type { Few } from "./few";
+import { fateOf, type Fate, type StoreFate, type Tried } from "./fate";
 import { judge } from "./judge";
 import type { NameRow } from "./names";
 import type { Gap, Item, Verdict } from "./types";
@@ -20,7 +22,7 @@ export class StoreBusy extends Error {}
 
 export interface CheckDeps {
   /** the name list and the day it was written */
-  names(): Promise<{ day: string; rows: NameRow[] }>;
+  names(): Promise<{ day: string; rows: NameRow[]; gone?: NameRow[]; store?: StoreFate | null }>;
   /** read one extension's store page; null when it cannot be read, StoreBusy when the store is throttling. Leave out to use catalog numbers only. */
   detail?: (id: string) => Promise<Item | null>;
   /** the day's pages are read: no page is read, and the answer says so if it wanted any */
@@ -47,6 +49,11 @@ export interface CheckResult {
   /** true when pages were wanted but the day's reads for everybody are used up: numbers are the scan's readings */
   capped?: true;
   gap: Gap | null;
+  /** how the extensions with the term did, and the whole store to compare with */
+  fate?: Fate;
+  store?: StoreFate | null;
+  /** which of the brief's extensions have few ratings for their users (few.ts); the Worker adds it to each answer */
+  few?: Record<string, Few> | null;
   brief: Brief;
   rows: { id: string; name: string; users: number; age: number | null; updated_days: number | null }[];
 }
@@ -86,8 +93,9 @@ export function fresh(x: Item & { read: string }, day: string, now: number): boo
 export async function checkTerm(raw: string, deps: CheckDeps): Promise<CheckResult> {
   const term = cleanTerm(raw);
   const qt = term.split(" ");
-  const { day, rows } = await deps.names();
+  const { day, rows, gone = [], store = null } = await deps.names();
   const hits = rows.filter((r) => hasAllIn(r.words, qt));
+  const tried: Tried[] = [...rows.flatMap((r) => (r.tried && hasAllIn(r.more ? `${r.words} ${r.more}` : r.words, qt) ? r.tried : [])), ...gone.filter((r) => hasAllIn(r.words, qt)).flatMap((r) => (r.tried ? { ...r.tried, gone: true } : []))];
   // newest known first, then the ones nobody has read yet
   const born = (r: NameRow) => r.item?.created ?? 0;
   const picked = [...hits].sort((a, b) => born(b) - born(a)).slice(0, SCAN.matchCap);
@@ -124,7 +132,7 @@ export async function checkTerm(raw: string, deps: CheckDeps): Promise<CheckResu
   return {
     term, day, verdict, brief: makeBrief(s, items, verdict, deps.now), matched: hits.length, counted, read, failed,
     partial: counted < hits.length, busy, ...(deps.spent && want.length > 0 && { capped: true as const }),
-    gap: staleLeader(s, items, deps.now),
+    gap: staleLeader(s, items, deps.now), fate: fateOf(tried, deps.now), store,
     rows: s.rows.filter((r) => r.rel).sort((a, b) => b.users - a.users).slice(0, CHECK.rows).map((r) => {
       const u = items[r.id!]?.updated;
       return { id: r.id!, name: r.name, users: r.users, age: r.age, updated_days: u ? Math.trunc((deps.now - u) / 86400) : null };

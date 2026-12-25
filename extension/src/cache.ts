@@ -51,11 +51,3 @@ export class DayCache {
     return old.length;
   }
 }
-
-/** When the daily badge refresh runs next: the first `hour:minute` UTC after `now`. */
-export function nextRefresh(now: number, at: { hour: number; minute: number }): number {
-  const d = new Date(now);
-  d.setUTCHours(at.hour, at.minute, 0, 0);
-  if (d.getTime() <= now) d.setUTCDate(d.getUTCDate() + 1);
-  return d.getTime();
-}

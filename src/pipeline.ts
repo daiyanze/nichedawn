@@ -8,6 +8,7 @@
  */
 import { GAP, JUDGE as J, REFRESH, REMOVED, SCAN, WATCH_TERMS } from "./config";
 import { COLS as ITEM_COLS, row as itemRow } from "./backfill";
+import type { RereadSet } from "./me";
 import { due } from "./refresh";
 import { dayHealth, sentinelFaults, sentinelVerdict, shrinkFault, SENTINELS, type DayCounts, type Sentinel, type SentinelResult } from "./health";
 import { makeBrief, type Brief } from "./brief";
@@ -51,6 +52,8 @@ export interface Ctx {
   wins?: string[];
   /** the extensions on people's own lists (scripts/followed.ts), read every day */
   mine?: string[];
+  /** how often extensions are read again (scripts/followed.ts); without it, as REFRESH.first says */
+  reread?: RereadSet;
 }
 
 /** Today in Tokyo (the scan runs at 06:00 JST, which is still yesterday in UTC). */
@@ -227,10 +230,11 @@ export async function planRefresh(c: Ctx) {
   const now = Date.now() / 1000;
   const snap = parseSnapshot((await c.store.getText(`snap/${c.day}.txt`)) ?? "");
   const age = new Map<string, number>();
-  for (const x of (await loadCatalog(c.store)).values()) if (x.created) age.set(x.id, Math.floor((now - x.created) / 86400));
+  // the launch dates of the whole store: the catalog alone has only the ones the scan has met itself, and all others would count as old
+  for (const x of (await knownItems(c.store, await loadCatalog(c.store))).values()) if (x.created) age.set(x.id, Math.floor((now - x.created) / 86400));
   const lines = async (f: string) => ((await c.store.getText(tmp(c, f))) ?? "").split("\n").filter(Boolean);
   const skip = new Set([...(await lines("new.txt")).slice(0, SCAN.maxNew), ...(await lines("need.txt"))]);
-  const ids = due(snap.keys(), c.day, age, skip);
+  const ids = due(snap.keys(), c.day, age, skip, c.reread);
   await c.store.putText(tmp(c, "refresh.txt"), ids.join("\n"));
   await putJson(c.store, tmp(c, "refresh.json"), { started: Date.now() });
   return { refresh: ids.length };

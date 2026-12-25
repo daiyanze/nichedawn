@@ -27,4 +27,4 @@ Whoever runs the scan can connect a second source that adds extensions to a term
 
 ## Re-reading the store
 
-About four hundred thousand extensions are not all read every day. Ones launched in the last {{refreshDaily}} days are read again every day, ones launched in the last {{refreshMid}} days about every {{refreshMidEvery}} days, the rest about every {{refreshCycle}} days, at most {{refreshMax}} pages a day. The date next to a number is the day it was read.
+About four hundred thousand extensions are not all read every day. REREAD-PLAN-EN At most REREAD-MOST-EN pages are read again in a day. The date next to a number is the day it was read.

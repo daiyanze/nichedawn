@@ -16,7 +16,7 @@ export function llmsText(manual: DocFile[], posts: Post[], reports: Report[], ye
   const part = (title: string, lines: string[]) => (lines.length ? [`## ${title}\n\n${lines.join("\n")}`] : []);
   return [
     "# Nichedawn",
-    "> Nichedawn reads the whole Chrome Web Store once a day, finds keywords that keep turning up in the names of new extensions, and calls each one Build now, Watch or Skip.",
+    "> Nichedawn checks the whole Chrome Web Store for changes once a day, finds keywords that keep turning up in the names of new extensions, and calls each one Build now, Watch or Skip.",
     "The pages below read without a login. The full data (trends, rivals, lists<!--on download-->, downloads<!--/on--><!--on mcp--> and the MCP server<!--/on-->) needs a free account. The user counts are the store's own rounded numbers.",
     ...part("Results", [
       `<!--on record-->${line("/record", "Track record", "what became of the keywords that were called Build now or Watch, and what launching late costs")}<!--/on-->`,

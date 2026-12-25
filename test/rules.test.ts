@@ -80,7 +80,7 @@ describe("in force", () => {
   });
   test("whatever is set: an address of no feature needs a login, and the account and the admin pages stay as closed as ever", async () => {
     const { out, ann } = await start(open());
-    for (const p of ["/data/names/0.txt", "/data/listed.bin", "/data/sitemap.xml", "/api/new-thing", "/api/account"]) expect([p, await status(out.ask(p))]).toEqual([p, 401]);
+    for (const p of ["/data/names/0.txt", "/data/sitemap.xml", "/api/new-thing", "/api/account"]) expect([p, await status(out.ask(p))]).toEqual([p, 401]);
     expect(await status(out.ask(LIST))).toBe(401);
     expect(await status(ann.ask(LIST))).toBe(403);
     expect(await status(ann.ask(LIST, { body: open() }))).toBe(403);
@@ -147,7 +147,7 @@ describe("the settings", () => {
     for (const f of FEATURES) delete (saved.features[f] as Partial<Limits>).pro;
     delete saved.off;
     s.rows("UPDATE settings SET value = ? WHERE key = 'rules'", JSON.stringify(saved));
-    for (const f of ["0013_limits_set", "0014_limits_lower", "0015_limits_lower_again", "0022_pro_lower", "0025_downloads_closed", "0027_download_switch", "0029_weekly_switch", "0031_pages_count"]) for (const x of (await Bun.file(`migrations/accounts/${f}.sql`).text()).replace(/^--.*$/gm, "").split(";")) if (x.trim()) s.rows(x);
+    for (const f of ["0013_limits_set", "0014_limits_lower", "0015_limits_lower_again", "0022_pro_lower", "0025_downloads_closed", "0027_download_switch", "0029_weekly_switch", "0031_pages_count", "0035_fewer_pages"]) for (const x of (await Bun.file(`migrations/accounts/${f}.sql`).text()).replace(/^--.*$/gm, "").split(";")) if (x.trim()) s.rows(x);
     expect((await boss.json<AdminLimits>(LIST)).rules).toEqual({ on: true, features: LIMITS.first, off: LIMITS.off });
   });
   test("every feature has a first setting, and every page of the app's rail belongs to one", async () => {

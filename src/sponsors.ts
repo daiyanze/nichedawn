@@ -13,7 +13,7 @@
  */
 import { identify, sameSite, type Caller } from "./account";
 import { loginMode, type AccountsDb, type AuthEnv } from "./auth";
-import { APP, SPONSOR } from "./config";
+import { APP, LIMITS, SPONSOR } from "./config";
 import { HOME } from "./home";
 import { esc, sendMail } from "./mail";
 import type { AdminSponsorDone, AdminSponsors, AdminSponsorship, MySponsorships, SponsorForm, SponsorLink, SponsorPlace, SponsorPrices, Sponsorship, SponsorsNow, SponsorState, SponsorStep, SponsorTaken, SponsorWords, Tongue } from "./me";
@@ -46,6 +46,22 @@ export async function pricesOf(db: AccountsDb): Promise<SponsorPrices> {
   // a place that is newer than what was saved has the price it starts with
   const saved = JSON.parse(r.value) as SponsorPrices;
   return { ...SPONSOR.first, ...saved, places: { ...SPONSOR.first.places, ...saved.places } };
+}
+
+const openKept = new WeakMap<AccountsDb, { on: boolean; read: number }>();
+/** Whether everybody can ask for a place, for the links in the footers. Every public page asks, so it is kept for a few seconds, and a database that does not answer takes no page down: the last answer stands. */
+export async function isSponsoring(env: AuthEnv, now = Date.now()): Promise<boolean> {
+  if (loginMode(env) === "off") return false;
+  const db = env.ACCOUNTS!, had = openKept.get(db);
+  if (had && now - had.read < LIMITS.cacheMs) return had.on;
+  try {
+    const { on } = await pricesOf(db);
+    openKept.set(db, { on, read: now });
+    return on;
+  } catch (e) {
+    console.error("sponsors:", e);
+    return had?.on ?? false;
+  }
 }
 
 /** Settings as they came from the page, or what is wrong with them. */
@@ -112,7 +128,7 @@ export async function sponsorApi(req: Request, url: URL, env: SponsorEnv, caller
   const db = env.ACCOUNTS!, what = url.pathname.slice("/api/sponsor".length).replace(/^\//, ""), today = dayOf(now);
   const c = caller ?? (await looker(req, url, env)), prices = await pricesOf(db), inside = prices.on || isAdmin(c);
   if (req.method === "GET") {
-    if (what === "") return json(await shownNow(db, prices, inside && !paysUs(c), today), 200, c?.cookies);
+    if (what === "") return json(await shownNow(db, inside && !paysUs(c), today), 200, c?.cookies);
     if (what.startsWith("logo/")) return picture(db, what.slice(5), c);
     if (what === "github.svg" || what === "github") {
       const r = prices.on ? await githubNow(db, today) : null;
@@ -148,11 +164,11 @@ export async function sponsorApi(req: Request, url: URL, env: SponsorEnv, caller
 
 const LIVE = "state = 'paid' AND start <= ? AND ends >= ?";
 
-async function shownNow(db: AccountsDb, prices: SponsorPrices, inside: boolean, today: string): Promise<SponsorsNow> {
-  if (!inside) return { shown: {}, offer: false };
+async function shownNow(db: AccountsDb, inside: boolean, today: string): Promise<SponsorsNow> {
+  if (!inside) return { shown: {} };
   const rows = await all<Row>(db, `SELECT ${COLS} FROM sponsorships WHERE ${LIVE}`, today, today), shown: SponsorsNow["shown"] = {};
   for (const r of rows) for (const p of placesOf(r)) shown[p] = { id: r.id, ...words(r) };
-  return { shown, offer: !shown.rail && prices.places.rail.open };
+  return { shown };
 }
 
 /** Who stands on the GitHub page today. The same for everybody: GitHub does not say who is looking. */
@@ -377,6 +393,7 @@ export async function handleSponsor(env: SponsorEnv, what: string, b: Record<str
     const p = readPrices(b);
     if (typeof p === "string") throw new SponsorError(400, p);
     await all(db, "INSERT INTO settings (key, value, at) VALUES ('sponsors', ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at", JSON.stringify(p), now);
+    openKept.set(db, { on: p.on, read: now });
     await log("prices", p.on ? "on" : "off");
     return { page: await listSponsors(db, now), id: "", error: null };
   }

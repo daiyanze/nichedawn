@@ -6,6 +6,8 @@ import { HOSTS, JUDGE as J } from "../../src/config";
 import { earlyParts, earlyScore, statusOf, STATUSES, type Status } from "../../src/score";
 import type { Brief } from "../../src/brief";
 import type { TermIndex } from "../../src/types";
+import type { Fate, StoreFate } from "../../src/fate";
+import type { Few } from "../../src/few";
 import { daysLeft as clock } from "../../src/record";
 
 export { STATUSES, NEW_DAYS, earlyScore, statusOf, type Status } from "../../src/score";
@@ -330,8 +332,8 @@ export function mostSimilar<T extends Term>(terms: T[], ref: Term, n = 20): (T &
 /** Each term's status and early score on every day a scan judged it: term → day → [status, early score]. */
 export type TermHistory = Record<string, Record<string, [Status, number]>>;
 
-/** The answer of /api/term: the latest brief with its day (null: no scan wrote one), and the term's part of the history, of the readings (index/terms.json) and of the latest list. */
-export interface TermAnswer { day: string | null; brief: Brief | null; history: TermHistory[string]; days: TermIndex[string]; row: Term | null }
+/** The answer of /api/term: the latest brief with its day (null: no scan wrote one), the term's part of the history, of the readings (index/terms.json) and of the latest list, how the extensions with it did beside the whole store, and which of the brief's have few ratings for their users. */
+export interface TermAnswer { day: string | null; brief: Brief | null; history: TermHistory[string]; days: TermIndex[string]; row: Term | null; fate?: Fate | null; store?: StoreFate | null; few?: Record<string, Few> | null }
 
 /** The history from the judged.csv of each day (written at build time as data/index/history.json). */
 export function historyIndex(days: { day: string; csv: string }[]): TermHistory {

@@ -8,6 +8,14 @@ import { ADMIN, LIMITS } from "./config";
 import { nearlyFull, tooManyErrors } from "./alarm";
 import { FEATURES } from "./features";
 import { missingTable, type Db } from "./items";
+import { adminAlike, readAlikeSet, saveAlikeSet, tryAlike } from "./alikeset";
+import { adminListing, readListSet, saveListSet } from "./listset";
+import { adminNames, readNameSet, saveNameSet } from "./nameset";
+import { readRereadSet, tooMuch } from "./reread";
+import { adminReread, agesFile, saveRereadSet } from "./rereadset";
+import { adminSites, readSiteSet, saveSiteSet, trySites } from "./siteset";
+import { adminFew, readFewSet, saveFewSet, tryFew } from "./fewset";
+import { adminPorts, countGaps, countPorts, portSetOf, readPortSet, savePortSet } from "./portset";
 import type { AdminHome, AdminPipeline, AdminUser, AdminUserPage, AdminUsers, UserState } from "./me";
 import { freshOf, isBehind, isJob, JOBS, runOf, RUNS_SQL, scansOf, type RunRow } from "./runs";
 import { endSubs } from "./prosub";
@@ -106,12 +114,13 @@ async function scanRows<T>(db: Db | undefined, sql: string, ...v: unknown[]): Pr
 }
 
 async function pipeline(env: AdminEnv, now: number): Promise<AdminPipeline> {
-  const [rows, days, [fox]] = await Promise.all([
+  const [rows, days, [fox], open] = await Promise.all([
     scanRows<RunRow>(env.DB, RUNS_SQL, now - ADMIN.runDays * 86400_000),
     scanRows<{ day: string; ids: number; new: number; gone: number }>(env.DB, "SELECT day, ids, new, gone FROM days ORDER BY day DESC LIMIT 7"),
     scanRows<{ day: string | null }>(env.DB, "SELECT max(day) AS day FROM term_stores WHERE store = 'firefox'"),
+    portSetOf(env, now).then(({ set }) => countGaps(env.DB, set)),
   ]);
-  return { now, fresh: freshOf(rows, days, fox?.day ?? null, now), scans: scansOf(rows), days: days.map((d) => ({ day: d.day, new: d.new, gone: d.gone })).reverse(), runs: rows.map(runOf), canRun: !!env.RUN_JOBS_TOKEN };
+  return { now, fresh: freshOf(rows, days, fox?.day ?? null, now, open), scans: scansOf(rows), days: days.map((d) => ({ day: d.day, new: d.new, gone: d.gone })).reverse(), runs: rows.map(runOf), canRun: !!env.RUN_JOBS_TOKEN };
 }
 
 async function home(env: AdminEnv, now: number): Promise<AdminHome> {
@@ -184,6 +193,13 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (what === "visits") return done(await visits(env, rangeOf(url.searchParams.get("range")), filterOf(url.searchParams), now));
     if (what === "usage") return done(await usage(env, rangeOf(url.searchParams.get("range")), now));
     if (what === "limits") return done(await limitsPage(env, now));
+    if (what === "names") return done(await adminNames(env, now));
+    if (what === "listing") return done(await adminListing(env, now));
+    if (what === "alike") return done(await adminAlike(env, read, now));
+    if (what === "few") return done(await adminFew(env, read, now));
+    if (what === "reread") return done(await adminReread(env, read, now));
+    if (what === "ports") return done(await adminPorts(env, now));
+    if (what === "sites") return done(await adminSites(env, now));
     if (what === "requests") return done(await listRequests(db, now));
     if (what === "wins") return done(await listWins(env));
     if (what === "pro") return done(await adminPro(env, now));
@@ -220,6 +236,63 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (typeof rules === "string") return fail(400, rules);
     await saveRules(env, c.person.id, rules, now);
     return done(await limitsPage(env, now));
+  }
+  // only the switches: the numbers stay as they are saved
+  if (what === "switches") {
+    const rules = readRules({ ...(await rulesOf(env, now, true)).rules, off: (b as { off?: unknown } | null)?.off ?? null });
+    if (typeof rules === "string") return fail(400, rules);
+    await saveRules(env, c.person.id, rules, now);
+    return done(await limitsPage(env, now));
+  }
+  // ports-try: how long the lists would be, without saving anything
+  if (what === "ports" || what === "ports-try") {
+    const set = readPortSet(b);
+    if (typeof set === "string") return fail(400, set);
+    if (what === "ports-try") return done(await countPorts(env.DB, set));
+    await savePortSet(env, c.person.id, set, now);
+    return done(await adminPorts(env, now));
+  }
+  // sites-try: how long the list would be, without saving anything
+  if (what === "sites" || what === "sites-try") {
+    const set = readSiteSet(b);
+    if (typeof set === "string") return fail(400, set);
+    if (what === "sites-try") return done(await trySites(env.DB, set));
+    await saveSiteSet(env, c.person.id, set, now);
+    return done(await adminSites(env, now));
+  }
+  if (what === "names") {
+    const set = readNameSet(b);
+    if (typeof set === "string") return fail(400, set);
+    await saveNameSet(env, c.person.id, set, now);
+    return done(await adminNames(env, now));
+  }
+  if (what === "listing") {
+    const set = readListSet(b);
+    if (typeof set === "string") return fail(400, set);
+    await saveListSet(env, c.person.id, set, now);
+    return done(await adminListing(env, now));
+  }
+  // alike-try: how many there would be, without saving anything
+  if (what === "alike" || what === "alike-try") {
+    const set = readAlikeSet(b);
+    if (typeof set === "string") return fail(400, set);
+    if (what === "alike-try") return done(await tryAlike(env, set, read));
+    await saveAlikeSet(env, c.person.id, set, now);
+    return done(await adminAlike(env, read, now));
+  }
+  // few-try: how many there would be, without saving anything
+  if (what === "few" || what === "few-try") {
+    const set = readFewSet(b);
+    if (typeof set === "string") return fail(400, set);
+    if (what === "few-try") return done(await tryFew(set, read));
+    await saveFewSet(env, c.person.id, set, now);
+    return done(await adminFew(env, read, now));
+  }
+  if (what === "reread") {
+    const set = readRereadSet(b), wrong = typeof set === "string" ? set : tooMuch(set, await agesFile(read));
+    if (typeof set === "string" || wrong) return fail(400, wrong!);
+    await saveRereadSet(env, c.person.id, set, now);
+    return done(await adminReread(env, read, now));
   }
   if (what.startsWith("sponsor-")) return stepped(() => handleSponsor(env, what.slice("sponsor-".length), (b ?? {}) as Record<string, unknown>, c.person.id, now));
   if (what.startsWith("win-")) return stepped(() => handleWin(env, what.slice("win-".length), (b ?? {}) as Record<string, unknown>, c.person.id, now));

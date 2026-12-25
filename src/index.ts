@@ -5,7 +5,7 @@
  * user name, or "Authorization: Bearer <password>" for clients that cannot do Basic (MCP clients, scripts).
  *
  * Besides the files: /api/terms and its like (terms and what the scans say about them, a page at a time: termlist.ts), /api/check?term= (the instant check, live.ts), /api/items?q=, /api/item?id= and /api/dev?id=
- * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/devs, /api/dev, /api/ports, /api/signals, /api/replay, /api/week and /api/alerts (a page of each list: lists.ts), /api/today (today.ts), /api/stores?term= (what Firefox has under a term, from D1: stores.ts), /api/firefox?id= (an extension's Firefox version and its low ratings: twin.ts), /feed.xml (alerts, alerts.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
+ * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/devs, /api/dev, /api/ports, /api/sites (sites.ts), /api/sites/here (sitepanel.ts), /api/signals, /api/replay, /api/week and /api/alerts (a page of each list: lists.ts), /api/today (today.ts), /api/stores?term= (what Firefox has under a term, from D1: stores.ts), /api/firefox?id= (an extension's Firefox version and its low ratings: twin.ts), /feed.xml (alerts, alerts.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
  * /app/term and /app/item come with a public summary written in (summary.ts), and /sitemap.xml lists them.
  * /blog is plain HTML and an Atom feed the build made from Markdown (blog.ts).
  * /legal/terms and /legal/privacy are made the same way (legal.ts), and so are the pages for readers from a search engine or an AI answer:
@@ -43,7 +43,7 @@ import { blogFile } from "./blog";
 import { legalFile } from "./legal";
 import { landingPrices, PRICING, pricingFile, pricingLang, pricingPage } from "./pricing";
 import { isSelling, offerFor, openOffer, overCredits, saleNow, soldNow, stripeHook, sweepPro, withDays, type ProEnv } from "./pro";
-import { withSelling } from "./selling";
+import { withSelling, withSponsoring } from "./selling";
 import { bySwitch, homeOf, sitemapWithout, stoppedPath, withoutLinks } from "./switches";
 import { isAppPage, lostFile, wantsLostPage } from "./lost";
 import { frontMatter, type DocEntry } from "../lean/markdown";
@@ -52,13 +52,14 @@ import { recordFile, RECORD_PAGE } from "./recordpage";
 import { movedReport, weeklyFile } from "./report";
 import { yearFile } from "./yearpage";
 import { signals } from "./signals";
-import { sponsorApi, sponsorOverdue, sweepSponsors } from "./sponsors";
+import { isSponsoring, sponsorApi, sponsorOverdue, sweepSponsors } from "./sponsors";
 import { busyKey, setBusy, storePage, storeReader } from "./storepage";
 import { mailOff, sweepMailings } from "./mailing";
 import { sendWeekly, sweepWeekly } from "./weeklymail";
 import { sweepWins, winsPage } from "./wins";
 import { checkListing, ListingError } from "./listing";
-import { minePage } from "./mine";
+import { alikePage } from "./alike";
+import { minePage, mostOf } from "./mine";
 import { overdue, requestApi, sweepRequests } from "./requests";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termDays, termEntries } from "./follow";
 import { featuresOf, givesRows, internal, isDay, PAGED, ROW_TOOLS, ROWS_HEADER, rowsIn, TERM_TOOLS, TOOL_OF, useAt } from "./features";
@@ -66,8 +67,8 @@ import type { Feature, OverCredits, Rules } from "./me";
 import { giveBack, takeCredits } from "./credits";
 import { capOf, capOver, dayOver, limitOf, liveSpent, mcpNeedsToken, offNow, overText, rowsOver, rowsText, rulesOf, sweepVisitors, takeRows, Use, type RowsOver } from "./rules";
 import { sweepSeen, takeTerms } from "./seen";
-import { handed, marksPage, newOnes, offers, SHOWN, termsPage, type NewAnswer } from "./termlist";
-import { alertsPage, devPage, devRow, devsPage, portsPage, replayPage, signalsPage, weekPage, type PortsAnswer } from "./lists";
+import { handed, marksPage, offers, SHOWN, termsPage } from "./termlist";
+import { alertsPage, devPage, devRow, devsPage, portInsPage, portsPage, replayPage, signalsPage, weekPage, type PortsAnswer } from "./lists";
 import type { Dev } from "./devs";
 import type { Replay } from "./replay";
 import { todayPage, type Today, type TodayAnswer } from "./today";
@@ -77,7 +78,22 @@ import { digest } from "./digest";
 import { HOME, moved, STATUS_PAGE } from "./home";
 import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
+import { fateSays, type Fates, type StoreFate } from "./fate";
+import { readPortIns } from "./portins";
+import { listSetOf } from "./listset";
+import { nameSetOf } from "./nameset";
+import { checkName, NamingError } from "./naming";
+import { portSetOf } from "./portset";
+import { fewIn, fewOf, type FewFile } from "./few";
+import { fewSetOf } from "./fewset";
+import { withReread } from "./reread";
+import { rereadSetOf } from "./rereadset";
+import { boardPage, coverageOf, readBoard, readSite, sitePage, SITES_SCHEMA, suggestSites } from "./sites";
+import { hostIn } from "./sitehost";
+import { readExtra, readIcons, shownIn, sitePanel } from "./sitepanel";
+import { siteSetOf } from "./siteset";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
+import { beside } from "./beside";
 import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { alarm } from "./alarm";
@@ -94,7 +110,7 @@ export interface Env extends WatchEnv, LimitEnv, AuthEnv, AdminEnv, ProEnv, Upda
   VIEW_PASSWORD?: string;
   /** "off": the instant check reads no store pages and answers from the catalog only */
   LIVE_CHECK?: string;
-  /** Resend's key, for the weekly mail (weeklymail.ts); without it none goes out */
+  /** Resend's key, for the scheduled mail (weeklymail.ts); without it none goes out */
   RESEND_KEY?: string;
   /** the scan's D1 database; without it the extension lookups answer 503 */
   DB?: Db;
@@ -123,11 +139,20 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
   return fromDb(db, url.pathname, async () => {
     if (url.pathname === "/api/board") return await cached(req, ctx, () => board(db, url.searchParams.get("kind") ?? "", url.searchParams.get("days") ?? "", url.searchParams.get("sort") ?? "", boardQuery(url.searchParams)));
     if (url.pathname === "/api/items") return await cached(req, ctx, async () => ({ items: await searchItems(db, url.searchParams.get("q") ?? "") }));
-    if (url.pathname === "/api/stores") return await cached(req, ctx, async () => ({ stores: await termStores(db, url.searchParams.get("term") ?? "") }), (b) => ((b as { stores: unknown[] }).stores.length ? 3600 : EMPTY_SECONDS));
+    if (url.pathname === "/api/stores") {
+      // kept under the conditions it was made with, so that others make a new answer
+      const { set, at } = await portSetOf(env), key = new URL(url);
+      key.searchParams.set("set", String(at ?? 0));
+      return await cached(new Request(key), ctx, async () => ({ stores: await termStores(db, url.searchParams.get("term") ?? "", set.firefox) }), (b) => ((b as { stores: unknown[] }).stores.length ? 3600 : EMPTY_SECONDS));
+    }
     if (url.pathname === "/api/firefox") return await cached(req, ctx, () => firefoxOf(db, url.searchParams.get("id") ?? ""), (b) => { const f = (b as Awaited<ReturnType<typeof firefoxOf>>).firefox; return f?.ratings && !f.low ? EMPTY_SECONDS : 86400; });
     if (url.pathname === "/api/compare") return await cached(req, ctx, () => compare(db, url.searchParams.get("ids") ?? ""));
     if (url.pathname === "/api/follow") return await cached(req, ctx, async () => ({ items: await followItems(db, parseFollow(url.searchParams).ids) }));
-    return await cached(req, ctx, () => itemPage(db, url.searchParams.get("id") ?? ""));
+    if (url.pathname === "/api/item/here") return await cached(req, ctx, () => beside(db, url.searchParams.get("id") ?? ""));
+    // kept under the conditions of the line about few ratings, so that others make a new answer
+    const id = url.searchParams.get("id") ?? "", { set, at } = await fewSetOf(env), key = new URL(url);
+    key.searchParams.set("few", String(at ?? 0));
+    return await cached(new Request(key), ctx, async () => { const page = await itemPage(db, id); return page && { ...page, few: fewOf(await fewFileOf(env, url.origin), id, set) }; });
   });
 }
 
@@ -139,7 +164,7 @@ async function fromDb<T>(db: Db, path: string, answer: () => Promise<T>): Promis
     } catch (e) {
       // deployed before the scan made the store-wide tables: make them (empty) and answer again
       if (!missingTable(e)) throw e;
-      await ensureTables(db, ["/api/stores", "/api/ports", "/api/firefox"].includes(path) ? STORES_SCHEMA : undefined);
+      await ensureTables(db, ["/api/stores", "/api/ports", "/api/firefox"].includes(path) ? STORES_SCHEMA : path.startsWith("/api/sites") ? SITES_SCHEMA : undefined);
       return await answer();
     }
   } catch (e) {
@@ -159,12 +184,12 @@ async function wholeList<T>(url: URL, ctx: ExecutionContext, name: string, make:
   return v;
 }
 
-const LIST_ANSWERS = new Set(["/api/devs", "/api/dev", "/api/ports", "/api/signals", "/api/replay", "/api/week", "/api/alerts", "/api/today"]);
+const LIST_ANSWERS = new Set(["/api/devs", "/api/dev", "/api/ports", "/api/sites", "/api/sites/here", "/api/sites/like", "/api/signals", "/api/replay", "/api/week", "/api/alerts", "/api/today"]);
 /**
  * One page of a list that the build wrote or the database gives (lists.ts), and what Today shows of its own (today.ts). The files behind
  * them go to nobody whole (features.ts). A browser keeps a page for an hour, so going back to it is no use.
  */
-async function listAnswer(url: URL, env: Env, ctx: ExecutionContext, show: ShowTerms): Promise<Response | RowsOver> {
+async function listAnswer(url: URL, env: Env, ctx: ExecutionContext, show: ShowTerms, admin = false): Promise<Response | RowsOver> {
   const { origin, pathname, searchParams: p } = url, db = env.DB, today = new Date().toISOString().slice(0, 10);
   const page = (body: { rows: unknown[] } | TodayAnswer | null, seconds = 3600) => Response.json(body, { headers: { "Cache-Control": `private, max-age=${seconds}`, [ROWS_HEADER]: String(!body ? 0 : "rows" in body ? body.rows.length : body.rising.length + body.open.length) } });
   const read = <T>(name: string, fallback: T) => kept(env, name, () => json<T>(env, origin, `/data/${name}`, fallback));
@@ -182,9 +207,30 @@ async function listAnswer(url: URL, env: Env, ctx: ExecutionContext, show: ShowT
       const id = p.get("id") ?? "", [items, all] = await Promise.all([wholeList(url, ctx, `dev?id=${encodeURIComponent(id)}`, () => devItems(db, id)), devs()]);
       return page(await devPage(items, all.find((d) => d.id === id) ?? null, p, today, DEVS.days));
     }
-    const list = await wholeList(url, ctx, "ports", () => ports(db), (x) => (x.rows.length ? 3600 : EMPTY_SECONDS)), body = await portsPage(list, p);
+    if (pathname === "/api/sites/like") return Response.json(await suggestSites(db, p.get("q") ?? "", (await siteSetOf(env)).set.skip), { headers: { "Cache-Control": "private, max-age=3600" } });
+    if (pathname === "/api/sites/here") {
+      const { set, at } = await siteSetOf(env), coverage = await coverageOf(db, set), host = (hostIn(p.get("s") ?? "") ?? "").slice(0, 253);
+      if (!host) return Response.json({ error: "Give a website like example.com." }, { status: 400 });
+      // the finished answer is kept, not the site's whole list: that can be thousands of extensions, read again at every press of the icon
+      const body = await wholeList(url, ctx, `here?s=${encodeURIComponent(host)}&day=${coverage.day ?? ""}&set=${at ?? 0}`, async () => { const whole = await readSite(db, host); const p = sitePanel(whole, await readExtra(db, whole), host, coverage, set); return { ...p, icons: await readIcons(db, shownIn(p)) }; }, () => (coverage.day ? 3600 : EMPTY_SECONDS));
+      return Response.json(body, { headers: { "Cache-Control": `private, max-age=${coverage.day ? 3600 : EMPTY_SECONDS}`, [ROWS_HEADER]: String(rowsIn(body)) } });
+    }
+    if (pathname === "/api/sites") {
+      const { set } = await siteSetOf(env), coverage = await coverageOf(db, set), asked = p.get("s") ?? "", day = coverage.day ?? "", held = admin ? 0 : coverage.day ? 3600 : EMPTY_SECONDS;
+      // kept by the day they were counted on, before any condition is applied
+      if (!asked.trim()) return page(await boardPage(await wholeList(url, ctx, `sites?day=${day}`, () => readBoard(db), () => (day ? 3600 : EMPTY_SECONDS)), coverage, set, p), held);
+      const site = (hostIn(asked) ?? asked.trim().toLowerCase()).slice(0, 253);
+      return page(await sitePage(await wholeList(url, ctx, `site?s=${encodeURIComponent(site)}&day=${day}`, () => readSite(db, site), () => (day ? 3600 : EMPTY_SECONDS)), asked, coverage, set, p), held);
+    }
+    // a list is kept under the conditions it was made with. An administrator's browser keeps no page, to show what a change of them does
+    const { set, at } = await portSetOf(env), long = (x: { rows: unknown[] }) => (x.rows.length ? 3600 : EMPTY_SECONDS), held = (x: { rows: unknown[] }) => (admin ? 0 : long(x));
+    if (p.get("to") === "chrome") {
+      const only = await wholeList(url, ctx, `portins?set=${at ?? 0}`, () => readPortIns(db, set.chrome), long);
+      return page(await portInsPage(only, p, set.chrome), held(only));
+    }
+    const list = await wholeList(url, ctx, `ports?set=${at ?? 0}`, () => ports(db, set.firefox), long), body = await portsPage(list, p, set.firefox);
     // its rows are terms and what the scan says of them
-    return (await show(body.rows.map((r) => r.term), false)) ?? page(body, list.rows.length ? 3600 : EMPTY_SECONDS);
+    return (await show(body.rows.map((r) => r.term), false)) ?? page(body, held(list));
   });
 }
 
@@ -218,7 +264,7 @@ async function briefOf(env: Env, origin: string, term: string): Promise<{ brief:
   return Object.hasOwn(briefs, term) ? { brief: briefs[term], day } : null;
 }
 
-const TERM_ANSWERS = new Set(["/api/term", "/api/terms", "/api/marks", "/api/new", "/api/readings", "/api/suggest", "/api/names"]);
+const TERM_ANSWERS = new Set(["/api/term", "/api/terms", "/api/marks", "/api/readings", "/api/suggest", "/api/names"]);
 /** The lists of a deploy, read out of their files once while the Worker lives: a page of one is asked for again and again. */
 const readLists = new WeakMap<Fetcher, Map<string, Promise<unknown>>>();
 function kept<T>(env: Env, key: string, make: () => Promise<T>): Promise<T> {
@@ -240,12 +286,19 @@ const listOf = (env: Env, origin: string, day?: string) => kept(env, day ?? "lat
   const f = await file(env, origin, day ? `/data/runs/${day}/judged.csv` : "/data/index/latest.csv");
   return f && termsFromCsv(await f.text());
 });
+/** How the extensions with each term did (fate.ts), counted by the build. */
+const fatesOf = (env: Env, origin: string) => kept(env, "fates.json", () => json<Fates | null>(env, origin, "/data/index/fates.json", null));
+const fateIn = (all: Fates | null, term: string) => (all?.terms && Object.hasOwn(all.terms, term) ? all.terms[term] : null);
+/** The extensions with many users and few ratings (few.ts), counted by the build. */
+const fewFileOf = (env: Env, origin: string) => kept(env, "few.json", () => json<FewFile | null>(env, origin, "/data/index/few.json", null));
+/** Those of them among a brief's biggest extensions. */
+const fewOfBrief = async (env: Env, origin: string, b: Brief) => fewIn(await fewFileOf(env, origin), b.rivals.map((r) => r.id), (await fewSetOf(env)).set);
 const scanDays = async (env: Env, origin: string) => Object.keys(await kept(env, "days.json", () => json<Record<string, DayMeta>>(env, origin, "/data/index/days.json", {}))).sort();
 
 /**
  * What the scans say about terms, a part at a time (termlist.ts), since the files with all of it go to nobody (features.ts):
  * /api/terms, a page of the Explore lists; /api/marks, of those on Today; /api/term?t=, one term: its brief, its days and its row;
- * /api/new?day=, the terms first checked that day; /api/readings?t=a,b, the days of the terms somebody follows; /api/suggest?q=&t=a,b, terms to
+ * /api/readings?t=a,b, the days of the terms somebody follows; /api/suggest?q=&t=a,b, terms to
  * follow that are not among these; /api/names, only what the terms are. `show` counts the terms that go out.
  */
 async function termAnswer(url: URL, env: Env, show: ShowTerms): Promise<Response | RowsOver> {
@@ -265,10 +318,11 @@ async function termAnswer(url: URL, env: Env, show: ShowTerms): Promise<Response
   if (pathname === "/api/term") {
     const term = (p.get("t") ?? "").trim().toLowerCase();
     if (!term) return bad("Give a term.");
-    const [got, history, latest] = await Promise.all([briefOf(env, origin, term), json<TermHistory>(env, origin, "/data/index/history.json", {}), listOf(env, origin)]);
+    const [got, history, latest, tried] = await Promise.all([briefOf(env, origin, term), json<TermHistory>(env, origin, "/data/index/history.json", {}), listOf(env, origin), fatesOf(env, origin)]);
     const body: TermAnswer = {
       day: got?.day ?? null, brief: got?.brief ?? null, history: Object.hasOwn(history, term) ? history[term] : {},
       days: Object.hasOwn(idx, term) ? idx[term] : {}, row: latest?.find((t) => t.term === term) ?? null,
+      fate: fateIn(tried, term), store: tried?.store ?? null, few: got && (await fewOfBrief(env, origin, got.brief)),
     };
     const over = Object.keys(body.days).length ? await show([term], false) : null;
     return over ?? Response.json(body, { headers: { ...headers, [ROWS_HEADER]: String(rowsIn(body)) } });
@@ -282,10 +336,6 @@ async function termAnswer(url: URL, env: Env, show: ShowTerms): Promise<Response
   const all = p.get("scope") === "all", day = p.get("day") || latest;
   if (!day) return bad("No finished scan yet.", 404);
   if (!all && !days.includes(day)) return bad("No scan that day.", 404);
-  if (pathname === "/api/new") {
-    const list = newOnes(idx, day, (await listOf(env, origin, day)) ?? []), body: NewAnswer = { day, n: list.length, terms: p.has("count") ? [] : list.slice(0, SHOWN.fresh) };
-    return (await show(body.terms.map((t) => t.term), false)) ?? Response.json(body, { headers });
-  }
   const before = days[days.indexOf(day) - 1];
   const [list, was] = await Promise.all([listOf(env, origin, all ? undefined : day), !all && before ? listOf(env, origin, before) : null]);
   if (!list) return bad("The terms of that scan are not kept any more.", 404);
@@ -366,9 +416,9 @@ const detail = async (id: string): Promise<Item | null> => { const x = await sto
 
 async function check(raw: string, env: Env, origin: string, ctx?: ExecutionContext): Promise<CheckResult> {
   const term = cleanTerm(raw);
-  const index = await json<{ day: string; shards: number }>(env, origin, "/data/names/index.json", { day: "", shards: 0 });
-  // one answer per term and name list: the store is asked once a day at most
-  const key = new Request(`${origin}/api/check?term=${encodeURIComponent(term)}&day=${index.day}&live=${env.LIVE_CHECK ?? "on"}`);
+  const index = await json<{ day: string; shards: number; store?: StoreFate }>(env, origin, "/data/names/index.json", { day: "", shards: 0 });
+  // one answer per term and name list: the store is asked once a day at most. `v` goes up when the answer has new parts
+  const key = new Request(`${origin}/api/check?term=${encodeURIComponent(term)}&day=${index.day}&live=${env.LIVE_CHECK ?? "on"}&v=3`);
   const hit = await caches.default.match(key);
   if (hit) return hit.json();
   const cooling = !!(await caches.default.match(busyKey(origin))), spent = !cooling && env.LIVE_CHECK !== "off" && (await liveSpent(env));
@@ -377,8 +427,9 @@ async function check(raw: string, env: Env, origin: string, ctx?: ExecutionConte
     detail: env.LIVE_CHECK === "off" || cooling ? undefined : detail,
     spent,
     async names() {
-      const parts = await Promise.all(Array.from({ length: index.shards }, async (_, k) => (await file(env, origin, `/data/names/${k}.txt`))?.text() ?? ""));
-      return { day: index.day, rows: parts.flatMap(parseNames) };
+      const text = async (f: string) => (await file(env, origin, `/data/names/${f}.txt`))?.text() ?? "";
+      const [gone, ...parts] = await Promise.all([text("gone"), ...Array.from({ length: index.shards }, (_, k) => text(String(k)))]);
+      return { day: index.day, rows: parts.flatMap(parseNames), gone: parseNames(gone), store: index.store ?? null };
     },
   };
   const out = await checkTerm(term, deps);
@@ -425,14 +476,15 @@ function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext,
         return Object.entries(byDay).sort().map(([day, [entrants, users, leader_users, n_10k_plus, v, score, rule = 1]]) =>
           ({ day, entrants, users, leader_users, n_10k_plus, verdict: { G: "GO", W: "WATCH", S: "SKIP" }[v] ?? v, score, rule }));
       } },
-    { name: "get_brief", description: `The one-page brief of a term (timing, the biggest extensions with it, what they leave open, words rivals use) and a ready prompt for a coding agent to build a first version. Uses the latest scan${checks ? ", or the instant check for a term no scan has checked" : ""}.`,
+    { name: "get_brief", description: `The one-page brief of a term (timing, the biggest extensions with it, what they leave open, words rivals use), how the extensions that already have the term in their name did (earlier: how many have under 100 users, 100 to 999, 1,000 or more, how many left the store, and of those out for a year how many still have under 100), and a ready prompt for a coding agent to build a first version. Uses the latest scan${checks ? ", or the instant check for a term no scan has checked" : ""}.`,
       inputSchema: { type: "object", properties: { term }, required: ["term"] },
       async run(a) {
         const t = cleanTerm(str(a.term));
         const day = Object.keys((await json<TermIndex>(env, origin, "/data/index/terms.json", {}))[t] ?? {}).sort().pop();
         if (!day && !checks) throw new Error("The scan has not checked this term.");
-        const brief = (day && (await json<Record<string, Brief>>(env, origin, `/data/runs/${day}/briefs.json`, {}))[t]) || (await judge(t)).brief;
-        return { day: day ?? null, brief, prompt: prototypePrompt(brief) };
+        const [kept, tried] = await Promise.all([day ? json<Record<string, Brief>>(env, origin, `/data/runs/${day}/briefs.json`, {}) : null, fatesOf(env, origin)]);
+        const now = kept?.[t] ? null : await judge(t), brief = kept?.[t] ?? now!.brief, fate = now ? now.fate : fateIn(tried, t);
+        return { day: day ?? null, brief, earlier: fate ? { ...fate, says: fateSays(fate, tried?.store) } : null, prompt: prototypePrompt(brief) };
       } },
     { name: "get_week", description: `The last 7 days in one answer: terms that became GO or WATCH, the terms whose leader gained most users, and the first openings${off.includes("feed") ? "" : " (get_alerts has the rest)"}.`,
       inputSchema: { type: "object", properties: {} }, async run() { const w = await json<Weekly | null>(env, origin, "/data/weekly.json", null); return w?.openings ? { ...w, openings: w.openings.slice(0, LIST.rows), openings_total: w.openings.length } : w; } },
@@ -467,9 +519,9 @@ function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext,
         run: (a: Record<string, unknown>) => compare(env.DB!, (Array.isArray(a.ids) ? a.ids : [a.ids]).map(String).join(",")) },
     ] satisfies Tool[]) : []),
     ...(env.DB ? ([
-      { name: "get_other_stores", description: `What another browser's store (Firefox for now) has under a term of the Chrome scan: how many extensions carry the term, the biggest one and its users, and whether the term is open there (Chrome's leader has 1,000+ users, the other store has nothing with 100). Without a term: every term open in another store, the biggest Chrome leader first, ${LIST.rows} a page.`,
-        inputSchema: { type: "object", properties: { term, page: nth } },
-        run: async (a: Record<string, unknown>) => { try { return str(a.term) ? { stores: await termStores(env.DB!, str(a.term)) } : await portsPage(await ports(env.DB!), only(a.page)); } catch (e) { if (missingTable(e)) return { stores: [], rows: [] }; throw e; } } },
+      { name: "get_other_stores", description: `What another browser's store (Firefox for now) has under a term of the Chrome scan: how many extensions carry the term, the biggest one and its users, and whether the term is open there (Chrome's leader has users, the other store has nothing to speak of; set in the list says how many). Without a term: every term open in another store, the biggest Chrome leader first, ${LIST.rows} a page. With to: "chrome", the other way: extensions with users on Firefox that Chrome has nothing like, with the nearest Chrome extension; way "blocking" means it holds up requests, which on Chrome takes declarativeNetRequest rules. A lead, not a proof.`,
+        inputSchema: { type: "object", properties: { term, to: { type: "string", enum: ["firefox", "chrome"], description: "Without a term: the store to port to (firefox when left out)" }, page: nth } },
+        run: async (a: Record<string, unknown>) => { const { set } = await portSetOf(env); try { return a.to === "chrome" && !str(a.term) ? await portInsPage(await readPortIns(env.DB!, set.chrome), only(a.page), set.chrome) : str(a.term) ? { stores: await termStores(env.DB!, str(a.term), set.firefox) } : await portsPage(await ports(env.DB!, set.firefox), only(a.page), set.firefox); } catch (e) { if (missingTable(e)) return { stores: [], rows: [] }; throw e; } } },
     ] satisfies Tool[]) : []),
     { name: "check_term", description: "Judge any term now with the scan's rules: verdict, score, reasons and the biggest extensions that have the term in their name.",
       inputSchema: { type: "object", properties: { term }, required: ["term"] }, run: (a) => judge(str(a.term)) },
@@ -477,6 +529,9 @@ function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext,
   // a tool of a stopped feature is not there
   return all.filter((t) => !off.includes(TOOL_OF[t.name]));
 }
+
+/** The other cron trigger of wrangler.jsonc, for what is sent at an hour that can be set. */
+const HOURLY = "0 * * * *";
 
 /** The Durable Object behind /api/live (wrangler.jsonc). */
 export { Updates } from "./updates";
@@ -487,13 +542,14 @@ export default {
     if (env.UPDATES) ctx.waitUntil(announce(env));
     return mark(req, env, await counted(req, env, ctx, async (e) => orLostPage(req, e, await respond(req, e, ctx))));
   },
-  /** The cron trigger (wrangler.jsonc): is today's scan in the database (watch.ts), and did the site do well since yesterday (traffic.ts)? */
-  async scheduled(_event: ScheduledController, given: Env, ctx: ExecutionContext): Promise<void> {
+  /** The cron triggers (wrangler.jsonc). Once a day: is today's scan in the database (watch.ts), and did the site do well since yesterday (traffic.ts)? */
+  async scheduled(event: ScheduledController, given: Env, ctx: ExecutionContext): Promise<void> {
     const env = staged(given);
+    // each hour: the mail whose hour the administrator sets
+    if (event.cron === HOURLY) { if (env.ACCOUNTS) ctx.waitUntil(sendWeekly(env, (path, fallback) => json(env, HOME, path, fallback), event.scheduledTime)); return; }
     ctx.waitUntil(watch(env));
     ctx.waitUntil(digest(env, (path, fallback) => json(env, HOME, path, fallback)));
     if (!env.ACCOUNTS) return;
-    ctx.waitUntil(sendWeekly(env, (path, fallback) => json(env, HOME, path, fallback)));
     ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepSeen(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS), sweepWeekly(env.ACCOUNTS), sweepSponsors(env), sweepPro(env), sweepWins(env.ACCOUNTS)]));
     ctx.waitUntil(sponsorOverdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(overdue(env.ACCOUNTS).then((note) => note && send(env, note)));
@@ -668,19 +724,37 @@ function stoppedAnswer(req: Request, path: string): Response {
   return Response.json({ error: "This part of the site is closed at the moment.", stopped: true }, { status: 403, headers: { "Cache-Control": "no-store" } });
 }
 
-/** A page or text the build wrote, as it is now: with the prices while Pro is sold, without what is stopped, and with the site's own address. */
-const dress = async (env: Env, text: string, origin: string, off: Feature[]) =>
-  withoutLinks(bySwitch(withSelling(text, await isSelling(env)), off), off, ORIGIN).replaceAll(ORIGIN, origin);
+/** A page or text the build wrote, as it is now: with the prices while Pro is sold, the way to sponsor while that is open, without what is stopped, and with the site's own address. */
+const dress = async (env: Env, text: string, origin: string, off: Feature[]) => {
+  const [selling, sponsoring, reread] = await Promise.all([isSelling(env), isSponsoring(env), rereadSetOf(env)]);
+  return withoutLinks(bySwitch(withSponsoring(withSelling(withReread(text, reread.set), selling), sponsoring), off), off, ORIGIN).replaceAll(ORIGIN, origin);
+};
 
-/** The listing check (listing.ts). What was typed comes in the body and is not kept. */
+/** The listing check (listing.ts). The term comes in the body and is not kept; a draft stays in the browser (draft.ts). */
 async function listing(req: Request, url: URL, env: Env): Promise<Response> {
   const none = { "Cache-Control": "no-store" };
   if (req.method !== "POST") return Response.json({ error: "Use POST." }, { status: 405, headers: none });
   const b: unknown = await req.json().catch(() => null);
   try {
-    return Response.json(await checkListing(env.DB, b && typeof b === "object" ? (b as Record<string, unknown>) : {}, storeReader(env, url.origin)), { headers: none });
+    return Response.json(await checkListing(env.DB, b && typeof b === "object" ? (b as Record<string, unknown>) : {}, storeReader(env, url.origin), (await listSetOf(env)).set), { headers: none });
   } catch (e) {
     if (e instanceof ListingError) return Response.json({ error: e.message }, { status: e.status, headers: none });
+    throw e;
+  }
+}
+
+/** The name check (naming.ts). What was typed comes in the body and is not kept. */
+async function naming(req: Request, url: URL, env: Env): Promise<Response> {
+  const none = { "Cache-Control": "no-store" };
+  if (req.method !== "POST") return Response.json({ error: "Use POST." }, { status: 405, headers: none });
+  const b: unknown = await req.json().catch(() => null);
+  const [{ day, full }, { set }] = await Promise.all([json<{ day: string; full?: number }>(env, url.origin, "/data/names/index.json", { day: "" }), nameSetOf(env)]);
+  const chrome = Array.from({ length: full ?? 0 }, (_, k) => async () => (await file(env, url.origin, `/data/names/full-${k}.txt`))?.text() ?? null);
+  try {
+    const r = await checkName(b && typeof b === "object" ? (b as Record<string, unknown>) : {}, { day, chrome, db: env.DB }, set);
+    return Response.json(r, { headers: { ...none, [ROWS_HEADER]: String(r.rows.length) } });
+  } catch (e) {
+    if (e instanceof NamingError) return Response.json({ error: e.message }, { status: e.status, headers: none });
     throw e;
   }
 }
@@ -735,17 +809,21 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (caller && url.pathname.startsWith("/api/admin/")) return adminApi(req, url, env, caller, (path, fallback) => json(env, url.origin, path, fallback));
   if (url.pathname === "/api/check") {
     try {
-      return Response.json(worth(await check(url.searchParams.get("term") ?? "", env, url.origin, ctx), spent));
+      const r = await check(url.searchParams.get("term") ?? "", env, url.origin, ctx);
+      return Response.json({ ...worth(r, spent), few: await fewOfBrief(env, url.origin, r.brief) });
     } catch (e) {
       if (e instanceof CheckError) return Response.json({ error: e.message }, { status: 400 });
       throw e;
     }
   }
-  if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/compare" || url.pathname === "/api/board" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/follow") return items(req, url, env, ctx);
-  if (LIST_ANSWERS.has(url.pathname)) return listAnswer(url, env, ctx, terms);
+  if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/item/here" || url.pathname === "/api/compare" || url.pathname === "/api/board" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/follow") return items(req, url, env, ctx);
+  if (LIST_ANSWERS.has(url.pathname)) return listAnswer(url, env, ctx, terms, caller?.person.role === "admin");
   if (TERM_ANSWERS.has(url.pathname)) return termAnswer(url, env, terms);
   if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
+  if (url.pathname === "/api/mine/alike") return caller ? Response.json(await alikePage(env, caller, (await mostOf(env, caller, Date.now())).most, (path, fallback) => json(env, url.origin, path, fallback)), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
   if (url.pathname === "/api/listing") return listing(req, url, env);
+  if (url.pathname === "/api/listing/set") return Response.json((await listSetOf(env)).set, { headers: { "Cache-Control": "no-store" } });
+  if (url.pathname === "/api/name") return naming(req, url, env);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);
   if (url.pathname.startsWith("/icon/")) return icon(req, url, env, ctx);
   if (url.pathname === "/mcp") return handleMcp(req, tools(env, url.origin, off, ctx).map((t) => ({ ...t, run: async (a) => {
@@ -755,7 +833,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
       await count("mcp", t.name);
       const out = await tools(env, url.origin, off, ctx, count).find((x) => x.name === t.name)!.run(a);
       if (ROW_TOOLS.has(t.name)) await read(Math.max(1, rowsIn(out)));
-      const over = TERM_TOOLS.has(t.name) ? await terms([String(a.term).trim().toLowerCase()], true) : t.name === "get_other_stores" && !a.term ? await terms((out as PortsAnswer).rows.map((x) => x.term), true) : null;
+      const over = TERM_TOOLS.has(t.name) ? await terms([String(a.term).trim().toLowerCase()], true) : t.name === "get_other_stores" && !a.term && a.to !== "chrome" ? await terms((out as PortsAnswer).rows.map((x) => x.term), true) : null;
       if (over) throw new Error(rowsText(over));
       return out;
     } catch (e) {
@@ -818,15 +896,16 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (SUMMARY_PAGE.test(url.pathname) && !stoppedPath(url.pathname, off)) return summaryPage(req, url, env, ctx, off);
   // the app lives under /app: every address there is the app shell, which draws the page in the browser
   if (url.pathname === APP || url.pathname.startsWith(APP + "/")) return appShell(req, url, env, off);
-  // the extension's side panel as a page (scripts/build.ts), shown in a frame by the landing page. The asset store keeps
+  // the extension's panel as a page (scripts/build.ts), shown in a frame by the landing page. The asset store keeps
   // an HTML file under its name without ".html" and answers the full name with a redirect, which would land on nothing
   if (url.pathname === PANEL_PAGE) return env.ASSETS.fetch(new Request(url.origin + PANEL_PAGE.replace(/\.html$/, ""), { headers: req.headers }));
   // the guide as the app and an agent read it
   if (/^\/docs\/\w+\/[\w-]+\.(md|json)$/.test(url.pathname)) {
     const doc = await asset(new Request(req.url), env);
     if (!doc.ok) return doc;
-    if (!off.length) return new Response(bySwitch(await doc.text(), off), doc);
-    const text = bySwitch(await doc.text(), off), list = url.pathname.endsWith(".json");
+    const all = withReread(await doc.text(), (await rereadSetOf(env)).set);
+    if (!off.length) return new Response(bySwitch(all, off), doc);
+    const text = bySwitch(all, off), list = url.pathname.endsWith(".json");
     // a page whose title is gone was about nothing else
     if (!list && !frontMatter(text).meta.title) return nothing();
     return new Response(list ? JSON.stringify((JSON.parse(text) as DocEntry[]).filter((d) => d.title)) : text, { headers: { "Content-Type": doc.headers.get("Content-Type") ?? "text/plain; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });

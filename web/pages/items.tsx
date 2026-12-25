@@ -3,6 +3,8 @@
  * name holds ?q=. New listings, Left the store and Rising (?b=new|gone|rising): the store's changes over a window
  * (?d=) or by an order (?s=), each a table. The old /store address comes here (pages/store.tsx).
  */
+import { planSays } from "../../src/reread";
+import { reread } from "../lib/reread";
 import { On } from "../components/on";
 import { stopped } from "../lib/stopped";
 import { BOARD, type AllRow, type Board, type BoardKind, type GoneRow, type NewRow, type RisingRow } from "../../src/boards";
@@ -16,10 +18,10 @@ import { IAP, Iap, IAP_NOTE, type IapWord } from "../components/iap";
 import { HitTable, ItemName, Mono, ask } from "../components/extension";
 import { countSeen, SponsorLine } from "../components/sponsor";
 import { lang } from "../shell/i18n";
+import { ItemTabs, Pill, TABS, type ItemTab } from "../components/itemtabs";
 import { sponsors } from "../shell/sponsor";
 
-type Tab = "all" | BoardKind;
-const TABS: [Tab, string][] = [["all", "All"], ["new", "New listings"], ["gone", "Left the store"], ["rising", "Rising"]];
+type Tab = ItemTab;
 const WINDOW: Record<number, string> = { 1: "Latest scan", 7: "7 days", 30: "30 days", 90: "90 days" };
 const SORTS: [string, string][] = [["gain", "Most users gained"], ["rate", "Fastest growth"]];
 
@@ -105,14 +107,11 @@ export default async function itemsPage() {
     if (b === kind) for (const [k, v] of new URLSearchParams(location.search)) if (k.startsWith("f.") || k === "order" || k === "dir") u.set(k, v);
     return `/items?${u}`;
   };
-  const Pill = ({ to, label, on }: { to: string; label: string; on: boolean }) => (
-    <a class={{ btn: true, pill: true, on }} href={to} aria-current={on ? "true" : undefined}>{label}</a>
-  );
   // the tabs come first and never move; the window (or order) of a board follows them. Drawn again after each
   // load: the links carry the table's sorting and filters
   const Pills = () => (
     <>
-      <span class="fgroup">{TABS.map(([k, n]) => <Pill to={href({ b: k })} label={n} on={k === kind} />)}</span>
+      <ItemTabs on={kind} href={(k) => href({ b: k })} />
       {kind === "all" ? null : (
         <span class="fgroup" style="margin-left:.9rem">
           {kind === "rising"
@@ -129,7 +128,7 @@ export default async function itemsPage() {
     <h1>
       Extensions
       {lists && search && <Help>
-        <b>All</b>: every extension the scan has read, the biggest first; the box finds one by the words of its name, its id or its store address. One launched in the last 90 days is read again about once a week, any other about once a month, so a number can be that old: <b>read on</b> says when.
+        <b>All</b>: every extension the scan has read, the biggest first; the box finds one by the words of its name, its id or its store address. <span>{planSays(reread())}</span> <b>read on</b> says when a number was read.
         {" "}<b>New listings</b>: extensions that joined the store's public list; some were made earlier and only now listed, so the launch date is shown. The 90-day window goes by launch date and leaves out ones that have left.
         {" "}<b>Left the store</b>: extensions missing from the list; only ones the scan had read have a name to show.
         {" "}<b>Rising</b>: the latest user count against the one before it, for extensions read in the last {BOARD.risingDays} days; compare the gain a day, not the gain. Fastest growth counts extensions that had {BOARD.rateFloor}+ users.
@@ -156,7 +155,7 @@ export default async function itemsPage() {
   };
   show(
     head,
-    lists && <div class="frow">{pills}</div>,
+    (lists || !stopped("sites")) && <div class="frow">{pills}</div>,
     search ? <form class="fbar" id="xf" onSubmit={submit} style="margin-top:12px">
       <label for="xq">Name, id or store address</label>{input}<button type="submit">Search</button>{count}
     </form> : <div class="frow">{count}</div>,

@@ -77,8 +77,8 @@ export function dueDay(job: JobName, now: number): string {
   return back(today, since === 0 && clock < due ? 7 : since);
 }
 
-/** How old each kind of data is: what is behind comes first. `days`: newest first; `firefox`: the newest day compared. */
-export function freshOf(rows: RunRow[], days: { day: string; ids: number; new: number; gone: number }[], firefox: string | null, now: number): AdminFresh[] {
+/** How old each kind of data is: what is behind comes first. `days`: newest first; `firefox`: the newest day compared. `open`: how many port gaps the site shows now; without it, what the job said. */
+export function freshOf(rows: RunRow[], days: { day: string; ids: number; new: number; gone: number }[], firefox: string | null, now: number, open: number | null = null): AdminFresh[] {
   const runs = rows.map(runOf), good = (job: JobName) => runs.find((r) => r.job === job && r.ok), last = (job: JobName) => runs.find((r) => r.job === job);
   const row = (id: AdminFresh["id"], job: JobName, day: string | null, facts: RunFacts, at: number | null = null): AdminFresh => {
     const due = dueDay(job, now), l = last(job);
@@ -88,7 +88,7 @@ export function freshOf(rows: RunRow[], days: { day: string; ids: number; new: n
   const out = [
     row("list", "scan", days[0]?.day ?? null, days[0] ? { ids: days[0].ids, new: days[0].new, gone: days[0].gone } : {}),
     row("details", "scan", scan?.facts.day ?? null, { reread: scan?.facts.reread }),
-    row("firefox", "firefox", firefox, { open: good("firefox")?.facts.open }),
+    row("firefox", "firefox", firefox, { open: open ?? good("firefox")?.facts.open }),
     { ...row("site", "deploy", site?.facts.day ?? null, {}, site?.ended ?? null), newer: !!site && (good("scan")?.ended ?? 0) > site.ended },
     row("backup", "backup", backup ? tokyoDay(backup.started) : null, { bytes: backup?.facts.bytes }, backup?.ended ?? null),
   ];

@@ -11,11 +11,8 @@ export const INSTALLED = typeof chrome !== "undefined" && !!chrome.runtime?.id;
 export const SITE = INSTALLED ? HOSTED : (globalThis.location?.origin ?? HOSTED);
 export { HOSTED };
 
-/** The instant check is limited by the site to 10 a minute per visitor (src/limit.ts); the panel keeps under it. */
-export const CHECKS_PER_MINUTE = 10;
+/** The site's page of an extension. */
+export const itemUrl = (id: string) => `${SITE}/app/item?id=${encodeURIComponent(id)}`;
 
-/** Rivals shown under a reading. */
-export const MAX_RIVALS = 5;
-
-/** When the badge is refreshed: 23:30 UTC (08:30 JST), half an hour after the daily deploy carries the new scan. */
-export const REFRESH_UTC = { hour: 23, minute: 30 };
+/** The site's list of the extensions with these words in their name. */
+export const namesUrl = (term: string) => `${SITE}/app/items?q=${encodeURIComponent(term)}`;

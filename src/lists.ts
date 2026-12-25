@@ -9,6 +9,8 @@ import type { Alert } from "./alerts";
 import { LIST } from "./config";
 import type { Dev } from "./devs";
 import type { ItemHit } from "./items";
+import type { PortSet } from "./me";
+import type { PortIn, PortIns } from "./portins";
 import type { Replay, ReplayRow } from "./replay";
 import { categoryWords, SIGNAL_KINDS, type Signal, type SignalKind, type Signals } from "./signals";
 import { STORE_LABEL, type Ports, type TermStore } from "./stores";
@@ -49,12 +51,21 @@ export async function devPage(items: ItemHit[], d: DevRow | null, p: URLSearchPa
 
 // ---------------------------------------------------------------- port gaps and warning signs
 
-export interface PortsAnswer extends ListAnswer<TermStore> { day: string | null }
+/** `set`: the conditions the list was made with (portset.ts). */
+export interface PortsAnswer extends ListAnswer<TermStore> { day: string | null; set: PortSet["firefox"] }
 const PORT_COLS: Cols<TermStore> = {
   term: ["text", (r) => r.term], verdict: ["cat", (r) => r.verdict], chrome: ["num", (r) => r.chrome_users ?? 0], store: ["cat", (r) => STORE_LABEL[r.store] ?? r.store],
   n: ["num", (r) => r.n], leader: ["text", (r) => r.leader], users: ["num", (r) => r.leader_users ?? 0],
 };
-export const portsPage = async ({ day, rows }: Ports, p: URLSearchParams): Promise<PortsAnswer> => ({ ...(await listPage(rows, PORT_COLS, p, "chrome")), day });
+export const portsPage = async ({ day, rows }: Ports, p: URLSearchParams, set: PortSet["firefox"]): Promise<PortsAnswer> => ({ ...(await listPage(rows, PORT_COLS, p, "chrome")), day, set });
+
+/** The words and extensions left out are the administrator's own business. */
+type PortInsSet = Pick<PortSet["chrome"], "users" | "sameUsers" | "alikeUsers">;
+export interface PortInsAnswer extends ListAnswer<PortIn> { day: string | null; set: PortInsSet }
+const PORT_IN_COLS: Cols<PortIn> = {
+  name: ["text", (r) => `${r.name} ${r.summary}`], users: ["num", (r) => r.users], rating: ["num", (r) => r.rating], updated: ["date", (r) => r.updated], way: ["cat", (r) => r.way], near: ["text", (r) => r.near],
+};
+export const portInsPage = async ({ day, rows }: PortIns, p: URLSearchParams, { users, sameUsers, alikeUsers }: PortInsSet): Promise<PortInsAnswer> => ({ ...(await listPage(rows, PORT_IN_COLS, p, "users")), day, set: { users, sameUsers, alikeUsers } });
 
 /** `counts`: how many extensions show each sign. */
 export interface SignalsAnswer extends ListAnswer<Signal> { day: string; kind: SignalKind; counts: Record<SignalKind, number> }

@@ -45,6 +45,12 @@ Nichedawn 每天读一次 Chrome 应用商店，找出**关键词**：在新上�
 | 整个商店有什么动静？ | [插件](/items)<!--on publisher-->、[发布者](/devs)<!--/on--> |
 <!--/on-->
 | 这些判定靠得住吗？ | <!--on record-->[战绩](/record)、<!--/on--><!--on replay-->[回放](/replay)、<!--/on-->[成果](/wins) |
+<!--on names-->
+| 我想用的名字有人用了吗？ | [查名字](/name) |
+<!--/on-->
+<!--on listing-->
+| 我的插件可以提交了吗？ | [上架检查](/mine/check) |
+<!--/on-->
 | 插件做好了，去哪里发布？ | [发布助手](/launch) |
 <!--on feed|download|mcp-->
 | 怎么把数据拿出去？ | <!--on feed|download-->[提醒<!--on download-->与数据<!--/on-->](/export)<!--on mcp-->、<!--/on--><!--/on--><!--on mcp-->[Agent](/agent)<!--/on--> |

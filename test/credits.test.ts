@@ -214,19 +214,19 @@ describe("spending them", () => {
   // every address that is one use of a feature: a new feature with one has to be added
   const AT: Partial<Record<Feature, string>> = {
     today: "/api/today", check: "/api/check?term=tab", term: "/api/stores?term=tab", terms: "/api/terms", extension: `/api/item?id=${"a".repeat(32)}`, compare: `/api/compare?ids=${"a".repeat(32)},${"b".repeat(32)}`,
-    mine: "/api/mine", listing: "/api/listing", search: "/api/items?q=tab", lists: "/api/board?kind=new", publisher: "/api/dev?name=x", ports: "/api/ports", signals: "/api/signals", reports: "/api/week",
+    mine: "/api/mine", listing: "/api/listing", names: "/api/name", search: "/api/items?q=tab", lists: "/api/board?kind=new", publisher: "/api/dev?name=x", sites: "/api/sites", here: "/api/sites/here?s=x.com", beside: `/api/item/here?id=${"a".repeat(32)}`, ports: "/api/ports", signals: "/api/signals", reports: "/api/week",
     record: "/data/record.json", replay: "/api/replay", following: "/api/follow", feed: "/feed.xml", download: "/data/export/terms.csv", mcp: "/mcp",
   };
   test("with the day's uses and the credits used up every feature stops, on the site, with a token and in an AI app, with a free account and with Pro", async () => {
-    // the weekly mail is nothing anybody asks for
+    // the scheduled mail is nothing anybody asks for
     expect(FEATURES.filter((f) => !AT[f])).toEqual(["weekly"]);
     const costs = Object.fromEntries(FEATURES.map((f) => [f, 5])) as ProSale["pack"]["costs"], o = await open({ ...OPEN, pack: { ...OPEN.pack, costs } }), day = new Date().toISOString().slice(0, 10);
     expect((await o.boss.ask("/api/admin/limits", { body: { on: true, off: [], features: Object.fromEntries(FEATURES.map((f) => [f, { visitor: 0, member: 1, pro: 2 }])) } })).status).toBe(200);
     const { token } = await o.mei.json<{ token: string }>("/api/account/token", { body: { name: "t" } }), Authorization = `Bearer ${token}`, app = o.s.browser();
     const call = (name: string) => ({ body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: { term: "tab" } } } });
     /** "stopped", or what came instead. */
-    const site = async (f: Feature) => { const r = await o.mei.ask(AT[f]!, f === "listing" ? { body: {} } : {}); return r.status === 429 || (f === "download" && r.status === 303) ? "stopped" : r.status; };
-    const byToken = async (f: Feature) => { const r = await app.ask(AT[f]!, { headers: { Authorization }, ...(f === "listing" && { body: {} }) }); return r.status === 429 || (f === "download" && r.status === 303) ? "stopped" : r.status; };
+    const site = async (f: Feature) => { const r = await o.mei.ask(AT[f]!, ["listing", "names"].includes(f) ? { body: {} } : {}); return r.status === 429 || (f === "download" && r.status === 303) ? "stopped" : r.status; };
+    const byToken = async (f: Feature) => { const r = await app.ask(AT[f]!, { headers: { Authorization }, ...(["listing", "names"].includes(f) && { body: {} }) }); return r.status === 429 || (f === "download" && r.status === 303) ? "stopped" : r.status; };
     const agent = async (tool: string) => { const { result } = await app.json<{ result: { isError?: boolean; content: { text: string }[] } }>("/mcp", { ...call(tool), headers: { Authorization } }); return result.isError && result.content[0].text.startsWith("That was all for today") ? "stopped" : result.content[0].text; };
     for (const pro of [false, true]) {
       if (pro) o.s.rows("INSERT INTO pro_orders (id, user_id, at, plan, days, price, state, paid) VALUES ('p', ?, 0, 'month', 30, 6000, 'paid', ?)", o.id, Date.now() as never);

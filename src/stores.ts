@@ -6,9 +6,12 @@
 import type { StoreItem } from "./amo";
 import { words } from "./amo";
 import { toks } from "./check";
-import { OFF_LIMITS, PORT, PORT_EDGE_WORDS, WATCH_TERMS } from "./config";
+import { OFF_LIMITS, PORT, PORT_EDGE_WORDS, PORT_SET, WATCH_TERMS } from "./config";
 import { has } from "./judge";
 import type { Db } from "./items";
+import type { PortSet } from "./me";
+import { STORE_NAMES_SCHEMA } from "./naming";
+import { PORT_ITEMS_SCHEMA } from "./portins";
 
 export const STORES = ["firefox"] as const;
 export type StoreName = (typeof STORES)[number];
@@ -21,6 +24,8 @@ CREATE TABLE IF NOT EXISTS term_stores (day TEXT, term TEXT, store TEXT, n INTEG
   first TEXT, chrome_users INTEGER, verdict TEXT, open INTEGER, PRIMARY KEY (day, term, store));
 CREATE INDEX IF NOT EXISTS term_stores_term ON term_stores (term, store, day);
 CREATE INDEX IF NOT EXISTS term_stores_open ON term_stores (store, day, open);
+${PORT_ITEMS_SCHEMA}
+${STORE_NAMES_SCHEMA}
 `;
 
 const lit = (v: unknown) =>
@@ -106,11 +111,11 @@ export function wholeTerm(term: string): boolean {
   return !PORT_EDGE_WORDS.includes(t[0] ?? "") && !PORT_EDGE_WORDS.includes(t[t.length - 1] ?? "");
 }
 
-/** True when the term is open in the store: a whole term outside the off-limits categories, Chrome's leader has users, the other store's biggest match has next to none. */
-export const isOpen = (store: StoreName, term: string, chromeUsers: number | null, leaderUsers: number | null) =>
-  wholeTerm(term) && !has(term, OFF_LIMITS).length && (chromeUsers ?? 0) >= PORT.minChromeUsers && (leaderUsers ?? 0) < (PORT.low[store] ?? 0);
+/** True when the term is open in the store: a whole term outside the off-limits categories, Chrome's leader has users, the other store's biggest match has next to none. `set`: how many both are (portset.ts). */
+export const isOpen = (store: StoreName, term: string, chromeUsers: number | null, leaderUsers: number | null, set: PortSet["firefox"] = PORT_SET.first.firefox) =>
+  wholeTerm(term) && !has(term, OFF_LIMITS).length && (chromeUsers ?? 0) >= set.chromeUsers && (leaderUsers ?? 0) < set.otherUsers;
 
-/** SQL that replaces a day's term_stores rows of one store. Terms without a match get a row too (n = 0). */
+/** SQL that replaces a day's term_stores rows of one store. Terms without a match get a row too (n = 0). `open` is by the first conditions, for the job's own report; the site goes by the saved ones when it reads. */
 export function termStoresSql(store: StoreName, day: string, terms: TermIn[], matches: Match[]): string {
   const by = new Map(matches.map((m) => [m.term, m]));
   const sql = [STORES_SCHEMA, `DELETE FROM term_stores WHERE day = ${lit(day)} AND store = ${lit(store)};`];
@@ -143,24 +148,27 @@ export interface TermStore {
 
 const COLS = "store, day, term, n, leader, leader_slug, leader_users, first, chrome_users, verdict, open";
 
+const byRule = (r: TermStore, set?: PortSet["firefox"]): TermStore => ({ ...r, open: isOpen(r.store, r.term, r.chrome_users, r.leader_users, set) ? 1 : 0 });
+
 /** The other stores' latest answer for one term; empty when none has looked at it. */
-export async function termStores(db: Db, term: string): Promise<TermStore[]> {
+export async function termStores(db: Db, term: string, set?: PortSet["firefox"]): Promise<TermStore[]> {
   const t = term.trim().toLowerCase().slice(0, 80);
   if (!t) return [];
   const { results } = await db.prepare(
     `SELECT ${COLS} FROM term_stores a WHERE term = ? AND day = (SELECT max(day) FROM term_stores b WHERE b.term = a.term AND b.store = a.store) ORDER BY store`).bind(t).all<TermStore>();
-  return results;
+  return results.map((r) => byRule(r, set));
 }
 
 export interface Ports { day: string | null; rows: TermStore[] }
 
 /** The terms open in another store on the latest day that store was read, the biggest Chrome leader first. */
-export async function ports(db: Db): Promise<Ports> {
-  const { results } = await db.prepare(
-    `SELECT ${COLS} FROM term_stores a WHERE open = 1 AND day = (SELECT max(day) FROM term_stores b WHERE b.store = a.store)
-     ORDER BY chrome_users DESC, term LIMIT ${PORT.listMax}`).bind().all<TermStore>();
-  const day = (await db.prepare("SELECT max(day) AS day FROM term_stores").bind().all<{ day: string | null }>()).results[0]?.day ?? null;
-  return { day, rows: results };
+export async function ports(db: Db, set: PortSet["firefox"] = PORT_SET.first.firefox): Promise<Ports> {
+  const read = STORES.map(async (store) => {
+    const day = (await db.prepare("SELECT max(day) AS day FROM term_stores WHERE store = ?").bind(store).all<{ day: string | null }>()).results[0]?.day ?? null;
+    return { day, rows: day ? (await db.prepare(`SELECT ${COLS} FROM term_stores WHERE store = ? AND day = ? AND chrome_users >= ? AND coalesce(leader_users, 0) < ? ORDER BY chrome_users DESC, term`).bind(store, day, set.chromeUsers, set.otherUsers).all<TermStore>()).results : [] };
+  });
+  const all = await Promise.all(read);
+  return { day: all.map((x) => x.day).sort().at(-1) ?? null, rows: all.flatMap((x) => x.rows).map((r) => byRule(r, set)).filter((r) => r.open) };
 }
 
 /** The address of an extension in its store. */

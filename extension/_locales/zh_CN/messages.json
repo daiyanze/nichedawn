@@ -1,4 +1,4 @@
 {
-  "name": { "message": "Nichedawn：插件关键词调研" },
-  "description": { "message": "在 Chrome 应用商店搜索时，在侧边栏看 Nichedawn 对当前词的判定：状态、窗口期、进场者，并可复制构建简报。" }
+  "name": { "message": "Nichedawn：网站插件透视" },
+  "description": { "message": "在任意网站上点图标，看有哪些插件为它制作、哪些大插件有机会取代、最近有什么动静。在商店页旁边看单个插件的走势和改动。" }
 }

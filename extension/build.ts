@@ -14,12 +14,12 @@ if (!/^https:\/\/[a-z0-9.-]+$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(s
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
-const r = await Bun.build({ entrypoints: [join(here, "src/panel.ts"), join(here, "src/background.ts")], outdir: dist, target: "browser", format: "esm", minify: true });
+const r = await Bun.build({ entrypoints: [join(here, "src/panel.ts"), join(here, "src/sitepanel.ts"), join(here, "src/background.ts")], outdir: dist, target: "browser", format: "esm", minify: true });
 if (!r.success) { for (const l of r.logs) console.error(l); process.exit(1); }
 // the origin is a constant in the code; a test build swaps it in the output only
 if (site !== SITE) for (const o of r.outputs) await Bun.write(o.path, (await Bun.file(o.path).text()).replaceAll(SITE, site));
 await Bun.write(join(dist, "manifest.json"), (await Bun.file(join(here, "manifest.json")).text()).replace("__SITE__", site));
-for (const f of ["sidepanel.html", "panel.css", "icons", "_locales"]) await cp(join(here, f), join(dist, f), { recursive: true });
+for (const f of ["sidepanel.html", "sitepanel.html", "panel.css", "sitepanel.css", "icons", "_locales"]) await cp(join(here, f), join(dist, f), { recursive: true });
 await cp(join(here, "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"), join(dist, "inter.woff2"));
 for (const o of r.outputs) console.log(o.path.replace(here + "/", ""), `${(o.size / 1024).toFixed(1)} KB`);
 console.log(`site: ${site}`);

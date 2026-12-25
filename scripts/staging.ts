@@ -11,7 +11,11 @@
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { ITEMS_SCHEMA, TALLY_SQL } from "../src/backfill";
+import { STORE_NAMES_SQL } from "../src/naming";
+import { today } from "../src/pipeline";
 import { cli, countTerms, d1, databaseId, daySql, DB, lit, sh, STAGING } from "./d1";
+import { chromeInData, savePortIns } from "./portins";
+import { countSites } from "./sites";
 
 const BACKUPS = 35; // days to look back for a weekly backup
 
@@ -72,4 +76,10 @@ if (import.meta.main) {
     await d1(false, { file });
   }
   if (added || !now.includes("name_terms")) await countTerms(false);
+  // Firefox's names for the name check: a backup from before there was one has only the table they are packed from
+  if (now.includes("store_items") && (added || !now.includes("store_names"))) await d1(false, { command: STORE_NAMES_SQL });
+  // the list of what only Firefox has (scripts/portins.ts): the backup may be from before there was one. The site does without it
+  if (added || !now.includes("port_items")) await savePortIns(today(), false, () => chromeInData(data)).catch((e) => console.log(`::warning::what only Firefox has was not worked out: ${String(e).slice(0, 300)}`));
+  // the extensions of each website (scripts/sites.ts). Manifests are not in the data repository, so they are read (never written) in the real database
+  if (added || !now.includes("sites")) await countSites(today(), false, "nichedawn").catch((e) => console.log(`::warning::the extensions of each website were not counted: ${String(e).slice(0, 300)}`));
 }

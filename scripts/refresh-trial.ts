@@ -9,7 +9,7 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { REFRESH, SCAN, USER_AGENT } from "../src/config";
-import { firstError, loadCatalog, planRefresh, pool, runJob, saveRefresh, type Ctx } from "../src/pipeline";
+import { firstError, knownItems, loadCatalog, planRefresh, pool, runJob, saveRefresh, type Ctx } from "../src/pipeline";
 import { everyDays } from "../src/refresh";
 import { DirStore } from "../src/store";
 
@@ -28,16 +28,15 @@ async function fetchText(url: string) {
 
 const args: string[] = process.argv.slice(2);
 const mi = args.indexOf("--max");
-const max = mi >= 0 ? Number(args[mi + 1]) : REFRESH.max;
+const max = mi >= 0 ? Number(args[mi + 1]) : REFRESH.first.max;
 const data = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--max") ?? "data";
 const day = (await readdir(join(data, "snap"))).filter((f) => /^\d{4}-\d\d-\d\d\.txt$/.test(f)).sort().at(-1)?.slice(0, 10);
 if (!day) throw new Error(`no snapshot in ${data}/snap`);
-const c: Ctx = { store: new DirStore(data), fetchText, base: process.env.CWS_BASE ?? SCAN.storeBase, day, run: `trial-${day}` };
-(REFRESH as { max: number }).max = max;
+const c: Ctx = { store: new DirStore(data), fetchText, base: process.env.CWS_BASE ?? SCAN.storeBase, day, run: `trial-${day}`, reread: { ...REFRESH.first, max } };
 
 const now = Date.now() / 1000, tiers = new Map<number, number>();
 let dated = 0;
-for (const x of (await loadCatalog(c.store)).values()) if (x.created) {
+for (const x of (await knownItems(c.store, await loadCatalog(c.store))).values()) if (x.created) {
   dated++;
   const e = everyDays(Math.floor((now - x.created) / 86400));
   tiers.set(e, (tiers.get(e) ?? 0) + 1);

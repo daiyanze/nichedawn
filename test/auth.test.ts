@@ -6,7 +6,7 @@ import { getMigrations } from "better-auth/db/migration";
 import { sweep } from "../src/account";
 import { auth, isAdmin } from "../src/auth";
 import type { AccountPage, Me } from "../src/me";
-import { LOGIN } from "../src/config";
+import { LOGIN, REFRESH } from "../src/config";
 import { mailboxOf } from "../src/mailbox";
 import { FEATURES } from "../src/features";
 import type { Env } from "../src/index";
@@ -43,7 +43,7 @@ describe("the switch", () => {
     expect(r.status).toBe(401);
     expect(await r.json()).toMatchObject({ login: true });
     expect((await b.ask("/app/terms")).status).toBe(200);
-    expect(await b.json<Me>("/api/me")).toEqual({ login: "on", closed: FEATURES, off: [], mcpToken: true, sold: false, selling: false, ways: ["google", "github", "email"], user: null });
+    expect(await b.json<Me>("/api/me")).toEqual({ login: "on", closed: FEATURES, off: [], reread: REFRESH.first, mcpToken: true, sold: false, selling: false, sponsoring: false, ways: ["google", "github", "email"], user: null });
   });
   test("only the ways that have their keys are offered", async () => {
     expect((await site({ LOGIN_GOOGLE_SECRET: undefined, EMAIL: undefined }).browser().json<Me>("/api/me")).ways).toEqual(["github"]);

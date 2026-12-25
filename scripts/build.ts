@@ -5,18 +5,25 @@
  */
 import { cp, mkdir, readdir, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { feedAlerts } from "../src/alerts";
 import { csv } from "../src/csv";
 import { devIndex } from "../src/devs";
-import { nameShards } from "../src/names";
+import { fates } from "../src/fates";
+import { countFew, fewFile } from "../src/few";
+import { agesOf } from "../src/reread";
+import { goneNames, nameShards } from "../src/names";
+import { slugName } from "../src/cws";
+import { lateFiles } from "../src/alike";
+import { rawSummaries } from "../src/full";
+import { fullNames } from "../src/naming";
 import { record } from "../src/record";
 import { weekly } from "../src/weekly";
 import { itemListed, sitemap, termIndexed } from "../src/summary";
 import { today, type Today } from "../src/today";
 import { landingHtml, landingZh, type ScanMeta } from "../src/landing";
 import type { Brief } from "../src/brief";
-import { SAMPLE_DAY, samples } from "../src/sample";
+import { sampleSite } from "../src/sample";
 import { readings } from "../src/readings";
 import { readDocs, writeDocs } from "../lean/docs";
 import { blogFiles, blogUrls, toPosts, type Posts } from "../src/blog";
@@ -36,12 +43,10 @@ import { patterns, writeRoutes } from "../lean/fsroutes";
 import { docVars } from "../web/lib/docvars";
 import { withIcons } from "../web/components/icons";
 import { historyIndex, latestRows } from "../web/lib/model";
-import { listedFile } from "../src/listed";
-import { REMOVED } from "../src/config";
+import { ALIKE, FEW, NAMING } from "../src/config";
 import { knownItems, parseSnapshot } from "../src/pipeline";
 import { DirStore } from "../src/store";
 import { STAGING } from "./d1";
-import { takeRemoved } from "./removed";
 import type { CatalogItem, DayData, Gap, TermIndex } from "../src/types";
 
 const data = process.env.DATA_DIR ?? "data";
@@ -108,7 +113,8 @@ for (const o of [...worker.outputs, ...web.outputs]) console.log(o.path.replace(
 
 if (existsSync(join(data, "index"))) {
   await cp(join(data, "index"), "public/data/index", { recursive: true });
-  if (existsSync(join(data, "runs"))) await cp(join(data, "runs"), "public/data/runs", { recursive: true });
+  // without what the re-read got: no page and no answer takes it, and at 70,000 extensions a day it passes the 25 MiB that Cloudflare takes in one file
+  if (existsSync(join(data, "runs"))) await cp(join(data, "runs"), "public/data/runs", { recursive: true, filter: (f) => basename(f) !== "refresh.csv" });
   const days = existsSync(join(data, "runs")) ? await readdir(join(data, "runs")) : [];
   console.log(`data: ${days.length} day(s) from ${data}`);
 
@@ -135,14 +141,6 @@ if (existsSync(join(data, "index"))) {
   const known = await knownItems(new DirStore(data), catalog);
   const listed = snap.size ? [...known.values()].filter((x) => snap.has(x.id)) : known.values();
   await Bun.write("public/data/devs.json", JSON.stringify(devIndex(listed, Date.now() / 1000)));
-  // the whole store in one small file, which the side panel compares a person's own extensions with (src/listed.ts)
-  if (snap.size) {
-    await takeRemoved(data);
-    const fresh = existsSync(join(data, `runs/${snapDay}/new.txt`)) ? (await Bun.file(join(data, `runs/${snapDay}/new.txt`)).text()).split("\n") : [];
-    const f = listedFile(snapDay, snap.keys(), known, new Set(fresh.map((l) => l.slice(0, 32))), REMOVED);
-    await Bun.write("public/data/listed.bin", f);
-    console.log(`listed: ${(f.length / 1e6).toFixed(1)} MB`);
-  }
   // the pages offered to search engines (/sitemap.xml): the terms whose latest scan wrote a brief, and the bigger extensions still listed
   const briefs = new Map(await Promise.all(days.map(async (d) => [d, await read<Record<string, Brief>>(`runs/${d}/briefs.json`, {})] as const)));
   const mapTerms = Object.entries(termIndex).map(([term, byDay]) => ({ term, day: Object.keys(byDay).sort().pop() ?? "" }))
@@ -161,9 +159,30 @@ if (existsSync(join(data, "index"))) {
     await Bun.write("public/data/today.json", JSON.stringify(home));
     console.log(`today: ${home.platforms.length} platforms, ${home.rising.length} rising, ${home.open.length} open, ${home.up.length}+${home.down.length} moves of ${home.compared}`);
   } else await Bun.write("public/data/today.json", "null");
-  const shards = nameShards(snap, catalog);
+  // how the extensions with each term did, and the whole store to compare with (src/fate.ts)
+  const tried = snap.size ? fates(Object.keys(termIndex), known, (id) => snap.has(id), Date.now() / 1000) : null;
+  await Bun.write("public/data/index/fates.json", JSON.stringify(tried));
+  // the extensions with many users and few ratings for that (src/few.ts)
+  if (snap.size) {
+    const few = fewFile([...known.values()].filter((x) => snap.has(x.id)));
+    await Bun.write("public/data/index/few.json", JSON.stringify(few));
+    console.log(`few ratings: ${countFew(few, FEW.first)} of ${Object.keys(few).length} kept`);
+  }
+  // how old the extensions are, for how many pages a day reading them again takes (src/reread.ts)
+  await Bun.write("public/data/index/ages.json", JSON.stringify(snap.size ? agesOf([...snap.keys()].map((id) => known.get(id)?.created), Date.now() / 1000) : null));
+  const shards = nameShards(snap, catalog, undefined, known);
+  await Bun.write("public/data/names/gone.txt", snap.size ? goneNames(snap, known.values()) : "");
   for (const [k, text] of shards.entries()) await Bun.write(`public/data/names/${k}.txt`, text);
-  await Bun.write("public/data/names/index.json", JSON.stringify({ day: snapDay, shards: snap.size ? shards.length : 0 }));
+  // the names as they are written, for the name check: the words above are for the terms
+  for (const [k, text] of fullNames([...snap].map(([id, slug]) => ({ id, users: known.get(id)?.users ?? null, name: known.get(id)?.name || slugName(slug) }))).entries()) await Bun.write(`public/data/names/full-${k}.txt`, text);
+  // the new ones with their descriptions, for those that look like one on somebody's list (src/alike.ts)
+  if (snap.size) {
+    const since = Date.parse(snapDay) / 1000 - (ALIKE.top.days + 1) * 86400, here = [...snap].map(([id, slug]) => known.get(id) ?? { id, name: slugName(slug), users: null, created: null });
+    const sums = await rawSummaries(new DirStore(data), new Set(here.filter((x) => (x.created ?? 0) >= since).map((x) => x.id))), late = lateFiles(here, (id) => sums.get(id), snapDay);
+    for (const [k, rows] of late.entries()) await Bun.write(`public/data/names/late-${k}.json`, JSON.stringify(rows));
+    console.log(`launched in ${ALIKE.top.days} days, with a description: ${late.flat().length}`);
+  }
+  await Bun.write("public/data/names/index.json", JSON.stringify({ day: snapDay, shards: snap.size ? shards.length : 0, full: snap.size ? NAMING.shards : 0, late: snap.size ? ALIKE.shards : 0, store: tried?.store }));
   console.log(`names: ${snap.size} from the snapshot of ${snapDay || "n/a"}; export: ${rows.length} term-days`);
 } else {
   // no scan yet: the pages show "no runs yet"
@@ -194,18 +213,12 @@ if (existsSync(join(data, "index"))) {
 // the landing page (/): its template with the latest scan's numbers written in (src/landing.ts)
 const latest = JSON.parse(await Bun.file("public/data/today.json").text()) as Today | null;
 const scans = JSON.parse(await Bun.file("public/data/index/days.json").text()) as Record<string, ScanMeta>;
-// the extension's side panel as a page of the site (/panel/sidepanel.html?url=<address>): the landing page shows it in a frame,
-// so what a visitor sees there is the panel's own code and style, not a picture of it
-const panel = await Bun.build({ entrypoints: ["extension/src/panel.ts"], outdir: "public/panel", target: "browser", format: "esm", minify: true });
+// the extension's panel as a page of the site (/panel/sitepanel.html?sample): the landing page shows it in a frame,
+// so what a visitor sees there is the panel's own code and style, not a picture of it, on a made-up website (src/sample.ts)
+const panel = await Bun.build({ entrypoints: ["extension/src/sitepanel.ts"], outdir: "public/panel", target: "browser", format: "esm", minify: true });
 if (!panel.success) { for (const l of panel.logs) console.error(l); process.exit(1); }
-for (const f of ["sidepanel.html", "panel.css"]) await Bun.write(`public/panel/${f}`, Bun.file(`extension/${f}`));
-// the keywords that panel shows there: the landing page's made-up ones (src/sample.ts), as instant checks would answer
-{
-  const all = samples();
-  const checks = all.map((x) => ({ term: x.term, day: SAMPLE_DAY, verdict: x.v, matched: x.brief.matched, counted: x.brief.matched, read: 0, failed: 0, partial: false, busy: false, brief: x.brief, gap: x.brief.gap }));
-  const trend = Object.fromEntries(all.map((x) => [x.term, x.days.map((d) => ({ ...d, status: x.v.status }))]));
-  await Bun.write("public/panel/sample.json", JSON.stringify({ day: SAMPLE_DAY, checks, trend }));
-}
+for (const f of ["sitepanel.html", "panel.css", "sitepanel.css"]) await Bun.write(`public/panel/${f}`, Bun.file(`extension/${f}`));
+await Bun.write("public/panel/sample.json", JSON.stringify(sampleSite()));
 await Bun.write("public/panel/inter.woff2", Bun.file("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"));
 
 {

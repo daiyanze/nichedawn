@@ -10,9 +10,11 @@ import { mkdir } from "node:fs/promises";
 import { FOLLOWED_ITEMS_SQL, FOLLOWED_SQL } from "../src/follows";
 import { MINE_SQL } from "../src/mine";
 import { WINS_SQL } from "../src/wins";
+import { setFrom } from "../src/reread";
+import { REREAD_SQL } from "../src/rereadset";
 import { d1 } from "./d1";
 
-const FOLLOWED = ".wrangler/followed.json", WINS = ".wrangler/wins.json", MINE = ".wrangler/mine.json";
+const FOLLOWED = ".wrangler/followed.json", WINS = ".wrangler/wins.json", MINE = ".wrangler/mine.json", REREAD = ".wrangler/reread.json";
 
 const list = async (path: string): Promise<string[]> => {
   const f = Bun.file(path);
@@ -22,6 +24,8 @@ const list = async (path: string): Promise<string[]> => {
 export const readFollowed = (path = FOLLOWED) => list(path);
 export const readWins = (path = WINS) => list(path);
 export const readMine = (path = MINE) => list(path);
+/** How often extensions are read again, as an administrator set it; the first settings when it could not be read. */
+export const readReread = async (path = REREAD) => { const f = Bun.file(path); return setFrom((await f.exists()) ? await f.text() : null); };
 
 if (import.meta.main) {
   const ask = async (command: string, what: string): Promise<string[]> => {
@@ -33,10 +37,11 @@ if (import.meta.main) {
       return [];
     }
   };
-  const terms = await ask(FOLLOWED_SQL, "followed terms"), wins = await ask(WINS_SQL, "extensions on the Wins page"), mine = await ask(MINE_SQL, "extensions on people's own lists"), items = await ask(FOLLOWED_ITEMS_SQL, "followed extensions");
+  const terms = await ask(FOLLOWED_SQL, "followed terms"), wins = await ask(WINS_SQL, "extensions on the Wins page"), mine = await ask(MINE_SQL, "extensions on people's own lists"), items = await ask(FOLLOWED_ITEMS_SQL, "followed extensions"), [reread] = await ask(REREAD_SQL, "settings for reading again");
   await mkdir(".wrangler", { recursive: true });
   await Bun.write(FOLLOWED, JSON.stringify(terms));
   await Bun.write(WINS, JSON.stringify(wins));
+  await Bun.write(REREAD, reread ?? "");
   await Bun.write(MINE, JSON.stringify([...new Set([...mine, ...items])])); // one list: the scan does the same with both
-  console.log(`followed terms: ${terms.length}, extensions on the Wins page: ${wins.length}, on people's own lists: ${mine.length}, followed extensions: ${items.length}`);
+  console.log(`followed terms: ${terms.length}, extensions on the Wins page: ${wins.length}, on people's own lists: ${mine.length}, followed extensions: ${items.length}, reading again: ${reread ? "as set" : "as at first"}`);
 }

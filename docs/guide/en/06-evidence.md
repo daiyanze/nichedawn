@@ -29,8 +29,18 @@ New listings and Left the store take a window of days, Rising an order; they app
 <!--/off-->
 
 <!--on extension-->
-Click an extension for its own page: its store details and the user counts kept for it over time.
+Click an extension for its own page: its store details and the user counts kept for it over time. When it has far fewer ratings than extensions of its size usually do, two bars hold its count against their median. It is no sign of anything by itself: extensions that a company or a school installs for people have few ratings too.
 <!--/on-->
+<!--/on-->
+
+<!--on sites-->
+## Extensions by website
+
+[By website](/sites) lists the websites people have extensions for. Type one, such as `linkedin.com`, for its own page: how many extensions are made for it, how much of their users the biggest has, how many were launched in the last 90 days and how many are growing. The date of the biggest one's last update is marked when it is long ago.
+
+- An extension counts for a website when its manifest asks for that website by name. One that asks for every website, or for more than a few, counts for none, though it may work there too.
+- Country addresses such as `amazon.de` count with the main one. A part such as `mail.google.com` has a page of its own when at least three extensions ask for it.
+- The bar beside the box says how much of the store has been read. Until most of it is, the counts are too low, and **Few extensions**, the websites with many users and few extensions, stays closed.
 <!--/on-->
 
 <!--on compare-->
@@ -38,7 +48,7 @@ Click an extension for its own page: its store details and the user counts kept 
 
 Tick up to {{compareMax}} extensions in any list, then press **Compare** in the bar at the bottom. On an extension's own page, **Compare** starts with that one and offers similar ones. [The comparison](/compare) puts users, growth, ratings, updates and permissions side by side. Its address holds the choice, so you can share it.
 
-**In-app purchases** is what the developer declares on the store page. "Not declared" does not mean free: many extensions charge on their own site. "Not known yet" means the scan has not read the page since it began to keep this, which takes about 14 days for the whole store.
+**In-app purchases** is what the developer declares on the store page. "Not declared" does not mean free: many extensions charge on their own site. "Not known yet" means the scan has not read the page since it began to keep this. REREAD-PLAN-EN
 <!--/on-->
 
 <!--on signals-->
@@ -53,7 +63,7 @@ Tick up to {{compareMax}} extensions in any list, then press **Compare** in the 
 - **No update in a year**.
 - **Still Manifest V2**: Chrome no longer runs these, so their users need a replacement.
 
-These often come before an extension is sold, pulled or left behind, which is when its users look for another one. Most extensions are read every 14 days, so a sign can show up to two weeks late. The first four compare two readings of the same page, kept since 2026-12-22, so they fill in over the following weeks.
+These often come before an extension is sold, pulled or left behind, which is when its users look for another one. REREAD-LATE-EN The first four compare two readings of the same page, kept since 2026-12-22, so they fill in over the following weeks.
 <!--/on-->
 
 <!--on publisher-->

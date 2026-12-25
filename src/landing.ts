@@ -5,7 +5,8 @@
  */
 import { TODAY, type Today } from "./today";
 import { prototypePrompt, type Brief } from "./brief";
-import { samples, type Sample } from "./sample";
+import { PANEL_PAGE } from "./gate";
+import { SAMPLE_SITE, samples, type Sample } from "./sample";
 import { statusCls, termChart } from "../web/components/termchart";
 import { COATS, place, point, r1, sit, stand } from "./meerkat";
 import { zh } from "../web/shell/zh";
@@ -185,19 +186,15 @@ function agentDemo(all: Sample[]): string {
     qa.map(([, tool, a], i) => `<div class="lpans" data-panel="${i}" translate="no"${i ? " hidden" : ""}><p class="lptool"><span>MCP</span>${tool}</p>${a}</div>`).join("") + `</figure>`;
 }
 
-/** The keyword the side panel on the page is shown for: one of the made-up ones (sample.ts). */
-export const PANEL_TERM = "lumen chat export";
 /**
- * The side panel part's example: a store search with the panel beside it. The panel is the extension's own page
- * (built into /panel/, see scripts/build.ts) in a frame, showing what it shows for that search, on the page's
- * made-up keywords and not the scan's (?sample).
+ * The extension part's example: a website with the panel over it. The panel is the extension's own page (built into /panel/, see
+ * scripts/build.ts) in a frame, on a made-up website (?sample).
  */
 function panelDemo(): string {
-  const addr = `chromewebstore.google.com/search/${PANEL_TERM}`;
   return `<figure class="lpdemo lpbrowser">` +
-    `<p class="lpaddr" translate="no">${esc(addr)}</p>` +
+    `<p class="lpaddr" translate="no">${esc(SAMPLE_SITE)}</p>` +
     `<div class="lpsplit"><div class="lpstore" aria-hidden="true"><i></i><i></i><i></i><i></i></div>` +
-    `<iframe class="lppanel" src="/panel/sidepanel.html?sample&amp;url=${encodeURIComponent("https://" + addr)}" title="The Nichedawn side panel" loading="lazy"></iframe></div></figure>`;
+    `<iframe class="lppanel" src="${PANEL_PAGE}?sample&amp;site=${SAMPLE_SITE}" title="The Nichedawn extension" loading="lazy"></iframe></div></figure>`;
 }
 
 /** t is /data/today.json; scans is days.json: every scan by its day. */

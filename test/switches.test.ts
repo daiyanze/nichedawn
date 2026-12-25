@@ -23,8 +23,8 @@ async function start(off: Feature[], on = true, DB?: Db) {
 }
 /** One address that each feature answers, where a site without a scan has an answer. */
 const ASKED: Partial<Record<Feature, string>> = {
-  today: "/api/today", check: "/api/check?term=x", term: "/api/term?t=x", terms: "/api/terms", extension: "/api/item?id=x", compare: "/api/compare?ids=x", search: "/api/items?q=x", lists: "/api/board?kind=all", publisher: "/api/dev?name=x", ports: "/api/ports",
-  signals: "/api/signals", reports: "/api/week", record: "/data/record.json", replay: "/api/replay", following: "/api/follow?t=x", mine: "/api/mine", listing: "/api/listing", feed: "/feed.xml", download: "/data/export/terms.csv",
+  today: "/api/today", check: "/api/check?term=x", term: "/api/term?t=x", terms: "/api/terms", extension: "/api/item?id=x", compare: "/api/compare?ids=x", search: "/api/items?q=x", lists: "/api/board?kind=all", publisher: "/api/dev?name=x", sites: "/api/sites", here: "/api/sites/here?s=x.com", beside: "/api/item/here?id=x", ports: "/api/ports",
+  signals: "/api/signals", reports: "/api/week", record: "/data/record.json", replay: "/api/replay", following: "/api/follow?t=x", mine: "/api/mine", listing: "/api/listing", names: "/api/name", feed: "/feed.xml", download: "/data/export/terms.csv",
 };
 
 describe("a stopped feature", () => {
@@ -58,6 +58,17 @@ describe("a stopped feature", () => {
     await save({ ...now, off: [] });
     expect((await boss.json<AdminLimits>(LIST)).rules.features.check).toEqual({ visitor: 1, member: 3, pro: 30 });
     expect(s.rows("SELECT target FROM admin_log WHERE what = 'switch' ORDER BY rowid")).toEqual([{ target: "check:stopped" }, { target: "weekly:started" }, { target: "download:started" }, { target: "check:started" }]);
+  });
+  test("the page of the switches changes them alone, for an administrator only", async () => {
+    const { s, boss, ann, save } = await start(["check"]), r = rules(), AT = "/api/admin/switches";
+    r.features.ports = { visitor: 0, member: 7, pro: 70 };
+    await save(r);
+    expect((await ann.ask(AT, { body: { off: [] } })).status).toBeGreaterThanOrEqual(403);
+    for (const off of [undefined, "ports", ["nothing"]]) expect((await boss.ask(AT, { body: { off } })).status).toBe(400);
+    const now = (await boss.json<AdminLimits>(AT, { body: { off: ["ports"] } })).rules;
+    expect([now.off, now.on, now.features.ports]).toEqual([["ports"], true, { visitor: 0, member: 7, pro: 70 }]);
+    expect((await ann.ask("/api/ports")).status).toBe(403);
+    expect(s.rows<{ target: string }>("SELECT target FROM admin_log WHERE what = 'switch' ORDER BY rowid").slice(-2)).toEqual([{ target: "check:started" }, { target: "ports:stopped" }]);
   });
   test("takes its tools from the AI apps, and the others do not name them", async () => {
     const all = (await (await start([], true, {} as Db)).tools()).map((t) => t.name);

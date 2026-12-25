@@ -19,7 +19,7 @@ The box on Following offers terms the scan already has readings of: some worth a
 - **Feed of your list.** **Copy feed address** on [Following](/following) gives a feed address that holds your list (`/follow.xml?t=…&i=…`). Add it to any feed reader; it keeps working without this browser. The address holds the list as it was when you copied it.
 <!--/on-->
 <!--on weekly-->
-- **Weekly mail.** With an account you can turn it on under Mails on your [account page](/account). On Mondays it tells you what changed for your list from Monday to Sunday: a new call, more or fewer new extensions, a user count that moved by {{weeklyShare}} or more, a new name, summary, version, publisher name, permission or site, or an extension that left the store. In a week without such a change no mail comes. Every mail has a link that turns it off.
+- **Scheduled mail.** With an account you can turn it on under Mails on your [account page](/account). It comes every few days, and that page says how often and when the next one is due. It tells you what changed for your list since the last one: a new call, more or fewer new extensions, a user count that moved by {{weeklyShare}} or more, a new name, summary, version, publisher name, permission or site, or an extension that left the store. Without such a change no mail comes. Every mail has a link that turns it off.
 <!--/on-->
 - Up to 50 terms and 50 extensions.
 <!--/on-->
@@ -31,15 +31,19 @@ The box on Following offers terms the scan already has readings of: some worth a
 
 - **The same time** means launched up to {{mineNear}} days before or after yours, and still in the store. The page says how many there are. Extensions for which the store shows no user count are left out and counted apart. With fewer than {{mineEnough}} there is no comparison.
 - **Read every day.** The scan reads the extensions on people's lists every day. One that has just launched has numbers after about a day.
+- **New extensions like yours.** Below each extension the page lists what other publishers launched after it, in the last few weeks, when both the name and the description are close to it. It says what is alike, such as the same name and how much of the descriptions is the same. That does not make it a copy: look at it, and press **Not a copy** when it is none. The page also says how to report a copy to Google. A new extension can appear here a day or two after its launch.<!--on weekly--> With the scheduled mail on, you are told of each one once.<!--/on-->
 - The page says how many your list holds. With Pro it holds more. Being on a list does not say whose an extension is, and only you see yours.
 <!--/on-->
 
 <!--on listing-->
 ## Check a listing
 
-[Check a listing](/mine/check) takes a store link, or a draft you have not published: name, summary, languages and permissions. It compares them with up to {{listingOthers}} of the biggest extensions that have your term in their name or summary, and says where yours differs from most of them.
+[Check a listing](/mine/check) has two sides.
 
-What the store ranks by is not public, so this counts what others do and promises no place in the search. A draft is not kept.
+- **Before you submit.** Paste your `manifest.json` or open the file, and add the description for the store page if you have one. The editor marks mistakes in the JSON as you type and can format it. The page goes through {{draftRules}} rules taken from Google's own pages: what Chrome does not accept, what the store refuses, and what can make the review longer. Each finding shows the lines it is about, and links the page it comes from. Press a line to change it. This happens in your browser, and neither text is sent to us. The page cannot see your code or pictures, so passing it does not mean the review will pass.
+- **In the store.** Paste the store link of an extension.
+
+Both can be compared with the biggest extensions that have your term in their name or summary, to see where yours differs from most of them: for example, how many of them ask for access to every site. For a draft only the term is sent. What the store ranks by is not public, so this counts what others do and promises no place in the search.
 <!--/on-->
 
 <!--on feed-->

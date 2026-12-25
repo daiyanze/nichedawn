@@ -106,13 +106,15 @@ describe("the Worker", () => {
 
   test("a term's brief, history and readings come one term at a time", async () => {
     files["/data/index/history.json"] = { "pdf tool": { [DAY]: ["New", 40] }, other: { [DAY]: ["Taken", 1] } };
+    const fate = { few: 2, some: 1, many: 0, gone: 0, old: 1, oldFew: 1, oldSome: 0 }, store = { few: 9, some: 2, many: 1, old: 10, oldFew: 7, oldSome: 2 };
+    files["/data/index/fates.json"] = { store, terms: { "pdf tool": fate, other: fate } };
     const at = async (p: string) => (await worker.fetch!(new Request(O + p) as never, { ASSETS, DB } as unknown as Env, { waitUntil() {}, passThroughOnException() {} } as never)) as Response;
     const one = await at("/api/term?t=PDF%20tool");
     expect([one.status, one.headers.get("X-Rows")]).toEqual([200, null]);
-    expect(await one.json()).toEqual({ day: DAY, brief: JSON.parse(JSON.stringify(brief({ term: "pdf tool" }))), history: { [DAY]: ["New", 40] }, days: { [DAY]: [3, 500, 420, 0, "W", 40] }, row: null } as never);
-    for (const t of ["nothing", "constructor"]) expect(await (await at(`/api/term?t=${t}`)).json()).toEqual({ day: null, brief: null, history: {}, days: {}, row: null } as never);
+    expect(await one.json()).toEqual({ day: DAY, brief: JSON.parse(JSON.stringify(brief({ term: "pdf tool" }))), history: { [DAY]: ["New", 40] }, days: { [DAY]: [3, 500, 420, 0, "W", 40] }, row: null, fate, store, few: null } as never);
+    for (const t of ["nothing", "constructor"]) expect(await (await at(`/api/term?t=${t}`)).json()).toEqual({ day: null, brief: null, history: {}, days: {}, row: null, fate: null, store, few: null } as never);
     expect((await at("/api/term")).status).toBe(400);
-    for (const p of ["/data/index/history.json", `/data/runs/${DAY}/briefs.json`]) expect([p, internal(p)]).toEqual([p, true]);
+    for (const p of ["/data/index/history.json", "/data/index/fates.json", `/data/runs/${DAY}/briefs.json`]) expect([p, internal(p)]).toEqual([p, true]);
   });
   test("writes the summary, and answers the second visitor from the cache", async () => {
     for (let i = 0; i < 2; i++) expect(await (await get("/app/term?t=PDF%20tool")).text()).toContain("<title>pdf tool: Chrome extension keyword, demand and competition | Nichedawn</title>");

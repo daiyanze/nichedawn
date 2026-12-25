@@ -23,7 +23,7 @@ const dayAt = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 export const MINE_SQL = `SELECT m.item FROM mine m JOIN user u ON u.id = m.user_id WHERE coalesce(u.banned, 0) = 0 GROUP BY m.item ORDER BY max(m.at) DESC LIMIT ${SCAN.maxMine}`;
 
 /** How many a person can have on the list, and how many with Pro: set at /app/admin/limits. */
-async function mostOf(env: AuthEnv, c: Pick<Caller, "pro" | "person" | "held">, now: number): Promise<{ most: number; pro: number }> {
+export async function mostOf(env: AuthEnv, c: Pick<Caller, "pro" | "person" | "held">, now: number): Promise<{ most: number; pro: number }> {
   const { member, pro } = holdsOf((await rulesOf(env, now)).rules);
   return { most: c.pro || unlimited(c) ? pro : member, pro };
 }
@@ -98,7 +98,10 @@ export async function addMine(env: AuthEnv & { DB?: Db }, c: Caller, b: Record<s
   if (!put.length) throw full();
 }
 
-export const dropMine = (db: AccountsDb, user: string, id: unknown) => all(db, "DELETE FROM mine WHERE user_id = ? AND item = ?", user, String(id ?? ""));
+export async function dropMine(db: AccountsDb, user: string, id: unknown): Promise<void> {
+  await all(db, "DELETE FROM mine WHERE user_id = ? AND item = ?", user, String(id ?? ""));
+  await all(db, "DELETE FROM mine_alike WHERE user_id = ? AND item = ?", user, String(id ?? ""));
+}
 
 async function known(db: Db, id: string): Promise<{ name: string } | undefined> {
   try {

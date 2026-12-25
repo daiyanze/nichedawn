@@ -74,6 +74,11 @@ export interface MineFacts {
  */
 export interface Cohort { from: string; to: string; n: number; uncounted: number; below: number | null; median: number | null; top: number | null; category: { n: number; below: number } | null }
 
+/** A new extension that looks like one on somebody's list (alike.ts). how, n: its name against theirs, as on NameHit. alike: percent of the words of both descriptions that they share. */
+export interface AlikeHit { id: string; name: string; summary: string; users: number | null; created: string; how: NameHit["how"]; n: number; alike: number }
+/** GET /api/mine/alike. on: false when an administrator turned it off. day: of the list it was looked up in. list: by the extension on the list, only those with one; more: past the ones in hits; passed: marked by this person as no copy. */
+export interface AlikePage { on: boolean; day: string; days: number; list: Record<string, { hits: AlikeHit[]; more: number; passed: AlikeHit[] }> }
+
 /** POST /api/listing (listing.ts). read: the day of what is said about the extension itself; null for a draft. known: how many of the others have their languages, permissions and privacy policy read. */
 export interface ListingPage {
   term: string; id: string | null; name: string; summary: string | null; read: string | null; known: number; notes: ListingNote[];
@@ -169,6 +174,10 @@ export interface AdminPorts { set: PortSet; at: number | null; first: PortSet; f
 export interface NameSet { words: number; users: number; brands: string[] }
 /** /api/admin/names, as AdminPorts. top: the highest that can be set. */
 export interface AdminNames { set: NameSet; at: number | null; first: NameSet; floor: { words: number; users: number }; top: { words: number; users: number }; seconds: number }
+/** What counts as a lookalike (alikeset.ts); the numbers are explained at ALIKE in config.ts. */
+export interface AlikeSet { on: boolean; days: number; words: number; alike: number; common: number; alikeCommon: number }
+/** /api/admin/alike, as AdminNames. count: extensions on people's lists, those with a new one like them, and how many such there are; null: the new ones are not listed yet. */
+export interface AdminAlike { set: AlikeSet; at: number | null; first: AlikeSet; floor: Omit<AlikeSet, "on">; top: Omit<AlikeSet, "on">; count: { own: number; with: number; hits: number } | null; seconds: number }
 /** An extension with the name or one near it. id: in Mozilla's store the last part of its address. n: how many words it is apart. */
 export interface NameHit { store: "chrome" | "firefox"; id: string; name: string; users: number | null; how: "same" | "letter" | "word" | "words"; n: number }
 /** ok: the name says that it works with the brand. better: the name with the brand at its end, where that helps. */

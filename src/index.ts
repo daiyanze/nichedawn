@@ -58,7 +58,8 @@ import { mailOff, sweepMailings } from "./mailing";
 import { sendWeekly, sweepWeekly } from "./weeklymail";
 import { sweepWins, winsPage } from "./wins";
 import { checkListing, ListingError } from "./listing";
-import { minePage } from "./mine";
+import { alikePage } from "./alike";
+import { minePage, mostOf } from "./mine";
 import { overdue, requestApi, sweepRequests } from "./requests";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termDays, termEntries } from "./follow";
 import { featuresOf, givesRows, internal, isDay, PAGED, ROW_TOOLS, ROWS_HEADER, rowsIn, TERM_TOOLS, TOOL_OF, useAt } from "./features";
@@ -789,6 +790,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (LIST_ANSWERS.has(url.pathname)) return listAnswer(url, env, ctx, terms, caller?.person.role === "admin");
   if (TERM_ANSWERS.has(url.pathname)) return termAnswer(url, env, terms);
   if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
+  if (url.pathname === "/api/mine/alike") return caller ? Response.json(await alikePage(env, caller, (await mostOf(env, caller, Date.now())).most, (path, fallback) => json(env, url.origin, path, fallback)), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
   if (url.pathname === "/api/listing") return listing(req, url, env);
   if (url.pathname === "/api/name") return naming(req, url, env);
   if (url.pathname === "/follow.xml") return followFeed(req, url, env, ctx);

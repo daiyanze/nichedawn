@@ -18,6 +18,7 @@ import { capsOf, closedTo, hold, isOff, limitOf, rulesOf, setUses, usesToday } f
 import { clearSeen } from "./seen";
 import type { AccountPage, Me, Tongue } from "./me";
 import { ListingError } from "./listing";
+import { passAlike } from "./alike";
 import { addMine, dropMine } from "./mine";
 import { storeReader } from "./storepage";
 import { myWins, sendWin, WinError, withdrawWin } from "./wins";
@@ -215,6 +216,8 @@ export async function accountApi(req: Request, url: URL, env: ProEnv, c: Caller,
         if (e instanceof ListingError) return fail(e.status, e.message);
         throw e;
       }
+    case "mine-pass":
+      return (await passAlike(db, id, b)) ? done() : fail(400, "That could not be marked.");
     case "mine-drop":
       await dropMine(db, id, b.item);
       return done();

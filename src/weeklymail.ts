@@ -1,5 +1,5 @@
 /**
- * The scheduled mail: what changed since the last one in the terms and extensions somebody follows. The administrator sets every how many days it
+ * The scheduled mail: what changed since the last one in the terms and extensions somebody follows, and new extensions that look like one of theirs (alike.ts). The administrator sets every how many days it
  * goes out, on which day and at what hour (/app/admin/mail). It was weekly at first, hence the names here. Only to people who turned it on
  * themselves, on the account page. Nothing changed: no mail. Each one can be turned off with its link or with the mail program's own button.
  *
@@ -12,9 +12,10 @@
  * to turn it off. The name and address are typed in on /app/admin/mail and kept in the settings: this repository is public. Nothing goes out without them.
  */
 import type { Person } from "./account";
+import { alikeNews, toldAlike, type AlikeNews } from "./alike";
 import type { AccountsDb } from "./auth";
 import { listChange, type ChangeKind, type ItemChange } from "./change";
-import { APP, CONTACT, WEEKLY } from "./config";
+import { APP, CONTACT, MINE, WEEKLY } from "./config";
 import type { Read } from "./digest";
 import { CALL, FOLLOW_DAYS, followItems, termDays, type FollowItem } from "./follow";
 import { listOf } from "./follows";
@@ -22,9 +23,9 @@ import { HOME } from "./home";
 import { missingTable, type Db } from "./items";
 import { heading, footer, link, sendMail, small, table, frame, type Mail, type MailLang, type Row } from "./mail";
 import { MailError, offLinks, type MailingEnv } from "./mailing";
-import type { AdminWeekly, Feature, Followed, MailPlan, MailTimes, WeeklySender } from "./me";
+import type { AdminWeekly, AlikeHit, Feature, Followed, MailPlan, MailTimes, Rules, WeeklySender } from "./me";
 import { proUntil } from "./pro";
-import { isOff, limitOf, rulesOf, dayOf } from "./rules";
+import { holdsOf, isOff, limitOf, rulesOf, dayOf } from "./rules";
 import { hmac } from "./tokens";
 import type { TermIndex } from "./types";
 import { tokyoDay } from "./watch";
@@ -61,7 +62,8 @@ export interface Move { before: number; after: number }
 /** One term or extension with something to tell. */
 export interface TermNews { term: string; call: string; was: string | null; entrants: Move | null; leader: Move | null; users: number }
 export interface ItemNews { id: string; name: string; users: number | null; moved: Move | null; gone: boolean; changes: ItemChange[] }
-export interface News { terms: TermNews[]; items: ItemNews[]; quiet: number }
+/** alike: new extensions like one on their list on My extensions (alike.ts). */
+export interface News { terms: TermNews[]; items: ItemNews[]; quiet: number; alike: AlikeNews[] }
 
 /** Big enough to be news: small counts jump by themselves. */
 const moved = (before: number, after: number): Move | null => (Math.abs(after - before) >= Math.max(WEEKLY.leastUsers, before * WEEKLY.share) ? { before, after } : null);
@@ -91,11 +93,11 @@ export function itemNews(x: FollowItem, w: Period): ItemNews | null {
 }
 
 /** All of somebody's list: what has news, and how many have none. */
-export function newsOf(list: Followed, idx: TermIndex, items: FollowItem[], w: Period): News {
+export function newsOf(list: Followed, idx: TermIndex, items: FollowItem[], w: Period, alike: AlikeNews[] = []): News {
   const terms = list.t.flatMap((t) => termNews(idx, t, w) ?? []), news = items.flatMap((x) => itemNews(x, w) ?? []);
-  return { terms, items: news, quiet: list.t.length + list.i.length - terms.length - news.length };
+  return { terms, items: news, alike, quiet: list.t.length + list.i.length - terms.length - news.length };
 }
-const some = (n: News) => n.terms.length + n.items.length > 0;
+const some = (n: News) => n.terms.length + n.items.length + n.alike.length > 0;
 
 // ---------------------------------------------------------------- the mail
 
@@ -108,6 +110,7 @@ interface Words {
   first: string; from: (a: string, b: string) => string; entrants: (m: Move) => string; leader: (m: Move) => string;
   moved: (m: Move) => string; gone: string; change: (c: ItemChange) => string; join: string;
   one: (name: string, what: string) => string; many: (count: number, names: string) => string; week: (w: Period) => string; quiet: (count: number) => string;
+  like: string; name: (h: AlikeHit) => string; alike: (x: AlikeNews) => string; judge: string; openMine: string; ofMany: (count: number, names: string) => string;
   open: string; by: (s: WeeklySender) => string; ask: string; since: (day: string) => string; off: string; sample: string; noSender: WeeklySender;
 }
 const list = (c: ItemChange, t: { add: string; drop: string; comma: string; more: (left: number) => string; join: string }) => {
@@ -127,6 +130,9 @@ const WORDS: Record<MailLang, Words> = {
     })[c.kind](),
     join: ", ", one: (name, what) => `${name}: ${what}`, many: (count, names) => `${count} things you follow changed: ${names}`,
     week: (w) => `${date(w.from, "en-GB")} to ${date(w.to, "en-GB")}`, quiet: (count) => (count === 1 ? "Nothing new on the other one you follow." : `Nothing new on the other ${count} you follow.`),
+    like: "Much like yours", name: (h) => (h.how === "same" ? "same name" : h.how === "letter" ? "name one letter apart" : `name ${h.n === 1 ? "1 word" : `${h.n} words`} apart`),
+    alike: (x) => `new, much like your ${cut(x.mine, 60)}: ${WORDS.en.name(x.hit)}, descriptions ${x.hit.alike}% alike, launched ${x.hit.created}`,
+    judge: "Whether one is a copy is for you to say. My extensions has how to report one, and there you can mark those that are none.", openMine: "Open My extensions", ofMany: (count, names) => `${count} things to tell you: ${names}`,
     open: "Open Following", by: (s) => `Sent by ${s.name}, ${s.address}.`, ask: "Questions:", since: (day) => `You turned on this mail on ${day}.`, off: "Turn it off", sample: "Sample", noSender: { name: "(sender's name)", address: "(sender's address)" },
   },
   zh: {
@@ -139,6 +145,9 @@ const WORDS: Record<MailLang, Words> = {
     })[c.kind](),
     join: "，", one: (name, what) => `${name}：${what}`, many: (count, names) => `你关注的 ${count} 项有变化：${names}`,
     week: (w) => `${date(w.from, "zh-CN")}到${date(w.to, "zh-CN")}`, quiet: (count) => `你关注的另外 ${count} 项没有明显变化。`,
+    like: "和你的很像", name: (h) => (h.how === "same" ? "同名" : h.how === "letter" ? "名字差一个字母" : `名字差 ${h.n} 个词`),
+    alike: (x) => `新上架，和你的“${cut(x.mine, 60)}”很像：${WORDS.zh.name(x.hit)}，简介 ${x.hit.alike}% 相同，${x.hit.created} 上线`,
+    judge: "是不是仿冒由你判断。“我的插件”页有举报办法，也可以标记不是仿冒的。", openMine: "打开我的插件", ofMany: (count, names) => `有 ${count} 条消息：${names}`,
     open: "打开关注页", by: (s) => `发件人：${s.name}，${s.address}。`, ask: "有疑问请写信到", since: (day) => `你在 ${day} 开启了这封邮件。`, off: "退订", sample: "样例", noSender: { name: "（发件人姓名）", address: "（发件人地址）" },
   },
 };
@@ -155,16 +164,18 @@ export function weeklyMail(lang: MailLang, w: Period, news: News, sender: Weekly
   const terms = [...news.terms].sort((a, b) => Number(b.was !== b.call) - Number(a.was !== a.call) || b.users - a.users).map((x): Row => ({ name: x.term, href: `${HOME}${APP}/term?t=${encodeURIComponent(x.term)}`, note: termNote(t, x), figure: t.call[x.call] ?? x.call }));
   // the biggest first, what left the store before all
   const items = [...news.items].sort((a, b) => Number(b.gone) - Number(a.gone) || (b.users ?? 0) - (a.users ?? 0)).map((x): Row => ({ name: x.name, href: `${HOME}${APP}/item?id=${x.id}`, note: itemNote(t, x), figure: x.users === null ? "" : n(x.users) }));
-  const rows = [...items, ...terms], title = rows.length === 1 ? t.one(cut(rows[0].name, 60), cut(rows[0].note!, 80)) : t.many(rows.length, cut(rows.slice(0, 3).map((r) => cut(r.name, 40)).join(lang === "zh" ? "、" : ", "), 110));
-  const quiet = news.quiet ? t.quiet(news.quiet) : "", following = `${HOME}${APP}/following`, by = t.by(sender ?? t.noSender), on = t.since(since), gap = lang === "zh" ? "" : " ";
+  // to the store: that is where whoever made theirs looks, and reports it
+  const alike = news.alike.map((x): Row => ({ name: x.hit.name, href: `https://chromewebstore.google.com/detail/x/${x.hit.id}`, note: t.alike(x), figure: x.hit.users === null ? "" : n(x.hit.users) }));
+  const rows = [...alike, ...items, ...terms], title = rows.length === 1 ? t.one(cut(rows[0].name, 60), cut(rows[0].note!, 80)) : (alike.length ? t.ofMany : t.many)(rows.length, cut(rows.slice(0, 3).map((r) => cut(r.name, 40)).join(lang === "zh" ? "、" : ", "), 110));
+  const quiet = news.quiet ? t.quiet(news.quiet) : "", following = `${HOME}${APP}/following`, own = `${HOME}${APP}/mine`, by = t.by(sender ?? t.noSender), on = t.since(since), gap = lang === "zh" ? "" : " ";
   const part = (name: string, label: string, of: Row[]) => (of.length ? table(name, label, of) : "");
   const text = (name: string, of: Row[]) => (of.length ? `${name}\n${of.map((r) => `- ${r.name}${r.figure && ` (${r.figure})`}: ${r.note}\n  ${r.href}`).join("\n")}\n\n` : "");
   return {
     subject: sample ? `${t.sample}: ${title}` : title,
     html: frame({ lang, title, preview: rows.map((r) => `${r.name}: ${r.note}`).join(". ").slice(0, 150),
-      body: heading(title) + small(t.week(w)) + part(t.items, t.users, items) + part(t.terms, t.judged, terms) + (quiet && `<div style="height:20px"></div>${small(quiet)}`) + link(t.open, following)
+      body: heading(title) + small(t.week(w)) + (alike.length ? `${part(t.like, t.users, alike)}<div style="height:12px"></div>${small(t.judge)}${link(t.openMine, own)}` : "") + part(t.items, t.users, items) + part(t.terms, t.judged, terms) + (quiet && `<div style="height:20px"></div>${small(quiet)}`) + (rows.length > alike.length ? link(t.open, following) : "")
         + footer([`${by}${gap}${t.ask}`, { label: CONTACT, href: `mailto:${CONTACT}` }, on, { label: t.off, href: off.page }]) }),
-    text: `${title}\n${t.week(w)}\n\n${text(t.items, items)}${text(t.terms, terms)}${quiet && `${quiet}\n\n`}${t.open}: ${following}\n\n${by}${gap}${t.ask} ${CONTACT}\n${on}${gap}${t.off}: ${off.page}\n`,
+    text: `${title}\n${t.week(w)}\n\n${text(t.like, alike)}${alike.length ? `${t.judge}\n${t.openMine}: ${own}\n\n` : ""}${text(t.items, items)}${text(t.terms, terms)}${quiet && `${quiet}\n\n`}${rows.length > alike.length ? `${t.open}: ${following}\n\n` : ""}${by}${gap}${t.ask} ${CONTACT}\n${on}${gap}${t.off}: ${off.page}\n`,
     headers: { "List-Unsubscribe": `<${off.press}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   };
 }
@@ -250,6 +261,7 @@ export async function sendWeekly(env: WeeklyEnv, read: Read, now = Date.now(), p
   const idx = await read<TermIndex | null>("/data/index/terms.json", null), { rules } = await rulesOf(env, now);
   // nobody is told that nothing changed because our own file was missing
   if (!idx) { console.error("scheduled mail: no list of terms"); return 0; }
+  const like = await likes(env, rules, people.map((p) => p.id), read, now);
   let sent = 0;
   for (const p of people) {
     const mine = await all(db, "UPDATE weekly SET week = ?, error = NULL WHERE user_id = ? AND week = ? AND off_at IS NULL RETURNING 1", day, p.id, p.week);
@@ -259,8 +271,9 @@ export async function sendWeekly(env: WeeklyEnv, read: Read, now = Date.now(), p
     const oldest = addDays(day, -FOLLOW_DAYS - 9), w: Period = { from: p.week < oldest ? oldest : p.week, to: addDays(day, -1) };
     try {
       const person: Person = { id: p.id, name: "", email: p.email };
-      if (limitOf(rules, FEATURE, { person, via: "session", pro: await proUntil(db, p.id, now), cookies: [] }) === 0) continue;
-      const list = await listOf(db, p.id), news = newsOf(list, idx, await followed(env.DB, list.i, now), w);
+      const pro = await proUntil(db, p.id, now), { member, pro: most } = holdsOf(rules);
+      if (limitOf(rules, FEATURE, { person, via: "session", pro, cookies: [] }) === 0) continue;
+      const list = await listOf(db, p.id), news = newsOf(list, idx, await followed(env.DB, list.i, now), w, like(p.id, pro ? most : member));
       if (!some(news)) continue;
       const m = weeklyMail(p.lang ?? "en", w, news, sender, await offLinks(env.AUTH_SECRET, p.id, FEATURE), tokyoDay(p.at));
       const r: Sent = trial ? { error: await sendMail(env.EMAIL!, [p.email], m) } : await resend(env.RESEND_KEY!, p.email, m, (await hmac(env.AUTH_SECRET, `weekly:${day}:${p.id}`)).slice(0, 40), post);
@@ -277,7 +290,8 @@ export async function sendWeekly(env: WeeklyEnv, read: Read, now = Date.now(), p
       await db.batch([
         db.prepare("UPDATE weekly SET sent = ? WHERE user_id = ?").bind(now, p.id),
         db.prepare(count).bind(p.id, dayOf(now), FEATURE, 1),
-        ...(news.items.length ? [db.prepare(count).bind(p.id, dayOf(now), "rows", news.items.length)] : []),
+        ...(news.items.length + news.alike.length ? [db.prepare(count).bind(p.id, dayOf(now), "rows", news.items.length + news.alike.length)] : []),
+        ...toldAlike(db, p.id, news.alike, now),
       ] as unknown as D1PreparedStatement[]).catch((e) => console.error("scheduled mail, sent but not counted:", e));
     } catch (e) {
       // nothing went out to them yet: the databases may answer again tomorrow
@@ -287,6 +301,12 @@ export async function sendWeekly(env: WeeklyEnv, read: Read, now = Date.now(), p
     }
   }
   return sent;
+}
+
+/** What to tell these people of new extensions like theirs. Without it the rest of the mail goes out, and the next one makes up for it. */
+async function likes(env: WeeklyEnv, rules: Rules, users: string[], read: Read, now: number): Promise<(user: string, most: number) => AlikeNews[]> {
+  if (isOff(rules, "mine")) return () => [];
+  try { return await alikeNews(env, users, read, now); } catch (e) { console.error("scheduled mail, lookalikes:", e); return () => []; }
 }
 
 async function followed(db: Db, ids: string[], now: number): Promise<FollowItem[]> {
@@ -309,6 +329,7 @@ export const SAMPLE: News = {
     { id: "c".repeat(32), name: "Sample Image Saver", users: 3_000, moved: null, gone: true, changes: [] },
   ],
   quiet: 7,
+  alike: [{ item: "d".repeat(32), mine: "Sample Page Notes", hit: { id: "e".repeat(32), name: "Sample Page Notes Pro", summary: "Write notes on any page and find them again.", users: 14, created: "2026-12-17", how: "word", n: 1, alike: 84 } }],
 };
 
 /** /api/admin/mail-weekly*. b: what was sent. */
@@ -351,13 +372,14 @@ export async function weeklyApi(env: WeeklyEnv, me: Person, what: string, b: Rec
       if (!running || !sender) throw new MailError(400, "Start the feature and fill in the sender first.");
       // as if everybody's last mail had come one interval ago, so that it can be tried again and again
       await all(db, "UPDATE weekly SET week = date(?1, '-' || max(every, ?2) || ' days'), error = NULL WHERE off_at IS NULL", today, every);
+      await all(db, "UPDATE mine_alike SET told = NULL");
       const [{ due }] = await all<{ due: number }>(db, `SELECT count(*) AS due FROM weekly WHERE ${DUE}`, today, every);
       return { due, sent: await sendWeekly(env, read, now, post, true), page: await page() };
     }
     case "mail-weekly-sample": {
       if (!env.RESEND_KEY && !env.EMAIL) throw new MailError(503, "This copy of the site cannot send mail.");
       const today = tokyoDay(now), w: Period = { from: addDays(today, -(await planOf(db)).every), to: addDays(today, -1) }, list = await listOf(db, me.id), idx = await read<TermIndex>("/data/index/terms.json", {});
-      const own = newsOf(list, idx, env.DB ? await followed(env.DB, list.i, now) : [], w), sender = await senderOf(db), off = await offLinks(env.AUTH_SECRET!, me.id, FEATURE);
+      const own = newsOf(list, idx, env.DB ? await followed(env.DB, list.i, now) : [], w, (await likes(env, (await rulesOf(env, now)).rules, [me.id], read, now))(me.id, MINE.most)), sender = await senderOf(db), off = await offLinks(env.AUTH_SECRET!, me.id, FEATURE);
       for (const lang of ["en", "zh"] as const) {
         const m = weeklyMail(lang, w, some(own) ? own : SAMPLE, sender, off, tokyoDay(now), true);
         if (env.RESEND_KEY) {

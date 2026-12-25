@@ -1,7 +1,8 @@
 /** /mine: the extensions somebody put on their own list, each beside those launched in the same days (src/mine.ts). ?add=<id> and ?term= fill in the form. */
 import { idIn } from "../../../src/items";
-import type { MineFacts, MineItem, MinePage } from "../../../src/me";
+import type { AlikePage, MineFacts, MineItem, MinePage } from "../../../src/me";
 import { action, handleSubmit, Html, signal, toast, type PageCtx } from "../../../lean";
+import { Alike } from "../../components/alike";
 import { ask } from "../../components/extension";
 import { usersChart } from "../../components/itemchart";
 import { LoginForm } from "../../components/login";
@@ -39,7 +40,7 @@ function Standing({ f }: { f: MineFacts }) {
   );
 }
 
-const One = ({ x, onDrop }: { x: MineItem; onDrop: () => void }) => {
+const One = ({ x, alike, onDrop }: { x: MineItem; alike: () => AlikePage | null; onDrop: () => void }) => {
   const f = x.facts, now = f?.latest?.users ?? null;
   return (
     <article class="winone mineone">
@@ -65,6 +66,7 @@ const One = ({ x, onDrop }: { x: MineItem; onDrop: () => void }) => {
         <p>{now === null ? <span class="meta">No user count yet</span> : <><b class="mono">{fmt(now)}</b> <span>{plural(now, "user")}</span></>}</p>
         {f.history.length > 1 && <Html html={usersChart(f.history, fmt, 360, 130)} />}
       </div>}
+      {f && !x.over && (() => { const a = alike(); return a?.on && a.day ? <Alike item={x.id} page={a} /> : null; })}
     </article>
   );
 };
@@ -75,7 +77,9 @@ export default async function minePage(ctx: PageCtx) {
   if (!user) return show(login === "off" ? <div class="rqcard"><h1>My extensions</h1><p>This is not open yet</p></div> : <div class="spologin"><LoginForm heading="Log in to keep your extensions here" lede="See every day how they do beside others launched at the same time" /></div>);
   const read = () => ask<MinePage>("/api/mine");
   const page = signal(await read()), add = ctx.query.get("add") ?? "";
-  const put = action(async (v: Record<string, unknown>) => { await send("/api/account/mine-add", v); page.value = await read(); }, { done: () => toast("Added") });
+  // it takes a second look at all that is new, so the page does not wait for it, and stands without it
+  const alike = signal<AlikePage | null>(null), look = () => void ask<AlikePage>("/api/mine/alike").then((a) => { alike.value = a; }, () => {});
+  const put = action(async (v: Record<string, unknown>) => { await send("/api/account/mine-add", v); page.value = await read(); look(); }, { done: () => toast("Added") });
   const drop = action(async (id: string) => { await send("/api/account/mine-drop", { item: id }); page.value = await read(); }, { done: () => toast("Taken off the list") });
   const full = () => page.value.list.length >= page.value.most;
 
@@ -85,7 +89,7 @@ export default async function minePage(ctx: PageCtx) {
         <input id="mineitem" name="item" required value={idIn(add) ? storePage(add) : ""} placeholder="https://chromewebstore.google.com/detail/…" autocomplete="off" /></div>
       <div><label for="mineterm">Term it should be found by (optional)</label>
         <input id="mineterm" name="term" maxlength="60" value={ctx.query.get("term") ?? ""} autocomplete="off" /></div>
-      <button type="submit" class="primary" disabled={() => put.busy.value}>Add</button>
+      <button type="submit" class="primary" disabled={() => put.busy.value}>Add it</button>
       {() => put.error.value && <p class="ferr" role="alert">{put.error.value}</p>}
     </form>
   );
@@ -94,14 +98,15 @@ export default async function minePage(ctx: PageCtx) {
   );
   show(
     <div class="phead">
-      <h1>My extensions <Help><p>Put your own extensions here and see every day how they do. The scan reads them daily.</p><p>Each is compared with the extensions launched up to three days before or after it that are still in the store, by the user counts the store shows. Extensions of the last 30 days are read every day, older ones up to two weeks apart.</p><p>Anybody can put any extension on their list, so being here does not say whose it is. Only you see your list.</p></Help></h1>
+      <h1>My extensions <Help><p>Put your own extensions here and see every day how they do. The scan reads them daily.</p><p>Each is compared with the extensions launched up to three days before or after it that are still in the store, by the user counts the store shows. Extensions of the last 30 days are read every day, older ones up to two weeks apart.</p><p>Below it come new extensions of other publishers whose name and description are both close to it. That does not make them copies: look at them and mark those that are none.</p><p>Anybody can put any extension on their list, so being here does not say whose it is. Only you see your list.</p></Help></h1>
       <a class="btn" href="/mine/check">Check a draft</a>
     </div>,
     <>{() => (page.value.list.length
-      ? <div class="winlist">{page.value.list.map((x) => <One x={x} onDrop={() => void drop.run(x.id)} />)}</div>
+      ? <div class="winlist">{page.value.list.map((x) => <One x={x} alike={() => alike.value} onDrop={() => void drop.run(x.id)} />)}</div>
       : <p class="minelede">Add an extension you publish and see every day how its users compare with others launched at the same time</p>)}</>,
     <>{() => drop.error.value && <p class="ferr" role="alert">{drop.error.value}</p>}</>,
     <section class="minemore">{() => (full() ? <Full /> : <>{page.value.list.length > 0 && <h2>Add another</h2>}<Add /></>)}</section>,
   );
   bindTips(app);
+  if (page.peek().list.length) look();
 }

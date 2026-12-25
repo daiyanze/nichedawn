@@ -134,6 +134,21 @@ const PHRASES: Record<string, string> = {
   "The scan has not read one of these extensions.": "其中一个插件还没有被扫描读到。",
   "Comparisons of extensions": "插件对比", "The Compare button on every extension": "每个插件页上的“对比”按钮", "The boxes to tick in the lists of extensions": "插件列表里的勾选框",
   "Up to 5 extensions side by side. Each set of them is one": "最多 5 个插件并排对比，每换一组算一次",
+  // lookalikes (web/components/alike.tsx, admin/alike.tsx)
+  "Lookalikes": "相似插件", "1 new extension looks much like it": "有 1 个新插件和它很像", "Not a copy": "不是仿冒", "Open in the store": "在商店打开", "1 word apart": "差 1 个词",
+  "How to report a copy": "怎么举报仿冒", "Compare the two pages in the store. A similar name alone breaks no rule": "先在商店里对比两个页面。只是名字相近不算违规",
+  "If it passes itself off as yours, log in to the store and flag it at the bottom of its page": "如果它冒充你的插件，登录商店，在它的页面底部举报",
+  "If it uses your text, pictures, code or trademark, send Google the form for that": "如果它用了你的文字、图片、代码或商标，向谷歌提交专门的表格",
+  "Google's steps": "谷歌的举报步骤", "Copyright and trademark form": "版权和商标表格", "The store's rule on impersonation": "商店关于冒充的规定",
+  "No extension launched in the last day looks much like it": "最近 1 天上线的插件里没有和它很像的", "That could not be marked.": "没有标记成功。",
+  "Below it come new extensions of other publishers whose name and description are both close to it. That does not make them copies: look at them and mark those that are none.": "下面会列出别的发布者新上架、名字和简介都和它很像的插件。很像不等于仿冒，请自己看一看，不是的可以标记。",
+  "Also new extensions much like one on My extensions": "也包括和“我的插件”很像的新插件", "New extensions like theirs, also in the scheduled mail": "和他们的插件很像的新插件，计划邮件里的也一样",
+  "Set what counts as a lookalike": "设置怎样算相似", "Look for lookalikes": "查找相似插件", "Shown on My extensions and told in the scheduled mail": "显示在“我的插件”页，也写进计划邮件",
+  "Launched in the": "上线时间在最近", "The name differs by at most": "名字最多差几个词", "Descriptions are alike from": "简介至少有多少相同", "The words both have, against all the words of the two": "两边都有的词，占两段简介全部词的比例",
+  "A word is common from": "多少个插件名用到算常见词", "In so many names of the store. Counts when every word the two names share is common, as in Video Downloader": "按全商店的插件名计算。两个名字共有的词全是常见词时才起作用，比如 Video Downloader",
+  "With common words only, alike from": "只有常见词相同时，简介至少有多少相同", "Higher than the one above, or everybody with an everyday name hears of others all the time": "要比上面那项高，否则名字普通的插件会经常收到提醒", "names": "个名字", "words": "个词", "last days": "天内",
+  "One of the numbers is out of its range.": "有一个数字超出了范围。", "Nothing is compared yet: the list of new extensions comes with the next update of the site": "还没有比较：新插件的名单会随网站下一次更新生成",
+  "Always left out: extensions of the same publisher, and those launched before the one on the list": "始终不列出：同一个发布者的插件，以及比列表里那个更早上线的插件",
   // the name check (web/pages/name.tsx, admin/names.tsx)
   "Name checks": "起名查重", "Check a name": "查名字", "Log in to check a name": "登录后查名字", "See who in the Chrome and Firefox stores already has it, or one like it": "看 Chrome 和 Firefox 商店里谁已经用了这个名字，或很像的名字",
   "Compares it with the name of every extension in the Chrome and Firefox stores, from our own daily lists. It does not ask the stores.": "和 Chrome、Firefox 商店里每个插件的名字比较，用的是我们自己每天更新的名单，不会去查商店。",
@@ -1140,6 +1155,13 @@ const on = (s: string) => { const [d, m, y] = s.split(" "); return `${y ? `${y} 
 const dated = (text: string, to: Rule[1]): Rule => [new RegExp(`^${text.replaceAll("DAY", ON)}$`), to];
 
 const RULES: Rule[] = [
+  // lookalikes
+  [/^([\d,]+) new extensions look much like it$/, (m) => `有 ${m[1]} 个新插件和它很像`],
+  [/^No extension launched in the last (\d+) days looks much like it$/, (m) => `最近 ${m[1]} 天上线的插件里没有和它很像的`],
+  [/^Descriptions (\d+)% alike$/, (m) => `简介 ${m[1]}% 相同`],
+  [/^(\d+) marked as not a copy$/, (m) => `${m[1]} 个已标记为不是仿冒`],
+  [/^The (\d+) most alike of ([\d,]+)$/, (m) => `共 ${m[2]} 个，列出最像的 ${m[1]} 个`],
+  [/^([\d,]+) of the ([\d,]+) extensions on people's lists have one( with these changes)?$/, (m) => `${m[3] ? "改后，" : ""}大家列表里的 ${m[2]} 个插件中，${m[1]} 个有相似的新插件`],
   // extensions side by side; a name stays as it is
   [/^Compare (\d)$/, (m) => `对比 ${m[1]} 个`],
   [/^Compare ([^<]+)$/, (m) => `对比 ${m[1]}`],
@@ -1396,6 +1418,8 @@ const RULES: Rule[] = [
   [/^Give brands of 2 to (\d+) letters\.$/, (m) => `每个品牌请填 2 到 ${m[1]} 个字符。`],
   // my extensions and the listing check (web/pages/mine)
   [/^More users than (\d+)% of those launched in the same days$/, (m) => `用户数超过 ${m[1]}% 的同期插件`],
+  [/^Launched (\d{4}-\d\d-\d\d)$/, (m) => `${m[1]} 上线`],
+  [/^Up to (\d+) days$/, (m) => `最多 ${m[1]} 天`],
   [/^Launched (\d{4}-\d\d-\d\d), ([\d,]+) days? ago$/, (m) => `${m[1]} 上线，已有 ${m[2]} 天`],
   [/^Only ([\d,.k]+) extensions launched in the same days show a user count, too few to compare with$/, (m) => `同期插件里只有 ${m[1]} 个显示用户数，太少，没法比较`],
   [/^Compared with ([\d,.k]+) extensions launched from (\S+) to (\S+) and still in the store$/, (m) => `和 ${m[2]} 到 ${m[3]} 上线、现在还在商店里的 ${m[1]} 个插件比较`],

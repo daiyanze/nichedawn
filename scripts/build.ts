@@ -12,6 +12,8 @@ import { devIndex } from "../src/devs";
 import { fates } from "../src/fates";
 import { goneNames, nameShards } from "../src/names";
 import { slugName } from "../src/cws";
+import { lateFiles } from "../src/alike";
+import { rawSummaries } from "../src/full";
 import { fullNames } from "../src/naming";
 import { record } from "../src/record";
 import { weekly } from "../src/weekly";
@@ -40,7 +42,7 @@ import { docVars } from "../web/lib/docvars";
 import { withIcons } from "../web/components/icons";
 import { historyIndex, latestRows } from "../web/lib/model";
 import { listedFile } from "../src/listed";
-import { NAMING, REMOVED } from "../src/config";
+import { ALIKE, NAMING, REMOVED } from "../src/config";
 import { knownItems, parseSnapshot } from "../src/pipeline";
 import { DirStore } from "../src/store";
 import { STAGING } from "./d1";
@@ -172,7 +174,14 @@ if (existsSync(join(data, "index"))) {
   for (const [k, text] of shards.entries()) await Bun.write(`public/data/names/${k}.txt`, text);
   // the names as they are written, for the name check: the words above are for the terms
   for (const [k, text] of fullNames([...snap].map(([id, slug]) => ({ id, users: known.get(id)?.users ?? null, name: known.get(id)?.name || slugName(slug) }))).entries()) await Bun.write(`public/data/names/full-${k}.txt`, text);
-  await Bun.write("public/data/names/index.json", JSON.stringify({ day: snapDay, shards: snap.size ? shards.length : 0, full: snap.size ? NAMING.shards : 0, store: tried?.store }));
+  // the new ones with their descriptions, for those that look like one on somebody's list (src/alike.ts)
+  if (snap.size) {
+    const since = Date.parse(snapDay) / 1000 - (ALIKE.top.days + 1) * 86400, here = [...snap].map(([id, slug]) => known.get(id) ?? { id, name: slugName(slug), users: null, created: null });
+    const sums = await rawSummaries(new DirStore(data), new Set(here.filter((x) => (x.created ?? 0) >= since).map((x) => x.id))), late = lateFiles(here, (id) => sums.get(id), snapDay);
+    for (const [k, rows] of late.entries()) await Bun.write(`public/data/names/late-${k}.json`, JSON.stringify(rows));
+    console.log(`launched in ${ALIKE.top.days} days, with a description: ${late.flat().length}`);
+  }
+  await Bun.write("public/data/names/index.json", JSON.stringify({ day: snapDay, shards: snap.size ? shards.length : 0, full: snap.size ? NAMING.shards : 0, late: snap.size ? ALIKE.shards : 0, store: tried?.store }));
   console.log(`names: ${snap.size} from the snapshot of ${snapDay || "n/a"}; export: ${rows.length} term-days`);
 } else {
   // no scan yet: the pages show "no runs yet"

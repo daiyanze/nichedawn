@@ -31,6 +31,7 @@ The box on Following offers terms the scan already has readings of: some worth a
 
 - **The same time** means launched up to {{mineNear}} days before or after yours, and still in the store. The page says how many there are. Extensions for which the store shows no user count are left out and counted apart. With fewer than {{mineEnough}} there is no comparison.
 - **Read every day.** The scan reads the extensions on people's lists every day. One that has just launched has numbers after about a day.
+- **New extensions like yours.** Below each extension the page lists what other publishers launched after it, in the last few weeks, when both the name and the description are close to it. It says what is alike, such as the same name and how much of the descriptions is the same. That does not make it a copy: look at it, and press **Not a copy** when it is none. The page also says how to report a copy to Google. A new extension can appear here a day or two after its launch.<!--on weekly--> With the scheduled mail on, you are told of each one once.<!--/on-->
 - The page says how many your list holds. With Pro it holds more. Being on a list does not say whose an extension is, and only you see yours.
 <!--/on-->
 

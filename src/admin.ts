@@ -8,6 +8,7 @@ import { ADMIN, LIMITS } from "./config";
 import { nearlyFull, tooManyErrors } from "./alarm";
 import { FEATURES } from "./features";
 import { missingTable, type Db } from "./items";
+import { adminAlike, readAlikeSet, saveAlikeSet, tryAlike } from "./alikeset";
 import { adminNames, readNameSet, saveNameSet } from "./nameset";
 import { adminPorts, countGaps, countPorts, portSetOf, readPortSet, savePortSet } from "./portset";
 import type { AdminHome, AdminPipeline, AdminUser, AdminUserPage, AdminUsers, UserState } from "./me";
@@ -188,6 +189,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (what === "usage") return done(await usage(env, rangeOf(url.searchParams.get("range")), now));
     if (what === "limits") return done(await limitsPage(env, now));
     if (what === "names") return done(await adminNames(env, now));
+    if (what === "alike") return done(await adminAlike(env, read, now));
     if (what === "ports") return done(await adminPorts(env, now));
     if (what === "requests") return done(await listRequests(db, now));
     if (what === "wins") return done(await listWins(env));
@@ -246,6 +248,14 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (typeof set === "string") return fail(400, set);
     await saveNameSet(env, c.person.id, set, now);
     return done(await adminNames(env, now));
+  }
+  // alike-try: how many there would be, without saving anything
+  if (what === "alike" || what === "alike-try") {
+    const set = readAlikeSet(b);
+    if (typeof set === "string") return fail(400, set);
+    if (what === "alike-try") return done(await tryAlike(env, set, read));
+    await saveAlikeSet(env, c.person.id, set, now);
+    return done(await adminAlike(env, read, now));
   }
   if (what.startsWith("sponsor-")) return stepped(() => handleSponsor(env, what.slice("sponsor-".length), (b ?? {}) as Record<string, unknown>, c.person.id, now));
   if (what.startsWith("win-")) return stepped(() => handleWin(env, what.slice("win-".length), (b ?? {}) as Record<string, unknown>, c.person.id, now));

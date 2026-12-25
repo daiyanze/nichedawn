@@ -103,6 +103,18 @@ export function loadFull(st: Store): Promise<Map<string, CatalogItem>> {
   return p;
 }
 
+/** The one-line summaries of these extensions as the store shows them, the newest reading of each. */
+export async function rawSummaries(st: Store, ids: ReadonlySet<string>): Promise<Map<string, string>> {
+  const best = new Map<string, { read: string; s: string }>();
+  for (const k of [...(await st.list("backfill/")).filter((k) => /^backfill\/items-[a-p]\.csv$/.test(k)), ...(await st.list("runs/")).filter((k) => /^runs\/\d{4}-\d\d-\d\d\/refresh\.csv$/.test(k)).sort()])
+    for (const r of csvRows((await st.getText(k)) ?? "")) {
+      if (r.length <= C.read || !ids.has(r[0])) continue;
+      const was = best.get(r[0]);
+      if (!was || was.read <= r[C.read]) best.set(r[0], { read: r[C.read], s: r[C.summary].replace(/\s+/g, " ").trim() });
+    }
+  return new Map([...best].map(([id, v]) => [id, v.s]));
+}
+
 const sumCache = new WeakMap<Store, Promise<Map<string, string>>>();
 
 /**

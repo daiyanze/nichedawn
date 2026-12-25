@@ -210,14 +210,14 @@ export const LOGIN = {
 /**
  * Who may use each feature and how often a day, until the administrator saves settings of their own (rules.ts, /app/admin/limits).
  * 0: closed, null: no limit. The numbers start tight: raising one later bothers nobody, and a free login is for trying the site.
- * A list counts by the page (LIST.rows rows): opening it, turning a page, sorting and filtering are a use each, in every list alike. Ten pages are
- * the rows a free account may see in a day (caps.rows); credits go on from there to those of Pro. The feed allows one read an hour. They stop nobody before the rules are turned on.
+ * A list counts by the page (LIST.rows rows): opening it, turning a page, sorting and filtering are a use each, in every list alike. A short list
+ * gets fewer, so that a free account cannot read it to the end in a day; credits go on from there, up to the rows of Pro. The feed allows one read an hour. They stop nobody before the rules are turned on.
  * pro: for whoever pays (pro.ts). More than a person needs in a day, too few to copy the data by program; checks stay low, because each can read pages of the store.
  */
-const DATA = { visitor: 0, member: 5, pro: 100 }, PAGES = { visitor: 0, member: 10, pro: 300 }, READ = { visitor: 0, member: null, pro: null };
+const DATA = { visitor: 0, member: 5, pro: 100 }, PAGES = (member: number) => ({ visitor: 0, member, pro: 300 }), READ = { visitor: 0, member: null, pro: null };
 export const LIMITS = {
   first: {
-    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: PAGES, extension: READ, compare: DATA, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: PAGES, publisher: PAGES, ports: PAGES, signals: PAGES,
+    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: PAGES(4), extension: READ, compare: DATA, mine: READ, listing: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: PAGES(5), publisher: PAGES(4), ports: PAGES(2), signals: PAGES(3),
     reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, weekly: { visitor: 0, member: null, pro: null }, download: { visitor: 0, member: 0, pro: 1 }, mcp: { visitor: 0, member: 5, pro: 150 },
   } as Record<Feature, Limits>,
   // stopped for everybody until the administrator starts them (switches.ts)

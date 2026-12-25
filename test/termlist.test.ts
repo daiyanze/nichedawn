@@ -57,11 +57,13 @@ test("the side panel's new terms, and what Following offers", () => {
   expect(offers(idx, "word00", [])).toHaveLength(SHOWN.typed);
 });
 
+/** More pages a day than the tests of the terms themselves need. */
+const PAGES = 10;
 function start(terms: Partial<Caps["terms"]>) {
   const files: Record<string, unknown> = { "/data/index/days.json": { [OLD]: {}, [DAY]: {} }, "/data/index/terms.json": idx, "/data/index/latest.csv": NOW, [`/data/runs/${DAY}/judged.csv`]: NOW, [`/data/runs/${OLD}/judged.csv`]: WAS, "/data/index/history.json": {} };
   const ASSETS = { fetch: async (r: Request) => { const f = files[new URL(r.url).pathname]; return f === undefined ? new Response("<html>", { headers: { "Content-Type": "text/html" } }) : typeof f === "string" ? new Response(f) : Response.json(f); } } as unknown as Fetcher;
   const s = site({ LOGIN: "try", ASSETS });
-  const set = (boss: ReturnType<typeof s.browser>) => boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, today: { visitor: 3, member: null, pro: null } }, caps: { ...LIMITS.caps, terms: { ...LIMITS.caps.terms, ...terms } } } });
+  const set = (boss: ReturnType<typeof s.browser>) => boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, terms: { ...LIMITS.first.terms, member: PAGES }, today: { visitor: 3, member: null, pro: null } }, caps: { ...LIMITS.caps, terms: { ...LIMITS.caps.terms, ...terms } } } });
   return { s, set };
 }
 
@@ -101,7 +103,7 @@ test("every page, order and filter of a list is a use; one term's answer has all
   const { s, set } = start({}), boss = s.browser(), ann = s.browser();
   await boss.byCode("boss@x.test"); await ann.byCode("ann@x.test");
   await set(boss);
-  const most = LIMITS.first.terms.member!;
+  const most = PAGES;
   // a list that is not there takes none
   expect([(await ann.ask("/api/terms?day=2020-01-01")).status, (await s.browser().ask("/api/terms")).status]).toEqual([404, 401]);
   for (let i = 0; i < most; i++) expect((await ann.ask(`/api/terms?day=${DAY}&${["", "page=1", "sort=pace", "q=chatgpt"][i % 4]}`)).status).toBe(200);

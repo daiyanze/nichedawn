@@ -1,24 +1,24 @@
 /**
- * Work out which extensions people use on Firefox while Chrome has none like them (src/portins.ts) into D1 (port_ins).
+ * Note what Chrome has next to the extensions people use on Firefox (src/portins.ts) into D1 (port_items), for the list of what is missing there.
  *
  *   bun run portins [--day YYYY-MM-DD] [--local]
  *
- * About 60 requests to Mozilla's add-ons API, for the extensions with 1,000 users or more, and the Chrome extensions from D1. The
+ * About 90 requests to Mozilla's add-ons API, for the extensions with PORT_SET.floor.users users or more, and the Chrome extensions from D1. The
  * comparing is done here: on D1 it would hold up the site. Nothing is changed when either side comes back too small.
  */
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { amoItem, amoPages } from "../src/amo";
-import { PORT_IN } from "../src/config";
-import { chromePageSql, portIns, portInsSql, type ChromeItem, type FirefoxItem } from "../src/portins";
+import { PORT_IN, PORT_SET } from "../src/config";
+import { chromePageSql, portIns, portItems, portItemsSql, type ChromeItem, type FirefoxItem } from "../src/portins";
 import { loadSummaries } from "../src/full";
 import { knownItems, parseSnapshot } from "../src/pipeline";
 import { DirStore } from "../src/store";
 import type { CatalogItem } from "../src/types";
 import { cli, d1 } from "./d1";
 
-/** Every Firefox extension with PORT_IN.minUsers users or more. */
-export async function bigOnFirefox(page = amoPages(fetch, undefined, `sort=users&users__gte=${PORT_IN.minUsers}`)): Promise<FirefoxItem[]> {
+/** Every Firefox extension with PORT_SET.floor.users users or more. */
+export async function bigOnFirefox(page = amoPages(fetch, undefined, `sort=users&users__gte=${PORT_SET.floor.users}`)): Promise<FirefoxItem[]> {
   const out = new Map<string, FirefoxItem>();
   for (let n = 1, pages = 1; n <= pages; n++) {
     const p = await page("", "", n);
@@ -49,7 +49,7 @@ async function chromeInD1(local: boolean): Promise<ChromeItem[]> {
 export async function chromeInData(dir: string): Promise<ChromeItem[]> {
   const st = new DirStore(dir), catalog = new Map(Object.entries(JSON.parse((await st.getText("catalog/items.json")) ?? "{}") as Record<string, CatalogItem>));
   const snap = parseSnapshot((await st.getText(`snap/${((await st.getText("snap/LATEST")) ?? "").trim()}.txt`)) ?? ""), sums = new Map(await loadSummaries(st));
-  return [...(await knownItems(st, catalog)).values()].filter((x) => snap.has(x.id) && (x.users ?? 0) >= PORT_IN.chromeUsers)
+  return [...(await knownItems(st, catalog)).values()].filter((x) => snap.has(x.id) && (x.users ?? 0) >= PORT_SET.floor.chrome)
     .map((x) => ({ id: x.id, name: x.name, users: x.users ?? 0, site: x.site, summary: (sums.get(x.id) ?? "").slice(0, PORT_IN.summary) }));
 }
 
@@ -57,12 +57,12 @@ export async function savePortIns(day: string, local: boolean, read = () => chro
   const chrome = await read(), firefox = await bigOnFirefox();
   if (firefox.length < PORT_IN.minFirefox || chrome.length < PORT_IN.minChrome)
     throw new Error(`Only ${firefox.length} Firefox and ${chrome.length} Chrome extensions to compare. Nothing was saved.`);
-  const rows = portIns(firefox, chrome);
+  const items = portItems(firefox, chrome);
   await mkdir(".wrangler", { recursive: true });
-  const file = resolve(".wrangler/port-ins.sql");
-  await Bun.write(file, portInsSql(day, rows));
+  const file = resolve(".wrangler/port-items.sql");
+  await Bun.write(file, portItemsSql(day, items));
   await d1(local, { file });
-  console.log(`D1 ${local ? "(local) " : ""}${day}: ${firefox.length} Firefox extensions compared with ${chrome.length} on Chrome, ${rows.length} have nothing like them there`);
+  console.log(`D1 ${local ? "(local) " : ""}${day}: ${firefox.length} Firefox extensions compared with ${chrome.length} on Chrome, ${items.length} kept, ${portIns(items).length} have nothing like them there by the first conditions`);
 }
 
 if (import.meta.main) {

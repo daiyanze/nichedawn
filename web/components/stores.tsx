@@ -31,7 +31,7 @@ export const StoreLine = ({ s }: { s: TermStore }) => (
 /** The block for /term; nothing when no other store has looked at the term. */
 export const OtherStores = ({ stores }: { stores: TermStore[] }) => (stores.length ? (
   <>
-    <h2>Other stores<Help>Extensions in another browser's store with this term in their name or summary. Open here: the biggest Chrome extension of the term has 1,000 users or more and that store has nothing with 100. User counts are each store's own measure and do not compare one to one.</Help></h2>
+    <h2>Other stores<Help>Extensions in another browser's store with this term in their name or summary. Open here: people use a Chrome extension of the term, and that store has nothing to speak of. User counts are each store's own measure and do not compare one to one.</Help></h2>
     <div class="card">{stores.map((s) => <StoreLine s={s} />)}</div>
   </>
 ) : null);

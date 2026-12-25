@@ -52,8 +52,8 @@ async function start() {
   const sql = new Database(":memory:"), asked: string[] = [];
   sql.exec(ITEMS_SCHEMA); sql.exec(STORES_SCHEMA); sql.exec("CREATE TABLE IF NOT EXISTS days (day TEXT)");
   for (let i = 0; i < N; i++) sql.query("INSERT INTO items (id, name, users, category, created, updated, read, publisher) VALUES (?,?,?,?,?,?,?,?)").run(id(i), `Old ${i}`, 20_000 + i, "tools", "2020-01-02", "2024-11-03", "2026-12-20", "u1");
-  for (let i = 0; i < PORTS; i++) sql.query("INSERT INTO term_stores (day, term, store, n, chrome_users, open) VALUES ('2026-12-20', ?, 'firefox', 0, ?, 1)").run(`word ${i}`, 5000 - i);
-  for (let i = 0; i < 70; i++) sql.query("INSERT INTO port_ins (day, id, slug, name, summary, users, way) VALUES ('2026-12-21', ?, 's', ?, '', ?, 'same')").run(String(i), `Fox ${i}`, 9000 - i);
+  for (let i = 0; i < PORTS; i++) sql.query("INSERT INTO term_stores (day, term, store, n, chrome_users, open) VALUES ('2026-12-20', ?, 'firefox', 0, ?, 1)").run(`word n${i}`, 5000 - i);
+  for (let i = 0; i < 70; i++) sql.query("INSERT INTO port_items (day, id, slug, name, summary, users, way) VALUES ('2026-12-21', ?, 's', ?, '', ?, 'same')").run(String(i), `Fox ${i}`, 9000 - i);
   const DB: Db = { prepare: (q) => ({ bind: (...v) => ({ all: async <T>() => { asked.push(q); return { results: sql.query(q).all(...(v as string[])) as T[] }; } }) }) };
   const files: Record<string, unknown> = { "/data/devs.json": DEVS, "/data/feed.json": Array.from({ length: 70 }, (_, i) => ({ day: "2026-12-20", kind: "stale", term: `t${i}`, text: "", id: id(i) })) };
   const ASSETS = { fetch: async (r: Request) => { const f = files[new URL(r.url).pathname]; return f === undefined ? new Response("<html>", { headers: { "Content-Type": "text/html" } }) : Response.json(f); } } as unknown as Fetcher;
@@ -74,7 +74,7 @@ test("each list gives one page to whoever asks, counts its rows or its terms, an
   expect((await ann.json<SignalsAnswer>("/api/signals?kind=stale&page=5")).rows).toHaveLength(5);
   expect([asked.length, await used("rows"), await used("signals")]).toEqual([after, 55, 2]);
   const p = await ann.json<PortsAnswer>("/api/ports?page=1&size=500");
-  expect([p.total, p.day, p.rows.length, p.rows[0].term, await used("ports")]).toEqual([PORTS, "2026-12-20", 25, "word 25", 1]);
+  expect([p.total, p.day, p.rows.length, p.rows[0].term, await used("ports")]).toEqual([PORTS, "2026-12-20", 25, "word n25", 1]);
   // the other way is a list of its own, and a use as well
   const c = await ann.json<PortInsAnswer>("/api/ports?to=chrome&page=2");
   expect([c.total, c.day, c.rows.length, c.rows[0].name, await used("ports")]).toEqual([70, "2026-12-21", 20, "Fox 50", 2]);

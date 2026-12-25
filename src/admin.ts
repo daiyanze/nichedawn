@@ -8,6 +8,7 @@ import { ADMIN, LIMITS } from "./config";
 import { nearlyFull, tooManyErrors } from "./alarm";
 import { FEATURES } from "./features";
 import { missingTable, type Db } from "./items";
+import { adminPorts, countGaps, countPorts, portSetOf, readPortSet, savePortSet } from "./portset";
 import type { AdminHome, AdminPipeline, AdminUser, AdminUserPage, AdminUsers, UserState } from "./me";
 import { freshOf, isBehind, isJob, JOBS, runOf, RUNS_SQL, scansOf, type RunRow } from "./runs";
 import { endSubs } from "./prosub";
@@ -106,12 +107,13 @@ async function scanRows<T>(db: Db | undefined, sql: string, ...v: unknown[]): Pr
 }
 
 async function pipeline(env: AdminEnv, now: number): Promise<AdminPipeline> {
-  const [rows, days, [fox]] = await Promise.all([
+  const [rows, days, [fox], open] = await Promise.all([
     scanRows<RunRow>(env.DB, RUNS_SQL, now - ADMIN.runDays * 86400_000),
     scanRows<{ day: string; ids: number; new: number; gone: number }>(env.DB, "SELECT day, ids, new, gone FROM days ORDER BY day DESC LIMIT 7"),
     scanRows<{ day: string | null }>(env.DB, "SELECT max(day) AS day FROM term_stores WHERE store = 'firefox'"),
+    portSetOf(env, now).then(({ set }) => countGaps(env.DB, set)),
   ]);
-  return { now, fresh: freshOf(rows, days, fox?.day ?? null, now), scans: scansOf(rows), days: days.map((d) => ({ day: d.day, new: d.new, gone: d.gone })).reverse(), runs: rows.map(runOf), canRun: !!env.RUN_JOBS_TOKEN };
+  return { now, fresh: freshOf(rows, days, fox?.day ?? null, now, open), scans: scansOf(rows), days: days.map((d) => ({ day: d.day, new: d.new, gone: d.gone })).reverse(), runs: rows.map(runOf), canRun: !!env.RUN_JOBS_TOKEN };
 }
 
 async function home(env: AdminEnv, now: number): Promise<AdminHome> {
@@ -184,6 +186,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (what === "visits") return done(await visits(env, rangeOf(url.searchParams.get("range")), filterOf(url.searchParams), now));
     if (what === "usage") return done(await usage(env, rangeOf(url.searchParams.get("range")), now));
     if (what === "limits") return done(await limitsPage(env, now));
+    if (what === "ports") return done(await adminPorts(env, now));
     if (what === "requests") return done(await listRequests(db, now));
     if (what === "wins") return done(await listWins(env));
     if (what === "pro") return done(await adminPro(env, now));
@@ -220,6 +223,14 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (typeof rules === "string") return fail(400, rules);
     await saveRules(env, c.person.id, rules, now);
     return done(await limitsPage(env, now));
+  }
+  // ports-try: how long the lists would be, without saving anything
+  if (what === "ports" || what === "ports-try") {
+    const set = readPortSet(b);
+    if (typeof set === "string") return fail(400, set);
+    if (what === "ports-try") return done(await countPorts(env.DB, set));
+    await savePortSet(env, c.person.id, set, now);
+    return done(await adminPorts(env, now));
   }
   if (what.startsWith("sponsor-")) return stepped(() => handleSponsor(env, what.slice("sponsor-".length), (b ?? {}) as Record<string, unknown>, c.person.id, now));
   if (what.startsWith("win-")) return stepped(() => handleWin(env, what.slice("win-".length), (b ?? {}) as Record<string, unknown>, c.person.id, now));

@@ -29,7 +29,7 @@ import { adminApi, type AdminEnv } from "./admin";
 import { atom, type Alert } from "./alerts";
 import { loginMode, type AuthEnv } from "./auth";
 import { prototypePrompt, type Brief } from "./brief";
-import { APP, CHECK, CONTACT, DEVS, LIST, PORT_IN } from "./config";
+import { APP, CHECK, CONTACT, DEVS, LIST } from "./config";
 import { allBoard, board, boardQuery } from "./boards";
 import { compare, COMPARE_MAX } from "./compare";
 import { devItems, ensureTables, iconUrl, itemBrief, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
@@ -79,6 +79,7 @@ import { handleMcp, type Tool } from "./mcp";
 import { parseNames } from "./names";
 import { fateSays, type Fates, type StoreFate } from "./fate";
 import { readPortIns } from "./portins";
+import { portSetOf } from "./portset";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
 import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
@@ -125,7 +126,12 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
   return fromDb(db, url.pathname, async () => {
     if (url.pathname === "/api/board") return await cached(req, ctx, () => board(db, url.searchParams.get("kind") ?? "", url.searchParams.get("days") ?? "", url.searchParams.get("sort") ?? "", boardQuery(url.searchParams)));
     if (url.pathname === "/api/items") return await cached(req, ctx, async () => ({ items: await searchItems(db, url.searchParams.get("q") ?? "") }));
-    if (url.pathname === "/api/stores") return await cached(req, ctx, async () => ({ stores: await termStores(db, url.searchParams.get("term") ?? "") }), (b) => ((b as { stores: unknown[] }).stores.length ? 3600 : EMPTY_SECONDS));
+    if (url.pathname === "/api/stores") {
+      // kept under the conditions it was made with, so that others make a new answer
+      const { set, at } = await portSetOf(env), key = new URL(url);
+      key.searchParams.set("set", String(at ?? 0));
+      return await cached(new Request(key), ctx, async () => ({ stores: await termStores(db, url.searchParams.get("term") ?? "", set.firefox) }), (b) => ((b as { stores: unknown[] }).stores.length ? 3600 : EMPTY_SECONDS));
+    }
     if (url.pathname === "/api/firefox") return await cached(req, ctx, () => firefoxOf(db, url.searchParams.get("id") ?? ""), (b) => { const f = (b as Awaited<ReturnType<typeof firefoxOf>>).firefox; return f?.ratings && !f.low ? EMPTY_SECONDS : 86400; });
     if (url.pathname === "/api/compare") return await cached(req, ctx, () => compare(db, url.searchParams.get("ids") ?? ""));
     if (url.pathname === "/api/follow") return await cached(req, ctx, async () => ({ items: await followItems(db, parseFollow(url.searchParams).ids) }));
@@ -166,7 +172,7 @@ const LIST_ANSWERS = new Set(["/api/devs", "/api/dev", "/api/ports", "/api/signa
  * One page of a list that the build wrote or the database gives (lists.ts), and what Today shows of its own (today.ts). The files behind
  * them go to nobody whole (features.ts). A browser keeps a page for an hour, so going back to it is no use.
  */
-async function listAnswer(url: URL, env: Env, ctx: ExecutionContext, show: ShowTerms): Promise<Response | RowsOver> {
+async function listAnswer(url: URL, env: Env, ctx: ExecutionContext, show: ShowTerms, admin = false): Promise<Response | RowsOver> {
   const { origin, pathname, searchParams: p } = url, db = env.DB, today = new Date().toISOString().slice(0, 10);
   const page = (body: { rows: unknown[] } | TodayAnswer | null, seconds = 3600) => Response.json(body, { headers: { "Cache-Control": `private, max-age=${seconds}`, [ROWS_HEADER]: String(!body ? 0 : "rows" in body ? body.rows.length : body.rising.length + body.open.length) } });
   const read = <T>(name: string, fallback: T) => kept(env, name, () => json<T>(env, origin, `/data/${name}`, fallback));
@@ -184,13 +190,15 @@ async function listAnswer(url: URL, env: Env, ctx: ExecutionContext, show: ShowT
       const id = p.get("id") ?? "", [items, all] = await Promise.all([wholeList(url, ctx, `dev?id=${encodeURIComponent(id)}`, () => devItems(db, id)), devs()]);
       return page(await devPage(items, all.find((d) => d.id === id) ?? null, p, today, DEVS.days));
     }
+    // a list is kept under the conditions it was made with. An administrator's browser keeps no page, to show what a change of them does
+    const { set, at } = await portSetOf(env), long = (x: { rows: unknown[] }) => (x.rows.length ? 3600 : EMPTY_SECONDS), held = (x: { rows: unknown[] }) => (admin ? 0 : long(x));
     if (p.get("to") === "chrome") {
-      const only = await wholeList(url, ctx, "portins", () => readPortIns(db), (x) => (x.rows.length ? 3600 : EMPTY_SECONDS));
-      return page(await portInsPage(only, p), only.rows.length ? 3600 : EMPTY_SECONDS);
+      const only = await wholeList(url, ctx, `portins?set=${at ?? 0}`, () => readPortIns(db, set.chrome), long);
+      return page(await portInsPage(only, p, set.chrome), held(only));
     }
-    const list = await wholeList(url, ctx, "ports", () => ports(db), (x) => (x.rows.length ? 3600 : EMPTY_SECONDS)), body = await portsPage(list, p);
+    const list = await wholeList(url, ctx, `ports?set=${at ?? 0}`, () => ports(db, set.firefox), long), body = await portsPage(list, p, set.firefox);
     // its rows are terms and what the scan says of them
-    return (await show(body.rows.map((r) => r.term), false)) ?? page(body, list.rows.length ? 3600 : EMPTY_SECONDS);
+    return (await show(body.rows.map((r) => r.term), false)) ?? page(body, held(list));
   });
 }
 
@@ -479,9 +487,9 @@ function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext,
         run: (a: Record<string, unknown>) => compare(env.DB!, (Array.isArray(a.ids) ? a.ids : [a.ids]).map(String).join(",")) },
     ] satisfies Tool[]) : []),
     ...(env.DB ? ([
-      { name: "get_other_stores", description: `What another browser's store (Firefox for now) has under a term of the Chrome scan: how many extensions carry the term, the biggest one and its users, and whether the term is open there (Chrome's leader has 1,000+ users, the other store has nothing with 100). Without a term: every term open in another store, the biggest Chrome leader first, ${LIST.rows} a page. With to: "chrome", the other way: extensions with ${PORT_IN.minUsers.toLocaleString("en-US")}+ users on Firefox that Chrome has nothing like, with the nearest Chrome extension; way "blocking" means it holds up requests, which on Chrome takes declarativeNetRequest rules. A lead, not a proof.`,
+      { name: "get_other_stores", description: `What another browser's store (Firefox for now) has under a term of the Chrome scan: how many extensions carry the term, the biggest one and its users, and whether the term is open there (Chrome's leader has users, the other store has nothing to speak of; set in the list says how many). Without a term: every term open in another store, the biggest Chrome leader first, ${LIST.rows} a page. With to: "chrome", the other way: extensions with users on Firefox that Chrome has nothing like, with the nearest Chrome extension; way "blocking" means it holds up requests, which on Chrome takes declarativeNetRequest rules. A lead, not a proof.`,
         inputSchema: { type: "object", properties: { term, to: { type: "string", enum: ["firefox", "chrome"], description: "Without a term: the store to port to (firefox when left out)" }, page: nth } },
-        run: async (a: Record<string, unknown>) => { try { return a.to === "chrome" && !str(a.term) ? await portInsPage(await readPortIns(env.DB!), only(a.page)) : str(a.term) ? { stores: await termStores(env.DB!, str(a.term)) } : await portsPage(await ports(env.DB!), only(a.page)); } catch (e) { if (missingTable(e)) return { stores: [], rows: [] }; throw e; } } },
+        run: async (a: Record<string, unknown>) => { const { set } = await portSetOf(env); try { return a.to === "chrome" && !str(a.term) ? await portInsPage(await readPortIns(env.DB!, set.chrome), only(a.page), set.chrome) : str(a.term) ? { stores: await termStores(env.DB!, str(a.term), set.firefox) } : await portsPage(await ports(env.DB!, set.firefox), only(a.page), set.firefox); } catch (e) { if (missingTable(e)) return { stores: [], rows: [] }; throw e; } } },
     ] satisfies Tool[]) : []),
     { name: "check_term", description: "Judge any term now with the scan's rules: verdict, score, reasons and the biggest extensions that have the term in their name.",
       inputSchema: { type: "object", properties: { term }, required: ["term"] }, run: (a) => judge(str(a.term)) },
@@ -760,7 +768,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
     }
   }
   if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/compare" || url.pathname === "/api/board" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/follow") return items(req, url, env, ctx);
-  if (LIST_ANSWERS.has(url.pathname)) return listAnswer(url, env, ctx, terms);
+  if (LIST_ANSWERS.has(url.pathname)) return listAnswer(url, env, ctx, terms, caller?.person.role === "admin");
   if (TERM_ANSWERS.has(url.pathname)) return termAnswer(url, env, terms);
   if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
   if (url.pathname === "/api/listing") return listing(req, url, env);

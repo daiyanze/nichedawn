@@ -75,5 +75,5 @@ if (import.meta.main) {
   }
   if (added || !now.includes("name_terms")) await countTerms(false);
   // the list of what only Firefox has (scripts/portins.ts): the backup may be from before there was one. The site does without it
-  if (added || !now.includes("port_ins")) await savePortIns(today(), false, () => chromeInData(data)).catch((e) => console.log(`::warning::what only Firefox has was not worked out: ${String(e).slice(0, 300)}`));
+  if (added || !now.includes("port_items")) await savePortIns(today(), false, () => chromeInData(data)).catch((e) => console.log(`::warning::what only Firefox has was not worked out: ${String(e).slice(0, 300)}`));
 }

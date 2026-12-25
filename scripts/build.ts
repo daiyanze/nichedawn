@@ -23,7 +23,7 @@ import { itemListed, sitemap, termIndexed } from "../src/summary";
 import { today, type Today } from "../src/today";
 import { landingHtml, landingZh, type ScanMeta } from "../src/landing";
 import type { Brief } from "../src/brief";
-import { SAMPLE_DAY, samples } from "../src/sample";
+import { sampleSite } from "../src/sample";
 import { readings } from "../src/readings";
 import { readDocs, writeDocs } from "../lean/docs";
 import { blogFiles, blogUrls, toPosts, type Posts } from "../src/blog";
@@ -142,7 +142,7 @@ if (existsSync(join(data, "index"))) {
   const known = await knownItems(new DirStore(data), catalog);
   const listed = snap.size ? [...known.values()].filter((x) => snap.has(x.id)) : known.values();
   await Bun.write("public/data/devs.json", JSON.stringify(devIndex(listed, Date.now() / 1000)));
-  // the whole store in one small file, which the side panel compares a person's own extensions with (src/listed.ts)
+  // the whole store in one small file, which the extension compares a person's own extensions with (src/listed.ts)
   if (snap.size) {
     await takeRemoved(data);
     const fresh = existsSync(join(data, `runs/${snapDay}/new.txt`)) ? (await Bun.file(join(data, `runs/${snapDay}/new.txt`)).text()).split("\n") : [];
@@ -222,18 +222,12 @@ if (existsSync(join(data, "index"))) {
 // the landing page (/): its template with the latest scan's numbers written in (src/landing.ts)
 const latest = JSON.parse(await Bun.file("public/data/today.json").text()) as Today | null;
 const scans = JSON.parse(await Bun.file("public/data/index/days.json").text()) as Record<string, ScanMeta>;
-// the extension's side panel as a page of the site (/panel/sidepanel.html?url=<address>): the landing page shows it in a frame,
-// so what a visitor sees there is the panel's own code and style, not a picture of it
-const panel = await Bun.build({ entrypoints: ["extension/src/panel.ts"], outdir: "public/panel", target: "browser", format: "esm", minify: true });
+// the extension's panel as a page of the site (/panel/sitepanel.html?sample): the landing page shows it in a frame,
+// so what a visitor sees there is the panel's own code and style, not a picture of it, on a made-up website (src/sample.ts)
+const panel = await Bun.build({ entrypoints: ["extension/src/sitepanel.ts"], outdir: "public/panel", target: "browser", format: "esm", minify: true });
 if (!panel.success) { for (const l of panel.logs) console.error(l); process.exit(1); }
-for (const f of ["sidepanel.html", "panel.css"]) await Bun.write(`public/panel/${f}`, Bun.file(`extension/${f}`));
-// the keywords that panel shows there: the landing page's made-up ones (src/sample.ts), as instant checks would answer
-{
-  const all = samples();
-  const checks = all.map((x) => ({ term: x.term, day: SAMPLE_DAY, verdict: x.v, matched: x.brief.matched, counted: x.brief.matched, read: 0, failed: 0, partial: false, busy: false, brief: x.brief, gap: x.brief.gap }));
-  const trend = Object.fromEntries(all.map((x) => [x.term, x.days.map((d) => ({ ...d, status: x.v.status }))]));
-  await Bun.write("public/panel/sample.json", JSON.stringify({ day: SAMPLE_DAY, checks, trend }));
-}
+for (const f of ["sitepanel.html", "panel.css", "sitepanel.css"]) await Bun.write(`public/panel/${f}`, Bun.file(`extension/${f}`));
+await Bun.write("public/panel/sample.json", JSON.stringify(sampleSite()));
 await Bun.write("public/panel/inter.woff2", Bun.file("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"));
 
 {

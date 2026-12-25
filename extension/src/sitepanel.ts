@@ -2,6 +2,8 @@
  * The panel that slides in over a web page when the toolbar icon is pressed (background.ts): how many extensions are made for this
  * website, which of them could be replaced, and what is new. It is a frame of the extension's own, so the page can neither read it nor
  * type into it, and it knows the website only by the ?site= it was opened with. The numbers come from /api/sites/here (src/sitepanel.ts at the root).
+ *
+ * ?side: inside the side panel (panel.ts), where no website is given: a box to look one up. ?sample: on the site's landing page, a made-up website.
  */
 import { complaintsPrompt } from "../../src/complaints";
 import { hostIn } from "../../src/sitehost";
@@ -11,17 +13,17 @@ import { ic, type IconName } from "../../web/components/icons";
 import * as api from "./api";
 import { ApiError } from "./api";
 import { DayCache } from "./cache";
-import { SITE } from "./config";
-import { ago, compact, langOf, num, SITE_WORDS, WORDS } from "./i18n";
+import { INSTALLED, itemUrl, SITE } from "./config";
+import { ago, compact, num, SITE_WORDS, WORDS } from "./i18n";
+import { area, L } from "./page";
 import { TokenStore } from "./token";
-import { itemUrl } from "./words";
 
-const L = langOf(chrome.i18n.getUILanguage()), W = SITE_WORDS[L], C = WORDS[L];
-document.documentElement.lang = L === "zh" ? "zh-Hans" : "en";
-const mine = new TokenStore(chrome.storage.local), cache = new DayCache(chrome.storage.local);
+const W = SITE_WORDS[L], C = WORDS[L], mine = new TokenStore(area), cache = new DayCache(area);
 api.useToken(() => mine.get());
 
-const root = document.getElementById("app")!, HERE = new URLSearchParams(location.search).get("site") ?? "";
+const root = document.getElementById("app")!, asks = new URLSearchParams(location.search), SIDE = asks.has("side"), SAMPLE = !INSTALLED && asks.has("sample");
+/** In the side panel the website looked up last stays until the panel is closed. */
+const LAST = "site", HERE = asks.get("site") ?? (SIDE ? sessionStorage.getItem(LAST) ?? "" : "");
 type Tab = "top" | "chances" | "news";
 /** An extension of any of the lists, with what that list knows about it. */
 type Row = Pick<SiteItem, "id" | "name" | "users"> & Partial<SiteItem> & Partial<Chance>;
@@ -36,21 +38,30 @@ function h(tag: string, attrs: Record<string, string | ((e: Event) => void)> = {
 }
 const icon = (name: IconName): Node => document.createRange().createContextualFragment(ic(name));
 const out = (cls: string, href: string, ...kids: Kid[]) => h("a", { class: cls, href, target: "_blank", rel: "noopener" }, ...kids);
-const shut = () => void chrome.runtime.sendMessage("shut");
+const shut = () => { if (INSTALLED && !SIDE) void chrome.runtime.sendMessage("shut"); };
 
-const header = (back?: () => void) => h("header", {}, h("span", { class: "brand" }, h("img", { class: "mark", src: "icons/32.png", alt: "" }), C.brand),
-  back && h("button", { class: "back", type: "button", click: back }, icon("left"), asked), h("button", { class: "x", type: "button", "aria-label": W.close, title: W.close, click: shut }, icon("close")));
+const backTo = (back?: () => void) => back && h("button", { class: "back", type: "button", click: back }, icon("left"), asked);
+// the side panel has its own header around this one
+const header = (back?: () => void) => (SIDE ? (back ? h("header", {}, backTo(back)) : "") : h("header", {}, h("span", { class: "brand" }, h("img", { class: "mark", src: INSTALLED ? "icons/32.png" : "/icons/icon-32.png", alt: "" }), C.brand, SAMPLE && h("span", { class: "sample sub" }, C.sample)),
+  backTo(back), !SAMPLE && h("button", { class: "x", type: "button", "aria-label": W.close, title: W.close, click: shut }, icon("close"))));
 
 function box(): HTMLElement {
-  const input = h("input", { type: "search", "aria-label": W.site, placeholder: W.site, autocomplete: "off", spellcheck: "false", value: asked, translate: "no" }) as HTMLInputElement;
+  const input = h("input", { type: "search", "aria-label": W.site, placeholder: W.site, autocomplete: "off", spellcheck: "false", value: asked, translate: "no", ...(SAMPLE ? { readonly: "" } : {}) }) as HTMLInputElement;
   input.addEventListener("focus", () => input.select());
   input.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.isComposing || !input.value.trim()) return;
     const site = hostIn(input.value) ?? hostIn(`${input.value.trim()}.com`);
-    if (site) { asked = site; void show(); } else input.select();
+    if (site) look(site); else input.select();
   });
   return h("div", { class: "search" }, icon("globe"), input);
 }
+
+const look = (site: string) => { asked = site; if (SIDE) sessionStorage.setItem(LAST, site); void show(); };
+
+/** The side panel before a website is asked for: some to try, and the other thing that can be looked at here. */
+const TRY = ["youtube.com", "github.com", "mail.google.com"];
+const empty = () => h("div", { class: "empty" }, h("div", { class: "tries", role: "group", "aria-label": W.tries }, ...TRY.map((s) => h("button", { class: "ghost", type: "button", translate: "no", click: () => look(s) }, s))),
+  out("way", "https://chromewebstore.google.com/", icon("extensions"), h("span", {}, W.inStore), icon("external")));
 
 function logo(id: string): HTMLElement {
   if (!icons[id]) return h("span", { class: "logo blank" });
@@ -96,7 +107,7 @@ function paint(p: SitePanel): void {
     h("p", { class: "hero" }, h("b", {}, num(f.n, L)), h("span", {}, W.made(f.n))),
     h("div", { class: "share" }, h("div", { class: "split", "aria-hidden": "true" }, ...f.share.map((v, i) => (v || !i ? h("i", { class: `p${i}`, style: `flex-grow:${Math.max(v, 1)}` }) : null))),
       h("div", { class: "key" }, h("span", {}, W.users(compact(f.users))), ...W.parts.map((t, i) => (f.share[i] || !i ? h("span", {}, h("i", { class: `p${i}` }), `${t} ${pc[i]}%`) : null)))),
-    tabs(p), h("div", { class: "foot" }, out("btn", `${SITE}/app/sites?s=${encodeURIComponent(f.site)}`, W.full, icon("external")), part));
+    tabs(p), h("div", { class: "foot" }, out("btn", `${SITE}/app/sites${SAMPLE ? "" : `?s=${encodeURIComponent(f.site)}`}`, W.full, icon("external")), part));
 }
 
 /** One extension: what is wrong with it, and the way to its bad reviews. */
@@ -113,14 +124,15 @@ function one(x: Row, p: SitePanel): void {
   root.replaceChildren(header(() => { root.replaceChildren(...before); scrollTo(0, at); }), h("article", { class: "one" },
     h("div", { class: "head" }, logo(x.id), h("div", {}, h("h1", { translate: "no" }, x.name), why(whole))),
     h("dl", { class: "nums" }, n(compact(x.users), W.usersOf), whole.created ? n(whole.created.slice(0, 7), W.created) : n("–", W.created), whole.updated ? n(whole.updated.slice(0, 7), W.updated) : n("–", W.updated)),
-    whole.gone ? null : h("h2", {}, W.complaints),
-    whole.gone ? null : h("ol", { class: "steps" }, h("li", {}, h("span", {}, W.readBad), out("ghost", reviews, W.open, icon("external"))), h("li", {}, h("span", {}, W.sortBad), copy)),
-    h("div", { class: "foot" }, out("btn", itemUrl(x.id), W.fullItem, icon("external")), whole.gone ? null : out("ghost", store, C.storePage, icon("external")))));
+    whole.gone || SAMPLE ? null : h("h2", {}, W.complaints),
+    whole.gone || SAMPLE ? null : h("ol", { class: "steps" }, h("li", {}, h("span", {}, W.readBad), out("ghost", reviews, W.open, icon("external"))), h("li", {}, h("span", {}, W.sortBad), copy)),
+    SAMPLE ? null : h("div", { class: "foot" }, out("btn", itemUrl(x.id), W.fullItem, icon("external")), whole.gone ? null : out("ghost", store, C.storePage, icon("external")))));
   scrollTo(0, 0);
 }
 
 /** What the site says about a website. The numbers change once a day, so it is asked once a day. */
 async function read(site: string): Promise<SitePanel> {
+  if (SAMPLE) return (await fetch("sample.json")).json() as Promise<SitePanel>;
   const had = await cache.get<SitePanel>(`site:${site}`);
   if (had) return had;
   const p = await api.here(site);
@@ -131,6 +143,7 @@ async function read(site: string): Promise<SitePanel> {
 
 async function show(): Promise<void> {
   const n = ++seq;
+  if (!asked) return root.replaceChildren(box(), empty());
   root.replaceChildren(header(), box(), h("div", { class: "skel", role: "status", "aria-label": C.loading }, h("i"), h("i"), h("i")));
   try {
     const p = await read(asked);
@@ -144,5 +157,6 @@ async function show(): Promise<void> {
 }
 
 window.addEventListener("keydown", (e: KeyboardEvent) => { if (e.key === "Escape" && !e.isComposing) shut(); });
-void cache.prune();
+if (SIDE) document.documentElement.classList.add("side");
+if (!SIDE) void cache.prune(); // the side panel around it does
 void show();

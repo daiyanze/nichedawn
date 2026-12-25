@@ -42,9 +42,8 @@ export function useAt(req: Request, url: URL): Feature | null {
 const FILES: Record<string, Feature[]> = {
   // part of an extension's page, whose use /api/item already counts
   "/api/firefox": ["extension"],
-  // the parts the pages and the side panel show of the files that nobody gets whole (index.ts)
+  // the parts the pages show of the files that nobody gets whole (index.ts)
   "/api/term": ["term"],
-  "/api/new": ["term"],
   "/api/marks": ["today"],
   "/api/readings": ["following"],
   "/api/suggest": ["following"],

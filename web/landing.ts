@@ -10,7 +10,7 @@ import { startTopUp } from "./lib/topup";
 import { bindLangButton, lang, startI18n } from "./shell/i18n";
 
 const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-// the side panel in its frame (the extension's own page) takes the theme chosen here
+// the panel in its frame (the extension's own page) takes the theme chosen here
 const framed = () => document.querySelectorAll<HTMLIFrameElement>("iframe.lppanel");
 themeButton(document.getElementById("theme"), (t) => {
   if (bar) bar.content = t === "dark" ? "#0c0c0c" : "#ffffff";

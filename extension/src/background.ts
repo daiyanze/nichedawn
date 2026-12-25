@@ -2,7 +2,7 @@
 import { siteOfTab, slide, slidesOn } from "./slide";
 
 // The icon slides the panel in over the page (slide.ts). The press itself gives access to this one tab (activeTab), so installing asks for no
-// website. Where no panel can slide in, it opens the side panel, which on a store search shows the reading of the term.
+// website. Where no panel can slide in, it opens the side panel, which beside a store page shows that extension.
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
 
 /** The tabs with the panel open, by the host it was opened on; gone with the browser. */

@@ -69,7 +69,7 @@ The landing page is at `/`; every page of the app lives under `/app`, with Today
 - **Publishers** at `/app/devs`. Who is behind the new extensions, and who launches in bulk.
 - **Alerts.** An Atom feed at `/feed.xml`, plus an optional daily Slack message and e-mail, for terms that became Build now or Watch and for new openings.
 - **MCP endpoint and downloads.** `/mcp` lets an AI assistant read the scan and run the instant check, with a personal token; `/app/export` lists every file (CSV and JSON) you can download.
-- **Chrome side panel.** While you search the store, it shows the reading of the term you searched. It lives in [`extension/`](extension/README.md).
+- **Chrome extension.** Press its icon on any website and a panel slides in with the extensions made for it: the big ones that could be replaced, what is new, and who has the users. Beside an extension's store page it shows how that one moved and what it changed. It lives in [`extension/`](extension/README.md).
 - **Accounts and Pro.** Log in with Google, GitHub or a code by e-mail. Pro raises the daily limits, for a day, a month or a year; the prices are on the landing page (`/#pricing`), with every limit at `/pricing`.
 - **Shareable filters.** Every filter lives in the URL.
 - **Works like a desktop app.** A fixed window with a rail that folds to icons and can be resized, a command palette (Cmd/Ctrl+K), keyboard shortcuts for every page, and no blank screen between pages. It can be installed as an app from Chrome, Edge or Safari; see [Using the site](#using-the-site).
@@ -332,7 +332,7 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) runs the typecheck, the tests (lean's 
 │   ├── icons/            the tab and app icons
 │   ├── manifest.webmanifest  the installable app
 │   └── app.css
-├── extension/            the Chrome side panel (extension/README.md)
+├── extension/            the Chrome extension (extension/README.md)
 ├── docs/                 the User Manual, blog posts and legal pages, as Markdown
 ├── scripts/
 │   ├── scan.ts           bun run scan
@@ -585,7 +585,7 @@ What is done is in the [changelog](CHANGELOG.md). Not yet:
 
 - [ ] Theme clustering beyond the product list
 - [ ] Self-serve e-mail subscriptions
-- [ ] The side panel in the Chrome Web Store
+- [ ] The extension in the Chrome Web Store
 
 ## Self-hosting
 

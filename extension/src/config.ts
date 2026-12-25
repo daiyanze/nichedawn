@@ -11,8 +11,5 @@ export const INSTALLED = typeof chrome !== "undefined" && !!chrome.runtime?.id;
 export const SITE = INSTALLED ? HOSTED : (globalThis.location?.origin ?? HOSTED);
 export { HOSTED };
 
-/** The instant check is limited by the site to 10 a minute per visitor (src/limit.ts); the panel keeps under it. */
-export const CHECKS_PER_MINUTE = 10;
-
-/** Rivals shown under a reading. */
-export const MAX_RIVALS = 5;
+/** The site's page of an extension. */
+export const itemUrl = (id: string) => `${SITE}/app/item?id=${encodeURIComponent(id)}`;

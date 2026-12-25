@@ -29,7 +29,7 @@ export function unmarked(req: Request, env: Stage): Request {
 
 /** The page with the mark on it; any other answer, and every answer of the real site, as it is. */
 export function mark(req: Request, env: Stage, res: Response): Response {
-  // the side panel is shown in a frame on the landing page, which has the corner already
+  // the extension's panel is shown in a frame on the landing page, which has the corner already
   if (!on(env) || !res.body || !res.headers.get("Content-Type")?.startsWith("text/html") || new URL(req.url).pathname.startsWith("/panel/")) return res;
   const out = new Response(res.body, res);
   out.headers.delete("ETag");

@@ -1,4 +1,4 @@
 {
-  "name": { "message": "Nichedawn: keyword research for extensions" },
-  "description": { "message": "Search the Chrome Web Store and see beside it whether a keyword is still worth building for: status, time left and who is in." }
+  "name": { "message": "Nichedawn: extensions by website" },
+  "description": { "message": "Press the icon on any website: the extensions made for it, which big ones could be replaced, and what is new." }
 }

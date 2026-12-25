@@ -1,7 +1,7 @@
 // The lists of terms, a page at a time: what each view gives, how many different terms one person gets in a day, and that the files stay closed.
 import { expect, test } from "bun:test";
 import { LIMITS, LIST } from "../src/config";
-import { handed, marksPage, newOnes, offers, SHOWN, termsPage, type MarksAnswer, type TermsAnswer } from "../src/termlist";
+import { handed, marksPage, offers, SHOWN, termsPage, type MarksAnswer, type TermsAnswer } from "../src/termlist";
 import type { AdminLimits, Caps, DayOver } from "../src/me";
 import type { TermIndex } from "../src/types";
 import { termsFromCsv, type TermAnswer } from "../web/lib/model";
@@ -50,9 +50,7 @@ test("Today: the newest call of each marked term, the latest scan's terms, and t
   expect(ask("list=terms&host=chatgpt")).toMatchObject({ marked: 0, terms: 90 });
 });
 
-test("the side panel's new terms, and what Following offers", () => {
-  const fresh = newOnes(idx, DAY, list);
-  expect([fresh.length, fresh[0].early, fresh.some((t) => t.term === name(1))]).toEqual([295, 99, false]);
+test("what Following offers", () => {
   expect(offers(idx, "word00", [name(1)]).map((x) => x.term)).not.toContain(name(1));
   expect(offers(idx, "word00", [])).toHaveLength(SHOWN.typed);
 });
@@ -112,7 +110,6 @@ test("every page, order and filter of a list is a use; one term's answer has all
   const t = await ann.json<TermAnswer>(`/api/term?t=${name(1)}`);
   expect([Object.keys(t.days), t.row?.term]).toEqual([[OLD, DAY], name(1)]);
   expect(Object.keys(await ann.json<object>(`/api/readings?t=${name(1)},none`))).toEqual([name(1)]);
-  expect(await ann.json("/api/new?count=1")).toEqual({ day: DAY, n: 295, terms: [] });
   // the files with all of it, however they are asked for
   for (const p of ["/data/index/terms.json", `/data/runs/${DAY}/judged.csv`]) for (const q of ["", "?for=terms"]) expect([p, (await ann.ask(p + q)).status]).toEqual([p, 403]);
   expect((await ann.ask("/data/index/latest.csv")).status).toBe(404);

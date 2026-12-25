@@ -5,6 +5,7 @@ import { COMPARE_MAX } from "../../src/compare";
 import { REFRESH } from "../../src/config";
 import { Complaints } from "../components/complaints";
 import { Iap, IAP_NOTE, iapWord } from "../components/iap";
+import { FewLine } from "../components/few";
 import { FollowButton } from "../components/follow";
 import { everyDays } from "../../src/refresh";
 import { around, change, changeText } from "../../src/change";
@@ -123,6 +124,7 @@ export default async function itemPage() {
       {p.rank?.cat && p.rank.catOf ? <Tile v={`#${fmt(p.rank.cat)}`} l={`in its category, of ${fmt(p.rank.catOf)}`} href={listAt(p.rank.cat, x.category)} title="See the extensions around it in its category" /> : null}
       {p.rank ? <Tile v={`#${fmt(p.rank.store)}`} l={`in the store, ${top(p.rank.store, p.rank.storeOf)}`} href={listAt(p.rank.store)} title="See the extensions around it in the store" /> : null}
     </div>,
+    !p.gone && <FewLine f={p.few} />,
     p.gone && <p class="meta">Missing from the store's list since {p.gone}.</p>,
     <h2 id="users">Users</h2>,
     users,

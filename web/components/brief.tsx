@@ -11,6 +11,7 @@ import { esc, fmt, load, q, request } from "../lib/site";
 import type { Fate, StoreFate } from "../../src/fate";
 import { SCAN } from "../../src/config";
 import { FateView } from "./fate";
+import { FEW_WHY, fewShort, type Few } from "../../src/few";
 
 export type H = { esc: typeof esc; fmt: typeof fmt };
 
@@ -51,7 +52,7 @@ function downloadKit(b: Brief) {
  * The brief, verdict first: the call and why, the three signs, the odds of launching this late, then how to
  * build it and who is there. `afterLead` goes right under the lead card (the trend on /term), and after it how the extensions with the term did.
  */
-export function BriefView({ b, payoff, afterLead, fate, store }: { b: Brief; payoff?: Payoff | null; afterLead?: Child; fate?: Fate | null; store?: StoreFate | null }) {
+export function BriefView({ b, payoff, afterLead, fate, store, few }: { few?: Record<string, Few> | null; b: Brief; payoff?: Payoff | null; afterLead?: Child; fate?: Fate | null; store?: StoreFate | null }) {
   const ev = evidenceOfBrief(b), r = reading(ev);
   const when = b.entrants ? [`First launch ${fmt(b.wave_days)} ${plural(b.wave_days ?? 0, "day")} ago`, `${fmt(b.entrants)} in the last 120 days`] : ["No new extension uses this term yet"];
   const note = signal("");
@@ -107,7 +108,7 @@ export function BriefView({ b, payoff, afterLead, fate, store }: { b: Brief; pay
                 const name = <a href={`/item?id=${x.id}`}>{x.name}</a>;
                 return (
                   <tr>
-                    <td><Icon id={x.id} />{i ? name : <b>{name}</b>}{x.publisher_id ? <><br /><a class="meta" href={`/dev?id=${q(x.publisher_id)}`}>{x.publisher || "publisher"}</a></> : ""}</td>
+                    <td><Icon id={x.id} />{i ? name : <b>{name}</b>}{x.publisher_id ? <><br /><a class="meta" href={`/dev?id=${q(x.publisher_id)}`}>{x.publisher || "publisher"}</a></> : ""}{few?.[x.id] ? <span class="meta few">{fewShort(few[x.id])}</span> : null}</td>
                     <td class="n">{fmt(x.users)}</td><td class="n">{x.age ?? ""}</td>
                     <td class="n">{x.rating !== null && (x.ratings ?? 0) > 0 ? `${x.rating.toFixed(1)} (${fmt(x.ratings)})` : ""}</td><td class="n">{x.updated_days ?? ""}</td>
                   </tr>
@@ -116,6 +117,7 @@ export function BriefView({ b, payoff, afterLead, fate, store }: { b: Brief; pay
             </tbody>
           </table>
           <p class="meta">{fmt(b.matched)}{b.matched >= SCAN.matchCap ? " or more" : ""} {plural(b.matched, "extension has the term in its name or summary", "extensions have the term in their name or summary")}; the biggest {shown} {plural(shown, "is", "are")} shown.</p>
+          {few ? <p class="meta">{FEW_WHY}</p> : null}
         </div>
       ) : <div class="card"><p class="meta">Nobody yet.</p></div>}
       {prompt}
@@ -140,12 +142,12 @@ export async function copyWhenReady(text: Promise<string>): Promise<void> {
  * The brief of a term: from the latest scan that checked it, else read from the store now (which can
  * take up to a minute). `day` is set in the first case, `live` in the second.
  */
-export async function loadBrief(term: string): Promise<{ brief: Brief; day?: string; history?: TermAnswer["history"]; readings?: TermAnswer["days"]; live?: CheckResult; fate?: Fate | null; store?: StoreFate | null } | { error: string }> {
+export async function loadBrief(term: string): Promise<{ brief: Brief; day?: string; history?: TermAnswer["history"]; readings?: TermAnswer["days"]; live?: CheckResult; fate?: Fate | null; store?: StoreFate | null; few?: Record<string, Few> | null } | { error: string }> {
   const kept = await load<TermAnswer>(`/api/term?t=${q(term)}`), { history, days: readings } = kept;
-  if (kept.brief && kept.day) return { brief: kept.brief, day: kept.day, history, readings, fate: kept.fate, store: kept.store };
+  if (kept.brief && kept.day) return { brief: kept.brief, day: kept.day, history, readings, fate: kept.fate, store: kept.store, few: kept.few };
   try {
     const r = (await (await request(`/api/check?term=${q(term)}`)).json()) as CheckResult & { error?: string };
-    return r.error ? { error: r.error } : { brief: r.brief, history, readings, live: r, fate: r.fate, store: r.store };
+    return r.error ? { error: r.error } : { brief: r.brief, history, readings, live: r, fate: r.fate, store: r.store, few: r.few };
   } catch (e) {
     return { error: String(e) };
   }

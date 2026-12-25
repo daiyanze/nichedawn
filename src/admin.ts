@@ -11,6 +11,7 @@ import { missingTable, type Db } from "./items";
 import { adminAlike, readAlikeSet, saveAlikeSet, tryAlike } from "./alikeset";
 import { adminListing, readListSet, saveListSet } from "./listset";
 import { adminNames, readNameSet, saveNameSet } from "./nameset";
+import { adminFew, readFewSet, saveFewSet, tryFew } from "./fewset";
 import { adminPorts, countGaps, countPorts, portSetOf, readPortSet, savePortSet } from "./portset";
 import type { AdminHome, AdminPipeline, AdminUser, AdminUserPage, AdminUsers, UserState } from "./me";
 import { freshOf, isBehind, isJob, JOBS, runOf, RUNS_SQL, scansOf, type RunRow } from "./runs";
@@ -192,6 +193,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (what === "names") return done(await adminNames(env, now));
     if (what === "listing") return done(await adminListing(env, now));
     if (what === "alike") return done(await adminAlike(env, read, now));
+    if (what === "few") return done(await adminFew(env, read, now));
     if (what === "ports") return done(await adminPorts(env, now));
     if (what === "requests") return done(await listRequests(db, now));
     if (what === "wins") return done(await listWins(env));
@@ -264,6 +266,14 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (what === "alike-try") return done(await tryAlike(env, set, read));
     await saveAlikeSet(env, c.person.id, set, now);
     return done(await adminAlike(env, read, now));
+  }
+  // few-try: how many there would be, without saving anything
+  if (what === "few" || what === "few-try") {
+    const set = readFewSet(b);
+    if (typeof set === "string") return fail(400, set);
+    if (what === "few-try") return done(await tryFew(set, read));
+    await saveFewSet(env, c.person.id, set, now);
+    return done(await adminFew(env, read, now));
   }
   if (what.startsWith("sponsor-")) return stepped(() => handleSponsor(env, what.slice("sponsor-".length), (b ?? {}) as Record<string, unknown>, c.person.id, now));
   if (what.startsWith("win-")) return stepped(() => handleWin(env, what.slice("win-".length), (b ?? {}) as Record<string, unknown>, c.person.id, now));

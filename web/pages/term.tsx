@@ -85,5 +85,5 @@ export default async function termPage() {
       <Trend term={term} idx={idx} hist={hist} scanDays={Object.keys(days).sort()} />
     </>
   );
-  show(<div class="phead"><div><h1>{term}</h1></div><div class="right"><On f="following"><FollowButton kind="t" id={term} /></On></div></div>, <p class="sub">{from}</p>, <BriefView b={b} payoff={payoff} fate={got.fate} store={got.store} afterLead={<>{trend}<OtherStores stores={stores} /></>} />);
+  show(<div class="phead"><div><h1>{term}</h1></div><div class="right"><On f="following"><FollowButton kind="t" id={term} /></On></div></div>, <p class="sub">{from}</p>, <BriefView b={b} payoff={payoff} fate={got.fate} store={got.store} few={got.few} afterLead={<>{trend}<OtherStores stores={stores} /></>} />);
 }

@@ -187,6 +187,10 @@ export type ListNumbers = Pick<ListSet, "others" | "enough" | "every" | "few" | 
 export interface AlikeSet { on: boolean; days: number; words: number; alike: number; common: number; alikeCommon: number }
 /** /api/admin/alike, as AdminNames. count: extensions on people's lists, those with a new one like them, and how many such there are; null: the new ones are not listed yet. */
 export interface AdminAlike { set: AlikeSet; at: number | null; first: AlikeSet; floor: Omit<AlikeSet, "on">; top: Omit<AlikeSet, "on">; count: { own: number; with: number; hits: number } | null; seconds: number }
+/** When an extension has few ratings for its users (fewset.ts); the numbers are explained at FEW in config.ts. */
+export interface FewSet { on: boolean; users: number; share: number; others: number }
+/** /api/admin/few, as AdminNames. count: extensions of the store that have; null: nothing is counted yet. */
+export interface AdminFew { set: FewSet; at: number | null; first: FewSet; floor: Omit<FewSet, "on">; top: Omit<FewSet, "on">; count: number | null; seconds: number }
 /** An extension with the name or one near it. id: in Mozilla's store the last part of its address. n: how many words it is apart. */
 export interface NameHit { store: "chrome" | "firefox"; id: string; name: string; users: number | null; how: "same" | "letter" | "word" | "words"; n: number }
 /** ok: the name says that it works with the brand. better: the name with the brand at its end, where that helps. */

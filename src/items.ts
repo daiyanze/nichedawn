@@ -9,6 +9,7 @@
  */
 import { ITEMS_SCHEMA } from "./backfill";
 import { change } from "./change";
+import type { Few } from "./few";
 import { recentSince } from "./namecounts";
 import { grams } from "./terms";
 export { change };
@@ -75,6 +76,8 @@ export interface ItemPage {
   similar: ItemHit[];
   /** the terms in its name, with how many extensions carry each */
   keywords: Keyword[];
+  /** many users and few ratings (few.ts); the Worker adds it, as it comes from the build */
+  few?: Few | null;
 }
 
 export interface Keyword {

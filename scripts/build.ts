@@ -10,6 +10,7 @@ import { feedAlerts } from "../src/alerts";
 import { csv } from "../src/csv";
 import { devIndex } from "../src/devs";
 import { fates } from "../src/fates";
+import { countFew, fewFile } from "../src/few";
 import { goneNames, nameShards } from "../src/names";
 import { slugName } from "../src/cws";
 import { lateFiles } from "../src/alike";
@@ -42,7 +43,7 @@ import { docVars } from "../web/lib/docvars";
 import { withIcons } from "../web/components/icons";
 import { historyIndex, latestRows } from "../web/lib/model";
 import { listedFile } from "../src/listed";
-import { ALIKE, NAMING, REMOVED } from "../src/config";
+import { ALIKE, FEW, NAMING, REMOVED } from "../src/config";
 import { knownItems, parseSnapshot } from "../src/pipeline";
 import { DirStore } from "../src/store";
 import { STAGING } from "./d1";
@@ -169,6 +170,12 @@ if (existsSync(join(data, "index"))) {
   // how the extensions with each term did, and the whole store to compare with (src/fate.ts)
   const tried = snap.size ? fates(Object.keys(termIndex), known, (id) => snap.has(id), Date.now() / 1000) : null;
   await Bun.write("public/data/index/fates.json", JSON.stringify(tried));
+  // the extensions with many users and few ratings for that (src/few.ts)
+  if (snap.size) {
+    const few = fewFile([...known.values()].filter((x) => snap.has(x.id)));
+    await Bun.write("public/data/index/few.json", JSON.stringify(few));
+    console.log(`few ratings: ${countFew(few, FEW.first)} of ${Object.keys(few).length} kept`);
+  }
   const shards = nameShards(snap, catalog, undefined, known);
   await Bun.write("public/data/names/gone.txt", snap.size ? goneNames(snap, known.values()) : "");
   for (const [k, text] of shards.entries()) await Bun.write(`public/data/names/${k}.txt`, text);

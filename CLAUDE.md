@@ -25,6 +25,10 @@ mistake and its fix.
 
 Before writing or rewriting an article in English (a blog post, a launch post), read [docs/writing/english.md](docs/writing/english.md) and follow its steps. It is Grant's own process, with the skills it uses beside it.
 
+## Chinese articles
+
+Before writing or rewriting an article in Chinese, read [docs/writing/chinese.md](docs/writing/chinese.md) and follow its steps. It is a separate process of Grant's, with its own skills. Putting a finished English article into Chinese uses its steps 3 to 5.
+
 ## Interface text
 
 - English in the code; Chinese in web/shell/zh.ts. A new phrase gets its Chinese there in the same change.

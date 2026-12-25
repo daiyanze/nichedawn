@@ -75,7 +75,7 @@ How the code is laid out and how each part works. What visitors need to know is 
 │   ├── manifest.webmanifest  the installable app
 │   └── app.css
 ├── extension/            the Chrome extension (extension/README.md)
-├── docs/                 the User Manual, blog posts and legal pages, as Markdown; writing/ is how English articles are written
+├── docs/                 the User Manual, blog posts and legal pages, as Markdown; writing/ is how articles are written, in English and Chinese
 ├── scripts/
 │   ├── scan.ts           bun run scan
 │   ├── judge.ts          bun run judge

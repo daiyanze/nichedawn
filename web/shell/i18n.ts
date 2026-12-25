@@ -32,7 +32,7 @@ export const chooseLang = (l: Lang) => { kept.set("lang", l); kept.set("langNew"
 const UNDER = `href="${APP}/`;
 const ATTRS = ["title", "placeholder", "aria-label", "data-l"];
 /** What the scan wrote, and code: never translated, even when a name happens to be a known phrase. */
-const DATA = "pre, code, script, style, a.t, .tname a, svg .lbl, a[href^='https://chromewebstore.google.com/detail']:not(.btn), [translate=no]";
+const DATA = "pre, code, script, style, a.t, .tname a, svg .lbl, a[href^='https://chromewebstore.google.com/detail']:not(.btn):not([translate=yes]), [translate=no]";
 /** A paragraph-sized element may be known as a whole (its words wrap tags); bigger ones are walked. */
 const WHOLE_MAX = 1200;
 

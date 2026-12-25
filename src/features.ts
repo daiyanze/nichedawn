@@ -48,6 +48,8 @@ const FILES: Record<string, Feature[]> = {
   "/api/marks": ["today"],
   "/api/readings": ["following"],
   "/api/suggest": ["following"],
+  // part of My extensions, whose use /api/mine already counts
+  "/api/mine/alike": ["mine"],
   // the terms alone, which the public pages list as well
   "/api/names": ["today", "terms", "term", "following", "reports"],
   "/data/index/days.json": FEATURES,

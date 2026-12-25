@@ -1,6 +1,6 @@
 /** Watch terms and every threshold, in one place so they can be tuned. */
 import { FEATURES } from "./features";
-import type { Caps, Feature, Limit, Limits, NameSet, PortSet, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices } from "./me";
+import type { Caps, Feature, Limit, Limits, AlikeSet, NameSet, PortSet, ProPlan, ProPrices, ProSale, ProSubPlan, SponsorPrices } from "./me";
 
 /** The folder of the site the app's pages live under: the landing page is at /, the app under /app. Feeds, alerts and the extension put it in front of a page's path. */
 export const APP = "/app";
@@ -307,6 +307,20 @@ export const NAMING = {
   } as NameSet,
   floor: { words: 0, users: 0 },
   top: { words: 3, users: 100_000_000, lines: 500, letters: 40 },
+};
+
+/**
+ * New extensions that look like one on My extensions (alike.ts). shards: files the build writes. marks: the most one person can have marked or been told of.
+ * perMail: told about one extension in one mail. first: until an administrator saves others (alikeset.ts, /app/admin/alike). days: how long ago the new one
+ * was launched at most. words: its name differs by so many at most. alike: percent of the words of both descriptions that they share. Where every word
+ * the names share is in the names of `common` extensions or more, alikeCommon takes its place.
+ * Tried on 2026-12-25 with 21,134 extensions of 100 users or more against the 28,366 launched in 30 days: about 1 in 200 has one.
+ */
+export const ALIKE = {
+  shards: 4, marks: 2000, perMail: 5,
+  first: { on: true, days: 30, words: 1, alike: 40, common: 200, alikeCommon: 70 } as AlikeSet,
+  floor: { days: 1, words: 0, alike: 20, common: 1, alikeCommon: 20 },
+  top: { days: 60, words: 3, alike: 100, common: 100_000, alikeCommon: 100 },
 };
 
 export const REQUESTS = {

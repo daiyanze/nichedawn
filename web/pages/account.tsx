@@ -150,7 +150,7 @@ export default async function accountPage() {
         <div class="setname"><h2>Mails</h2></div>
         <div>
           {first.weekly !== null && <On f="weekly"><div class="setrow">
-            <span><span>What changed for the terms and extensions you follow</span><small>{() => { const { every, next } = p.value.plan, how = every === 1 ? "every day" : `every ${every} days`; return p.value.weekly ? `On. One mail ${how}, the next on ${next}, none when nothing changed` : `Off. One mail ${how}, none when nothing changed`; }}</small></span>
+            <span><span>What changed for the terms and extensions you follow</span><small>{() => { const { every, next } = p.value.plan, how = every === 1 ? "every day" : `every ${every} days`; return p.value.weekly ? `On. One mail ${how}, the next on ${next}, none when nothing changed` : `Off. One mail ${how}, none when nothing changed`; }}</small><On f="mine"><small>Also new extensions much like one on My extensions</small></On></span>
             <button type="button" aria-label={() => (p.value.weekly ? "Turn off the scheduled mail" : "Turn on the scheduled mail")} disabled={() => weekly.busy.value} onClick={() => weekly.run(!p.peek().weekly)}>{() => (p.value.weekly ? "Turn off" : "Turn on")}</button>
           </div></On>}
           <div class="setrow">

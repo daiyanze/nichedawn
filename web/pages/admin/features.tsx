@@ -14,8 +14,9 @@ const WHAT: Partial<Record<Feature, string>> = {
   download: "A data file opened from a link", mcp: "Calls by AI apps", listing: "One extension or draft beside the biggest of its term", names: "Who already has a name, and whose brand is in it",
 };
 /** The features with settings of their own, beside the switch and the number of uses. */
-const OWN: Partial<Record<Feature, [text: string, to: string]>> = {
-  ports: ["Set the conditions", "/admin/ports"], names: ["Set the conditions", "/admin/names"], weekly: ["Set the sender and times", "/admin/mail?tab=weekly"], mine: ["Set how many it holds", "/admin/limits"],
+const OWN: Partial<Record<Feature, [text: string, to: string][]>> = {
+  ports: [["Set the conditions", "/admin/ports"]], names: [["Set the conditions", "/admin/names"]], weekly: [["Set the sender and times", "/admin/mail?tab=weekly"]],
+  mine: [["Set how many it holds", "/admin/limits"], ["Set what counts as a lookalike", "/admin/alike"]],
 };
 
 export default async function featureSwitches() {
@@ -36,7 +37,7 @@ export default async function featureSwitches() {
     return (
       <>
         <tr class={() => ({ adoff: stopped(f) || shut(f) })}>
-          <td><b>{FEATURE[f]}</b>{WHAT[f] && <span class="meta">{WHAT[f]}</span>}{own && <span class="meta"><a href={BASE + own[1]}>{own[0]}</a></span>}</td>
+          <td><b>{FEATURE[f]}</b>{WHAT[f] && <span class="meta">{WHAT[f]}</span>}{own?.map(([text, to]) => <span class="meta"><a href={BASE + to}>{text}</a></span>)}</td>
           <td><label class="adsw"><input type="checkbox" role="switch" aria-label={FEATURE[f]} checked={() => !stopped(f)} onChange={(e: Event) => turn(f, (e.target as HTMLInputElement).checked)} /><span>{() => (stopped(f) ? "Stopped" : "Running")}</span></label></td>
         </tr>
         {() => !stopped(f) && shut(f) && <tr class="adgone"><td colspan="2"><a href={`${BASE}/admin/limits`}>Closed to everybody, so it counts as stopped</a></td></tr>}

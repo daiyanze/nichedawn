@@ -16,7 +16,7 @@ const ALSO: Record<Feature, string[]> = {
   terms: [],
   extension: ["The public summary of every extension, which search engines show"],
   compare: ["The Compare button on every extension", "The boxes to tick in the lists of extensions"],
-  mine: ["The lists people made are kept"],
+  mine: ["New extensions like theirs, also in the scheduled mail", "The lists people made are kept"],
   listing: ["Two buttons on My extensions"],
   names: ["The links to it on Launch helper and Check a listing"],
   search: ["The search box on Extensions", "Search extensions for, in the search"],

@@ -61,7 +61,7 @@ const look = (site: string) => { asked = site; if (SIDE) sessionStorage.setItem(
 /** The side panel before a website is asked for: some to try, and the other thing that can be looked at here. */
 const TRY = ["youtube.com", "github.com", "mail.google.com"];
 const empty = () => h("div", { class: "empty" }, h("div", { class: "tries", role: "group", "aria-label": W.tries }, ...TRY.map((s) => h("button", { class: "ghost", type: "button", translate: "no", click: () => look(s) }, s))),
-  out("way", "https://chromewebstore.google.com/", icon("extensions"), h("span", {}, W.inStore), icon("external")));
+  out("way", "https://chromewebstore.google.com/", icon("extensions"), h("span", {}, W.toStore), icon("external")), h("p", { class: "way here" }, icon("extensions"), W.inStore));
 
 function logo(id: string): HTMLElement {
   if (!icons[id]) return h("span", { class: "logo blank" });

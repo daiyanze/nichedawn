@@ -11,4 +11,6 @@ test("anything that is not an extension's store page is another place", () => {
     "https://chromewebstore.google.com/category/extensions", "https://example.com/search/claude", "http://chromewebstore.google.com/search/claude",
     "chrome://extensions", "", undefined, null, "not a url", "https://chromewebstore.google.com/search/claude%20export", "https://chromewebstore.google.com/search/%E0%A4%A"])
     expect(placeOf(u).kind).toBe("other");
+  const inStore = (u: string) => { const p = placeOf(u); return p.kind === "other" && p.store; };
+  expect(["https://chromewebstore.google.com/", "https://chromewebstore.google.com/search/claude", "https://chrome.google.com/webstore/category/x", "https://example.com/", "chrome://extensions"].map(inStore)).toEqual([true, true, true, false, false]);
 });

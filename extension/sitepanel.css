@@ -42,3 +42,4 @@ main>.foot,.one .foot{position:sticky;bottom:0;padding:12px 0;background:var(--b
 .side main{min-height:100vh;padding-top:4px}.side header{height:28px}.side header .back{margin:0 0 0 -4px}
 .empty{display:grid;gap:14px}.tries{display:flex;flex-wrap:wrap;gap:8px}.tries .ghost{font-weight:400}
 .way{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);text-decoration:none}.way:hover span{text-decoration:underline}.way .ic{color:var(--muted)}.way .ic:last-child{margin-left:auto;width:14px;height:14px}
+.way.here,.in-store a.way{display:none}.in-store .way.here{display:flex;color:var(--muted)}.in-store .way.here .ic{margin:0;width:16px;height:16px}

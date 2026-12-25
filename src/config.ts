@@ -218,7 +218,7 @@ export const LOGIN = {
 const DATA = { visitor: 0, member: 5, pro: 100 }, PAGES = (member: number) => ({ visitor: 0, member, pro: 300 }), READ = { visitor: 0, member: null, pro: null };
 export const LIMITS = {
   first: {
-    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: PAGES(4), extension: READ, compare: DATA, mine: READ, sites: PAGES(4), here: { visitor: 20, member: null, pro: null }, listing: { visitor: 0, member: 3, pro: 30 }, names: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: PAGES(5), publisher: PAGES(4), ports: PAGES(2), signals: PAGES(3),
+    today: READ, check: { visitor: 1, member: 3, pro: 30 }, term: READ, terms: PAGES(4), extension: READ, compare: DATA, mine: READ, sites: PAGES(4), here: { visitor: 20, member: null, pro: null }, beside: { visitor: 10, member: null, pro: null }, listing: { visitor: 0, member: 3, pro: 30 }, names: { visitor: 0, member: 3, pro: 30 }, search: DATA, lists: PAGES(5), publisher: PAGES(4), ports: PAGES(2), signals: PAGES(3),
     reports: READ, record: { visitor: null, member: null, pro: null }, replay: READ, following: READ, feed: { visitor: 0, member: 24, pro: 100 }, weekly: { visitor: 0, member: null, pro: null }, download: { visitor: 0, member: 0, pro: 1 }, mcp: { visitor: 0, member: 5, pro: 150 },
   } as Record<Feature, Limits>,
   // stopped for everybody until the administrator starts them (switches.ts)

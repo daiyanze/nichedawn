@@ -28,7 +28,7 @@ To try it against a local copy of the site (`bun run dev` serves on http://local
 
 - **On an extension's store page**: what that page does not say: how its users and rating moved, when it launched, its place in its
   category, what it changed, and extensions with a similar name in the category, with the ones that are old or rated low marked. The rating
-  and the last update are left to the store page, as our reading can be two weeks older.
+  and the last update are left to the store page, as our reading can be two weeks older. It works without a login, up to the number of uses set for visitors (10 a day at first).
 - **Anywhere else in the store, and on Chrome's own pages**: a box to look up a website, with some to try. It is the panel over a website
   again, in the side panel (`sitepanel.html?side`).
 - **My extensions** (top right): after a click and Chrome's own question, which of the installed extensions are not in the
@@ -45,7 +45,7 @@ All from the public site in `src/config.ts` (`SITE`), the same files and answers
 | whether a token pasted here works | `/data/index/days.json` |
 | every extension in the store with the day of its last update, 2.8 MB (`src/listed.ts` at the root) | `/data/listed.bin` |
 | the extensions made for a website | `/api/sites/here?s=` |
-| one extension, on its store page | `/api/item?id=` |
+| one extension, on its store page | `/api/item/here?id=` |
 
 Each extension's and website's answer is kept in `chrome.storage.local` until the end of the local day. Nothing
 is asked while the extension is not in use.
@@ -64,7 +64,7 @@ is kept in this browser (`chrome.storage.local`).
 
 `management` is optional: Chrome asks for it when **My extensions** is used, not at install, and the panel gives it back as
 soon as the list is read (`src/installed.ts`). The panel downloads the list of the whole store and compares on the person's
-computer, so the site never learns which extensions they have. Do not look them up one by one through `/api/item`: that
+computer, so the site never learns which extensions they have. Do not look them up one by one through `/api/item/here`: that
 would tell it. Do not touch `chrome.management` before the permission is granted: Chrome then keeps the object without `getAll`
 for as long as the panel is open.
 

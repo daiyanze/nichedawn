@@ -160,3 +160,14 @@ test("the extension is told about the website a person is on, without a login", 
   expect(await out.json<SitePanel>("/api/sites/here?s=nobody.org")).toMatchObject({ facts: null, top: [], chances: [], news: { fresh: [], rising: [] } });
   expect((await out.ask("/api/sites/here?s=nonsense")).status).toBe(400);
 });
+
+test("the extension is told about an extension beside its store page a few times a day without a login, and not about the rest of its page", async () => {
+  const { d, out, boss } = await start(50);
+  expect((await boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, beside: { visitor: 2, member: null, pro: null } } } })).status).toBe(200);
+  for (const n of [40, 41, 42]) d.query("INSERT INTO items (id, name, users) VALUES (?, ?, 100)").run(id(n), `Tidy tabs ${n}`);
+  // one that no scan read takes no use
+  expect((await out.ask(`/api/item/here?id=${id(49)}`)).status).toBe(404);
+  expect(await out.json<{ item: { name: string } }>(`/api/item/here?id=${id(40)}`)).toMatchObject({ item: { name: "Tidy tabs 40" } });
+  expect([(await out.ask(`/api/item/here?id=${id(41)}`)).status, (await out.ask(`/api/item/here?id=${id(42)}`)).status, (await out.ask(`/api/item?id=${id(40)}`)).status]).toEqual([200, 429, 401]);
+  expect((await boss.ask(`/api/item/here?id=${id(42)}`)).status).toBe(200);
+});

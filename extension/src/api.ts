@@ -80,6 +80,6 @@ export const listed = () => once("listed", async () => {
   }
 });
 /** one extension with its readings, or null when no scan has read it */
-export const item = (id: string) => once(`item:${id}`, () => json<ItemPage | null>(`/api/item?id=${id}`));
+export const item = (id: string) => once(`item:${id}`, () => json<ItemPage>(`/api/item/here?id=${id}`).catch((e) => { if (e instanceof ApiError && e.status === 404) return null; throw e; }));
 /** the extensions made for a website */
 export const here = (site: string) => once(`site:${site}`, () => json<SitePanel>(`/api/sites/here?s=${encodeURIComponent(site)}`));

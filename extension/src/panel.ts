@@ -206,7 +206,12 @@ function itemView(p: ItemPage): HTMLElement {
 }
 
 /** Neither a store page nor a question: the box of the panel over a website (sitepanel.ts), to look one up from here. */
-const homeView = () => h("iframe", { src: "sitepanel.html?side", title: W.site });
+const homeView = () => h("iframe", { src: "sitepanel.html?side", title: W.site, load: markStore });
+let inStore = false;
+/** In the store the box says that the next extension opened shows here; elsewhere it leads to the store. */
+function markStore(): void {
+  root.querySelector("iframe")?.contentDocument?.documentElement.classList.toggle("in-store", inStore);
+}
 
 function paint(back: boolean, ...body: Kid[]): void {
   root.className = back ? "" : "home";
@@ -224,15 +229,20 @@ async function show(v: View): Promise<void> {
     const p = await item(cache, v.id);
     if (n === seq) paint(back, p ? itemView(p) : h("article", { class: "reading" }, h("div", { class: "head" }, h("h1", {}, W.notRead), h("p", { class: "sub" }, W.notReadSub))));
   } catch (e) {
-    if (n === seq) { const f = failure(e); paint(back, f.kind === "login" ? connectView(() => show(v)) : state(f.kind, () => show(v), detailOf(f))); }
+    const f = failure(e), again = () => void show(v), spent = f.kind === "spent" && !(await mine.get()); // without an account there are a few a day
+    if (n === seq) paint(back, spent && h("p", { class: "note", role: "status" }, W.spentFree), spent || f.kind === "login" ? connectView(again) : state(f.kind, again, detailOf(f)));
   }
 }
 
 function follow(p: Place): void {
   if (p.kind === "item") {
     if (view?.screen !== "item" || view.id !== p.id) void show({ screen: "item", id: p.id });
-  // the report stays while the person goes through Chrome's pages of those extensions
-  } else if (view?.screen !== "home" && view?.screen !== "installed") void show({ screen: "home" });
+  } else {
+    inStore = p.store;
+    markStore();
+    // the report stays while the person goes through Chrome's pages of those extensions
+    if (view?.screen !== "home" && view?.screen !== "installed") void show({ screen: "home" });
+  }
 }
 
 async function start(): Promise<void> {

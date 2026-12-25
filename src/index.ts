@@ -132,6 +132,8 @@ async function cached(req: Request, ctx: ExecutionContext | undefined, make: () 
 /** An empty answer about the other stores is kept this long only: the day's read may land a minute later, and an hour of "none yet" hides it. */
 const EMPTY_SECONDS = 300;
 
+/** The extension shows five of these, and the extension itself can be among them. */
+const ITEM_HERE = 6;
 async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const db = env.DB;
   if (!db) return Response.json({ error: "The extension database is not connected." }, { status: 503 });
@@ -147,6 +149,8 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
     if (url.pathname === "/api/firefox") return await cached(req, ctx, () => firefoxOf(db, url.searchParams.get("id") ?? ""), (b) => { const f = (b as Awaited<ReturnType<typeof firefoxOf>>).firefox; return f?.ratings && !f.low ? EMPTY_SECONDS : 86400; });
     if (url.pathname === "/api/compare") return await cached(req, ctx, () => compare(db, url.searchParams.get("ids") ?? ""));
     if (url.pathname === "/api/follow") return await cached(req, ctx, async () => ({ items: await followItems(db, parseFollow(url.searchParams).ids) }));
+    // what the browser extension shows beside a store page: no more than it draws, as nobody needs a login for it
+    if (url.pathname === "/api/item/here") return await cached(req, ctx, async () => { const page = await itemPage(db, url.searchParams.get("id") ?? ""); return page && { ...page, similar: page.similar.slice(0, ITEM_HERE) }; });
     // kept under the conditions of the line about few ratings, so that others make a new answer
     const id = url.searchParams.get("id") ?? "", { set, at } = await fewSetOf(env), key = new URL(url);
     key.searchParams.set("few", String(at ?? 0));
@@ -814,7 +818,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
       throw e;
     }
   }
-  if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/compare" || url.pathname === "/api/board" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/follow") return items(req, url, env, ctx);
+  if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/item/here" || url.pathname === "/api/compare" || url.pathname === "/api/board" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/follow") return items(req, url, env, ctx);
   if (LIST_ANSWERS.has(url.pathname)) return listAnswer(url, env, ctx, terms, caller?.person.role === "admin");
   if (TERM_ANSWERS.has(url.pathname)) return termAnswer(url, env, terms);
   if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });

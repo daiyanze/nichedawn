@@ -20,6 +20,7 @@ const EN = {
   error: "Nichedawn answered with an error",
   busyApi: "Too many requests. Try again in a minute",
   spent: "That was all for today. The next ones come tomorrow",
+  spentFree: "That was all for today without an account",
   stopped: "This is not available at the moment",
   retry: "Try again",
   connect: "Connect your account",
@@ -82,6 +83,7 @@ const ZH: Words = {
   error: "Nichedawn 接口出错",
   busyApi: "请求太频繁，一分钟后再试",
   spent: "今天的次数用完了，明天恢复",
+  spentFree: "今天不登录能看的次数用完了",
   stopped: "这项功能暂时停用",
   retry: "重试",
   connect: "连上你的账号",
@@ -145,7 +147,7 @@ export const ago = (n: number, L: Lang) => {
 
 /** The panel over a web page (sitepanel.ts). */
 const SITE_EN = {
-  tries: "Try", inStore: "Or open an extension in the store",
+  tries: "Try", toStore: "Or open an extension in the store", inStore: "Or open an extension here to see how it is doing",
   close: "Close", site: "Website", made: (n: number) => `${n === 1 ? "extension" : "extensions"} made for this website`, users: (n: string) => `${n} users`, parts: ["Biggest", "Next 4", "Others"],
   top: "Most used", chances: "Openings", news: "What's new", noChance: "No big one is old, rated low or gone", noNews: "Nothing new in 90 days", fresh: "Launched in the last 90 days", rising: "Growing fast",
   gone: (day: string) => `Left the store ${day}`, stale: (t: string) => `No update for ${t}`, low: (r: string, n: string) => `${r} from ${n} ratings`,
@@ -153,7 +155,7 @@ const SITE_EN = {
   usersOf: "Users", created: "Launched", updated: "Updated", complaints: "What people complain about", readBad: "Open the reviews and copy the bad ones", sortBad: "Let your own AI sort them", open: "Reviews", copy: "Copy prompt",
 };
 const SITE_ZH: typeof SITE_EN = {
-  tries: "试试", inStore: "或者在商店里打开一个插件",
+  tries: "试试", toStore: "或者在商店里打开一个插件", inStore: "或者点开一个插件，这里就显示它的情况",
   close: "关闭", site: "网站", made: () => "个插件为这个网站制作", users: (n) => `${n} 用户`, parts: ["最大", "第 2 到 5 名", "其余"],
   top: "用户最多", chances: "机会", news: "最近动静", noChance: "没有停更、低分或下架的大插件", noNews: "90 天内没有新动静", fresh: "90 天内上架", rising: "涨得快",
   gone: (day) => `${day} 下架`, stale: (t) => `${t}没更新`, low: (r, n) => `${r} 分，${n} 个评分`,

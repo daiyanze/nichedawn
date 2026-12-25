@@ -1,5 +1,5 @@
 /**
- * The staging copy of the site (staging.jsonc, README "Staging"): the same code with other settings, and the few things it
+ * The staging copy of the site (staging.jsonc, docs/operations.md "Staging"): the same code with other settings, and the few things it
  * must never do. Cloudflare Access decides who gets in and it is closed without that; it sends mail to nobody but the people who run the site, and takes no real money.
  */
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";

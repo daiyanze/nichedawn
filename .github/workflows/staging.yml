@@ -1,5 +1,5 @@
 name: staging
-# Uploads the branch develop to the staging site (staging.jsonc; README, "Staging"): on every push to develop, or by hand from that
+# Uploads the branch develop to the staging site (staging.jsonc; docs/operations.md, "Staging"): on every push to develop, or by hand from that
 # branch. A workflow of its own, not a switch in deploy.yml, so a mistake here cannot reach the real site. It reads the real
 # site's data and admin settings and writes only to the staging Worker and its two databases.
 on:

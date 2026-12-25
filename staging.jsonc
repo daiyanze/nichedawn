@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // The staging copy of the site: what is on the branch develop, uploaded by .github/workflows/staging.yml (README, "Staging").
+  // The staging copy of the site: what is on the branch develop, uploaded by .github/workflows/staging.yml (docs/operations.md, "Staging").
   // The same as wrangler.jsonc but for what must not be shared with the real site: its own Worker, its own two databases and
   // its own counts, and no daily jobs. test/staging.test.ts compares the two files.
   "name": "nichedawn-staging",

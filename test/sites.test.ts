@@ -2,6 +2,7 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { ITEMS_SCHEMA } from "../src/backfill";
+import { BESIDE, fieldOf, wordsOf, type Beside } from "../src/beside";
 import { LIMITS, SITES } from "../src/config";
 import type { Db } from "../src/items";
 import type { AdminSites, SiteSet } from "../src/me";
@@ -10,6 +11,8 @@ import { above, readSite, siteFacts, type SiteAnswer, type SitesAnswer, type Sug
 import { chancesOf, newsOf, type SitePanel } from "../src/sitepanel";
 import { readSiteSet } from "../src/siteset";
 import { askingPageSql, goneSites, goneSql, hostsOf, leftSql, MARKS_SQL, sitesSql, tallySites, type Asking, type Left } from "../src/sitesmake";
+import { STEPS } from "../src/steps";
+import { storeItemsSql, STORES_SCHEMA } from "../src/stores";
 import { SCHEMA } from "../scripts/d1";
 import { zh } from "../web/shell/zh";
 import { site } from "./help/site";
@@ -150,10 +153,59 @@ test("the extension is told about the website a person is on, without a login", 
   }
   d.query("INSERT INTO items (id, name, users, rating, ratings) VALUES (?, 'x', 10000, 2.5, 40)").run(id(21));
   for (const s of goneSql(goneSites(d.query(leftSql("2026-09-26")).all() as Left[], new Map()))) d.exec(s);
+  d.query("INSERT INTO icons (id, url) VALUES (?, 'https://lh3.googleusercontent.com/x'), (?, 'https://lh3.googleusercontent.com/y')").run(id(21), id(1));
   const got = await out.json<SitePanel>("/api/sites/here?s=https%3A%2F%2Fwww.open.com%2Fjobs");
   expect(got).toMatchObject({ asked: "open.com", facts: { n: 2 }, more: 0, coverage: { ready: false } });
+  // only of the ones it shows
+  expect(got.icons).toEqual({ [id(21)]: "https://lh3.googleusercontent.com/x" });
   expect(got.chances.map((c) => [c.name, !!c.gone, !!c.stale, c.rating])).toEqual([["Ext 20", false, true, null], ["Ext 21", false, false, 2.5], ["It's gone", true, false, null]]);
   expect((await out.ask("/api/sites?s=open.com")).status).toBe(401);
   expect(await out.json<SitePanel>("/api/sites/here?s=nobody.org")).toMatchObject({ facts: null, top: [], chances: [], news: { fresh: [], rising: [] } });
   expect((await out.ask("/api/sites/here?s=nonsense")).status).toBe(400);
+});
+
+test("the extension is told about an extension beside its store page a few times a day without a login, and not about the rest of its page", async () => {
+  const { d, out, boss } = await start(50);
+  expect((await boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, beside: { visitor: 2, member: null, pro: null } } } })).status).toBe(200);
+  for (const n of [40, 41, 42]) d.query("INSERT INTO items (id, name, users) VALUES (?, ?, 100)").run(id(n), `Tidy tabs ${n}`);
+  // one that no scan read takes no use
+  expect((await out.ask(`/api/item/here?id=${id(49)}`)).status).toBe(404);
+  expect(await out.json<{ item: { name: string } }>(`/api/item/here?id=${id(40)}`)).toMatchObject({ item: { name: "Tidy tabs 40" } });
+  expect([(await out.ask(`/api/item/here?id=${id(41)}`)).status, (await out.ask(`/api/item/here?id=${id(42)}`)).status, (await out.ask(`/api/item?id=${id(40)}`)).status]).toEqual([200, 429, 401]);
+  expect((await boss.ask(`/api/item/here?id=${id(42)}`)).status).toBe(200);
+});
+
+test("beside a store page: what the page itself does not say, and no more than is drawn", async () => {
+  const { d, boss: out } = await start(50);
+  d.exec(STORES_SCHEMA);
+  for (const n of Array.from({ length: 6 }, (_, i) => 40 + i))
+    d.query("INSERT INTO items (id, name, users, publisher, site) VALUES (?, ?, ?, 'p', 'tidy.example')").run(id(n), `Tidy tabs ${n}`, n * 100);
+  const manifest = d.query("INSERT INTO details (id, perms, hosts, optional, related, pub_name, read) VALUES (?, ?, ?, '[]', '[]', 'Ann', '2026-12-25')");
+  manifest.run(id(40), '["storage","https://api.tidy.example/*"]', '["https://*.youtube.com/*","https://www.youtube.com/watch","https://github.com/*"]');
+  // eight others with a like name, by other publishers: five are named with their icons, and how many more its page on the site has
+  for (let n = 60; n < 68; n++) d.query("INSERT INTO items (id, name, users, publisher) VALUES (?, ?, ?, ?)").run(id(n), `Tidy ${n}`, n, `q${n}`);
+  d.query("INSERT INTO icons (id, url) VALUES (?, 'https://lh3.googleusercontent.com/a')").run(id(67));
+  for (const sql of storeItemsSql("firefox", [{ id: "1", slug: "tidy", name: "Tidy tabs 40", summary: "", users: 70, weekly: 1, rating: 4, ratings: 9, created: null, updated: null, site: "https://tidy.example/", publisher: "Ann" }], "2026-12-25")) d.exec(sql);
+  const at = (n: number) => out.json<Beside>(`/api/item/here?id=${id(n)}`), p = await at(40);
+  expect(p.perms).toEqual(["storage"]);
+  expect(p.firefox).toEqual({ slug: "tidy", users: 70 });
+  expect(p.publisher).toMatchObject({ items: 6, name: "Ann" });
+  expect([p.similar.map((x) => x.name), p.more]).toEqual([["Tidy 67", "Tidy 66", "Tidy 65", "Tidy 64", "Tidy 63"], 3]);
+  expect(p.icons).toEqual({ [id(67)]: "https://lh3.googleusercontent.com/a" });
+  expect(p.publisher!.others.length).toBe(BESIDE.siblings);
+  expect(Object.keys(p)).not.toContain("details");
+  // its manifest has not been read: that is not the same as asking for nothing
+  expect(await at(42)).toMatchObject({ perms: null, firefox: null });
+});
+
+test("the words of a name: phrases first, the ones fewest share before others, none that is its own alone", () => {
+  const k = (term: string, names: number) => ({ term, names, recent: 1, checked: false });
+  expect(wordsOf([k("tabs", 900), k("tidy", 1), k("tab manager", 80), k("tidy tabs", 3), k("manager", 90), k("save", 10)]).map((x) => x.term)).toEqual(["tidy tabs", "tab manager", "save"]);
+  expect(wordsOf([k("product demo", 13), k("product demo recorder", 4), k("interactive product demo", 5)]).map((x) => x.term)).toEqual(["product demo recorder", "interactive product demo"]);
+});
+
+test("where an extension stands: every one of its category is on a step, with who has just as many users", () => {
+  const f = fieldOf([{ users: 0, n: 7 }, { users: 1, n: 5 }, { users: 9, n: 2 }, { users: 400_000, n: 39 }, { users: 60_000_000, n: 1 }], 400_000);
+  expect(f.n.reduce((a, b) => a + b)).toBe(54);
+  expect([STEPS[f.at], f.n[f.at], f.tied, f.n[0], f.n.at(-1)]).toEqual([200_000, 39, 38, 7, 1]);
 });

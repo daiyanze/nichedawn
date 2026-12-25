@@ -49,8 +49,8 @@ export function refusal(need: Need, path: string, origin: string, known: boolean
 
 // ---------------------------------------------------------------- a private copy: one password for everything
 
-/** The side panel's page, as the landing page's frame asks for it. */
-export const PANEL_PAGE = "/panel/sidepanel.html";
+/** The page of the extension's panel, as the landing page's frame asks for it. */
+export const PANEL_PAGE = "/panel/sitepanel.html";
 /** The files anyone may read even when the site has a password: the install manifest, the app icons and robots.txt. */
 export const OPEN_FILE = /^\/(manifest\.webmanifest|robots\.txt|icons\/[a-z0-9-]+\.(png|svg))$/;
 

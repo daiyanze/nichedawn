@@ -211,8 +211,10 @@ export default async function itemPage() {
       </div>
     </>,
     p.related.length > 0 && <><h2>Related on the store</h2><HitTable hits={p.related} /></>,
-    p.similar.length > 0 && <><h2>Similar extensions</h2><HitTable hits={p.similar} /></>,
+    p.similar.length > 0 && <><h2 id="similar">Similar extensions</h2><HitTable hits={p.similar} /></>,
     p.siblings.length > 0 && <><h2>Same publisher</h2><HitTable hits={p.siblings} /></>,
   );
   bindTips(app);
+  // from the extension's side panel, which lists the first few of them
+  if (location.hash === "#similar") requestAnimationFrame(() => document.getElementById("similar")?.scrollIntoView());
 }

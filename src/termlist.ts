@@ -3,8 +3,7 @@
  * it lies in (index/terms.json, index/latest.csv, a day's judged.csv): the Worker reads them, filters, sorts and
  * hands out what one screen shows. How many different terms somebody is shown in a day is counted (seen.ts), by `handed`.
  *
- * termsPage is the Explore page (/api/terms), marksPage the two lists of Today (/api/marks), newOnes the side panel's list
- * (/api/new), and offers what the Following page suggests (/api/suggest). No requests here, so it can be tested.
+ * termsPage is the Explore page (/api/terms), marksPage the two lists of Today (/api/marks), and offers what the Following page suggests (/api/suggest). No requests here, so it can be tested.
  */
 import { change } from "../web/components/termchart";
 import {
@@ -26,7 +25,6 @@ export const SHOWN = {
   compare: 3,
   scans: 7, // how far back Marked looks
   typed: 8, cards: 12, spark: 14,
-  fresh: 50, // on the side panel's list
 };
 
 export type Row = Term & { trend: number[] };
@@ -135,20 +133,6 @@ export function marksPage(p: URLSearchParams, scans: { day: string; terms: Term[
   if (list !== "marked" && list !== "terms") return { ...counts, rows: [], page: 0 };
   const rows: MarkRow[] = withTrend(list === "marked" ? marked : terms, idx);
   return { ...counts, ...pageIn(sortTerms(rows, sortOf(p, { key: list === "marked" ? "verdict" : "score", dir: -1 })), p) };
-}
-
-// ---------------------------------------------------------------- the side panel
-
-/** One line of the side panel's list. */
-export interface NewTerm { term: string; status: Status; early: number; age: number | null; entrants: number; daysLeft: number | null }
-/** The answer of /api/new. n: how many there are; terms: the best SHOWN.fresh of them, none where only the number was asked for (count=1). */
-export interface NewAnswer { day: string | null; n: number; terms: NewTerm[] }
-
-/** The terms the scan of `day` checked for the first time, the best score first. */
-export function newOnes(idx: TermIndex, day: string, list: Term[]): NewTerm[] {
-  return list.filter((t) => Object.keys(of(idx, t.term) ?? {}).sort()[0] === day)
-    .map((t) => ({ term: t.term, status: t.status, early: Math.round(t.score), age: t.entrants > 0 ? t.age : null, entrants: t.entrants, daysLeft: daysLeft(t) }))
-    .sort((a, b) => b.early - a.early || (a.term < b.term ? -1 : 1));
 }
 
 // ---------------------------------------------------------------- Following

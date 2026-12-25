@@ -67,7 +67,7 @@ import type { Feature, OverCredits, Rules } from "./me";
 import { giveBack, takeCredits } from "./credits";
 import { capOf, capOver, dayOver, limitOf, liveSpent, mcpNeedsToken, offNow, overText, rowsOver, rowsText, rulesOf, sweepVisitors, takeRows, Use, type RowsOver } from "./rules";
 import { sweepSeen, takeTerms } from "./seen";
-import { handed, marksPage, newOnes, offers, SHOWN, termsPage, type NewAnswer } from "./termlist";
+import { handed, marksPage, offers, SHOWN, termsPage } from "./termlist";
 import { alertsPage, devPage, devRow, devsPage, portInsPage, portsPage, replayPage, signalsPage, weekPage, type PortsAnswer } from "./lists";
 import type { Dev } from "./devs";
 import type { Replay } from "./replay";
@@ -90,9 +90,10 @@ import { withReread } from "./reread";
 import { rereadSetOf } from "./rereadset";
 import { boardPage, coverageOf, readBoard, readSite, sitePage, SITES_SCHEMA, suggestSites } from "./sites";
 import { hostIn } from "./sitehost";
-import { readExtra, sitePanel } from "./sitepanel";
+import { readExtra, readIcons, shownIn, sitePanel } from "./sitepanel";
 import { siteSetOf } from "./siteset";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
+import { beside } from "./beside";
 import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { alarm } from "./alarm";
@@ -147,6 +148,7 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
     if (url.pathname === "/api/firefox") return await cached(req, ctx, () => firefoxOf(db, url.searchParams.get("id") ?? ""), (b) => { const f = (b as Awaited<ReturnType<typeof firefoxOf>>).firefox; return f?.ratings && !f.low ? EMPTY_SECONDS : 86400; });
     if (url.pathname === "/api/compare") return await cached(req, ctx, () => compare(db, url.searchParams.get("ids") ?? ""));
     if (url.pathname === "/api/follow") return await cached(req, ctx, async () => ({ items: await followItems(db, parseFollow(url.searchParams).ids) }));
+    if (url.pathname === "/api/item/here") return await cached(req, ctx, () => beside(db, url.searchParams.get("id") ?? ""));
     // kept under the conditions of the line about few ratings, so that others make a new answer
     const id = url.searchParams.get("id") ?? "", { set, at } = await fewSetOf(env), key = new URL(url);
     key.searchParams.set("few", String(at ?? 0));
@@ -207,10 +209,10 @@ async function listAnswer(url: URL, env: Env, ctx: ExecutionContext, show: ShowT
     }
     if (pathname === "/api/sites/like") return Response.json(await suggestSites(db, p.get("q") ?? "", (await siteSetOf(env)).set.skip), { headers: { "Cache-Control": "private, max-age=3600" } });
     if (pathname === "/api/sites/here") {
-      const { set } = await siteSetOf(env), coverage = await coverageOf(db, set), host = (hostIn(p.get("s") ?? "") ?? "").slice(0, 253);
+      const { set, at } = await siteSetOf(env), coverage = await coverageOf(db, set), host = (hostIn(p.get("s") ?? "") ?? "").slice(0, 253);
       if (!host) return Response.json({ error: "Give a website like example.com." }, { status: 400 });
-      const { whole, extra } = await wholeList(url, ctx, `here?s=${encodeURIComponent(host)}&day=${coverage.day ?? ""}`, async () => { const whole = await readSite(db, host); return { whole, extra: await readExtra(db, whole) }; }, () => (coverage.day ? 3600 : EMPTY_SECONDS));
-      const body = sitePanel(whole, extra, host, coverage, set);
+      // the finished answer is kept, not the site's whole list: that can be thousands of extensions, read again at every press of the icon
+      const body = await wholeList(url, ctx, `here?s=${encodeURIComponent(host)}&day=${coverage.day ?? ""}&set=${at ?? 0}`, async () => { const whole = await readSite(db, host); const p = sitePanel(whole, await readExtra(db, whole), host, coverage, set); return { ...p, icons: await readIcons(db, shownIn(p)) }; }, () => (coverage.day ? 3600 : EMPTY_SECONDS));
       return Response.json(body, { headers: { "Cache-Control": `private, max-age=${coverage.day ? 3600 : EMPTY_SECONDS}`, [ROWS_HEADER]: String(rowsIn(body)) } });
     }
     if (pathname === "/api/sites") {
@@ -262,7 +264,7 @@ async function briefOf(env: Env, origin: string, term: string): Promise<{ brief:
   return Object.hasOwn(briefs, term) ? { brief: briefs[term], day } : null;
 }
 
-const TERM_ANSWERS = new Set(["/api/term", "/api/terms", "/api/marks", "/api/new", "/api/readings", "/api/suggest", "/api/names"]);
+const TERM_ANSWERS = new Set(["/api/term", "/api/terms", "/api/marks", "/api/readings", "/api/suggest", "/api/names"]);
 /** The lists of a deploy, read out of their files once while the Worker lives: a page of one is asked for again and again. */
 const readLists = new WeakMap<Fetcher, Map<string, Promise<unknown>>>();
 function kept<T>(env: Env, key: string, make: () => Promise<T>): Promise<T> {
@@ -296,7 +298,7 @@ const scanDays = async (env: Env, origin: string) => Object.keys(await kept(env,
 /**
  * What the scans say about terms, a part at a time (termlist.ts), since the files with all of it go to nobody (features.ts):
  * /api/terms, a page of the Explore lists; /api/marks, of those on Today; /api/term?t=, one term: its brief, its days and its row;
- * /api/new?day=, the terms first checked that day; /api/readings?t=a,b, the days of the terms somebody follows; /api/suggest?q=&t=a,b, terms to
+ * /api/readings?t=a,b, the days of the terms somebody follows; /api/suggest?q=&t=a,b, terms to
  * follow that are not among these; /api/names, only what the terms are. `show` counts the terms that go out.
  */
 async function termAnswer(url: URL, env: Env, show: ShowTerms): Promise<Response | RowsOver> {
@@ -334,10 +336,6 @@ async function termAnswer(url: URL, env: Env, show: ShowTerms): Promise<Response
   const all = p.get("scope") === "all", day = p.get("day") || latest;
   if (!day) return bad("No finished scan yet.", 404);
   if (!all && !days.includes(day)) return bad("No scan that day.", 404);
-  if (pathname === "/api/new") {
-    const list = newOnes(idx, day, (await listOf(env, origin, day)) ?? []), body: NewAnswer = { day, n: list.length, terms: p.has("count") ? [] : list.slice(0, SHOWN.fresh) };
-    return (await show(body.terms.map((t) => t.term), false)) ?? Response.json(body, { headers });
-  }
   const before = days[days.indexOf(day) - 1];
   const [list, was] = await Promise.all([listOf(env, origin, all ? undefined : day), !all && before ? listOf(env, origin, before) : null]);
   if (!list) return bad("The terms of that scan are not kept any more.", 404);
@@ -818,7 +816,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
       throw e;
     }
   }
-  if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/compare" || url.pathname === "/api/board" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/follow") return items(req, url, env, ctx);
+  if (url.pathname === "/api/items" || url.pathname === "/api/item" || url.pathname === "/api/item/here" || url.pathname === "/api/compare" || url.pathname === "/api/board" || url.pathname === "/api/stores" || url.pathname === "/api/firefox" || url.pathname === "/api/follow") return items(req, url, env, ctx);
   if (LIST_ANSWERS.has(url.pathname)) return listAnswer(url, env, ctx, terms, caller?.person.role === "admin");
   if (TERM_ANSWERS.has(url.pathname)) return termAnswer(url, env, terms);
   if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
@@ -898,7 +896,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (SUMMARY_PAGE.test(url.pathname) && !stoppedPath(url.pathname, off)) return summaryPage(req, url, env, ctx, off);
   // the app lives under /app: every address there is the app shell, which draws the page in the browser
   if (url.pathname === APP || url.pathname.startsWith(APP + "/")) return appShell(req, url, env, off);
-  // the extension's side panel as a page (scripts/build.ts), shown in a frame by the landing page. The asset store keeps
+  // the extension's panel as a page (scripts/build.ts), shown in a frame by the landing page. The asset store keeps
   // an HTML file under its name without ".html" and answers the full name with a redirect, which would land on nothing
   if (url.pathname === PANEL_PAGE) return env.ASSETS.fetch(new Request(url.origin + PANEL_PAGE.replace(/\.html$/, ""), { headers: req.headers }));
   // the guide as the app and an agent read it

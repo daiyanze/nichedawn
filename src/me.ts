@@ -138,7 +138,7 @@ export interface AdminMonitor {
   quotas: { id: "size" | "mail" | "rows" | "requests"; used: number; of: number }[];
 }
 
-export type Feature = "today" | "terms" | "reports" | "record" | "replay" | "check" | "term" | "extension" | "compare" | "mine" | "listing" | "search" | "lists" | "publisher" | "ports" | "signals" | "following" | "feed" | "weekly" | "download" | "mcp";
+export type Feature = "today" | "terms" | "reports" | "record" | "replay" | "check" | "term" | "extension" | "compare" | "mine" | "listing" | "names" | "search" | "lists" | "publisher" | "ports" | "signals" | "following" | "feed" | "weekly" | "download" | "mcp";
 /** /api/admin/usage (usage.ts): how often each feature was used, and each MCP tool. step: ms between two points. ready: false when the counts could not be read. */
 export interface AdminUsage { now: number; range: MonitorRange; step: number; from: number; ready: boolean; features: { id: Feature; n: number; points: number[] }[]; tools: { name: string; n: number }[] }
 
@@ -164,6 +164,17 @@ export interface PortSet {
 export interface PortCounts { firefox: number | null; chrome: number | null }
 /** /api/admin/ports. at: when the conditions were saved, null when they never were. first: the ones to begin with. floor: the lowest that can be set. */
 export interface AdminPorts { set: PortSet; at: number | null; first: PortSet; floor: { users: number; chrome: number; alike: number }; most: number; counts: PortCounts; seconds: number }
+
+/** What the name check goes by (nameset.ts). words: how many may differ in a near name, users: how many a near one has at least, brands: as their owners write them. */
+export interface NameSet { words: number; users: number; brands: string[] }
+/** /api/admin/names, as AdminPorts. top: the highest that can be set. */
+export interface AdminNames { set: NameSet; at: number | null; first: NameSet; floor: { words: number; users: number }; top: { words: number; users: number }; seconds: number }
+/** An extension with the name or one near it. id: in Mozilla's store the last part of its address. n: how many words it is apart. */
+export interface NameHit { store: "chrome" | "firefox"; id: string; name: string; users: number | null; how: "same" | "letter" | "word" | "words"; n: number }
+/** ok: the name says that it works with the brand. better: the name with the brand at its end, where that helps. */
+export interface NameBrand { brand: string; ok: boolean; better: string | null }
+/** POST /api/name (naming.ts). most: users of the biggest one with the same name, null when nobody has it. firefox: its names are read. rows: the first ones only. */
+export interface NameAnswer { name: string; letters: number; max: number; day: string; firefox: boolean; same: number; near: number; most: number | null; rows: NameHit[]; brands: NameBrand[]; set: { words: number; users: number } }
 
 /** /api/admin/home. today: the runs since midnight in Tokyo. waiting: how many things each page has to look at. people.week, people.token: who used the site, or a token, in the last 7 days. */
 export interface AdminHome {

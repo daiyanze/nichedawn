@@ -45,6 +45,9 @@ If you already have an idea of your own, type it into [Check an idea](/check). T
 | What is happening in the whole store? | [Extensions](/items)<!--on publisher-->, [Publishers](/devs)<!--/on--> |
 <!--/on-->
 | Can the calls be trusted? | <!--on record-->[Track record](/record), <!--/on--><!--on replay-->[Replay](/replay), <!--/on-->[Wins](/wins) |
+<!--on names-->
+| Is my name taken? | [Check a name](/name) |
+<!--/on-->
 | Where do I launch my extension? | [Launch helper](/launch) |
 <!--on feed|download|mcp-->
 | How do I get the data out? | <!--on feed|download-->[Alerts<!--on download--> and data<!--/on-->](/export)<!--on mcp-->, <!--/on--><!--/on--><!--on mcp-->[Agent](/agent)<!--/on--> |

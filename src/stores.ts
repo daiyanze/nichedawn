@@ -10,6 +10,7 @@ import { OFF_LIMITS, PORT, PORT_EDGE_WORDS, PORT_SET, WATCH_TERMS } from "./conf
 import { has } from "./judge";
 import type { Db } from "./items";
 import type { PortSet } from "./me";
+import { STORE_NAMES_SCHEMA } from "./naming";
 import { PORT_ITEMS_SCHEMA } from "./portins";
 
 export const STORES = ["firefox"] as const;
@@ -24,6 +25,7 @@ CREATE TABLE IF NOT EXISTS term_stores (day TEXT, term TEXT, store TEXT, n INTEG
 CREATE INDEX IF NOT EXISTS term_stores_term ON term_stores (term, store, day);
 CREATE INDEX IF NOT EXISTS term_stores_open ON term_stores (store, day, open);
 ${PORT_ITEMS_SCHEMA}
+${STORE_NAMES_SCHEMA}
 `;
 
 const lit = (v: unknown) =>

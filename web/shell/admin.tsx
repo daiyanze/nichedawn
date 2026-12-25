@@ -9,7 +9,7 @@ type Entry = [path: string, name: string, icon: IconName, waits?: keyof AdminHom
 const GROUPS: [head: string, pages: Entry[]][] = [
   ["", [["/admin", "Overview", "today"]]],
   ["Running the site", [["/admin/pipeline", "Data pipeline", "refresh", "pipeline"], ["/admin/monitor", "Monitoring", "activity", "monitor"], ["/admin/visitors", "Visitors", "globe"], ["/admin/usage", "Usage", "eye"]]],
-  ["Features", [["/admin/features", "Feature switches", "toggle"], ["/admin/limits", "Access and limits", "sliders"], ["/admin/ports", "Port gaps", "ports"]]],
+  ["Features", [["/admin/features", "Feature switches", "toggle"], ["/admin/limits", "Access and limits", "sliders"], ["/admin/ports", "Port gaps", "ports"], ["/admin/names", "Name checks", "search"]]],
   ["People and requests", [["/admin/users", "People", "publishers", "users"], ["/admin/mail", "Mail", "mail"], ["/admin/requests", "Corrections and removal", "info", "requests"], ["/admin/wins", "Wins", "wins", "wins"]]],
   ["Income", [["/admin/pro", "Pro and credits", "star", "pro"], ["/admin/sponsors", "Sponsors", "flame", "sponsors"]]],
 ];

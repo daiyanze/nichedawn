@@ -8,6 +8,7 @@ import { ADMIN, LIMITS } from "./config";
 import { nearlyFull, tooManyErrors } from "./alarm";
 import { FEATURES } from "./features";
 import { missingTable, type Db } from "./items";
+import { adminNames, readNameSet, saveNameSet } from "./nameset";
 import { adminPorts, countGaps, countPorts, portSetOf, readPortSet, savePortSet } from "./portset";
 import type { AdminHome, AdminPipeline, AdminUser, AdminUserPage, AdminUsers, UserState } from "./me";
 import { freshOf, isBehind, isJob, JOBS, runOf, RUNS_SQL, scansOf, type RunRow } from "./runs";
@@ -186,6 +187,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (what === "visits") return done(await visits(env, rangeOf(url.searchParams.get("range")), filterOf(url.searchParams), now));
     if (what === "usage") return done(await usage(env, rangeOf(url.searchParams.get("range")), now));
     if (what === "limits") return done(await limitsPage(env, now));
+    if (what === "names") return done(await adminNames(env, now));
     if (what === "ports") return done(await adminPorts(env, now));
     if (what === "requests") return done(await listRequests(db, now));
     if (what === "wins") return done(await listWins(env));
@@ -238,6 +240,12 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (what === "ports-try") return done(await countPorts(env.DB, set));
     await savePortSet(env, c.person.id, set, now);
     return done(await adminPorts(env, now));
+  }
+  if (what === "names") {
+    const set = readNameSet(b);
+    if (typeof set === "string") return fail(400, set);
+    await saveNameSet(env, c.person.id, set, now);
+    return done(await adminNames(env, now));
   }
   if (what.startsWith("sponsor-")) return stepped(() => handleSponsor(env, what.slice("sponsor-".length), (b ?? {}) as Record<string, unknown>, c.person.id, now));
   if (what.startsWith("win-")) return stepped(() => handleWin(env, what.slice("win-".length), (b ?? {}) as Record<string, unknown>, c.person.id, now));

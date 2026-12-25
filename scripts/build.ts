@@ -11,6 +11,8 @@ import { csv } from "../src/csv";
 import { devIndex } from "../src/devs";
 import { fates } from "../src/fates";
 import { goneNames, nameShards } from "../src/names";
+import { slugName } from "../src/cws";
+import { fullNames } from "../src/naming";
 import { record } from "../src/record";
 import { weekly } from "../src/weekly";
 import { itemListed, sitemap, termIndexed } from "../src/summary";
@@ -38,7 +40,7 @@ import { docVars } from "../web/lib/docvars";
 import { withIcons } from "../web/components/icons";
 import { historyIndex, latestRows } from "../web/lib/model";
 import { listedFile } from "../src/listed";
-import { REMOVED } from "../src/config";
+import { NAMING, REMOVED } from "../src/config";
 import { knownItems, parseSnapshot } from "../src/pipeline";
 import { DirStore } from "../src/store";
 import { STAGING } from "./d1";
@@ -168,7 +170,9 @@ if (existsSync(join(data, "index"))) {
   const shards = nameShards(snap, catalog, undefined, known);
   await Bun.write("public/data/names/gone.txt", snap.size ? goneNames(snap, known.values()) : "");
   for (const [k, text] of shards.entries()) await Bun.write(`public/data/names/${k}.txt`, text);
-  await Bun.write("public/data/names/index.json", JSON.stringify({ day: snapDay, shards: snap.size ? shards.length : 0, store: tried?.store }));
+  // the names as they are written, for the name check: the words above are for the terms
+  for (const [k, text] of fullNames([...snap].map(([id, slug]) => ({ id, users: known.get(id)?.users ?? null, name: known.get(id)?.name || slugName(slug) }))).entries()) await Bun.write(`public/data/names/full-${k}.txt`, text);
+  await Bun.write("public/data/names/index.json", JSON.stringify({ day: snapDay, shards: snap.size ? shards.length : 0, full: snap.size ? NAMING.shards : 0, store: tried?.store }));
   console.log(`names: ${snap.size} from the snapshot of ${snapDay || "n/a"}; export: ${rows.length} term-days`);
 } else {
   // no scan yet: the pages show "no runs yet"

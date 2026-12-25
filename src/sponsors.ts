@@ -13,7 +13,7 @@
  */
 import { identify, sameSite, type Caller } from "./account";
 import { loginMode, type AccountsDb, type AuthEnv } from "./auth";
-import { APP, SPONSOR } from "./config";
+import { APP, LIMITS, SPONSOR } from "./config";
 import { HOME } from "./home";
 import { esc, sendMail } from "./mail";
 import type { AdminSponsorDone, AdminSponsors, AdminSponsorship, MySponsorships, SponsorForm, SponsorLink, SponsorPlace, SponsorPrices, Sponsorship, SponsorsNow, SponsorState, SponsorStep, SponsorTaken, SponsorWords, Tongue } from "./me";
@@ -48,8 +48,21 @@ export async function pricesOf(db: AccountsDb): Promise<SponsorPrices> {
   return { ...SPONSOR.first, ...saved, places: { ...SPONSOR.first.places, ...saved.places } };
 }
 
-/** Whether everybody can ask for a place, for the links in the footers. */
-export const isSponsoring = async (env: AuthEnv) => loginMode(env) !== "off" && (await pricesOf(env.ACCOUNTS!)).on;
+const openKept = new WeakMap<AccountsDb, { on: boolean; read: number }>();
+/** Whether everybody can ask for a place, for the links in the footers. Every public page asks, so it is kept for a few seconds, and a database that does not answer takes no page down: the last answer stands. */
+export async function isSponsoring(env: AuthEnv, now = Date.now()): Promise<boolean> {
+  if (loginMode(env) === "off") return false;
+  const db = env.ACCOUNTS!, had = openKept.get(db);
+  if (had && now - had.read < LIMITS.cacheMs) return had.on;
+  try {
+    const { on } = await pricesOf(db);
+    openKept.set(db, { on, read: now });
+    return on;
+  } catch (e) {
+    console.error("sponsors:", e);
+    return had?.on ?? false;
+  }
+}
 
 /** Settings as they came from the page, or what is wrong with them. */
 export function readPrices(v: unknown): SponsorPrices | string {
@@ -380,6 +393,7 @@ export async function handleSponsor(env: SponsorEnv, what: string, b: Record<str
     const p = readPrices(b);
     if (typeof p === "string") throw new SponsorError(400, p);
     await all(db, "INSERT INTO settings (key, value, at) VALUES ('sponsors', ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at", JSON.stringify(p), now);
+    openKept.set(db, { on: p.on, read: now });
     await log("prices", p.on ? "on" : "off");
     return { page: await listSponsors(db, now), id: "", error: null };
   }

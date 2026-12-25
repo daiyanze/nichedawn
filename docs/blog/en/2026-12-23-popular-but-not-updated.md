@@ -19,7 +19,7 @@ Among those with 10,000 users or more, it varies a lot by category. In Art and d
 
 ## They are also rated worse
 
-This surprised us more. Among extensions with at least ten ratings, the bigger ones are more likely to score below 3.5 stars:
+Among extensions with at least ten ratings, the bigger ones are more likely to score below 3.5 stars:
 
 | Users | With 10 ratings or more | Below 3.5 stars |
 | --- | ---: | ---: |
@@ -30,7 +30,7 @@ This surprised us more. Among extensions with at least ten ratings, the bigger o
 
 Some of the biggest extensions come with another product, such as an antivirus or a work tool. People don't always choose those, and that could drag the rating down. We haven't checked how much of the gap it explains.
 
-Old and badly rated do go together, though less than you might expect. Of the popular extensions without an update in a year, 26% are below 3.5 stars, against 18% of the ones updated since. More than half of the old ones, 56%, still have 4 stars or better.
+Extensions that have gone without an update are rated somewhat worse. Of the popular extensions without an update in a year, 26% are below 3.5 stars, against 18% of the ones updated since. More than half of the old ones, 56%, still have 4 stars or better.
 
 ## If you are looking for something to build
 

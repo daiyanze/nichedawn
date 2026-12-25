@@ -8,7 +8,7 @@ description: 哪些问题会让上传失败、审核被拒、审核变慢，都�
 
 ## 哪些问题会让上传失败
 
-这些是 `manifest.json` 里的错误，改起来很快。
+这些是清单（`manifest.json`）或 zip 包的问题，大多很快就能改好。
 
 - **还是 Manifest V2。** 商店只收 [Manifest V3](https://developer.chrome.com/docs/extensions/develop/migrate/manifest)。升级后常会留下旧字段：`browser_action` 现在是 `action`，`background.scripts` 现在是 `background.service_worker`，网站要写在 `host_permissions`，不再写在 `permissions` 里。
 - **清单里有注释。** Chrome 能读带注释的清单，所以在你电脑上没问题，但商店可能会报[“Cannot parse the manifest”](https://developer.chrome.com/docs/webstore/prepare)。

@@ -42,7 +42,7 @@ There are other costs that user counts don't show. Someone who hears about your 
 
 ## Longer names do better
 
-This was the bigger difference:
+Length made a bigger difference:
 
 | Length of the name | Extensions | 1,000 users or more |
 | --- | ---: | ---: |

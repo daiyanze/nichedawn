@@ -57,13 +57,13 @@ LinkedIn stands out: 1,376 launches in eleven months, and ten of them have 1,000
 | Job, jobs | 1,651 | 0.8% |
 | Focus | 1,304 | 0.5% |
 
-"Export" does well and "focus" does badly. An export button fills a hole in one particular product, while focus timers have been in the store for years and a new one has to replace something people already have.
+"Export" does well and "focus" does badly. Our guess is that an export button fills a hole in one particular product, while focus timers have been in the store for years and a new one has to replace something people already have.
 
 Names with "download" in them scored higher than any word in this table, at 8.6%. Nichedawn always skips those keywords, because many such extensions run into copyright or the store's rules.
 
 ## Before you rename anything
 
-These are words that go together with users. Adding "Gemini" to the name of an unrelated extension won't bring any, and a name that looks official invites a complaint from the company that owns it.
+The counts show that some words and users go together, not that the word brings them. We wouldn't expect "Gemini" in the name of an unrelated extension to help, and a name that looks official invites a complaint from the company that owns it.
 
 We also chose the words by hand, so there are others we didn't check. Several groups are small. For Roblox, 11.0% is 15 extensions out of 136, and a handful more or fewer would change it.
 

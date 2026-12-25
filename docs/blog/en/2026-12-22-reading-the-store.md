@@ -1,14 +1,15 @@
 ---
 title: How Nichedawn reads the Chrome Web Store every day
 description: What the daily scan reads, how a new keyword is found in it, and what the numbers cannot tell you
+updated: 2026-12-25
 ---
-Nichedawn looks for one thing: a phrase that suddenly turns up in the names of new Chrome extensions. When several people launch something called "export" for the same new product in the same week, a need has probably just appeared. This post explains how the scan finds those phrases, and where it can be wrong.
+Nichedawn looks for phrases that suddenly turn up in the names of new Chrome extensions. When several people launch something called "export" for the same new product in the same week, a need has probably just appeared.
 
 ## Start from the full list
 
 The Chrome Web Store publishes a sitemap with every extension in it, about four hundred thousand of them. The scan reads it once a day and compares it with the day before. That gives two lists: what is new, and what left.
 
-Every new extension then has its public page read, for its name, users, rating, category and launch date. The scan says who it is (`{{userAgent}}`), opens at most {{connections}} connections at a time, and waits when the store asks it to. It never signs in.
+It then opens the public page of every new extension and notes the name, users, rating, category and launch date. The scan says who it is (`{{userAgent}}`), opens at most {{connections}} connections at a time, and waits when the store asks it to. It never signs in.
 
 The rest of the store is read again on a slower schedule. REREAD-PLAN-EN
 
@@ -24,14 +25,14 @@ For each candidate, the scan collects the extensions that carry the phrase and a
 
 The answers become a call: **Build now**, **Watch** or **Skip**. For example, once a relevant extension has {{judge.takenUsers}} users, the keyword is taken and the call is Skip. When none of the new extensions is gaining users, the call is Skip again. The [User Manual](/app/method/verdict) lists every check in the order it runs.
 
-Most keywords end as Skip. That is the expected result, since most phrases are already taken, crowded or too old by the time they repeat.
+Most keywords end as Skip, because most phrases are already taken, crowded or too old by the time they repeat.
 
 ## What the numbers cannot tell you
 
 - **User counts are rounded.** The store shows 1,000, then 2,000, so early growth looks like steps.
 - **A new extension shows no users for its first few days.** A keyword can look quiet when it is only young.
 - **Keywords come from names.** An extension that mentions a feature only in its long description is missed, even if it is a big one.
-- **The thresholds are young.** They come from a handful of waves watched in late 2026, and they will change as results come in.
+- **The thresholds are young.** They come from replaying the past year with estimated user counts, and they will change as results come in.
 
 So search the store yourself before you build. A call tells you where to look first.
 

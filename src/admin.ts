@@ -13,6 +13,7 @@ import { adminListing, readListSet, saveListSet } from "./listset";
 import { adminNames, readNameSet, saveNameSet } from "./nameset";
 import { readRereadSet, tooMuch } from "./reread";
 import { adminReread, agesFile, saveRereadSet } from "./rereadset";
+import { adminSites, readSiteSet, saveSiteSet, trySites } from "./siteset";
 import { adminFew, readFewSet, saveFewSet, tryFew } from "./fewset";
 import { adminPorts, countGaps, countPorts, portSetOf, readPortSet, savePortSet } from "./portset";
 import type { AdminHome, AdminPipeline, AdminUser, AdminUserPage, AdminUsers, UserState } from "./me";
@@ -198,6 +199,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (what === "few") return done(await adminFew(env, read, now));
     if (what === "reread") return done(await adminReread(env, read, now));
     if (what === "ports") return done(await adminPorts(env, now));
+    if (what === "sites") return done(await adminSites(env, now));
     if (what === "requests") return done(await listRequests(db, now));
     if (what === "wins") return done(await listWins(env));
     if (what === "pro") return done(await adminPro(env, now));
@@ -249,6 +251,14 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (what === "ports-try") return done(await countPorts(env.DB, set));
     await savePortSet(env, c.person.id, set, now);
     return done(await adminPorts(env, now));
+  }
+  // sites-try: how long the list would be, without saving anything
+  if (what === "sites" || what === "sites-try") {
+    const set = readSiteSet(b);
+    if (typeof set === "string") return fail(400, set);
+    if (what === "sites-try") return done(await trySites(env.DB, set));
+    await saveSiteSet(env, c.person.id, set, now);
+    return done(await adminSites(env, now));
   }
   if (what === "names") {
     const set = readNameSet(b);

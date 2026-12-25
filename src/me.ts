@@ -148,7 +148,7 @@ export interface AdminMonitor {
   quotas: { id: "size" | "mail" | "rows" | "requests"; used: number; of: number }[];
 }
 
-export type Feature = "today" | "terms" | "reports" | "record" | "replay" | "check" | "term" | "extension" | "compare" | "mine" | "listing" | "names" | "search" | "lists" | "publisher" | "ports" | "signals" | "following" | "feed" | "weekly" | "download" | "mcp";
+export type Feature = "today" | "terms" | "reports" | "record" | "replay" | "check" | "term" | "extension" | "compare" | "mine" | "listing" | "names" | "search" | "lists" | "publisher" | "ports" | "sites" | "signals" | "following" | "feed" | "weekly" | "download" | "mcp";
 /** /api/admin/usage (usage.ts): how often each feature was used, and each MCP tool. step: ms between two points. ready: false when the counts could not be read. */
 export interface AdminUsage { now: number; range: MonitorRange; step: number; from: number; ready: boolean; features: { id: Feature; n: number; points: number[] }[]; tools: { name: string; n: number }[] }
 
@@ -196,6 +196,11 @@ export interface AdminFew { set: FewSet; at: number | null; first: FewSet; floor
 export interface RereadSet { on: boolean; young: number; youngEvery: number; mid: number; midEvery: number; every: number; max: number }
 /** /api/admin/reread, as AdminNames. ages: null before the build has counted them. last: the last scan's, null when not known. minutes: the most it may take. */
 export interface AdminReread { set: RereadSet; at: number | null; first: RereadSet; floor: Omit<RereadSet, "on">; top: Omit<RereadSet, "on">; ages: Ages | null; last: { pages: number; minutes: number } | null; minutes: number; seconds: number }
+/** What the list of websites goes by (siteset.ts); the numbers are explained at SITES in config.ts. wide is used by the daily count, the others at the next look. */
+export interface SiteSet { users: number; most: number; ready: number; stale: number; grow: number; wide: number; skip: string[] }
+type SiteNumbers = Omit<SiteSet, "skip">;
+/** /api/admin/sites, as AdminNames. count: how long Few extensions would be. read, store: extensions whose sites are known, of all; null: nothing is counted yet. */
+export interface AdminSites { set: SiteSet; at: number | null; first: SiteSet; floor: SiteNumbers; top: SiteNumbers; count: number | null; read: number; store: number; seconds: number }
 /** An extension with the name or one near it. id: in Mozilla's store the last part of its address. n: how many words it is apart. */
 export interface NameHit { store: "chrome" | "firefox"; id: string; name: string; users: number | null; how: "same" | "letter" | "word" | "words"; n: number }
 /** ok: the name says that it works with the brand. better: the name with the brand at its end, where that helps. */

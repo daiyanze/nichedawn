@@ -18,10 +18,10 @@ import { IAP, Iap, IAP_NOTE, type IapWord } from "../components/iap";
 import { HitTable, ItemName, Mono, ask } from "../components/extension";
 import { countSeen, SponsorLine } from "../components/sponsor";
 import { lang } from "../shell/i18n";
+import { ItemTabs, Pill, TABS, type ItemTab } from "../components/itemtabs";
 import { sponsors } from "../shell/sponsor";
 
-type Tab = "all" | BoardKind;
-const TABS: [Tab, string][] = [["all", "All"], ["new", "New listings"], ["gone", "Left the store"], ["rising", "Rising"]];
+type Tab = ItemTab;
 const WINDOW: Record<number, string> = { 1: "Latest scan", 7: "7 days", 30: "30 days", 90: "90 days" };
 const SORTS: [string, string][] = [["gain", "Most users gained"], ["rate", "Fastest growth"]];
 
@@ -107,14 +107,11 @@ export default async function itemsPage() {
     if (b === kind) for (const [k, v] of new URLSearchParams(location.search)) if (k.startsWith("f.") || k === "order" || k === "dir") u.set(k, v);
     return `/items?${u}`;
   };
-  const Pill = ({ to, label, on }: { to: string; label: string; on: boolean }) => (
-    <a class={{ btn: true, pill: true, on }} href={to} aria-current={on ? "true" : undefined}>{label}</a>
-  );
   // the tabs come first and never move; the window (or order) of a board follows them. Drawn again after each
   // load: the links carry the table's sorting and filters
   const Pills = () => (
     <>
-      <span class="fgroup">{TABS.map(([k, n]) => <Pill to={href({ b: k })} label={n} on={k === kind} />)}</span>
+      <ItemTabs on={kind} href={(k) => href({ b: k })} />
       {kind === "all" ? null : (
         <span class="fgroup" style="margin-left:.9rem">
           {kind === "rising"
@@ -158,7 +155,7 @@ export default async function itemsPage() {
   };
   show(
     head,
-    lists && <div class="frow">{pills}</div>,
+    (lists || !stopped("sites")) && <div class="frow">{pills}</div>,
     search ? <form class="fbar" id="xf" onSubmit={submit} style="margin-top:12px">
       <label for="xq">Name, id or store address</label>{input}<button type="submit">Search</button>{count}
     </form> : <div class="frow">{count}</div>,

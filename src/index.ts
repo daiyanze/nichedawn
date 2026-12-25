@@ -5,7 +5,7 @@
  * user name, or "Authorization: Bearer <password>" for clients that cannot do Basic (MCP clients, scripts).
  *
  * Besides the files: /api/terms and its like (terms and what the scans say about them, a page at a time: termlist.ts), /api/check?term= (the instant check, live.ts), /api/items?q=, /api/item?id= and /api/dev?id=
- * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/devs, /api/dev, /api/ports, /api/signals, /api/replay, /api/week and /api/alerts (a page of each list: lists.ts), /api/today (today.ts), /api/stores?term= (what Firefox has under a term, from D1: stores.ts), /api/firefox?id= (an extension's Firefox version and its low ratings: twin.ts), /feed.xml (alerts, alerts.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
+ * (extensions by name, id or publisher, from D1: items.ts), /icon/<id> (a redirect to the extension's icon on Google's image server), /api/board?kind= (new, gone and rising extensions, from D1: boards.ts), /api/devs, /api/dev, /api/ports, /api/sites (sites.ts), /api/signals, /api/replay, /api/week and /api/alerts (a page of each list: lists.ts), /api/today (today.ts), /api/stores?term= (what Firefox has under a term, from D1: stores.ts), /api/firefox?id= (an extension's Firefox version and its low ratings: twin.ts), /feed.xml (alerts, alerts.ts), /api/follow?i= and /follow.xml?t=&i= (one visitor's followed terms and extensions, follow.ts), /mcp (mcp.ts) and /agent.md (how an agent adds /mcp: agent.ts).
  * /app/term and /app/item come with a public summary written in (summary.ts), and /sitemap.xml lists them.
  * /blog is plain HTML and an Atom feed the build made from Markdown (blog.ts).
  * /legal/terms and /legal/privacy are made the same way (legal.ts), and so are the pages for readers from a search engine or an AI answer:
@@ -88,6 +88,9 @@ import { fewIn, fewOf, type FewFile } from "./few";
 import { fewSetOf } from "./fewset";
 import { withReread } from "./reread";
 import { rereadSetOf } from "./rereadset";
+import { boardPage, coverageOf, readBoard, readSite, sitePage, SITES_SCHEMA, suggestSites } from "./sites";
+import { hostIn } from "./sitehost";
+import { siteSetOf } from "./siteset";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
 import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
@@ -158,7 +161,7 @@ async function fromDb<T>(db: Db, path: string, answer: () => Promise<T>): Promis
     } catch (e) {
       // deployed before the scan made the store-wide tables: make them (empty) and answer again
       if (!missingTable(e)) throw e;
-      await ensureTables(db, ["/api/stores", "/api/ports", "/api/firefox"].includes(path) ? STORES_SCHEMA : undefined);
+      await ensureTables(db, ["/api/stores", "/api/ports", "/api/firefox"].includes(path) ? STORES_SCHEMA : path.startsWith("/api/sites") ? SITES_SCHEMA : undefined);
       return await answer();
     }
   } catch (e) {
@@ -178,7 +181,7 @@ async function wholeList<T>(url: URL, ctx: ExecutionContext, name: string, make:
   return v;
 }
 
-const LIST_ANSWERS = new Set(["/api/devs", "/api/dev", "/api/ports", "/api/signals", "/api/replay", "/api/week", "/api/alerts", "/api/today"]);
+const LIST_ANSWERS = new Set(["/api/devs", "/api/dev", "/api/ports", "/api/sites", "/api/sites/like", "/api/signals", "/api/replay", "/api/week", "/api/alerts", "/api/today"]);
 /**
  * One page of a list that the build wrote or the database gives (lists.ts), and what Today shows of its own (today.ts). The files behind
  * them go to nobody whole (features.ts). A browser keeps a page for an hour, so going back to it is no use.
@@ -200,6 +203,14 @@ async function listAnswer(url: URL, env: Env, ctx: ExecutionContext, show: ShowT
     if (pathname === "/api/dev") {
       const id = p.get("id") ?? "", [items, all] = await Promise.all([wholeList(url, ctx, `dev?id=${encodeURIComponent(id)}`, () => devItems(db, id)), devs()]);
       return page(await devPage(items, all.find((d) => d.id === id) ?? null, p, today, DEVS.days));
+    }
+    if (pathname === "/api/sites/like") return Response.json(await suggestSites(db, p.get("q") ?? "", (await siteSetOf(env)).set.skip), { headers: { "Cache-Control": "private, max-age=3600" } });
+    if (pathname === "/api/sites") {
+      const { set } = await siteSetOf(env), coverage = await coverageOf(db, set), asked = p.get("s") ?? "", day = coverage.day ?? "", held = admin ? 0 : coverage.day ? 3600 : EMPTY_SECONDS;
+      // kept by the day they were counted on, before any condition is applied
+      if (!asked.trim()) return page(await boardPage(await wholeList(url, ctx, `sites?day=${day}`, () => readBoard(db), () => (day ? 3600 : EMPTY_SECONDS)), coverage, set, p), held);
+      const site = (hostIn(asked) ?? asked.trim().toLowerCase()).slice(0, 253);
+      return page(await sitePage(await wholeList(url, ctx, `site?s=${encodeURIComponent(site)}&day=${day}`, () => readSite(db, site), () => (day ? 3600 : EMPTY_SECONDS)), asked, coverage, set, p), held);
     }
     // a list is kept under the conditions it was made with. An administrator's browser keeps no page, to show what a change of them does
     const { set, at } = await portSetOf(env), long = (x: { rows: unknown[] }) => (x.rows.length ? 3600 : EMPTY_SECONDS), held = (x: { rows: unknown[] }) => (admin ? 0 : long(x));

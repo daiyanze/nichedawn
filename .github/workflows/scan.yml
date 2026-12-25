@@ -56,6 +56,10 @@ jobs:
       - name: Health
         # after saving: fails the run (GitHub then e-mails the owner) when the day had problems, see src/health.ts
         run: bun run health data
+      - name: Count the extensions of each website
+        # out of the manifests in D1 (scripts/sites.ts). Also on a day with problems: it goes by what is there
+        if: ${{ !cancelled() && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: bun run sites
       - name: Write down this run
         # for the admin pages (scripts/ran.ts); a problem here is not a problem of the run
         if: always() && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''

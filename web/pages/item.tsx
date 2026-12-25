@@ -21,6 +21,7 @@ import { app, bindTips, fmt, q, show, summaryOf, title } from "../lib/site";
 import { HitTable, ask, t } from "../components/extension";
 import { compareHref, tray } from "../lib/tray";
 import { permRows, siteAccess } from "../lib/perms";
+import { hostIn } from "../../src/sitehost";
 
 const asked = () => new URLSearchParams(location.search).get("id") ?? "";
 
@@ -161,7 +162,7 @@ export default async function itemPage() {
       <div class="card">
         <table class="kv">
           <tbody>
-            <tr><th>Sites</th><td>{site.all ? <Chip cls="s-suspected-spam" label="Every site" /> : site.sites.length ? <><span>{`${fmt(site.sites.length)} ${plural(site.sites.length, "site")}`}</span> <span class="meta mono" translate="no">{site.sites.slice(0, 12).join("  ")}{site.sites.length > 12 ? "  …" : ""}</span></> : "None"}</td></tr>
+            <tr><th>Sites</th><td>{site.all ? <Chip cls="s-suspected-spam" label="Every site" /> : site.sites.length ? <><span>{`${fmt(site.sites.length)} ${plural(site.sites.length, "site")}`}</span> <span class="meta mono itemsites" translate="no">{site.sites.slice(0, 12).map((s) => { const h = hostIn(s); return h && !stopped("sites") ? <a href={`/sites?s=${q(h)}`} title={`Extensions made for ${h}`}>{s}</a> : <span>{s}</span>; })}{site.sites.length > 12 ? "…" : ""}</span></> : "None"}</td></tr>
             {permRows(d.perms).map((r) => <tr><th class="mono" translate="no">{r.name}</th><td>{r.wide ? <Chip cls="s-suspected-spam" label={r.text} /> : r.text}</td></tr>)}
             {d.optional.length ? <tr><th>May ask later</th><td class="mono" translate="no">{d.optional.join("  ")}</td></tr> : null}
           </tbody>

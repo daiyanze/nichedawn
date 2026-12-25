@@ -90,16 +90,17 @@ test("AI apps get the same pages, whatever size they ask for", async () => {
   for (const [name, args, rows, total] of [["get_other_stores", { page: 4, size: 900 }, 20, PORTS], ["get_other_stores", { to: "chrome", size: 900 }, 25, 70], ["get_alerts", { size: 900, limit: 900 }, 25, 70], ["list_extensions", { size: 900 }, 25, N]] as const) { const a = await call(name, args); expect([name, a.rows.length, a.total]).toEqual([name, rows, total]); }
 });
 
-test("in every list a page, an order and a filter are a use; after the day's ten each takes credits, and without any it says so", async () => {
-  const { s, ann, used } = await start(), ten = LIMITS.first.signals.member!;
+test("in every list a page, an order and a filter are a use; after the day's each takes credits, and without any it says so", async () => {
+  const { s, ann, used } = await start();
   s.rows("INSERT INTO credit_orders (id, user_id, at, credits, price, currency, state, paid, ends) SELECT 'a', id, 0, 2, 500, 'usd', 'paid', 1, 9999999999999 FROM user WHERE email = 'ann@x.test'");
   const spent = async (f: string) => { await s.settle(); return s.rows(`SELECT 1 FROM credit_spends WHERE feature = '${f}'`).length; };
   for (const [f, at] of [["signals", "/api/signals?kind=stale"], ["publisher", "/api/devs?"]] as const) {
+    const n = LIMITS.first[f].member!;
     s.rows("DELETE FROM feature_uses WHERE feature IN ('rows', 'network')"); s.rows("DELETE FROM visitor_uses");
-    for (let i = 0; i < ten; i++) expect([f, i, (await ann.ask(`${at}&${["page=1", "order=name&dir=asc", "f.name=1", "page=2"][i % 4]}`)).status]).toEqual([f, i, 200]);
-    expect([await used(f), await spent(f)]).toEqual([ten, 0]);
+    for (let i = 0; i < n; i++) expect([f, i, (await ann.ask(`${at}&${["page=1", "order=name&dir=asc", "f.name=1", "page=2"][i % 4]}`)).status]).toEqual([f, i, 200]);
+    expect([await used(f), await spent(f)]).toEqual([n, 0]);
     expect([(await ann.ask(`${at}&page=1`)).status, await spent(f)]).toEqual([200, 1]);
   }
   const no = await ann.ask("/api/signals?kind=stale"), b = (await no.json()) as DayOver;
-  expect([no.status, b.feature, b.limit, b.cap, b.pro]).toEqual([429, "signals", ten, undefined, { limit: 300 }]);
+  expect([no.status, b.feature, b.limit, b.cap, b.pro]).toEqual([429, "signals", LIMITS.first.signals.member!, undefined, { limit: 300 }]);
 });

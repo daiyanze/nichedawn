@@ -123,3 +123,6 @@ a.btn{text-decoration:none;color:var(--on-accent)}a.btn .ic{width:14px;height:14
 
 /* no extension beside it: the box of the panel over a website, as wide as the side panel */
 .home{height:100vh;display:flex;flex-direction:column;gap:8px;padding-bottom:0}.home header{flex:none}.home iframe{flex:1;min-height:0;width:auto;margin:0 -16px;border:0;color-scheme:auto}.home .linked{padding:8px 0;border-top:1px solid var(--line);font-size:12px}
+.words{width:100%;border-collapse:collapse}.words th,.hrow h2+.sub{font-size:12px}.words th{font-weight:400;color:var(--muted);text-align:left;padding:0 0 8px}.words th:first-child{font-weight:500}.words td{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.words tbody tr:last-child td{border-bottom:1px solid var(--line)}
+.words :is(th,td)+:is(th,td){text-align:right;padding-left:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sites{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.sites .all{display:inline-flex;align-items:center;gap:6px;font-weight:500}.perms{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:8px}.perms code{font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}

@@ -2,6 +2,7 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { ITEMS_SCHEMA } from "../src/backfill";
+import { BESIDE, wordsOf, type Beside } from "../src/beside";
 import { LIMITS, SITES } from "../src/config";
 import type { Db } from "../src/items";
 import type { AdminSites, SiteSet } from "../src/me";
@@ -10,6 +11,7 @@ import { above, readSite, siteFacts, type SiteAnswer, type SitesAnswer, type Sug
 import { chancesOf, newsOf, type SitePanel } from "../src/sitepanel";
 import { readSiteSet } from "../src/siteset";
 import { askingPageSql, goneSites, goneSql, hostsOf, leftSql, MARKS_SQL, sitesSql, tallySites, type Asking, type Left } from "../src/sitesmake";
+import { storeItemsSql, STORES_SCHEMA } from "../src/stores";
 import { SCHEMA } from "../scripts/d1";
 import { zh } from "../web/shell/zh";
 import { site } from "./help/site";
@@ -170,4 +172,29 @@ test("the extension is told about an extension beside its store page a few times
   expect(await out.json<{ item: { name: string } }>(`/api/item/here?id=${id(40)}`)).toMatchObject({ item: { name: "Tidy tabs 40" } });
   expect([(await out.ask(`/api/item/here?id=${id(41)}`)).status, (await out.ask(`/api/item/here?id=${id(42)}`)).status, (await out.ask(`/api/item?id=${id(40)}`)).status]).toEqual([200, 429, 401]);
   expect((await boss.ask(`/api/item/here?id=${id(42)}`)).status).toBe(200);
+});
+
+test("beside a store page: what the page itself does not say, and no more than is drawn", async () => {
+  const { d, boss: out } = await start(50);
+  d.exec(STORES_SCHEMA);
+  for (const n of Array.from({ length: 6 }, (_, i) => 40 + i))
+    d.query("INSERT INTO items (id, name, users, publisher, site) VALUES (?, ?, ?, 'p', 'tidy.example')").run(id(n), `Tidy tabs ${n}`, n * 100);
+  const manifest = d.query("INSERT INTO details (id, perms, hosts, optional, related, pub_name, read) VALUES (?, ?, ?, '[]', '[]', 'Ann', '2026-12-25')");
+  manifest.run(id(40), '["storage","https://api.tidy.example/*"]', '["https://*.youtube.com/*","https://www.youtube.com/watch","https://github.com/*"]');
+  manifest.run(id(41), '["tabs"]', '["https://*/*"]');
+  for (const sql of storeItemsSql("firefox", [{ id: "1", slug: "tidy", name: "Tidy tabs 40", summary: "", users: 70, weekly: 1, rating: 4, ratings: 9, created: null, updated: null, site: "https://tidy.example/", publisher: "Ann" }], "2026-12-25")) d.exec(sql);
+  const at = (n: number) => out.json<Beside>(`/api/item/here?id=${id(n)}`), p = await at(40);
+  expect(p.access).toEqual({ all: false, sites: ["youtube.com", "github.com"], n: 2, perms: ["storage"] });
+  expect(p.firefox).toEqual({ slug: "tidy", users: 70 });
+  expect(p.publisher).toMatchObject({ items: 6, name: "Ann" });
+  expect(p.publisher!.others.length).toBe(BESIDE.siblings);
+  expect(Object.keys(p)).not.toContain("details");
+  expect((await at(41)).access).toEqual({ all: true, sites: [], n: 0, perms: ["tabs"] });
+  // its manifest has not been read: that is not the same as asking for nothing
+  expect(await at(42)).toMatchObject({ access: null, firefox: null });
+});
+
+test("the words of a name: phrases first, the ones fewest share before others, none that is its own alone", () => {
+  const k = (term: string, names: number) => ({ term, names, recent: 1, checked: false });
+  expect(wordsOf([k("tabs", 900), k("tidy", 1), k("tab manager", 80), k("tidy tabs", 3), k("manager", 90), k("save", 10)]).map((x) => x.term)).toEqual(["tidy tabs", "tab manager", "save", "manager"]);
 });

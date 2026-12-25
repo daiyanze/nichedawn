@@ -10,7 +10,7 @@
 import * as api from "./api";
 import { ApiError } from "./api";
 import { DayCache } from "./cache";
-import { itemUrl, SITE } from "./config";
+import { itemUrl, LAST_SITE, SITE } from "./config";
 import { item } from "./data";
 import { compare, readInstalled, type Found, type Installed, type Report } from "./installed";
 import { ago, compact, days, mineRest, num, WORDS } from "./i18n";
@@ -19,7 +19,7 @@ import { tokenIn, TokenStore } from "./token";
 import { placeOf, type Place } from "./url";
 import { listChange, type ItemChange } from "../../src/change";
 import { GAP } from "../../src/config";
-import type { ItemPage } from "../../src/items";
+import type { Beside, Peer } from "../../src/beside";
 import { ic, type IconName } from "../../web/components/icons";
 import { usersChart } from "../../web/components/itemchart";
 
@@ -172,36 +172,57 @@ const weak = (x: { updated: string | null; rating: number | null; ratings: numbe
     r !== null && r < GAP.lowRating && (x.ratings ?? 0) >= GAP.minRatings && h("span", { class: "low" }, icon("star"), W.low(r.toFixed(1)))].filter((k): k is HTMLElement => !!k);
 };
 
+/** Extensions with their users, each leading to its store page, where the panel goes on to it. */
+const peers = (list: Peer[]) => h("ul", { class: "rivals" }, ...list.map((y) => { const w = weak(y); return h("li", {},
+  out(`https://chromewebstore.google.com/detail/${y.id}`, h("span", { class: "nm", translate: "no", title: y.name }, y.name)), h("span", { class: "n" }, y.users === null ? "–" : num(y.users, L)), w.length ? h("span", { class: "sub marks" }, ...w) : null); }));
+const part = (title: string, ...body: Kid[]) => h("section", {}, h("h2", {}, title), ...body);
+/** The same with what its numbers are above them. */
+const counted = (title: string, of: string, list: Kid) => h("section", {}, h("div", { class: "hrow" }, h("h2", {}, title), h("span", { class: "sub" }, of)), list);
+const topOf = (place: number, n: number) => { const p = (place / n) * 100; return p < 0.1 ? "0.1" : p < 10 ? p.toFixed(1) : String(Math.ceil(p)); };
+
+/** The users over time, once there are two readings. The store page has the number itself. */
+function moved(p: Beside): HTMLElement | null {
+  if (p.history.length < 2) return null;
+  const at = p.month ?? p.week, read = h("span", { class: "facts sub" }), box = h("div", { class: "chart flat", role: "img", "aria-label": W.usersTrend });
+  box.append(svg(usersChart(p.history, (v) => compact(v), CHART_W)));
+  box.addEventListener("pointerover", (e) => { const t = e.target as Element; if (t.classList.contains("hit")) read.replaceChildren(h("span", {}, t.getAttribute("data-l") ?? ""), h("span", {}, (t.getAttribute("data-v") ?? "").replace(/ users$/, ""))); });
+  box.addEventListener("pointerleave", () => read.replaceChildren());
+  return h("section", { class: "trend" }, h("div", { class: "hrow" }, h("h2", {}, W.usersTrend), read,
+    at && at.gain !== 0 ? h("span", { class: at.gain > 0 ? "up" : "down" }, `${at.gain > 0 ? "+" : "−"}${num(Math.abs(at.gain), L)}`, h("span", { class: "sub" }, ` ${p.month ? W.month : W.week}`)) : null), box);
+}
+
+/** The websites it can read: one of them is looked up with a click. */
+const accessView = (a: NonNullable<Beside["access"]>) => part(W.reads,
+  h("div", { class: "sites" }, ...(a.all ? [h("span", { class: "all" }, icon("globe"), W.readsAll)] : a.sites.length ? a.sites.map((s) => h("button", { class: "ghost", type: "button", translate: "no", title: W.lookUp(s), click: () => { sessionStorage.setItem(LAST_SITE, s); void show({ screen: "home" }); } }, s)) : [h("span", { class: "sub" }, W.readsNone)]),
+    a.n > a.sites.length && h("span", { class: "sub" }, `+${num(a.n - a.sites.length, L)}`)),
+  a.perms.length ? h("p", { class: "perms sub", translate: "no" }, ...a.perms.map((x) => h("code", {}, x))) : null);
+
 /**
- * One extension, beside its store page: what that page does not say. How its users and rating moved, when it launched, what it changed, and who else is
- * there. The rating and the day of the last update are left to the store page: ours can be two weeks older and would contradict it.
+ * One extension, beside its store page: only what that page does not say. Its place and who else is there come first, then how crowded the words of its
+ * name are, what it can read, who is behind it and how it moved. Users, rating and last update are left to the store page: ours can be two weeks older.
  */
-function itemView(p: ItemPage): HTMLElement {
-  const x = p.item, at = p.month ?? p.week, now = p.latest, moved = p.ratings.filter((r) => r.rating !== null), first = moved[0], last = moved.at(-1);
-  const turn = first && last && Math.abs(last.rating! - first.rating!) >= 0.05 ? last.rating! - first.rating! : 0;
-  const date = (day: string | null): [Kid, string | null] => (day ? [day, W.ago(since(day) < 31 ? days(since(day), L) : ago(since(day), L))] : ["–", null]);
-  const box = h("div", { class: "chart flat", role: "img", "aria-label": W.usersTrend }), read = h("span", { class: "facts sub" });
-  if (p.history.length > 1) {
-    box.append(svg(usersChart(p.history, (v) => compact(v), CHART_W)));
-    box.addEventListener("pointerover", (e) => { const t = e.target as Element; if (t.classList.contains("hit")) read.replaceChildren(h("span", {}, t.getAttribute("data-l") ?? ""), h("span", {}, (t.getAttribute("data-v") ?? "").replace(/ users$/, ""))); });
-    box.addEventListener("pointerleave", () => read.replaceChildren());
-  }
-  const rivals = p.similar.filter((y) => y.id !== x.id).slice(0, 5);
+function itemView(p: Beside): HTMLElement {
+  const x = p.item, r = p.rank, rated = p.ratings.filter((y) => y.rating !== null), first = rated[0], last = rated.at(-1), age = x.created ? since(x.created) : 0;
+  const turn = first && last && Math.abs(last.rating! - first.rating!) >= 0.05 ? last.rating! - first.rating! : 0, pace = p.latest && age >= 7 ? p.latest.users / age : 0, by = p.publisher;
+  const place = r && (r.cat && r.catOf ? [r.cat, W.ofCat(num(r.catOf, L))] as const : [r.store, W.ofStore(num(r.storeOf, L))] as const);
   return h("article", { class: "reading item" },
     h("div", { class: "head" }, h("h1", { translate: "no" }, x.name),
       p.gone ? h("p", { class: "marks" }, h("span", { class: "low" }, icon("close"), `${W.gone} ${p.gone}`)) : null),
-    h("section", { class: "trend" },
-      h("div", { class: "hrow" }, h("p", { class: "big" }, h("b", {}, now ? num(now.users, L) : "–"), h("span", {}, W.users)),
-        at && at.gain !== 0 ? h("span", { class: at.gain > 0 ? "up" : "down" }, `${at.gain > 0 ? "+" : "−"}${num(Math.abs(at.gain), L)}`, h("span", { class: "sub" }, ` ${p.month ? W.month : W.week}`)) : read),
-      h("p", { class: "facts sub" }, h("span", {}, `${W.readOn} ${x.read}`), p.history.length === 1 && h("span", {}, W.noTrend)),
-      p.history.length > 1 ? box : null),
+    place ? h("section", { class: "trend" }, h("p", { class: "big" }, h("b", {}, `#${num(place[0], L)}`), h("span", {}, place[1])),
+      h("p", { class: "facts sub" }, r!.cat ? h("span", {}, W.inStore(topOf(r!.store, r!.storeOf))) : null, h("span", {}, `${W.readOn} ${x.read}`))) : null,
+    p.similar.length ? counted(W.similar, W.users, peers(p.similar)) : null,
+    p.words.length ? h("table", { class: "words" }, h("thead", {}, h("tr", {}, ...[W.words, W.names, W.recent].map((t) => h("th", { scope: "col" }, t)))),
+      h("tbody", {}, ...p.words.map((k) => h("tr", {}, h("td", { translate: "no" }, k.term), h("td", {}, num(k.names, L)), h("td", {}, num(k.recent, L)))))) : null,
+    p.access ? accessView(p.access) : null,
     h("dl", { class: "kv" },
+      ...(x.created ? row(W.created, x.created, W.ago(age < 31 ? days(age, L) : ago(age, L))) : []),
+      ...(pace ? row(W.pace, W.perDay(pace < 1 ? pace.toFixed(1) : num(pace, L)), W.sinceLaunch) : []),
       ...(turn ? row(W.turn, h("span", { class: turn > 0 ? "up" : "down" }, `${turn > 0 ? "+" : "−"}${Math.abs(turn).toFixed(1)}`), W.sinceDay(first!.day)) : []),
-      ...row(W.created, ...date(x.created)),
-      ...(p.rank?.cat && p.rank.catOf ? row(W.place, `#${num(p.rank.cat, L)}`, W.placeOf(num(p.rank.catOf, L))) : [])),
-    p.changes.length ? h("section", {}, h("h2", {}, W.changes), h("ul", { class: "changes" }, ...p.changes.slice(0, 6).map(changeLine))) : null,
-    rivals.length ? h("section", {}, h("h2", {}, W.similar), h("ul", { class: "rivals" }, ...rivals.map((y) => { const w = weak(y); return h("li", {},
-      out(`https://chromewebstore.google.com/detail/${y.id}`, h("span", { class: "nm", translate: "no", title: y.name }, y.name)), h("span", { class: "n" }, y.users === null ? "–" : num(y.users, L)), w.length ? h("span", { class: "sub marks" }, ...w) : null); }))) : null,
+      ...(p.firefox ? row(W.firefox, out(`https://addons.mozilla.org/firefox/addon/${encodeURIComponent(p.firefox.slug)}/`, W.usersN(num(p.firefox.users, L)))) : []),
+      ...(by ? row(W.maker, by.items > 1 ? W.makes(num(by.items, L)) : W.onlyOne, by.items > 1 ? W.inAll(compact(by.users)) : null) : [])),
+    by?.others.length ? counted(W.others, W.users, peers(by.others)) : null,
+    moved(p),
+    p.changes.length ? part(W.changes, h("ul", { class: "changes" }, ...p.changes.map(changeLine))) : null,
     h("div", { class: "acts" }, h("a", { class: "btn", href: itemUrl(x.id), target: "_blank", rel: "noopener" }, W.fullItem, icon("external"))));
 }
 

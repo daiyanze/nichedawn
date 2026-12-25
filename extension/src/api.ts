@@ -4,7 +4,7 @@
  * The data files (/data/...) are static and not rate limited, the answers to 60 a minute.
  */
 import { readListed } from "../../src/listed";
-import type { ItemPage } from "../../src/items";
+import type { Beside } from "../../src/beside";
 import type { SitePanel } from "../../src/sitepanel";
 import type { DayMeta } from "../../src/types";
 import { INSTALLED, SITE } from "./config";
@@ -80,6 +80,6 @@ export const listed = () => once("listed", async () => {
   }
 });
 /** one extension with its readings, or null when no scan has read it */
-export const item = (id: string) => once(`item:${id}`, () => json<ItemPage>(`/api/item/here?id=${id}`).catch((e) => { if (e instanceof ApiError && e.status === 404) return null; throw e; }));
+export const item = (id: string) => once(`item:${id}`, () => json<Beside>(`/api/item/here?id=${id}`).catch((e) => { if (e instanceof ApiError && e.status === 404) return null; throw e; }));
 /** the extensions made for a website */
 export const here = (site: string) => once(`site:${site}`, () => json<SitePanel>(`/api/sites/here?s=${encodeURIComponent(site)}`));

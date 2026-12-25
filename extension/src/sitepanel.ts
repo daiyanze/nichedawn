@@ -13,7 +13,7 @@ import { ic, type IconName } from "../../web/components/icons";
 import * as api from "./api";
 import { ApiError } from "./api";
 import { DayCache } from "./cache";
-import { INSTALLED, itemUrl, SITE } from "./config";
+import { INSTALLED, itemUrl, LAST_SITE, SITE } from "./config";
 import { ago, compact, num, SITE_WORDS, WORDS } from "./i18n";
 import { area, L } from "./page";
 import { TokenStore } from "./token";
@@ -23,7 +23,7 @@ api.useToken(() => mine.get());
 
 const root = document.getElementById("app")!, asks = new URLSearchParams(location.search), SIDE = asks.has("side"), SAMPLE = !INSTALLED && asks.has("sample");
 /** In the side panel the website looked up last stays until the panel is closed. */
-const LAST = "site", HERE = asks.get("site") ?? (SIDE ? sessionStorage.getItem(LAST) ?? "" : "");
+const HERE = asks.get("site") ?? (SIDE ? sessionStorage.getItem(LAST_SITE) ?? "" : "");
 type Tab = "top" | "chances" | "news";
 /** An extension of any of the lists, with what that list knows about it. */
 type Row = Pick<SiteItem, "id" | "name" | "users"> & Partial<SiteItem> & Partial<Chance>;
@@ -56,7 +56,7 @@ function box(): HTMLElement {
   return h("div", { class: "search" }, icon("globe"), input);
 }
 
-const look = (site: string) => { asked = site; if (SIDE) sessionStorage.setItem(LAST, site); void show(); };
+const look = (site: string) => { asked = site; if (SIDE) sessionStorage.setItem(LAST_SITE, site); void show(); };
 
 /** The side panel before a website is asked for: some to try, and the other thing that can be looked at here. */
 const TRY = ["youtube.com", "github.com", "mail.google.com"];

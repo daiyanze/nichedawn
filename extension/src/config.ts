@@ -13,3 +13,6 @@ export { HOSTED };
 
 /** The site's page of an extension. */
 export const itemUrl = (id: string) => `${SITE}/app/item?id=${encodeURIComponent(id)}`;
+
+/** Where the side panel keeps the website looked up last (sessionStorage), until it is closed. */
+export const LAST_SITE = "site";

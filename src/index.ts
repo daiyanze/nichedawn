@@ -93,6 +93,7 @@ import { hostIn } from "./sitehost";
 import { readExtra, readIcons, sitePanel } from "./sitepanel";
 import { siteSetOf } from "./siteset";
 import { ports, STORES_SCHEMA, termStores } from "./stores";
+import { beside } from "./beside";
 import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { alarm } from "./alarm";
@@ -132,8 +133,6 @@ async function cached(req: Request, ctx: ExecutionContext | undefined, make: () 
 /** An empty answer about the other stores is kept this long only: the day's read may land a minute later, and an hour of "none yet" hides it. */
 const EMPTY_SECONDS = 300;
 
-/** The extension shows five of these, and the extension itself can be among them. */
-const ITEM_HERE = 6;
 async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const db = env.DB;
   if (!db) return Response.json({ error: "The extension database is not connected." }, { status: 503 });
@@ -149,8 +148,7 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
     if (url.pathname === "/api/firefox") return await cached(req, ctx, () => firefoxOf(db, url.searchParams.get("id") ?? ""), (b) => { const f = (b as Awaited<ReturnType<typeof firefoxOf>>).firefox; return f?.ratings && !f.low ? EMPTY_SECONDS : 86400; });
     if (url.pathname === "/api/compare") return await cached(req, ctx, () => compare(db, url.searchParams.get("ids") ?? ""));
     if (url.pathname === "/api/follow") return await cached(req, ctx, async () => ({ items: await followItems(db, parseFollow(url.searchParams).ids) }));
-    // what the browser extension shows beside a store page: no more than it draws, as nobody needs a login for it
-    if (url.pathname === "/api/item/here") return await cached(req, ctx, async () => { const page = await itemPage(db, url.searchParams.get("id") ?? ""); return page && { ...page, similar: page.similar.slice(0, ITEM_HERE) }; });
+    if (url.pathname === "/api/item/here") return await cached(req, ctx, () => beside(db, url.searchParams.get("id") ?? ""));
     // kept under the conditions of the line about few ratings, so that others make a new answer
     const id = url.searchParams.get("id") ?? "", { set, at } = await fewSetOf(env), key = new URL(url);
     key.searchParams.set("few", String(at ?? 0));

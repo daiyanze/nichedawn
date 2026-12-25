@@ -2,7 +2,8 @@
 
 Press the icon on any website and a panel slides in over the page: how many extensions are made for it, which big ones could be
 replaced, and what is new. On the Chrome Web Store, which lets no extension into its pages, the icon opens the side panel instead: beside
-an extension's page it shows how that extension moved and what it changed. Manifest V3, no popup, no options page.
+an extension's page it shows what that page does not say: its place in the category, who else is there, how crowded the words of its name
+are, the websites and permissions it asks for, its publisher's others, its Firefox version and how it moved (`src/beside.ts` at the root). Manifest V3, no popup, no options page.
 
 ## Load it in Chrome
 

@@ -32,3 +32,8 @@ header .back{margin-left:auto}
 .steps h2,.one h2{font-size:13px;margin:0;font-weight:600}
 .ghost,a.btn,a.ghost{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:0;border-radius:var(--r);text-decoration:none;font-weight:500;white-space:nowrap;cursor:pointer}.ghost{background:var(--ctl);color:var(--text)}.ghost:hover{background:var(--ctl-h)}a.btn .ic,a.ghost .ic{width:14px;height:14px}
 .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* the last row stays at the bottom whichever list is open, and a scrollbar has its place before it is there */
+html{scrollbar-gutter:stable}main{min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column;padding-bottom:0}
+.lists>[role=tabpanel]{padding-top:8px}
+main>.foot,.one .foot{position:sticky;bottom:0;padding:12px 0;background:var(--bg)}main>.foot{margin-top:auto}

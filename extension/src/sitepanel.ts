@@ -25,7 +25,7 @@ const root = document.getElementById("app")!, HERE = new URLSearchParams(locatio
 type Tab = "top" | "chances" | "news";
 /** An extension of any of the lists, with what that list knows about it. */
 type Row = Pick<SiteItem, "id" | "name" | "users"> & Partial<SiteItem> & Partial<Chance>;
-let asked = HERE, tab: Tab | null = null, seq = 0, icons: Record<string, string> = {};
+let asked = HERE, seq = 0, icons: Record<string, string> = {};
 
 type Kid = Node | string | number | false | null | undefined;
 function h(tag: string, attrs: Record<string, string | ((e: Event) => void)> = {}, ...kids: Kid[]): HTMLElement {
@@ -47,37 +47,43 @@ function box(): HTMLElement {
   input.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.isComposing || !input.value.trim()) return;
     const site = hostIn(input.value) ?? hostIn(`${input.value.trim()}.com`);
-    if (site) { asked = site; tab = null; void show(); } else input.select();
+    if (site) { asked = site; void show(); } else input.select();
   });
   return h("div", { class: "search" }, icon("globe"), input);
 }
 
 function logo(id: string): HTMLElement {
   if (!icons[id]) return h("span", { class: "logo blank" });
-  const img = h("img", { class: "logo", src: `${icons[id]}=s64`, alt: "", loading: "lazy" });
+  const img = h("img", { class: "logo", src: `${icons[id]}=s64`, alt: "", decoding: "sync" });
   img.addEventListener("error", () => img.replaceWith(h("span", { class: "logo blank" })));
   return img;
 }
 /** Why an extension is in its list. Colour never says it alone: each has an icon and words. */
-const why = (x: Row): HTMLElement | null => {
+const why = (x: Row, grew = false): HTMLElement | null => {
   const says = [
     x.gone && h("span", { class: "gone" }, icon("close"), W.gone(x.gone.slice(5))),
     x.stale && h("span", { class: "stale" }, icon("refresh"), W.stale(ago(x.stale, L))),
     x.rating && h("span", { class: "low" }, icon("star"), W.low(x.rating.toFixed(1), num(x.ratings ?? 0, L))),
-    tab === "news" && x.gain && h("span", { class: "up" }, icon("trends"), `+${num(x.gain, L)}`),
+    grew && x.gain && h("span", { class: "up" }, icon("trends"), `+${num(x.gain, L)}`),
   ].filter((k): k is HTMLElement => !!k);
   return says.length ? h("span", { class: "why" }, ...says) : null;
 };
-const list = (rows: Row[], p: SitePanel) => h("ul", { class: "rows" }, ...rows.map((x) => h("li", {}, h("button", { type: "button", click: () => one(x, p) },
-  logo(x.id), h("span", { class: "t", translate: "no", title: x.name }, x.name), h("span", { class: "u", title: num(x.users, L) }, compact(x.users)), why(x)))));
+const list = (rows: Row[], p: SitePanel, grew = false) => h("ul", { class: "rows" }, ...rows.map((x) => h("li", {}, h("button", { type: "button", click: () => one(x, p) },
+  logo(x.id), h("span", { class: "t", translate: "no", title: x.name }, x.name), h("span", { class: "u", title: num(x.users, L) }, compact(x.users)), why(x, grew)))));
 
+/** The three lists, all drawn at once: a tab only shows its own, so nothing is drawn again and no icon loads twice. */
 function tabs(p: SitePanel): HTMLElement {
   const n = { top: 0, chances: p.chances.length + p.more, news: new Set([...p.news.fresh, ...p.news.rising].map((x) => x.id)).size };
-  const on = tab ??= n.chances ? "chances" : "top";
-  const body = on === "top" ? list(p.top, p)
-    : on === "chances" ? (n.chances ? h("div", {}, list(p.chances, p)) : h("p", { class: "none" }, W.noChance))
-    : n.news ? h("div", {}, ...([[W.fresh, p.news.fresh], [W.rising, p.news.rising]] as const).flatMap(([t, rows]) => (rows.length ? [h("h2", { class: "cap" }, t), list(rows, p)] : []))) : h("p", { class: "none" }, W.noNews);
-  return h("section", {}, h("div", { class: "tabs", role: "tablist" }, ...(["chances", "news", "top"] as const).map((t) => h("button", { type: "button", role: "tab", "aria-selected": String(t === on), click: () => { tab = t; paint(p); } }, W[t], n[t] ? h("small", {}, num(n[t], L)) : null))), h("div", { role: "tabpanel", style: "padding-top:8px" }, body));
+  const bodies: Record<Tab, HTMLElement> = {
+    chances: n.chances ? list(p.chances, p) : h("p", { class: "none" }, W.noChance),
+    news: n.news ? h("div", {}, ...([[W.fresh, p.news.fresh], [W.rising, p.news.rising]] as const).flatMap(([t, rows]) => (rows.length ? [h("h2", { class: "cap" }, t), list(rows, p, true)] : []))) : h("p", { class: "none" }, W.noNews),
+    top: list(p.top, p),
+  };
+  const all = (["chances", "news", "top"] as const).map((t) => ({ t, body: h("div", { role: "tabpanel", id: `p-${t}`, "aria-labelledby": `t-${t}` }, bodies[t]),
+    button: h("button", { type: "button", role: "tab", id: `t-${t}`, "aria-controls": `p-${t}`, click: () => pick(t) }, W[t], n[t] ? h("small", {}, num(n[t], L)) : null) }));
+  const pick = (on: Tab) => { for (const { t, body, button } of all) { body.hidden = t !== on; button.setAttribute("aria-selected", String(t === on)); } };
+  pick(n.chances ? "chances" : "top");
+  return h("section", { class: "lists" }, h("div", { class: "tabs", role: "tablist" }, ...all.map((x) => x.button)), ...all.map((x) => x.body));
 }
 
 function paint(p: SitePanel): void {
@@ -103,7 +109,8 @@ function one(x: Row, p: SitePanel): void {
     setTimeout(() => { copy.textContent = W.copy; }, 1600);
   } }, W.copy);
   const n = (v: string, t: string) => h("div", {}, h("dt", {}, t), h("dd", {}, v));
-  root.replaceChildren(header(() => paint(p)), h("article", { class: "one" },
+  const before = [...root.childNodes], at = scrollY;
+  root.replaceChildren(header(() => { root.replaceChildren(...before); scrollTo(0, at); }), h("article", { class: "one" },
     h("div", { class: "head" }, logo(x.id), h("div", {}, h("h1", { translate: "no" }, x.name), why(whole))),
     h("dl", { class: "nums" }, n(compact(x.users), W.usersOf), whole.created ? n(whole.created.slice(0, 7), W.created) : n("–", W.created), whole.updated ? n(whole.updated.slice(0, 7), W.updated) : n("–", W.updated)),
     whole.gone ? null : h("h2", {}, W.complaints),

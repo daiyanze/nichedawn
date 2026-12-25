@@ -8,6 +8,6 @@ import type { Item } from "./types";
 export function fates(terms: string[], known: Map<string, Item>, listed: (id: string) => boolean, now: number): Fates {
   const names = [...known.values()].map((x): [string, string] => [x.id, toks(x.name).join(" ")]);
   const tried = (id: string): Tried => { const x = known.get(id)!; return { users: x.users, created: x.created, gone: !listed(id) }; };
-  const { old, oldFew, oldSome } = fateOf(names.map(([id]) => tried(id)), now);
-  return { store: { old, oldFew, oldSome }, terms: Object.fromEntries(terms.map((t) => [t, fateOf(matchTerm(t, names).ids.map(tried), now)])) };
+  const { gone: _, ...store } = fateOf(names.map(([id]) => tried(id)), now);
+  return { store, terms: Object.fromEntries(terms.map((t) => [t, fateOf(matchTerm(t, names).ids.map(tried), now)])) };
 }

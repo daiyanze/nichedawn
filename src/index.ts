@@ -373,7 +373,7 @@ async function check(raw: string, env: Env, origin: string, ctx?: ExecutionConte
   const term = cleanTerm(raw);
   const index = await json<{ day: string; shards: number; store?: StoreFate }>(env, origin, "/data/names/index.json", { day: "", shards: 0 });
   // one answer per term and name list: the store is asked once a day at most. `v` goes up when the answer has new parts
-  const key = new Request(`${origin}/api/check?term=${encodeURIComponent(term)}&day=${index.day}&live=${env.LIVE_CHECK ?? "on"}&v=2`);
+  const key = new Request(`${origin}/api/check?term=${encodeURIComponent(term)}&day=${index.day}&live=${env.LIVE_CHECK ?? "on"}&v=3`);
   const hit = await caches.default.match(key);
   if (hit) return hit.json();
   const cooling = !!(await caches.default.match(busyKey(origin))), spent = !cooling && env.LIVE_CHECK !== "off" && (await liveSpent(env));

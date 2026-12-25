@@ -31,7 +31,7 @@ Under the brief, a chart shows each day the scan checked the term. Switch what i
 <!--on term-->
 ## How earlier ones did
 
-What became of the extensions that already have the term in their name. The upper bar splits the ones out for a year or more by the users they have today, and the lower bar does the same for the whole store, where most extensions stay small too. Newer ones and the ones that left the store are counted below the bars, not in them. With fewer than {{fateEnough}} extensions out for a year there are no bars: it says that it is too few or too early to tell, and shows a dot for each extension.
+What became of the extensions that already have the term in their name. The upper bar splits the ones out for a year or more by the users they have today, and the lower bar does the same for the whole store, where most extensions stay small too. Newer ones and the ones that left the store are counted below the bars, not in them. With fewer than {{fateEnough}} extensions out for a year it says that it is too few or too early to tell, and both bars count every extension in the store today, new ones too.
 
 Extensions that left the store before {{fateFrom}} are not known, so the real record is probably worse than what you see.
 <!--/on-->

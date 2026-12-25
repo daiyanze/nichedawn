@@ -20,7 +20,7 @@ test("each extension is in one group; no count is under 100, no launch date is n
 });
 
 const f = (x: Partial<Fate>): Fate => ({ few: 0, some: 0, many: 0, gone: 0, old: 0, oldFew: 0, oldSome: 0, ...x });
-const STORE = { old: 192_682, oldFew: 127_452, oldSome: 38_493 };
+const STORE = { few: 325_140, some: 54_618, many: 30_014, old: 192_682, oldFew: 127_452, oldSome: 38_493 };
 
 test("nothing is concluded from too few extensions, or ones too young", () => {
   expect(fateSays(f({}))).toBe("No extension has this term in its name yet");
@@ -55,7 +55,7 @@ const want = f({ few: 1, many: 1, gone: 1, old: 1, oldFew: 1 });
 test("the build counts names with every word, plurals too, and the store beside them", () => {
   const all = fates(["tab export", "nothing"], known, (i) => snap.has(i), NOW);
   expect(all.terms).toEqual({ "tab export": want, nothing: f({}) });
-  expect(all.store).toEqual({ old: 2, oldFew: 2, oldSome: 0 });
+  expect(all.store).toEqual({ few: 2, some: 0, many: 1, old: 2, oldFew: 2, oldSome: 0 });
 });
 
 test("the instant check counts the same from the name list, without judging by those readings", async () => {

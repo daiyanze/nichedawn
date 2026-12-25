@@ -25,7 +25,7 @@ export interface Fate {
   oldSome: number;
 }
 /** The same figures for the whole store, to hold a term's against. */
-export type StoreFate = Pick<Fate, "old" | "oldFew" | "oldSome">;
+export type StoreFate = Omit<Fate, "gone">;
 
 export function fateOf(all: Iterable<Tried>, now: number): Fate {
   const f: Fate = { few: 0, some: 0, many: 0, gone: 0, old: 0, oldFew: 0, oldSome: 0 };

@@ -78,7 +78,7 @@ const PHRASES: Record<string, string> = {
   "extensions read": "个插件已读", "new today": "今天新上架",
   "Every call is kept": "每个判定都留着", "The rules are open": "规则是公开的",
   'The <a href="/record">Track record</a> page shows how past calls turned out': '<a href="/record">战绩</a>页能看到过去的判定后来怎么样',
-  "Every tile is an extension, orange ones are taking off": "每块方块是一个插件，橙色的正在起量", "keywords checked": "个关键词已查", "Open source, free to start": "开源，可以免费开始用", "Reports": "报告",
+  "Block ads": "拦广告", "Screenshots": "截图", "Tabs": "标签页", "Passwords": "密码", "Video": "视频", "Translate": "翻译", "Writing": "写作", "Timers": "计时", "Volume": "音量", "Dark mode": "深色模式", "Prices": "比价", "Developer tools": "开发者工具", "Bookmarks": "书签", "Switch to the dark theme": "切换到深色主题", "Switch to the light theme": "切换到浅色主题", "Every tile is something extensions do, the orange one is taking off": "每块方块是插件的一种用途，橙色的那块正在起量", "keywords checked": "个关键词已查", "Open source, free to start": "开源，可以免费开始用", "Reports": "报告",
   "Nichedawn checks the whole Chrome Web Store for changes every day and shows which new extensions are gaining users, which keywords just appeared, and which old needs were left open. Open source, free to start.":
     "Nichedawn 每天查看整个 Chrome 应用商店有什么变化，告诉你哪些新插件在涨用户、哪些关键词刚出现、哪些老需求没人管了。开源，可以免费开始用。",
   "New extensions gaining users, new keywords with a call on each, and old needs left open. Read from the store every day.": "在涨用户的新插件、每个都有判定的新关键词，以及没人管的老需求。每天从商店读取。",

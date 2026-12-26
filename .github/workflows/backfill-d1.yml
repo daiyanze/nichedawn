@@ -1,13 +1,8 @@
 name: backfill-d1
 # By hand: copy the one-time backfill (backfill/items-<a..p>.csv in the data repository) into D1's items and users.
 # A row is replaced only by a newer reading, so running it again is safe.
-# With a day: that day of the data repository instead, for a scan whose "Save to D1" failed (without what only that run had: details.jsonl).
 on:
   workflow_dispatch:
-    inputs:
-      day:
-        description: "a day to copy again, as 2026-12-26 (empty: the one-time backfill)"
-        required: false
 concurrency: scan
 jobs:
   import:
@@ -26,14 +21,5 @@ jobs:
           path: data
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - name: Copy one day into D1
-        if: inputs.day != ''
-        env:
-          DAY: ${{ inputs.day }}
-        run: |
-          [[ "$DAY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && -f "data/runs/$DAY/day.json" ]] || { echo "::error::no such day in the data repository"; exit 1; }
-          bun run removed data
-          bun run d1 data --day "$DAY"
       - name: Copy the backfill into D1
-        if: inputs.day == ''
         run: bun run backfill:import --from-data data

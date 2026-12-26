@@ -9,6 +9,7 @@ How the site is run: the daily jobs, settings, secrets, staging, releases, and w
 | 06:00 | `bun run scan` checks the sentinels, waits for the store's new sitemap (up to an hour), runs the whole scan, then the rolling re-read; done around 07:05 | GitHub Actions, [`scan.yml`](../.github/workflows/scan.yml) |
 | right after | results committed to the private data repository | `daiyanze/nichedawn-data` |
 | right after | the same day written to Cloudflare D1 | database `nichedawn` |
+| after the scan, 08:50 and 12:30 | days that D1 lacks and the data repository has are copied again; nothing happens when none is missing | GitHub Actions, [`fill.yml`](../.github/workflows/fill.yml) |
 | 07:30 | every Firefox add-on read from Mozilla's API and compared with the scan's terms | GitHub Actions, [`firefox.yml`](../.github/workflows/firefox.yml) |
 | 08:00 | extra data taken in (if any), pages rebuilt and deployed | Worker `nichedawn`, [`deploy.yml`](../.github/workflows/deploy.yml) |
 | 09:30 | the Worker checks that today's results are in D1, and sends the day's alerts | cron trigger, [`src/watch.ts`](../src/watch.ts), [`src/digest.ts`](../src/digest.ts) |
@@ -24,6 +25,8 @@ The parser finds its fields by their place in the store's data, so a store redes
 - **The day.** After the results are written, `runs/<day>/health.json` lists the problems: nothing new (the store's sitemap was still the previous day's), more than 10% of the pages of one kind failed, the sitemap grew more than 5% in one step, or the store refused the re-read. The results are kept, and the last step of `scan.yml` (`bun run health`) fails the run.
 
 A failed run is the alarm: GitHub e-mails the repository owner. Two more checks catch a scan that never ran: the daily deploy fails when today's results are missing, and the Worker's cron trigger looks for today in D1 and posts to Slack or by e-mail (the same secrets as the alerts; without them it only writes to the Worker's log).
+
+**When a day does not reach D1.** The import is tried up to four times when the reason can pass (D1 busy with another import, the network). Then [`fill.yml`](../.github/workflows/fill.yml) (`bun run fill`) looks for the days of the last week that are in the data repository and not in D1, and copies them, the oldest first, then every later day again, because D1 keeps a count only when it differs from the one before. A reason that would not change, such as a statement D1 refuses, is not tried again at once: the run fails, GitHub e-mails the owner, and the 09:30 check says what the scan stopped with; the day is copied by itself once the fix is on `main`. The pages read that day (permissions, versions, ratings) are too much for the data repository, so the scan puts them in the backup bucket first (`details/<day>.jsonl.gz`). A day can be copied twice without repeating anything. To copy one again by hand, start the workflow with that day.
 
 ## Backups
 

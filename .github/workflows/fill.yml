@@ -1,0 +1,52 @@
+name: fill
+# Copies into D1 the days of the last week that it lacks and the data repository has: after each scan, twice more in case D1 was the trouble, and by hand.
+# It does nothing when no day is missing. A day that can't be copied fails the run, and GitHub e-mails the owner.
+on:
+  workflow_run:
+    workflows: [scan]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "50 23 * * *" # 08:50 JST, before the Worker looks for today (09:30)
+    - cron: "30 3 * * *" # 12:30 JST
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "a day to copy again, as 2026-12-26 (empty: the days that are missing)"
+        required: false
+concurrency: scan
+permissions:
+  contents: read
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATA_REPO: ${{ vars.DATA_REPO || 'daiyanze/nichedawn-data' }}
+      BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET || 'nichedawn-backup' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Which days are missing
+        id: check
+        if: inputs.day == '' && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: bun run fill --check
+      - uses: actions/checkout@v4
+        if: inputs.day != '' || steps.check.outputs.days != ''
+        with:
+          repository: ${{ env.DATA_REPO }}
+          token: ${{ secrets.DATA_REPO_TOKEN }}
+          path: data
+      - name: Copy them
+        if: inputs.day != '' || steps.check.outputs.days != ''
+        env:
+          DAYS: ${{ inputs.day || steps.check.outputs.days }}
+        run: |
+          bun run removed data
+          bun run fill data --days "$DAYS"
+      - name: Count the extensions of each website
+        if: inputs.day != '' || steps.check.outputs.days != ''
+        run: bun run sites

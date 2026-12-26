@@ -19,6 +19,7 @@
     "health": "bun run scripts/health.ts",
     "extra": "bun run scripts/extra.ts",
     "d1": "bun run scripts/d1.ts",
+    "fill": "bun run scripts/fill.ts",
     "accounts": "bun run scripts/accounts.ts",
     "removed": "bun run scripts/removed.ts",
     "followed": "bun run scripts/followed.ts",

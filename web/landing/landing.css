@@ -38,19 +38,11 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 :root:not([data-theme="dark"]) .lpsun{opacity:.82}
 .lpdawn figcaption{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin-top:16px;font-size:13px;line-height:1.4;color:var(--text-secondary)}
 .lpdawn figcaption a{color:var(--text-primary);text-decoration:none;white-space:nowrap}.lpdawn figcaption a:hover{text-decoration:underline}
-.lpsparks text{font-size:15px;fill:currentColor}.lpsparks .nm{font-weight:500}.lpsparks .us{fill:var(--text-secondary);font-size:13px;font-variant-numeric:tabular-nums}
-.lpsparks a:is(:hover,:focus-visible) .nm{text-decoration:underline}
 .lpsun{animation:lp-rise .7s cubic-bezier(.2,.8,.2,1) both}
 .lpsun .tw{animation:lp-tw var(--d) ease-in-out var(--o) infinite alternate}
-.lpsparks a{animation:lp-pop .3s ease-out both;animation-delay:calc(.5s + var(--i)*70ms)}
-.lpsparks a>g>rect{animation:lp-bob var(--d) ease-in-out calc(var(--i)*-.9s) infinite alternate}
-.lpsparks a:is(:hover,:focus-visible) rect{fill:#ffa45c}.lpsparks a:focus-visible{outline:none}.lpsparks a:focus-visible rect{stroke:currentColor;stroke-width:2}
-/* where the picture is cut to its middle the names would be too small: the tiles stay, and say their names when pointed at */
-@media (max-width:1000px){.lpsparks text{display:none}}
 @keyframes lp-rise{from{translate:0 48px;opacity:0}}
 @keyframes lp-tw{to{opacity:.25}}
 @keyframes lp-bob{from{translate:0 -3px}to{translate:0 4px}}
-@keyframes lp-pop{from{opacity:0}to{opacity:1}}
 
 /* ---- the latest scan in four numbers, large, with nothing around them */
 .lpstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 32px;padding-top:clamp(72px,9vw,128px)}
@@ -207,7 +199,7 @@ html[lang="zh-CN"] .lpprices>[lang="en"],html:not([lang="zh-CN"]) .lpprices>[lan
 @media (min-width:641px) and (max-width:900px){.prcols[style*="3"]{grid-template-columns:minmax(0,1fr)}.prcols[style*="3"] .prcol:not(:last-child){margin-bottom:12px}}
 @media (max-width:760px){.lpprices{scroll-margin-top:12px}}
 
-@media (prefers-reduced-motion:reduce){.lpsun,.lpsun .tw,.lpsparks a,.lpsparks a>g>rect,.footart .peek{animation:none}}
+@media (prefers-reduced-motion:reduce){.lpsun,.lpsun .tw,.lplead,.footart .peek{animation:none}}
 :is(.lp a,.lp button,.lp input):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* ---- the footer in columns: the brand, then the pages by group, then the small print */
@@ -282,7 +274,7 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
    four numbers stand on the dark of it */
 .lpdusk{padding-bottom:clamp(64px,8vw,112px);overflow:clip}
 .lpdusk .lpsky{border-bottom:0}
-.lpdusk .lpdawn{margin-top:0;pointer-events:none}.lpdusk .lpsparks a{pointer-events:auto}
+.lpdusk .lpdawn{margin-top:0;pointer-events:none}
 .lpdusk .lpdawn svg{height:max(300px,44.45vw)}
 .lpdusk .lpsun{animation:none}
 .lpdusk .lpdawn figcaption{position:relative;z-index:1;margin-top:clamp(-150px,-9vw,-40px);justify-content:center;gap:4px 24px}
@@ -291,7 +283,7 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 /* day and night: the light theme is the day side, with the sun and clouds; the dark one the night side, with the moon and stars */
 :root:not([data-theme="dark"]) .lpnite,:root[data-theme="dark"] .lpday{display:none}
 .lpclouds{opacity:.1}
-:root:not([data-theme="dark"]) .lpdusk .lpsun{opacity:.78}
+
 /* the bar and the footer reach both edges of the window, so nothing scrolls past beside them */
 .lptop::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:calc(50% - 50vw);width:100vw;background:inherit;box-shadow:0 1px 0 var(--line)}
 .lptop{box-shadow:none}
@@ -303,5 +295,31 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
    Still, under reduced motion, every tile shows its full shade */
 .lpdusk .lpsun rect{animation:lp-wave 10s ease-in-out infinite}
 .lpdusk .lpsun rect.tw{animation:lp-tw var(--d) ease-in-out var(--o) infinite alternate}
-@keyframes lp-wave{0%,55%,100%{opacity:.42}78%{opacity:1}}
+@keyframes lp-wave{0%,55%,100%{opacity:.6}78%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.lpdusk .lpsun rect,.lpdusk .lpsun rect.tw{animation:none}}
+/* the caption sits under the picture now that the world is drawn in large tiles, and it no longer lies over the tiles */
+.lpdusk .lpdawn figcaption{margin-top:12px;pointer-events:auto}
+/* the orange tile bobs slowly over the place it left */
+.lplead{animation:lp-bob 4s ease-in-out infinite alternate}
+/* the picture answers: a tile lights when pointed at, tapped or reached with the keys; the sun and the moon change
+   the theme; the empty place opens a box to check an idea */
+.lpdusk .lpdawn{position:relative}
+.lpuse,.lpsw,.lpslot.can{pointer-events:auto;cursor:pointer;outline:none}
+.lpuse .lift{transition:translate .18s ease-out}
+.lpdusk .lpuse:is(:hover,:focus-visible,.on) .lift{translate:0 -10px}
+.lpdusk .lpuse:is(:hover,:focus-visible,.on) rect{fill:#ff7a1a;fill-opacity:1;opacity:1;animation:none}
+.lpdusk .lpuse:is(:hover,:focus-visible,.on) .lift>g{stroke:#1a0d00;opacity:1}
+.lpuse:focus-visible rect,.lpslot.can:focus-visible rect{stroke:currentColor;stroke-width:3;stroke-opacity:1;stroke-dasharray:none}
+.lpsw circle{stroke:currentColor;stroke-width:1.5;stroke-opacity:0;transition:stroke-opacity .15s}
+.lpsw:hover circle{stroke-opacity:.25}.lpsw:focus-visible circle{stroke-opacity:1;stroke-width:2}
+.lpslot .lpslotic{display:none}.lpslot.can .lpslotic{display:block}
+.lpslot.can:hover rect{stroke-opacity:1}.lpslot.can:hover .lpslotic>g{opacity:1}
+.lpidea{position:absolute;left:50%;z-index:2;display:flex;gap:8px;width:min(380px,calc(100% - 32px));padding:8px;border-radius:14px;background:var(--surface-1);box-shadow:0 0 0 1px var(--line),0 12px 32px rgb(0 0 0/.18);translate:-50% -50%;pointer-events:auto}
+.lpidea[hidden]{display:none}
+.lpidea input{flex:1;min-width:0;min-height:44px;background:var(--surface-2);box-shadow:0 0 0 1px var(--line)}
+.lpidea button{min-height:44px;padding:0 18px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.lpuse .lift{transition:none}.lpdusk .lpuse:is(:hover,:focus-visible,.on) .lift{translate:none}}
+/* the lit tile's name, beside the large tile so it is read without scrolling */
+.lpdusk .lpname{font-size:26px;font-weight:600;fill:currentColor}
+.lpdusk .lpname.ln{display:none;font-size:32px}
+@media (max-width:1000px){.lpdusk .lpname.lw{display:none}.lpdusk .lpname.ln{display:block}}

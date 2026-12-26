@@ -162,14 +162,16 @@ describe("who sees none", () => {
     const land = (hides: SponsorPlan[] | null) => landingPrices("<!--pricing-->", "zh", offer, rules, { days: 7, pay: true }, hides);
     const cells = (t: string) => [...t.matchAll(/<li><span>(?:Sponsors on the site|网站上的赞助)<\/span><b>([^<]*)/g)].map((m) => m[1]);
     for (const t of [page(null), page(null, 7, true), page([]), land(null)]) expect(t).not.toMatch(/[Ss]ponsor|赞助|ADS/);
-    expect(cells(page(["day", "month", "year"]))).toEqual(["Shown", "Hidden", "Hidden", "Hidden"]);
+    expect(cells(page(["day", "month", "year"]))).toEqual(["Shown", "Hidden", "Hidden"]);
     expect(page(["day", "month", "year"])).toContain("<tr><td>Sponsors on the site</td><td>Shown</td><td>Hidden</td></tr>");
     expect(page(["day", "month", "year"])).toContain("Sponsors stay on the site.");
     expect(page(["year"])).toContain("<td>Hidden with Pro for 1 year</td>");
     expect(page(["trial"])).toContain("Sponsors are hidden during it.");
     // with no trial given it counts for nothing
     expect(page(["trial"], null)).not.toMatch(/sponsor/i);
-    expect(cells(land(["trial", "year"]))).toEqual(["不显示", "显示", "显示", "不显示"]);
+    expect(cells(land(["trial", "day"]))).toEqual(["不显示", "不显示", "显示"]);
+    // where the month and the year differ, each says its own
+    expect(land(["year"])).toContain('<span>网站上的赞助</span><b class="prturn"><span class="pr-month">显示</span><span class="pr-year">不显示</span></b>');
   });
 });
 

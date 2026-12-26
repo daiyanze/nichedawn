@@ -38,7 +38,7 @@ export default async function proPage() {
     </span></div>
     <p class="adlimnote">{hint}</p>
   </>;
-  /** Whether one length is sold, beside its price: the pricing table has a column for each that is. */
+  /** Whether one length is sold, beside its price: the pricing table has a place for each that is. */
   const Sold = ({ plan, name, of, turn }: { plan: ProSold; name: string; of: () => ProPrices; turn: (off: ProSold[] | undefined) => void }) => (
     <td><label class="mlpick"><input type="checkbox" aria-label={`Sell ${name}`} checked={() => !of().off?.includes(plan)} onChange={(e: Event) => {
       const on = (e.target as HTMLInputElement).checked, off = (["credits", "day", "month", "year"] as const).filter((p) => (p === plan ? !on : !!of().off?.includes(p)));

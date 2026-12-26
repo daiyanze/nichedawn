@@ -211,7 +211,47 @@ function heroDraft(which: string, rising: Today["rising"], n: Record<string, str
       out += place(404, 506, 2.5, false, point(brown, { tilt: -4, x: 1.6 })) + place(626, 476, 2.0, false, sit(cream, { tilt: -7, x: 1.2 })) + place(700, 474, 3.0, true, stand(orange, { tilt: 3, x: 1.4 }));
     }
   }
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice" role="img" aria-label="Draft"><g transform="translate(0 ${+which > 3 ? -56 : 0})">${out}</g></svg>`;
+  if (which === "J" || which === "K" || which === "L") {
+    // large tiles that say what an extension is for, one orange lead (Grant, 26 December: the point must stand out, tiles should show what extensions do)
+    const ICON: Record<string, string> = {
+      shield: `<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/>`, shot: `<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>`, tabs: `<path d="M3 8h18v11H3zM3 8V5h7l2 3"/>`,
+      key: `<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>`, moon: `<path d="M19 14A8 8 0 1 1 10 5a6 6 0 0 0 9 9z"/>`, down: `<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>`,
+      find: `<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>`, pen: `<path d="M4 20l1-5L16 4l4 4L9 19z"/>`, clock: `<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>`,
+      tag: `<path d="M3 12V4h8l10 10-8 8z"/><circle cx="8" cy="8" r="1.2"/>`, play: `<path d="M7 4l13 8-13 8z"/>`, lang: `<path d="M4 6h9M8.5 4v2M11 6c-1 4-3.5 6.5-7 8M6 9c1 2.5 3 4 6 5M13 20l4-10 4 10M14.5 17h5"/>`,
+      sound: `<path d="M4 10v4h4l5 4V6L8 10zM17 9a4 4 0 0 1 0 6"/>`, mail: `<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>`, up: `<path d="M4 17l6-6 4 4 6-8M15 7h5v5"/>`,
+    };
+    const WORD: Record<string, string> = { shield: "拦广告", shot: "截图", tabs: "整理标签页", key: "密码", moon: "深色模式", down: "下载", find: "搜索", pen: "写作", clock: "计时", tag: "比价", play: "视频", lang: "翻译", sound: "音量", mail: "邮件" };
+    const kinds = Object.keys(WORD);
+    const tile = (x: number, y: number, size: number, rot: number, kind: string, tone: number | "hot", word = false) => {
+      const hot = tone === "hot", dark = !hot && tone > 0.5, ink = hot ? "#1a0d00" : dark ? "var(--surface-1)" : "currentColor", k = (size * (word ? 0.36 : 0.46)) / 24;
+      return `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="${-size / 2}" y="${-size / 2}" width="${size}" height="${size}" rx="${r1(size * 0.22)}" fill="${hot ? "#ff7a1a" : "currentColor"}" ${hot ? "" : `opacity="${tone}"`}/>` +
+        `<g transform="translate(${r1(-12 * k)} ${r1(-12 * k - (word ? size * 0.1 : 0))}) scale(${r1(k)})" fill="none" stroke="${ink}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ${hot || dark ? "" : 'opacity=".75"'}>${ICON[kind]}</g>` +
+        (word ? `<text y="${r1(size * 0.34)}" text-anchor="middle" style="font-size:${r1(size * 0.115)}px;font-weight:500;fill:${ink}" ${hot || dark ? "" : 'opacity=".75"'}>${esc(hot ? "正在起量" : WORD[kind])}</text>` : "") + `</g>`;
+    };
+    const tones = [0.08, 0.14, 0.92, 0.1, 0.2, 0.08, 0.14, 0.92, 0.1, 0.16, 0.08, 0.2, 0.12, 0.92];
+    const lead = rising[0];
+    const label = (x: number, y: number) => t(x, y, 22, 600, short(lead.name, 22)) + t(x, y + 26, 16, 400, num(lead.users) + " 用户，正在起量", 'opacity=".6"');
+    out = "";
+    if (which === "J") {
+      // a row of uses on the ground, one has lifted out of its place
+      const size = 116, gap = 132, base = 540 - size / 2;
+      for (let i = -1; i < 12; i++) { const x = 60 + i * gap; if (i === 5) { out += `<rect x="${x - size / 2}" y="${base - size / 2}" width="${size}" height="${size}" rx="${r1(size * 0.22)}" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1.5" stroke-dasharray="5 7"/>`; continue; } out += tile(x, base, size, 0, kinds[(i + 14) % 14], tones[(i + 14) % 14]); }
+      out += `<path d="M720 ${base - 70}V330" stroke="currentColor" stroke-opacity=".4" stroke-width="1.5" stroke-dasharray="2 8" stroke-linecap="round"/>` + tile(720, 200, 200, -7, "up", "hot") + label(850, 190);
+      out += `<path d="M0 541H${W}" stroke="currentColor" stroke-width="2"/>` + place(520, 540 - size, 1.5, false, point(brown, { tilt: -4, x: 1.6 })) + place(862, 540 - size, 1.9, true, stand(orange, { tilt: 3, x: 1.4 })) + place(410, 540 - size, 1.2, false, sit(cream, { tilt: -7, x: 1.2 })) + sky(1090, 80);
+    } else if (which === "K") {
+      // the planet kept, but made of few large tiles that each say a use; the lead floats above it
+      const cx = 720, cy = 1700, n = [0, 1, 2];
+      for (const ring of n) { const R = 1290 - ring * 124, size = 108, step = (size + 14) / R; for (let i = -9; i <= 9; i++) { const ang = (i + (ring % 2) / 2) * step, x = r1(cx + R * Math.sin(ang)), y = r1(cy - R * Math.cos(ang)); const j = (i + 9 + ring * 5) % 14; if (ring === 0 && i === 0) continue; out += tile(x, y, size, r1((ang * 180) / Math.PI), kinds[j], ring ? r1(tones[j] > 0.5 ? 0.3 / ring : tones[j] / (ring + 0.4)) : tones[j]); } }
+      out += tile(720, 210, 190, 6, "up", "hot") + label(846, 200) + `<path d="M720 322V352" stroke="currentColor" stroke-opacity=".4" stroke-width="1.5" stroke-dasharray="2 8" stroke-linecap="round"/>`;
+      out += place(560, 366, 1.5, false, point(brown, { tilt: -4, x: 1.6 })) + place(826, 364, 1.9, true, stand(orange, { tilt: 3, x: 1.4 })) + place(470, 374, 1.2, false, sit(cream, { tilt: -7, x: 1.2 })) + sky(1090, 80);
+    } else {
+      // a wall of uses with their names, read like a shelf of tools; the lead is the one in colour
+      const size = 150, gap = 168;
+      for (let row = 0; row < 2; row++) for (let i = -1; i < 10; i++) { const x = 48 + i * gap + row * 84, y = 250 + row * gap, j = (i + 1 + row * 6) % 14; if (row === 0 && i === 4) { out += tile(x, y - 26, size + 34, -5, "up", "hot", true); continue; } out += tile(x, y, size, 0, kinds[j], tones[(j + row * 3) % 14], true); }
+      out += label(48 + 4 * gap - 92, 96) + place(48 + 2 * gap - 50, 250 - size / 2, 1.6, false, point(brown, { tilt: -4, x: 1.6 })) + place(48 + 6 * gap - 40, 250 - size / 2, 2.0, true, stand(orange, { tilt: 3, x: 1.4 })) + sky(1100, 100);
+    }
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice" role="img" aria-label="Draft"><g transform="translate(0 ${+which > 3 || which > "9" ? -56 : 0})">${out}</g></svg>`;
 }
 
 /** Seconds for the light to cross the world once; landing.css has the same number. */

@@ -71,50 +71,58 @@ export function lookoutsSvg(): string {
 }
 
 /**
- * The hero's picture: a sun rising over the horizon, built of small tiles, an extension each, with the extensions
- * taking off today floating above it in the accent (each named, and a link to its page), an acacia far off on the
- * horizon, and three meerkats watching. It is as wide as the window: the drawing ends at the ground, and the page
- * draws the horizon on under it from edge to edge. A narrow window sees the middle of it, the sun and the three.
- * It is drawn in the page's own text colour on the page's own background. A third of the tiles twinkle and the
- * floating ones bob, each at its own pace. The shades and paces come from a fixed sequence, so the same build
- * draws the same picture.
+ * The hero's picture: the store as a world. A planet built of small tiles, an extension each, so large that only the
+ * top of it fits in the window; day breaks along its edge, so the tiles are brightest there and fade into the dark
+ * below. The extensions taking off today have left the ground and float above it in the accent (each named, and a
+ * link to its page). Three meerkats stand on the edge, small against it,; a few far tiles are stars.
+ * It is as wide as the window, and a narrow window sees the middle of it. A third of the tiles twinkle and the
+ * floating ones bob, each at its own pace. The shades and paces come from a fixed sequence, so the same build draws
+ * the same picture.
  */
 export function dawnSvg(rising: Today["rising"]): string {
   let seed = 97;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const W = 1440, cx = W / 2, gy = 420, cy = gy - 76, R = 236, step = 19, z = 15.5, glyphs = ["", `<circle r="3.1"/>`, `<rect x="-3.1" y="-1.3" width="6.2" height="2.6" rx=".9"/>`, `<path d="M-3.1 3.1L0-3.1l3.1 6.2z"/>`];
-  let tiles = "";
-  for (let y = gy - step / 2 - 2; y > cy - R - 8; y -= step) for (let x = cx - R + 4; x <= cx + R; x += step) {
-    const d = Math.hypot(x - cx, y - cy);
-    if (d > R) continue;
-    const op = r1(Math.min(1, 0.36 + 0.55 * rnd() * (1.6 - d / R))), g = glyphs[Math.floor(rnd() * 4)];
-    const tw = rnd() < 0.34 ? ` class="tw" style="--d:${r1(2.4 + rnd() * 3.6)}s;--o:${r1(-rnd() * 6)}s"` : "";
-    tiles += `<g transform="translate(${r1(x)} ${r1(y)})"><g${tw}><rect x="${-z / 2}" y="${-z / 2}" width="${z}" height="${z}" rx="3.4" opacity="${op}"/>${g ? `<g class="gl">${g}</g>` : ""}</g></g>`;
+  const W = 1440, H = 640, cx = W / 2, cy = 1500, R = 1360, pitch = 25;
+  /** The ground under x: how high the edge is there, and how far it leans. */
+  const edge = (x: number) => ({ y: cy - Math.sqrt(R * R - (x - cx) ** 2), lean: (Math.asin((x - cx) / R) * 180) / Math.PI });
+  let tiles = "", depth = 0;
+  for (let ring = 0; ring < 17; ring++) {
+    // near the edge the rings are seen from the side, so they are thin and close together
+    const flat = Math.min(1, 0.34 + ring * 0.085), tall = r1(17 * flat), r = R - depth - tall / 2 - 1.5;
+    depth += tall + 5 * flat + 1.5;
+    const step = pitch / r, from = -Math.asin(Math.min(1, (cx + 24) / r)), n = Math.ceil((-2 * from) / step);
+    for (let i = 0; i <= n; i++) {
+      const a = from + i * step + (ring % 2 ? step / 2 : 0), x = cx + r * Math.sin(a), y = cy - r * Math.cos(a);
+      const roll = rnd(), blink = rnd(), pace = rnd(), start = rnd();
+      if (y > H + 12 || x < -16 || x > W + 16) continue;
+      // day comes over the edge from the middle of the picture: bright there, dark below and far to the sides
+      const light = Math.exp(-(R - r) / 150) * Math.exp(-((x - cx) ** 2) / (2 * 560 ** 2));
+      const fade = Math.max(0, Math.min(1, (H - 24 - y) / 240));
+      const op = r1(fade * Math.min(1, (0.05 + 0.1 * roll) * Math.max(0, 1 - (R - r) / 340) + light * (0.45 + 0.55 * roll)) * 100) / 100;
+      if (op * fade < 0.02) continue;
+      const tw = blink < 0.3 && op > 0.2 ? ` class="tw" style="--d:${r1(2.4 + pace * 3.6)}s;--o:${r1(-start * 6)}s"` : "";
+      tiles += `<rect${tw} x="-9" y="${r1(-tall / 2)}" width="18" height="${tall}" rx="${r1(Math.min(3.6, tall / 2.6))}" opacity="${op}" transform="translate(${r1(x)} ${r1(y)}) rotate(${r1((a * 180) / Math.PI)})"/>`;
+    }
   }
-  const spots: [number, number, number][] = [[-104, -8, -12], [10, -30, 8], [124, -4, 20], [-214, 78, -20], [222, 86, 14]];
-  // each floating tile carries its extension's name and users, set on the side away from the sun
+  let stars = "";
+  for (let i = 0; i < 70; i++) {
+    const x = r1(rnd() * W), y = r1(rnd() * 330), z = r1(2 + rnd() * 3.4), o = r1((0.12 + rnd() * 0.4) * 100) / 100;
+    if (y > edge(x).y - 26) continue;
+    stars += `<rect x="${x}" y="${y}" width="${z}" height="${z}" rx="${r1(z * 0.22)}" opacity="${o}"/>`;
+  }
+  // where each floating tile is: across the picture, how high above the ground, and how it is turned
+  const spots: [number, number, number][] = [[452, 62, -12], [700, 76, 8], [236, 60, -20], [1150, 84, 16], [1330, 52, 14]];
   const short = (s: string) => (s.length > 18 ? s.slice(0, 17).trimEnd() + "…" : s);
   const sparks = rising.slice(0, LANDING_SPARKS).map((x, i) => {
-    const [dx, dy, rot] = spots[i], sx = cx + dx, sy = cy - R + dy, side = dx < -40 ? -1 : dx > 40 ? 1 : 0;
-    const tx = sx + side * 18, ty = side ? sy - 2 : sy - 32, anchor = side < 0 ? "end" : side > 0 ? "start" : "middle";
-    return `<a href="/app/item?id=${esc(x.id)}" style="--i:${i};--d:${r1(3 + rnd() * 2)}s"><title>${esc(x.name)}, ${num(x.users)} users</title><g transform="translate(${sx} ${sy}) rotate(${rot})"><rect x="-10" y="-10" width="20" height="20" rx="4.4" fill="#ff7a1a"/></g>` +
-      `<text x="${tx}" y="${ty}" text-anchor="${anchor}"><tspan class="nm" translate="no">${esc(short(x.name))}</tspan><tspan class="us" x="${tx}" dy="16">${num(x.users)} users</tspan></text></a>`;
+    const [sx, up, rot] = spots[i], sy = r1(edge(sx).y - up), far = sx > 1200, tx = far ? sx - 22 : sx + 22;
+    return `<a href="/app/item?id=${esc(x.id)}" style="--i:${i};--d:${r1(3 + rnd() * 2)}s"><title>${esc(x.name)}, ${num(x.users)} users</title><g transform="translate(${sx} ${sy}) rotate(${rot})"><rect x="-11" y="-11" width="22" height="22" rx="4.8" fill="#ff7a1a"/></g>` +
+      `<text x="${tx}" y="${r1(sy - 1)}"${far ? ' text-anchor="end"' : ""}><tspan class="nm" translate="no">${esc(short(x.name))}</tspan><tspan class="us" x="${tx}" dy="16">${num(x.users)} users</tspan></text></a>`;
   }).join("");
-  // two left of the sun, the small one with a tile it found; the tall one right of it
-  const cats = place(cx - R - 34, gy, 3.3, false, point(brown, { tilt: -4, x: 1.6 })) + place(cx - R - 124, gy, 2.7, false, sit(cream, { tilt: -7, x: 1.2 })) + place(cx + R + 96, gy, 4.1, true, stand(orange, { tilt: 3, x: 1.4 }));
-  // an acacia far off on the horizon, its crown made of the same tiles
-  const tx0 = 1262, crown = [[-27, 0], [-18, 0], [-9, 0], [0, 0], [9, 0], [18, 0], [27, 0], [-13.5, -9], [-4.5, -9], [4.5, -9], [13.5, -9], [36, 0]]
-    .map(([ax, ay]) => `<rect x="${ax - 3.5}" y="${-62 + ay - 3.5}" width="7" height="7" rx="1.6" opacity="${r1(0.35 + rnd() * 0.45)}"/>`).join("");
-  const tree = `<g class="lptree" transform="translate(${tx0} ${gy}) scale(1.5)"><path d="M0 0V-40M0 -30L-20 -54M0 -38L22 -55M0 -40V-56" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-opacity=".6"/><g fill="currentColor">${crown}</g></g>`;
-  let grass = "";
-  for (let i = 0; i < 110; i++) {
-    const x = r1(6 + rnd() * (W - 12)), h = r1(5 + rnd() * 11), lean = r1((rnd() - 0.5) * 6);
-    if ((x > cx - R - 200 && x < cx + R + 170) || Math.abs(x - tx0) < 12) continue;
-    grass += `<path d="M${x} ${gy}l${lean} ${-h}"/>`;
-  }
-  return `<svg viewBox="0 0 ${W} ${gy}" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A sun built of small tiles rises over the horizon while three meerkats watch">` +
-    `<g class="lpsun">${tiles}</g><g class="lpsparks">${sparks}</g>${tree}` +
-    `<g stroke="currentColor" stroke-opacity=".45" stroke-width="1.3">${grass}</g>${cats}</svg>`;
+  // the three stand on the edge, each upright on its own patch of ground: small, so the world is large
+  const on = (x: number, k: number, flip: boolean, figure: string) => { const g = edge(x); return `<g transform="translate(${x} ${r1(g.y + 1)}) rotate(${r1(g.lean)})">${place(0, 0, k, flip, figure)}</g>`; };
+  const cats = on(1004, 1.45, false, point(brown, { tilt: -4, x: 1.6 })) + on(962, 1.15, false, sit(cream, { tilt: -7, x: 1.2 })) + on(1062, 1.8, true, stand(orange, { tilt: 3, x: 1.4 }));
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice" role="img" aria-label="A world built of small tiles, so large that only its edge shows, with day breaking over it and three meerkats standing on it">` +
+    `<g class="lpstars" fill="currentColor">${stars}</g><g class="lpsun">${tiles}</g>${cats}<g class="lpsparks">${sparks}</g></svg>`;
 }
 
 const CALL: Record<string, [string, string]> = { GO: ["Build now", "go"], WATCH: ["Watch", "watch"], SKIP: ["Skip", "dorm"] };

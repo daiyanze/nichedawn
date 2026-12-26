@@ -281,3 +281,14 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 .lpdusk{margin:0 calc(50% - 50vw);padding:0 max(24px,calc(50vw - 640px)) clamp(72px,9vw,128px);background:var(--surface-1);color:var(--text-primary)}
 .lpdusk .lpsky{margin:0 calc(-1*max(24px,calc(50vw - 640px)))}
 .lpdusk .lpsun{opacity:1}
+
+/* ---- version 5: the store as a world. The picture is the edge of a planet of tiles, as wide as the window; the
+   four numbers stand on the dark of it */
+.lpdusk{padding-bottom:clamp(64px,8vw,112px);overflow:clip}
+.lpdusk .lpsky{border-bottom:0}
+.lpdusk .lpdawn{margin-top:0;pointer-events:none}.lpdusk .lpsparks a{pointer-events:auto}
+.lpdusk .lpdawn svg{height:max(300px,44.45vw)}
+.lpdusk .lpsun{animation:none}
+.lpdusk .lpdawn figcaption{position:relative;z-index:1;margin-top:clamp(-150px,-9vw,-40px);justify-content:center;gap:4px 24px}
+.lpdusk .lpstats{position:relative;z-index:1;padding-top:clamp(32px,4vw,56px)}
+.lphero{position:relative;z-index:1}

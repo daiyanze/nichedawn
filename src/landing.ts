@@ -87,7 +87,25 @@ export function dawnSvg(rising: Today["rising"]): string {
   const edge = (x: number) => ({ y: cy - Math.sqrt(R * R - (x - cx) ** 2), lean: (Math.asin((x - cx) / R) * 180) / Math.PI });
   let tiles = "", depth = 0;
   const V = process.env.PLANET ?? "";
-  if (V === "G") {
+  if (V === "H" || V === "I") {
+    // larger tiles laid close, lit as the first drawing was: bright where day comes over the edge, each tile its own shade
+    const big = V === "I", P = big ? 62 : 44, T = big ? 50 : 36, rings = big ? 8 : 10;
+    for (let ring = 0; ring < rings; ring++) {
+      const flat = Math.min(1, 0.36 + ring * (big ? 0.15 : 0.11)), tall = r1(T * flat), r = R - depth - tall / 2 - 1;
+      depth += tall + 3;
+      const step = P / r, from = -Math.asin(Math.min(1, (cx + P) / r)), n = Math.ceil((-2 * from) / step);
+      for (let i = 0; i <= n; i++) {
+        const a = from + i * step + (ring % 2 ? step / 2 : 0), x = cx + r * Math.sin(a), y = cy - r * Math.cos(a);
+        const roll = rnd();
+        if (y > H + 30 || x < -P || x > W + P) continue;
+        const light = Math.exp(-(R - r) / 150) * Math.exp(-((x - cx) ** 2) / (2 * 560 ** 2));
+        const fade = Math.max(0, Math.min(1, (H - 24 - y) / 240));
+        const op = r1(fade * Math.min(1, (0.05 + 0.1 * roll) * Math.max(0, 1 - (R - r) / 340) + light * (0.45 + 0.55 * roll)) * 100) / 100;
+        if (op < 0.02) continue;
+        tiles += `<rect x="${r1(-(P - 3) / 2)}" y="${r1(-tall / 2)}" width="${P - 3}" height="${tall}" rx="${r1(Math.min(big ? 7 : 5, tall / 3.4))}" opacity="${op}" transform="translate(${r1(x)} ${r1(y)}) rotate(${r1((a * 180) / Math.PI)})"/>`;
+      }
+    }
+  } else if (V === "G") {
     // the same tiles, laid close: thin seams, one even tone that only follows the light, nothing blinking
     const P = 30;
     for (let ring = 0; ring < 14; ring++) {

@@ -87,7 +87,25 @@ export function dawnSvg(rising: Today["rising"]): string {
   const edge = (x: number) => ({ y: cy - Math.sqrt(R * R - (x - cx) ** 2), lean: (Math.asin((x - cx) / R) * 180) / Math.PI });
   let tiles = "", depth = 0;
   const V = process.env.PLANET ?? "";
-  if (V === "A") {
+  if (V === "G") {
+    // the same tiles, laid close: thin seams, one even tone that only follows the light, nothing blinking
+    const P = 30;
+    for (let ring = 0; ring < 14; ring++) {
+      const flat = Math.min(1, 0.34 + ring * 0.085), tall = r1(24 * flat), r = R - depth - tall / 2 - 1;
+      depth += tall + 2.2;
+      const step = P / r, from = -Math.asin(Math.min(1, (cx + 30) / r)), n = Math.ceil((-2 * from) / step);
+      for (let i = 0; i <= n; i++) {
+        const a = from + i * step + (ring % 2 ? step / 2 : 0), x = cx + r * Math.sin(a), y = cy - r * Math.cos(a);
+        const roll = rnd();
+        if (y > H + 16 || x < -20 || x > W + 20) continue;
+        const light = Math.exp(-(R - r) / 170) * Math.exp(-((x - cx) ** 2) / (2 * 600 ** 2));
+        const fade = Math.max(0, Math.min(1, (H - 24 - y) / 240));
+        const op = r1(fade * (0.07 + light * (0.2 + 0.04 * roll)) * 100) / 100;
+        if (op < 0.02) continue;
+        tiles += `<rect x="-13.9" y="${r1(-tall / 2)}" width="27.8" height="${tall}" rx="${r1(Math.min(3, tall / 4))}" opacity="${op}" transform="translate(${r1(x)} ${r1(y)}) rotate(${r1((a * 180) / Math.PI)})"/>`;
+      }
+    }
+  } else if (V === "A") {
     // large tiles, few rings, even tone
     const P = 66;
     for (let ring = 0; ring < 7; ring++) {

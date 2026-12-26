@@ -79,6 +79,8 @@ export function lookoutsSvg(): string {
  * floating ones bob, each at its own pace. The shades and paces come from a fixed sequence, so the same build draws
  * the same picture.
  */
+/** Seconds for the light to cross the world once; landing.css has the same number. */
+const WAVE = 10;
 export function dawnSvg(rising: Today["rising"]): string {
   let seed = 97;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -86,22 +88,27 @@ export function dawnSvg(rising: Today["rising"]): string {
   /** The ground under x: how high the edge is there, and how far it leans. */
   const edge = (x: number) => ({ y: cy - Math.sqrt(R * R - (x - cx) ** 2), lean: (Math.asin((x - cx) / R) * 180) / Math.PI });
   let tiles = "", depth = 0;
-  for (let ring = 0; ring < 17; ring++) {
-    // near the edge the rings are seen from the side, so they are thin and close together
-    const flat = Math.min(1, 0.34 + ring * 0.085), tall = r1(17 * flat), r = R - depth - tall / 2 - 1.5;
-    depth += tall + 5 * flat + 1.5;
-    const step = pitch / r, from = -Math.asin(Math.min(1, (cx + 24) / r)), n = Math.ceil((-2 * from) / step);
+  // large tiles laid close, so the world reads as one surface and not as a swarm of dots
+  const P = 44, T = 36;
+  for (let ring = 0; ring < 10; ring++) {
+    // near the edge the rings are seen from the side, so they are thin
+    const flat = Math.min(1, 0.36 + ring * 0.11), tall = r1(T * flat), r = R - depth - tall / 2 - 1;
+    depth += tall + 3;
+    const step = P / r, from = -Math.asin(Math.min(1, (cx + P) / r)), n = Math.ceil((-2 * from) / step);
     for (let i = 0; i <= n; i++) {
       const a = from + i * step + (ring % 2 ? step / 2 : 0), x = cx + r * Math.sin(a), y = cy - r * Math.cos(a);
-      const roll = rnd(), blink = rnd(), pace = rnd(), start = rnd();
-      if (y > H + 12 || x < -16 || x > W + 16) continue;
+      const roll = rnd();
+      if (y > H + 30 || x < -P || x > W + P) continue;
       // day comes over the edge from the middle of the picture: bright there, dark below and far to the sides
       const light = Math.exp(-(R - r) / 150) * Math.exp(-((x - cx) ** 2) / (2 * 560 ** 2));
       const fade = Math.max(0, Math.min(1, (H - 24 - y) / 240));
       const op = r1(fade * Math.min(1, (0.05 + 0.1 * roll) * Math.max(0, 1 - (R - r) / 340) + light * (0.45 + 0.55 * roll)) * 100) / 100;
-      if (op * fade < 0.02) continue;
-      const tw = blink < 0.3 && op > 0.2 ? ` class="tw" style="--d:${r1(2.4 + pace * 3.6)}s;--o:${r1(-start * 6)}s"` : "";
-      tiles += `<rect${tw} x="-9" y="${r1(-tall / 2)}" width="18" height="${tall}" rx="${r1(Math.min(3.6, tall / 2.6))}" opacity="${op}" transform="translate(${r1(x)} ${r1(y)}) rotate(${r1((a * 180) / Math.PI)})"/>`;
+      if (op < 0.02) continue;
+      // the light drifts: every tile brightens and settles in turn, by where it lies across the picture and how deep, so a band of light crosses the world from the left
+      const turn = r1(WAVE * (x / W - (R - r) / 700 - roll * 0.05) - 2 * WAVE);
+      // and about one tile in three keeps a pace of its own, as in the first drawing, only slower
+      const own = rnd() < 0.3 && op > 0.2 ? ` class="tw" style="--d:${r1(3.2 + rnd() * 4.2)}s;--o:${r1(-rnd() * 7)}s"` : ` style="animation-delay:${turn}s"`;
+      tiles += `<rect fill-opacity="${op}"${own} x="${r1(-(P - 3) / 2)}" y="${r1(-tall / 2)}" width="${P - 3}" height="${tall}" rx="${r1(Math.min(5, tall / 3.4))}" transform="translate(${r1(x)} ${r1(y)}) rotate(${r1((a * 180) / Math.PI)})"/>`;
     }
   }
   let stars = "";

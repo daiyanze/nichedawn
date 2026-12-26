@@ -299,3 +299,7 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 .lp .foot::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:calc(50% - 50vw);width:100vw;background:var(--surface-2);border-top:1px solid var(--line)}
 /* in the light theme the footer stands on the page's own white */
 :root:not([data-theme="dark"]) .lp .foot::before{background:var(--surface-1)}
+/* the planet's tiles: each has its own shade (--a), and a slow wave of light crosses them, 16s as src/landing.ts has it */
+.lpdusk .lpsun rect{opacity:var(--a);animation:lp-wave 16s ease-in-out var(--o) infinite}
+@keyframes lp-wave{50%{opacity:calc(var(--a)*.38)}}
+@media (prefers-reduced-motion:reduce){.lpdusk .lpsun rect{animation:none}}

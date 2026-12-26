@@ -128,7 +128,44 @@ function heroDraft(which: string, rising: Today["rising"], n: Record<string, str
       card(680, 380, 250, 130, -4, t(24, 68, 48, 600, n.fresh, 'letter-spacing="-1"') + t(26, 100, 14, 400, "今天新上架", 'opacity=".6"')) +
       sky(680, 44);
   }
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice" role="img" aria-label="Draft">${out}</svg>`;
+  if (which === "4") {
+    // the store as a shelf of spines, the ones taking off in orange with their names (after Stripe Press Shelf)
+    out = "";
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const base = 540; let x = -20, k = 0; const hot = [3, 9, 15, 22, 28, 34];
+    for (let i = 0; x < W + 20; i++) {
+      if (x > 640 && x < 800 && !k) { k = 1; out += cats(668, base, 1.25); x = 850; continue; }
+      const w = r1(30 + rnd() * 34), h = r1(170 + rnd() * 190), j = hot.indexOf(i), it = j >= 0 ? rising[j % rising.length] : undefined;
+      const lean = !it && rnd() < 0.1 ? r1(4 + rnd() * 5) : 0;
+      out += `<g transform="rotate(${lean} ${x + w} ${base})"><rect x="${r1(x)}" y="${r1(base - h)}" width="${w}" height="${h}" rx="5" fill="${it ? "#ff7a1a" : "currentColor"}" ${it ? "" : `opacity="${r1(0.07 + rnd() * 0.3)}"`}/>` +
+        (it ? `<text transform="translate(${r1(x + w / 2 + 5)} ${base - 18}) rotate(-90)" style="font-size:15px;font-weight:600;fill:#1a0d00">${esc(short(it.name, Math.floor((h - 40) / 9)))}</text>` : `<rect x="${r1(x + 7)}" y="${r1(base - h + 16)}" width="${r1(w - 14)}" height="3" rx="1.5" fill="var(--surface-1)" opacity=".5"/>`) + `</g>`;
+      x += w + 5 + lean * 3;
+    }
+    out += `<path d="M0 ${base + 4}H${W}" stroke="currentColor" stroke-width="8"/>` + sky(1000, 110);
+  } else if (which === "5") {
+    // a hairline dial of the day: the sun (or the moon) travels the arc, what is taking off sits on it (after Animated Clock and Black Hole Minimalist Series)
+    out = "";
+    const cx = 720, cy = 560, R = 410, at = (deg: number, r = R): [number, number] => [r1(cx + r * Math.cos((deg * Math.PI) / 180)), r1(cy - r * Math.sin((deg * Math.PI) / 180))];
+    for (const [r, o] of [[R, 0.9], [R + 190, 0.22], [R + 380, 0.12], [R - 150, 0.22]] as const) out += `<path d="M${cx - r} ${cy}A${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="currentColor" stroke-opacity="${o}" stroke-width="1.5"/>`;
+    for (let d = 0; d <= 180; d += 3) { const big = d % 15 === 0, [x1, y1] = at(d, R - (big ? 18 : 8)), [x2, y2] = at(d); out += `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="currentColor" stroke-opacity="${big ? 0.9 : 0.4}" stroke-width="1.5"/>`; }
+    ["18", "15", "12", "9", "6"].forEach((h, i) => { const [x, y] = at(30 * i + 30, R - 40); out += t(x, y + 6, 18, 500, h, 'text-anchor="middle" opacity=".7"'); });
+    out += `<path d="M0 ${cy}H${W}" stroke="currentColor" stroke-width="2"/>`;
+    rising.slice(0, 3).forEach((x, i) => { const [sx, sy] = at([150, 112, 30][i], R + [60, 70, 60][i]); out += `<g transform="translate(${sx} ${sy}) rotate(${[-12, 8, 14][i]})"><rect x="-11" y="-11" width="22" height="22" rx="4.8" fill="#ff7a1a"/></g>${t(sx + 22, sy - 1, 14, 500, short(x.name, 18))}${t(sx + 22, sy + 15, 12, 400, num(x.users) + " 用户", 'opacity=".55"')}`; });
+    const [hx, hy] = at(62);
+    out += `<path d="M${cx} ${cy}L${hx} ${hy}" stroke="#ff7a1a" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="5" fill="currentColor"/>` + sky(hx, hy) + cats(650, cy, 1.1) + t(cx - R, cy + 30, 14, 400, "每天早上 7:30 扫描整个商店", 'opacity=".6"');
+  } else if (which === "6") {
+    // what is taking off hangs on a line as tags, the lookouts read them from below (after Project Tracker Carousel)
+    out = `<path d="M-20 40 Q720 130 1460 40" fill="none" stroke="currentColor" stroke-width="2.5"/>`;
+    const lineY = (x: number) => { const u = (x + 20) / 1480; return 40 + 2 * u * (1 - u) * 90; };
+    [[150, 120, -5], [420, 60, 4], [690, 150, -3], [960, 70, 6], [1210, 130, -4]].forEach(([x, drop, rot], i) => {
+      const it = rising[i % rising.length], y0 = lineY(x), w = 232, h = 150;
+      out += `<g transform="rotate(${rot} ${x} ${r1(y0)})"><path d="M${x} ${r1(y0)}V${r1(y0 + drop + 18)}" stroke="currentColor" stroke-opacity=".6" stroke-width="1.5"/>` +
+        `<g transform="translate(${x - w / 2} ${r1(y0 + drop)})"><path d="M22 0H${w - 22}L${w} 22V${h - 14}a14 14 0 0 1-14 14H14a14 14 0 0 1-14-14V22Z" fill="var(--surface-1)" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5"/><circle cx="${w / 2}" cy="18" r="6" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5"/>` +
+        `<rect x="22" y="44" width="34" height="34" rx="8" fill="#ff7a1a"/>${t(68, 58, 16, 600, short(it.name, 15))}${t(68, 78, 13, 400, "正在起量", 'opacity=".6"')}${t(22, 124, 30, 600, num(it.users), 'letter-spacing="-.5"')}${t(w - 22, 124, 13, 400, "用户", 'text-anchor="end" opacity=".6"')}</g></g>`;
+    });
+    out += `<path d="M0 560H${W}" stroke="currentColor" stroke-width="2"/>` + cats(650, 560, 1.3) + sky(1085, 330);
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice" role="img" aria-label="Draft"><g transform="translate(0 ${+which > 3 ? -56 : 0})">${out}</g></svg>`;
 }
 
 /** Seconds for the light to cross the world once; landing.css has the same number. */

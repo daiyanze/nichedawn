@@ -237,10 +237,34 @@ export function usersSql(day: string, seen: Map<string, number>): string[] {
 }
 
 export async function sh(cmd: string[]) {
-  const p = Bun.spawn(cmd, { stdout: "pipe", stderr: "inherit" });
-  const out = await new Response(p.stdout).text();
-  if ((await p.exited) !== 0) throw new Error(`${cmd.join(" ")} failed:\n${out}`);
+  const p = Bun.spawn(cmd, { stdout: "pipe", stderr: "pipe" });
+  const said: string[] = [], decoder = new TextDecoder();
+  const [out] = await Promise.all([new Response(p.stdout).text(), (async () => {
+    for await (const chunk of p.stderr) { process.stderr.write(chunk); said.push(decoder.decode(chunk, { stream: true })); }
+  })()]);
+  if ((await p.exited) !== 0) throw new Error(`${cmd.join(" ")} failed:\n${said.join("")}\n${out}`);
   return out;
+}
+
+/** The line of a failed command that says why, without colours. */
+export const reason = (e: unknown) => {
+  const lines = String((e as Error)?.message ?? e).replace(/\x1b\[[\d;]*m/g, "").split("\n");
+  return (lines.find((l) => /\[ERROR\]|SQLITE_|^Error:/.test(l)) ?? lines[0]).replace(/^.*?\[ERROR\]\s*/, "").trim().replace(/\.$/, "").slice(0, 200);
+};
+/** Whether the same command would fail the same way again: D1 refused what it was given, or the key. */
+export const isFinal = (e: unknown) => /SQLITE_(TOOBIG|ERROR|CONSTRAINT|MISMATCH|RANGE|AUTH|FULL)|statement too long|syntax error|no such (table|column)|Authentication error|not authorized/i.test(String((e as Error)?.message ?? e));
+
+/** Runs something that can be run twice, again after a wait when it failed for a passing reason (D1 is busy with another import, the network). */
+export async function again<T>(run: () => Promise<T>, waits = [20_000, 60_000, 180_000], sleep = Bun.sleep): Promise<T> {
+  for (let k = 0; ; k++) {
+    try {
+      return await run();
+    } catch (e) {
+      if (isFinal(e) || k >= waits.length) throw e;
+      console.log(`::warning::${reason(e)}. Trying again in ${waits[k] / 1000} seconds`);
+      await sleep(waits[k]);
+    }
+  }
 }
 
 /** The id of a D1 database by its name; the database is created when there is none. */
@@ -290,15 +314,26 @@ export const cli = () => {
     data: args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--day") ?? "data" };
 };
 
-if (import.meta.main) {
-  const { day, local, data } = cli();
+/** Copies one day from the data folder into D1. A day can be copied again. After an earlier one was copied late, the later ones are copied again too (scripts/fill.ts). */
+export async function saveDay(data: string, day: string, local: boolean): Promise<void> {
   await mkdir(".wrangler", { recursive: true });
   const file = resolve(`.wrangler/d1-${day}.sql`);
   await Bun.write(file, await daySql(data, day));
-  await d1(local, { file });
+  await again(() => d1(local, { file }));
   // the day is saved by now: without a new count the pages show yesterday's
   await countTerms(local).catch((e) => console.log(`::warning::the terms in the names were not counted: ${String(e).slice(0, 300)}`));
-  const check = await d1(local, { command:
-    `SELECT (SELECT count(*) FROM judged WHERE day='${day}') AS judged, (SELECT count(*) FROM new_items WHERE day='${day}') AS new_items, (SELECT count(*) FROM scores WHERE day='${day}') AS scores, (SELECT count(*) FROM users WHERE day='${day}') AS users, (SELECT count(*) FROM days) AS days` });
+  const check = await again(() => d1(local, { command:
+    `SELECT (SELECT count(*) FROM judged WHERE day='${day}') AS judged, (SELECT count(*) FROM new_items WHERE day='${day}') AS new_items, (SELECT count(*) FROM scores WHERE day='${day}') AS scores, (SELECT count(*) FROM users WHERE day='${day}') AS users, (SELECT count(*) FROM days) AS days` }));
   console.log(`D1 ${local ? "(local)" : ""} ${day}:`, JSON.stringify(JSON.parse(check)[0]?.results?.[0] ?? check));
+}
+
+if (import.meta.main) {
+  const { day, local, data } = cli();
+  try {
+    await saveDay(data, day, local);
+  } catch (e) {
+    // for the admin pages and the Worker's alarm (src/watch.ts)
+    await (await import("./ran")).leave({ error: `Not saved to the database: ${reason(e)}` });
+    throw e;
+  }
 }

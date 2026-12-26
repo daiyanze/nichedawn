@@ -96,7 +96,7 @@ How the code is laid out and how each part works. What visitors need to know is 
 │   └── build.ts          bun run build
 ├── migrations/accounts/  the tables of the accounts database
 ├── test/                 bun test
-└── .github/workflows/    scan, firefox, deploy, staging, backup, status, extension, release, ci; by hand: replay, rescore, icons, backfill-d1
+└── .github/workflows/    scan, fill, firefox, deploy, staging, backup, status, extension, release, ci; by hand: replay, rescore, icons, backfill-d1
 ```
 
 ## Verdicts

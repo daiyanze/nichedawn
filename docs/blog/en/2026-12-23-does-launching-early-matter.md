@@ -23,13 +23,13 @@ The last column is there because an extension launched later has had less time t
 
 ## What it shows
 
-**Being in a wave went with better odds.** Through the first six weeks, extensions in a wave reached 1,000 users about twice as often as others of their age.
+Being in a wave went with better odds. Through the first six weeks, extensions in a wave reached 1,000 users about twice as often as others of their age.
 
-**The order inside the wave mattered little.** The rate is flat from day 0 to day 44. After that the advantage shrinks to about 1.3 times.
+The order inside the wave mattered little: the rate is flat from day 0 to day 44. After that the advantage shrinks to about 1.3 times.
 
-**The first one often isn't the biggest.** In 184 of the keywords, some extension got to 1,000 users. In 50 of those the leader was the very first to launch, and in 100 it came 15 days or more after the first.
+The first one often isn't the biggest. In 184 of the keywords, some extension got to 1,000 users. In 50 of those the leader was the very first to launch, and in 100 it came 15 days or more after the first.
 
-**Most still stay small.** Even in the best rows, about 96 in 100 never reached 1,000 users.
+Even in the best rows, about 96 in 100 haven't reached 1,000 users.
 
 If you could only start once the finder had flagged the keyword, the odds were lower. Those extensions reached 1,000 users 2.2% of the time, where 1.4% would be expected.
 

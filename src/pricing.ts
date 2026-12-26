@@ -1,5 +1,5 @@
 /**
- * What Pro costs and gives: a column for the free trial, or for a free account where that goes on, and one for each length of Pro that is sold (/app/admin/pro), and under them credits, on the landing page (landingPrices), and
+ * What Pro costs and gives: a column for the free trial, or for a free account where that goes on, one for a single day of Pro and one for a month or a year, as far as they are sold (/app/admin/pro), and under them credits, on the landing page (landingPrices), and
  * a plain page with every limit and the terms of paying (/pricing, and /pricing/zh in Chinese) that reads without a script or a login:
  * Alipay and WeChat Pay ask for that of a site that takes their payments. The build writes the frames with a stand-in, and the
  * Worker puts the prices and limits of the moment into them, since both are changed on the admin pages. While Pro is not sold there is neither.
@@ -29,6 +29,7 @@ const WORDS = {
       after: "Without Pro", left: (open: string) => `${open ? `You can still use what is open to everybody: ${open}. ` : ""}You can still log in, and your account, your lists and credits you bought stay` },
     swap: { usd: "Pay in US dollars by card", yuan: "Pay in yuan with Alipay or WeChat Pay" }, per: { month: "a month", year: "a year" }, all: "All limits and how paying works",
     names: { free: "Free", usd: { day: "Pro for 1 day", month: "Pro monthly", year: "Pro yearly" }, yuan: { day: "Pro for 1 day", month: `Pro for ${PRO.days.month} days`, year: "Pro for 1 year" } },
+    length: "How long", lengths: { usd: { month: "Monthly", year: "Yearly" }, yuan: { month: `${PRO.days.month} days`, year: "1 year" } },
     trying: "For trying things out", first: (days: number) => (days === 1 ? "The limits of Pro on the first day" : `The limits of Pro for the first ${days} days`), trial: ["Free trial", (days: number) => `A new account has the daily limits of Pro for its first ${days === 1 ? "day" : `${days} days`}. No card is needed, nothing is charged, and it goes on as a free account by itself. ADSWhen you buy Pro during the trial it starts at once, and what you used in the trial does not count against your money back`] as const, renews: "Renews until you cancel", once: "Paid once, does not renew", start: "Create a free account", oneDay: "Paid once, 24 hours from its start", above: "The same limits as above", get: { usd: { day: "Buy 1 day", month: "Subscribe monthly", year: "Subscribe yearly" }, yuan: { day: "Buy 1 day", month: `Buy ${PRO.days.month} days`, year: "Buy 1 year" } },
     was: "12 single months:", now: "Yearly price:", less: "less than 12 single months", each: (price: string, saved: string) => `${price} a month, ${saved} saved a year`, times: (n: string) => `${n} a day`,
     what: "What you get", feature: "Uses a day", free: "Free account", pro: "Pro", none: "No limit", closed: "–",
@@ -63,6 +64,7 @@ const WORDS = {
       after: "没有 Pro 时", left: (open: string) => `${open ? `仍可使用对所有人开放的功能：${open}。` : ""}账号照常登录，你的列表和已买的点数都保留` },
     swap: { usd: "用信用卡付美元", yuan: "用支付宝或微信付人民币" }, per: { month: "每月", year: "每年" }, all: "全部次数和付款说明",
     names: { free: "免费", usd: { day: "Pro 1 天", month: "Pro 按月", year: "Pro 按年" }, yuan: { day: "Pro 1 天", month: `Pro ${PRO.days.month} 天`, year: "Pro 1 年" } },
+    length: "买多久", lengths: { usd: { month: "月付", year: "年付" }, yuan: { month: `${PRO.days.month} 天`, year: "1 年" } },
     trying: "用来体验", first: (days: number) => `前 ${days} 天次数和 Pro 一样`, trial: ["免费试用", (days: number) => `新账号注册后的前 ${days} 天，每天的次数和 Pro 一样。不用绑卡，不会扣款，到期自动变回免费账号。ADS试用期间购买 Pro 会马上生效，试用时用掉的次数不影响退款`] as const, renews: "自动续费，随时可取消", once: "一次性付款，不自动续费", start: "注册免费账号", oneDay: "一次性付款，启用后用 24 小时", above: "次数同上", get: { usd: { day: "购买 1 天", month: "按月订阅", year: "按年订阅" }, yuan: { day: "购买 1 天", month: `购买 ${PRO.days.month} 天`, year: "购买 1 年" } },
     was: "按月买 12 次：", now: "按年的价格：", less: "比按月买 12 次便宜", each: (price: string, saved: string) => `相当于每月 ${price}，一年省 ${saved}`, times: (n: string) => `每天 ${n} 次`,
     what: "包含什么", feature: "每天次数", free: "免费账号", pro: "Pro", none: "不限", closed: "–",
@@ -144,21 +146,33 @@ function columns(lang: BlogLang, offer: ProOffer, rules: Rules, way: Pay, onPage
   // a year is held against twelve single months only while those are sold
   const less = plans.includes("month") ? yearSaves(sale) : 0, twelve = 12 * sale.month;
   const ads = adsOf(hides, plans, trial), adsFor = (p: SponsorPlan) => (ads!.includes(p) ? w.hidden : w.shown);
+  /** Whether sponsors are seen, for a tile of one plan or for the length that is picked. */
+  const adsIn = (of: SponsorPlan[]) => (new Set(of.map(adsFor)).size > 1 ? html`<b class="prturn">${of.map((p) => html`<span class="pr-${p}">${adsFor(p)}</span>`)}</b>` : html`<b>${adsFor(of[0]!)}</b>`);
   const named = NAMED.filter((f) => limits(real(rules, f, pay)));
-  const gives = (who: "member" | "pro", plan: SponsorPlan) => html`<ul>${named.map((f) => {
+  const gives = (who: "member" | "pro", of: SponsorPlan[]) => html`<ul>${named.map((f) => {
     const l = real(rules, f, pay)[who];
     return html`<li><span>${nameOf(f, lang)}</span><b>${l ? w.times(count(l, lang)) : count(l, lang)}</b></li>`;
-  })}${isOff(rules, "mine") ? null : html`<li><span>${w.holds}</span><b>${holdsOf(rules)[who]}</b></li>`}${ads ? html`<li><span>${w.ads}</span><b>${adsFor(plan)}</b></li>` : null}</ul>`;
+  })}${isOff(rules, "mine") ? null : html`<li><span>${w.holds}</span><b>${holdsOf(rules)[who]}</b></li>`}${ads ? html`<li><span>${w.ads}</span>${adsIn(of)}</li>` : null}</ul>`;
   const H = raw(onPage ? "h2" : "h3");
-  const column = (p: ProPlan, i: number) => {
-    const saves = p === "year" && less > 0, main = i === plans.length - 1;
-    const note = p === "day" ? w.oneDay : saves ? w.each(sign + (sale.year / 12).toFixed(sale.year % 12 ? 2 : 0), sign + (twelve - sale.year)) : way === "usd" ? w.renews : w.once;
+  const savesOn = (p: ProPlan) => p === "year" && less > 0, Less = () => html`<strong class="prless">−${less}%<span class="prhide"> ${w.less}</span></strong>`;
+  // a month and a year share a tile when both are sold: two radio buttons turn it, and it works without a script
+  const both = plans.includes("month") && plans.includes("year"), tiles: ProPlan[][] = both ? [...(plans.includes("day") ? [["day" as const]] : []), ["month", "year"]] : plans.map((p) => [p]);
+  /** What each length of a tile says in one place. They lie on each other, so that nothing moves when it is turned. */
+  const each = (of: ProPlan[], say: (p: ProPlan) => Raw) => (of.length > 1 ? html`<div class="prturn">${of.map((p) => html`<div class="pr-${p}">${say(p)}</div>`)}</div>` : say(of[0]!));
+  const cost = (p: ProPlan) => html`<p class="prcost">${savesOn(p) ? html`<s><span class="prhide">${w.was} </span>${sign}${twelve}</s><span class="prhide">${w.now} </span>` : null}<b>${sign}${sale[p]}</b>${way === "usd" && p !== "day" ? html`<span>${w.per[p]}</span>` : null}</p>`;
+  const note = (p: ProPlan) => html`<p class="prnote">${p === "day" ? w.oneDay : savesOn(p) ? w.each(sign + (sale.year / 12).toFixed(sale.year % 12 ? 2 : 0), sign + (twelve - sale.year)) : way === "usd" ? w.renews : w.once}</p>`;
+  const tile = (of: ProPlan[], i: number) => {
+    const main = i === tiles.length - 1, p = of[0]!, name = `pr-${lang}`;
+    const head = of.length > 1 ? html`<div class="prhead"><${H}>Pro</${H}><fieldset class="prpick"><legend class="prhide">${w.length}</legend>${of.map((x) => html`<label><input type="radio" name="${name}" value="${x}"${x === "year" ? raw(" checked") : null}><span>${w.lengths[way][x as "month" | "year"]}</span>${savesOn(x) ? Less() : null}</label>`)}</fieldset></div>`
+      : html`<${H}>${w.names[way][p]}${savesOn(p) ? Less() : null}</${H}>`;
+    // on a phone the uses are not said again; what differs is
+    const differs = !!ads && of.some((x) => adsFor(x) !== adsFor(plans[0]!));
     return html`
-<div class="prcol${main ? " prmain" : ""}"><${H}>${w.names[way][p]}${saves ? html`<strong class="prless">−${less}%<span class="prhide"> ${w.less}</span></strong>` : null}</${H}><p class="prcost">${saves ? html`<s><span class="prhide">${w.was} </span>${sign}${twelve}</s><span class="prhide">${w.now} </span>` : null}<b>${sign}${sale[p]}</b>${way === "usd" && p !== "day" ? html`<span>${w.per[p]}</span>` : null}</p><p class="prnote">${note}</p><a class="btn${main ? " cta" : ""} big" href="${APP}/account?pay=${way}&amp;plan=${p}#pro">${w.get[way][p]}</a>${gives("pro", p)}${i ? html`<p class="prabove">${w.above}${ads && adsFor(p) !== adsFor(plans[0]!) ? html`<span class="prdiff"><span>${w.ads}</span><b>${adsFor(p)}</b></span>` : null}</p>` : null}</div>`;
+<div class="prcol${main ? " prmain" : ""}">${head}${each(of, cost)}${each(of, note)}${each(of, (x) => html`<a class="btn${main ? " cta" : ""} big" href="${APP}/account?pay=${way}&amp;plan=${x}#pro">${w.get[way][x]}</a>`)}${gives("pro", of)}${i ? html`<p class="prabove">${w.above}${differs ? html`<span class="prdiff"><span>${w.ads}</span>${adsIn(of)}</span>` : null}</p>` : null}</div>`;
   };
   const first = !pay || !!trial;
-  return html`<div class="prcols" style="--n:${plans.length + (first ? 1 : 0)}">
-${!first ? null : pay ? html`<div class="prcol"><${H}>${w.pay.name}</${H}><p class="prcost"><b>${sign}0</b></p><p class="prnote">${w.pay.note(trial!)}</p><a class="btn big" href="${APP}/login">${w.pay.start}</a>${gives("pro", "trial")}</div>` : html`<div class="prcol"><${H}>${w.names.free}</${H}><p class="prcost"><b>${sign}0</b></p><p class="prnote">${trial ? w.first(trial) : w.trying}</p><a class="btn big" href="${APP}/login">${w.start}</a>${gives("member", "free")}</div>`}${plans.map(column)}
+  return html`<div class="prcols" style="--n:${tiles.length + (first ? 1 : 0)}">
+${!first ? null : pay ? html`<div class="prcol"><${H}>${w.pay.name}</${H}><p class="prcost"><b>${sign}0</b></p><p class="prnote">${w.pay.note(trial!)}</p><a class="btn big" href="${APP}/login">${w.pay.start}</a>${gives("pro", ["trial"])}</div>` : html`<div class="prcol"><${H}>${w.names.free}</${H}><p class="prcost"><b>${sign}0</b></p><p class="prnote">${trial ? w.first(trial) : w.trying}</p><a class="btn big" href="${APP}/login">${w.start}</a>${gives("member", ["free"])}</div>`}${tiles.map(tile)}
 </div>
 ${sellsCredits(sale) ? topUp(lang, offer, rules, way, H, onPage, pay) : null}
 ${offer.once && offer.sub || !onPage ? html`<p class="prways">${offer.once && offer.sub ? html`<a href="${onPage ? "" : pricingPath(lang)}?pay=${other}">${w.swap[other]}</a>` : null}${onPage ? null : html`<a href="${pricingPath(lang)}">${w.all}</a>`}</p>` : null}`;

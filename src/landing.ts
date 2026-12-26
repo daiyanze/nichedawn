@@ -142,12 +142,14 @@ export function dawnSvg(): string {
   // one tile has lifted off its place and floats large over it, in orange: the one that is taking off
   const LEAD = 176, ly0 = r1(edge(cx).y - 150);
   const lead = `<g transform="translate(${cx} ${ly0}) rotate(6)"><g class="lplead"><rect x="${-LEAD / 2}" y="${-LEAD / 2}" width="${LEAD}" height="${LEAD}" rx="39" fill="#ff7a1a"/><g class="lpleadic">${glyph("trends", LEAD * 0.46, "#1a0d00")}</g></g></g>`;
+  // the lit tile's name stands by the large one (above it where the picture is cut to its middle); the page's script writes it
+  const named = `<text class="lpname lw" aria-hidden="true" x="${cx + LEAD / 2 + 31}" y="${ly0 + 9}"></text><text class="lpname ln" aria-hidden="true" text-anchor="middle" x="${cx}" y="${ly0 - LEAD / 2 - 26}"></text>`;
   const rope = `<path d="M${cx} ${r1(ly0 + LEAD / 2 + 14)}V${r1(edge(cx).y - 8)}" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="2 8" stroke-linecap="round"/>`;
   // the three stand on the edge beside it, each upright on its own patch of ground
   const on = (x: number, k: number, flip: boolean, figure: string) => { const g = edge(x); return `<g transform="translate(${x} ${r1(g.y + 1)}) rotate(${r1(g.lean)})">${place(0, 0, k, flip, figure)}</g>`; };
   const cats = on(560, 1.5, false, point(brown, { tilt: -4, x: 1.6 })) + on(478, 1.2, false, sit(cream, { tilt: -7, x: 1.2 })) + on(826, 1.9, true, stand(orange, { tilt: 3, x: 1.4 }));
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice" role="img" aria-label="A world built of large tiles, each marked with something extensions do, so large that only its edge shows. One orange tile has lifted off it, under a small sun by day and a moon by night, and three meerkats stand watching">` +
-    `<g class="lpstars lpnite" fill="currentColor">${stars}</g>${clouds}${sun}${moon}<g class="lpsun">${tiles}</g>${slot}${rope}${cats}${lead}</svg>`;
+    `<g class="lpstars lpnite" fill="currentColor">${stars}</g>${clouds}${sun}${moon}<g class="lpsun">${tiles}</g>${slot}${rope}${cats}${lead}${named}</svg>`;
 }
 
 const CALL: Record<string, [string, string]> = { GO: ["Build now", "go"], WATCH: ["Watch", "watch"], SKIP: ["Skip", "dorm"] };

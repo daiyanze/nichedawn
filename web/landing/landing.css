@@ -2,8 +2,8 @@
    buttons, table and menu of app.css; everything here is under body.lp or a class that starts with lp, bn or foot.
    Layout: a bar that stays, a split hero (words, the lookout), the latest scan in four numbers, what the site
    gives as tiles of different sizes with real data in them, how a call is made in three steps, the footer. */
-body.lp{position:relative;isolation:isolate;overflow:visible;height:auto;min-height:100%;background-color:var(--surface-1);background-image:none;font-size:15px;line-height:1.55}
-.lpwrap{box-sizing:border-box;max-width:1168px;margin:0 auto;padding:0 24px}
+body.lp{position:relative;isolation:isolate;overflow:visible;overflow-x:clip;height:auto;min-height:100%;background-color:var(--surface-1);background-image:none;font-size:15px;line-height:1.55}
+.lpwrap{box-sizing:border-box;max-width:1328px;margin:0 auto;padding:0 24px}
 /* 中文 chosen: wait for the words instead of showing English for a moment */
 html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 
@@ -21,46 +21,50 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 .lptop .cta{margin-left:8px;line-height:26px;font-size:13px}
 .lp .btn.big{min-height:44px;padding:0 20px;font-size:15px;font-weight:500;border-radius:11px;line-height:42px}
 
-/* ---- hero */
-.lphero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:center;gap:32px 40px;padding:64px 0 72px}
-.lphero:not(:has(.lpart)){grid-template-columns:1fr}
-.lphero h1{margin:0;font-size:clamp(34px,4.6vw,54px);line-height:1.06;font-weight:500;letter-spacing:-.03em;text-wrap:balance}
-.lplede{margin:24px 0 0;max-width:600px;font-size:18px;line-height:1.5;color:var(--text-secondary);text-wrap:pretty}
-.lpact{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0 0}
+/* ---- hero: the words in the middle, large, and under them the picture from one edge of the window to the other */
+.lphero{display:grid;justify-items:center;padding:clamp(48px,8vh,88px) 0 0;text-align:center}
+.lphero h1{margin:0;max-width:14.5em;font-size:clamp(40px,6.2vw,88px);line-height:1;font-weight:600;letter-spacing:-.045em;text-wrap:balance}
+.lplede{margin:28px 0 0;max-width:640px;font-size:clamp(17px,1.5vw,21px);line-height:1.45;color:var(--text-secondary);text-wrap:pretty}
+.lpact{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:36px 0 0}
 
 /* ---- the hero's picture: a sun built of tiles, an extension each, rising over the horizon while three meerkats
    watch; the extensions taking off today float above it in the accent. It sits straight on the page, in the page's
-   text colour. The sun rises once when the page opens, then some of its tiles twinkle and the floating ones bob. */
-.lpart{position:relative}
-.lpdawn{margin:0;color:var(--text-primary)}
-.lpdawn svg{display:block;width:100%;height:auto;overflow:visible}
+   text colour, and the horizon runs on to both edges of the window. The sun rises once when the page opens, then
+   some of its tiles twinkle and the floating ones bob. */
+.lpdawn{margin:clamp(20px,4vh,56px) 0 0;color:var(--text-primary)}
+.lpsky{margin:0 calc(50% - 50vw);border-bottom:1.5px solid currentColor;overflow:clip}
+.lpdawn svg{display:block;width:100%;height:max(190px,29.17vw)}
 .lpsun rect{fill:currentColor}.lpsun .gl{fill:var(--surface-1);opacity:.55}
 :root:not([data-theme="dark"]) .lpsun{opacity:.82}
 .lpdawn figcaption{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin-top:16px;font-size:13px;line-height:1.4;color:var(--text-secondary)}
 .lpdawn figcaption a{color:var(--text-primary);text-decoration:none;white-space:nowrap}.lpdawn figcaption a:hover{text-decoration:underline}
-.lpsparks text{font-size:12px;fill:currentColor}.lpsparks .nm{font-weight:500}.lpsparks .us{fill:var(--text-secondary);font-size:10.5px;font-variant-numeric:tabular-nums}
+.lpsparks text{font-size:15px;fill:currentColor}.lpsparks .nm{font-weight:500}.lpsparks .us{fill:var(--text-secondary);font-size:13px;font-variant-numeric:tabular-nums}
 .lpsparks a:is(:hover,:focus-visible) .nm{text-decoration:underline}
 .lpsun{animation:lp-rise .7s cubic-bezier(.2,.8,.2,1) both}
 .lpsun .tw{animation:lp-tw var(--d) ease-in-out var(--o) infinite alternate}
 .lpsparks a{animation:lp-pop .3s ease-out both;animation-delay:calc(.5s + var(--i)*70ms)}
 .lpsparks a>g>rect{animation:lp-bob var(--d) ease-in-out calc(var(--i)*-.9s) infinite alternate}
 .lpsparks a:is(:hover,:focus-visible) rect{fill:#ffa45c}.lpsparks a:focus-visible{outline:none}.lpsparks a:focus-visible rect{stroke:currentColor;stroke-width:2}
-/* on a phone the picture is too small for the names: the tiles stay, and say their names when pointed at */
-@media (max-width:760px){.lpsparks text{display:none}}
+/* where the picture is cut to its middle the names would be too small: the tiles stay, and say their names when pointed at */
+@media (max-width:1000px){.lpsparks text{display:none}}
 @keyframes lp-rise{from{translate:0 48px;opacity:0}}
 @keyframes lp-tw{to{opacity:.25}}
 @keyframes lp-bob{from{translate:0 -3px}to{translate:0 4px}}
 @keyframes lp-pop{from{opacity:0}to{opacity:1}}
 
-/* ---- the latest scan in four numbers, one band */
-.lpstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:16px;background:var(--surface-1);overflow:hidden}
-.lpstats>div{display:grid;gap:6px;align-content:start;padding:20px 24px;border-left:1px solid var(--line)}.lpstats>div:first-child{border-left:0}
-.lpstats b{font:500 clamp(24px,2.6vw,32px)/1.1 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.lpstats span{font-size:13px;line-height:1.4;color:var(--text-secondary)}
+/* ---- the latest scan in four numbers, large, with nothing around them */
+.lpstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 32px;padding-top:clamp(72px,9vw,128px)}
+.lpstats>div{display:grid;gap:12px;align-content:start;justify-items:center;text-align:center}
+.lpstats b{font-size:clamp(34px,5vw,72px);line-height:1;font-weight:600;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.lpstats span{max-width:24ch;text-wrap:balance;font-size:15px;line-height:1.4;color:var(--text-secondary)}
 
-/* ---- sections */
-.lpsec{padding:96px 0 0}
-.lpsec>h2{margin:0 0 32px;font-size:clamp(26px,3.2vw,36px);line-height:1.12;font-weight:500;letter-spacing:-.025em}
+/* ---- sections: far apart, each under one large heading in the middle */
+.lpsec{padding:clamp(96px,13vw,192px) 0 0}
+.lpsec>h2{margin:0 auto 56px;max-width:16em;text-align:center;font-size:clamp(30px,4.4vw,60px);line-height:1.04;font-weight:600;letter-spacing:-.04em;text-wrap:balance}
+/* one section stands in the other theme, from edge to edge of the window: dark on the light page, light on the dark one */
+.lpsec.lpband{margin:clamp(96px,13vw,192px) calc(50% - 50vw) 0;padding:clamp(88px,11vw,160px) max(24px,calc(50vw - 640px));background:var(--surface-1);color:var(--text-primary)}
+.lpband .bento{gap:16px}.lpband .bn{padding:32px}.lpband .bn h3{font-size:22px;letter-spacing:-.02em}.lpband .bn>p{font-size:15px}
+.lpband .bncalls b,.lpband .bnbig b{font-size:44px}
 
 /* ---- what the site gives: tiles of different sizes, each with a piece of the real thing in it */
 .bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense;gap:12px}
@@ -90,11 +94,12 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 
 /* ---- the ways to use it: a part each for keywords, the agent and the side panel, words beside an example drawn
    from the latest scan, then three smaller ones in a row */
-.lpfeat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:32px 64px;padding:48px 0;border-top:1px solid var(--line)}
+.lpfeat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:32px 96px;padding:88px 0;border-top:1px solid var(--line)}
 .lpfeat:not(:has(.lpdemo)){grid-template-columns:1fr}
+.lpsec>h2+.lpfeat{border-top:0;padding-top:24px}
 .lpfeat.flip .lpfeattext{order:2}
-.lpfeattext h3,.lpalso h3{margin:0 0 12px;font-size:24px;line-height:1.2;font-weight:500;letter-spacing:-.02em}
-.lpfeattext>p,.lpalso p{margin:0;max-width:52ch;color:var(--text-secondary);text-wrap:pretty}
+.lpfeattext h3,.lpalso h3{margin:0 0 16px;font-size:clamp(24px,2.6vw,36px);line-height:1.12;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
+.lpfeattext>p,.lpalso p{margin:0;max-width:52ch;font-size:17px;color:var(--text-secondary);text-wrap:pretty}
 .lpfeattext ul{margin:20px 0 0;padding:0;list-style:none;display:grid;max-width:52ch}
 .lpfeattext li{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
 .lp .lpmore{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:20px;font-size:14px}
@@ -116,9 +121,9 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 .lpask ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .lpdemofoot{margin-top:16px!important;font:13px/1.6 var(--mono)}.lpdemofoot span{margin-right:12px;color:var(--text-secondary)}
 /* ---- the examples to try: made-up keywords, the real rules. A note says so wherever they stand */
-.lpseclede{margin:-16px 0 32px;max-width:60ch;font-size:17px;color:var(--text-secondary)}
+.lpseclede{margin:-32px auto 48px;max-width:56ch;text-align:center;font-size:19px;color:var(--text-secondary);text-wrap:balance}
 .lp .lpsample{margin:0 0 16px;font-size:12px;color:var(--text-secondary)}
-.lptry{max-width:760px}
+.lptry{max-width:880px;margin:0 auto}.lppicks{justify-content:center}.lptry .lpsample{text-align:center}#try>.lpmore{justify-content:center}
 .lppicks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .lp .lppicks button{min-height:40px;padding:0 16px;border-radius:10px;background:none;box-shadow:inset 0 0 0 1px var(--line);font:14px/1 var(--mono);color:var(--text-secondary);cursor:pointer}
 .lp .lppicks button:hover{color:var(--text-primary);box-shadow:inset 0 0 0 1px var(--axis)}
@@ -158,15 +163,15 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 .lpstore i{display:block;height:52px;border-radius:8px;background:var(--line)}
 .lppanel{display:block;width:100%;height:600px;border:0;border-left:1px solid var(--line);background:var(--surface-1)}
 .lpfeat[id]{scroll-margin-top:60px}
-.lpalso{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 40px;padding-top:48px;border-top:1px solid var(--line)}
-.lpalso h3{font-size:18px;margin-bottom:8px}.lpalso p{font-size:14px}
+.lpalso{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 40px;padding-top:72px;border-top:1px solid var(--line)}
+.lpalso h3{font-size:20px;letter-spacing:-.02em;margin-bottom:8px}.lpalso p{font-size:15px}
 
 /* ---- how a call is made: three steps on one line, then the two things that let a reader check it */
 .lpsteps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 40px;counter-reset:step}
 .lpsteps li{padding-top:20px;border-top:1px solid var(--line);counter-increment:step}
-.lpsteps h3{margin:0 0 8px;font-size:20px;font-weight:500}
+.lpsteps h3{margin:0 0 12px;font-size:28px;font-weight:600;letter-spacing:-.03em}
 .lpsteps h3::before{content:counter(step);margin-right:12px;font:400 14px/1 var(--mono);color:var(--text-secondary)}
-.lpsteps p{margin:0;font-size:15px;color:var(--text-secondary);max-width:34ch}
+.lpsteps p{margin:0;font-size:17px;color:var(--text-secondary);max-width:34ch}
 .lptrust{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:48px}
 .lptrust p{margin:0;display:grid;gap:4px;padding:20px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);font-size:14px;color:var(--text-secondary)}
 .lptrust strong{font-size:15px;font-weight:500;color:var(--text-primary)}.lptrust a{text-decoration-line:underline}
@@ -176,7 +181,7 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
    lines at the same heights. The longest has a ring and the black button; what a year saves is the only orange here. */
 .lpprices{scroll-margin-top:-8px}
 html[lang="zh-CN"] .lpprices>[lang="en"],html:not([lang="zh-CN"]) .lpprices>[lang="zh-CN"]{display:none}
-.lpprices h2{margin:0 0 32px;font-size:clamp(26px,3.2vw,36px);line-height:1.12;font-weight:500;letter-spacing:-.025em}
+.lpprices h2{margin:0 auto 56px;text-align:center;font-size:clamp(30px,4.4vw,60px);line-height:1.04;font-weight:600;letter-spacing:-.04em}
 .prhide{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .prcols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:0 12px}
 .prcol{position:relative;display:grid;grid-template-rows:subgrid;grid-row:span 5;align-content:start;min-width:0;padding:24px;border-radius:16px;background:var(--surface-2)}
@@ -206,7 +211,7 @@ html[lang="zh-CN"] .lpprices>[lang="en"],html:not([lang="zh-CN"]) .lpprices>[lan
 :is(.lp a,.lp button,.lp input):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* ---- the footer in columns: the brand, then the pages by group, then the small print */
-.lp .foot{display:block;margin-top:112px;padding:40px 0 24px;border-top:1px solid var(--line);color:var(--text-secondary);font-size:13px}
+.lp .foot{display:block;margin-top:clamp(96px,13vw,192px);padding:40px 0 24px;border-top:1px solid var(--line);color:var(--text-secondary);font-size:13px}
 .footgrid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:32px 24px;padding-bottom:32px}
 .footbrand .brand{display:inline-flex;margin:0 0 12px}
 .footbrand p{margin:0 0 8px;max-width:34ch;line-height:1.5}
@@ -221,8 +226,7 @@ html[lang="zh-CN"] .lpprices>[lang="en"],html:not([lang="zh-CN"]) .lpprices>[lan
 @keyframes lp-peek{0%,58%,100%{translate:0 0}68%,88%{translate:0 var(--h)}}
 @media (max-width:1000px){
  .lpfeat{grid-template-columns:1fr}.lpfeat.flip .lpfeattext{order:0}
- .lphero{grid-template-columns:1fr}.lpart{max-width:640px;width:100%}
- .lpstats{grid-template-columns:repeat(2,minmax(0,1fr))}.lpstats>div:nth-child(odd){border-left:0}.lpstats>div:nth-child(n+3){border-top:1px solid var(--line)}
+ .lpstats{grid-template-columns:repeat(2,minmax(0,1fr))}
  .bento{grid-template-columns:repeat(2,minmax(0,1fr))}.bn-rise{grid-row:auto}
  .footgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.footbrand{grid-column:1/-1}
 }
@@ -241,22 +245,20 @@ html[lang="zh-CN"] .lpprices>[lang="en"],html:not([lang="zh-CN"]) .lpprices>[lan
  /* a phone has room for one link of the bar: the prices, while there are any */
  .lpnav{margin-right:0}.lpnav a:not([href$="#pricing"]){display:none}.lpnav:not(:has([href$="#pricing"])){display:none}.lptop .brand{margin-right:auto}.lpnav a{display:inline-flex;align-items:center;min-height:44px}
  /* on a phone the hero's text and its two buttons run the full width, to the same edges as the picture below */
- .lphero{padding:36px 0 48px}.lphero h1{text-wrap:wrap}.lplede{max-width:none;font-size:16px;text-wrap:wrap}
+ .lphero{padding-top:40px}.lplede{margin-top:20px}.lpact{margin-top:28px;width:100%}
+ .lpsec>h2,.lpprices h2{margin-bottom:36px}.lpseclede{margin-top:-20px;font-size:16px}.lpband .bn{padding:24px}
  .lpact>.btn{flex:1 1 0;justify-content:center;text-align:center;white-space:nowrap}
- html[lang="zh-CN"] .lphero h1{font-size:min(54px,calc((100vw - 48px)/8.3))}
- .lpsec{padding-top:72px}
  .lpsteps,.lptrust,.lpalso{grid-template-columns:1fr}.lpsteps{gap:28px}
- .lpfeat{padding:36px 0}.lpreading dl{grid-template-columns:repeat(2,minmax(0,1fr))}.lptable .hide-s{display:none}.lpseclede{font-size:15px}.lpsplit{grid-template-columns:1fr}.lpstore{display:none}.lppanel{border-left:0}.lpdemo:not(.lpbrowser){padding:20px}
+ .lpfeat{padding:48px 0}.lpreading dl{grid-template-columns:repeat(2,minmax(0,1fr))}.lptable .hide-s{display:none}.lpseclede{font-size:15px}.lpsplit{grid-template-columns:1fr}.lpstore{display:none}.lppanel{border-left:0}.lpdemo:not(.lpbrowser){padding:20px}
  .bento{grid-template-columns:1fr}.bn,.bn-rise,.bn-terms,.bn-check,.bn-agent{grid-column:auto}.bn{padding:20px}
- .lpstats>div{padding:16px}
  .lp .foot{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 }
 @media (max-width:600px){.footgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.lptop .cta{display:none}}
 @media (max-width:480px){.bn .rows :is(td,th):nth-child(3){display:none}}
 /* 中文: the strokes are dense, so headings are heavier than in English and lines a little looser */
 html[lang="zh-CN"] body.lp{line-height:1.65;line-break:strict}
-html[lang="zh-CN"] :is(.lphero h1,.lpsec>h2,.bn h3,.lpprices h2,.prcol :is(h2,h3),.lpsteps h3,.lptrust strong,.lpfeattext h3,.lpalso h3,.lpdemohead){font-weight:600;letter-spacing:0}
-html[lang="zh-CN"] .lphero h1{line-height:1.2}
+html[lang="zh-CN"] :is(.lphero h1,.lpsec>h2,.lpstats b,.bn h3,.lpprices h2,.prcol :is(h2,h3),.lpsteps h3,.lptrust strong,.lpfeattext h3,.lpalso h3,.lpdemohead){font-weight:600;letter-spacing:0}
+html[lang="zh-CN"] .lphero h1{line-height:1.16;font-size:clamp(34px,5.6vw,80px)}html[lang="zh-CN"] .lpsec>h2{line-height:1.2}
 .lphero>*{min-width:0}
 @media (max-width:420px){.lptop{gap:0}.lptop .brand{font-size:15px}.lptop .brand .mark{width:24px;height:24px}.lplogin{margin-left:4px}}
 
@@ -272,3 +274,24 @@ html[lang="zh-CN"] .lphero h1{line-height:1.2}
 .prtop .prcol{display:block;grid-row:auto}.prtop .prcol .prtakes{font-size:14px;line-height:32px;color:var(--text-primary)}.prtop .prcol ul{margin-top:8px}
 html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 @media (max-width:760px){.prtop{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- the hero, its picture and the four numbers stand on one ground from edge to edge of the window */
+.lpdusk{margin:0 calc(50% - 50vw);padding:0 max(24px,calc(50vw - 640px)) clamp(72px,9vw,128px);background:var(--surface-1);color:var(--text-primary)}
+.lpdusk .lpsky{margin:0 calc(-1*max(24px,calc(50vw - 640px)))}
+/* ---- version 5: the store as a world. The picture is the edge of a planet of tiles, as wide as the window; the
+   four numbers stand on the dark of it */
+.lpdusk{padding-bottom:clamp(64px,8vw,112px);overflow:clip}
+.lpdusk .lpsky{border-bottom:0}
+.lpdusk .lpdawn{margin-top:0;pointer-events:none}.lpdusk .lpsparks a{pointer-events:auto}
+.lpdusk .lpdawn svg{height:max(300px,44.45vw)}
+.lpdusk .lpsun{animation:none}
+.lpdusk .lpdawn figcaption{position:relative;z-index:1;margin-top:clamp(-150px,-9vw,-40px);justify-content:center;gap:4px 24px}
+.lpdusk .lpstats{position:relative;z-index:1;padding-top:clamp(32px,4vw,56px)}
+.lphero{position:relative;z-index:1}
+/* day and night: the light theme is the day side, with the sun and clouds; the dark one the night side, with the moon and stars */
+:root:not([data-theme="dark"]) .lpnite,:root[data-theme="dark"] .lpday{display:none}
+.lpclouds{opacity:.1}
+:root:not([data-theme="dark"]) .lpdusk .lpsun{opacity:.78}
+/* the day side stands on a slightly warm ground, and the bar above it shares it */
+:root:not([data-theme="dark"]) .lpdusk,:root:not([data-theme="dark"]) body.lp:has(.lpdusk) .lptop{background:#f7f4ec}
+:root:not([data-theme="dark"]) body.lp:has(.lpdusk) .lptop{box-shadow:0 0 0 100vmax #f7f4ec;clip-path:inset(0 -100vmax)}

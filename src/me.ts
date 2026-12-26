@@ -56,7 +56,7 @@ export interface AccountPage {
  * with a login may (0: closed, null: no limit). inForce: false while uses are only counted and nobody is stopped. admin: the
  * limits shown do not hold for this person. most: the end of a day that credits do not go past either. pro: they are the ones of Pro. trial: they are too, but only until then, in ms (trial.ts), and after is what a free account gets. resets: when the next day of counting begins, in ms.
  */
-export interface UsesToday { features: { id: Feature; used: number; limit: Limit; most: Limit; after?: Limit }[]; inForce: boolean; admin: boolean; pro: boolean; trial?: number | null; /** the trial is over, and what is closed takes Pro */ past?: boolean; /** what is said of a trial that still goes: after it takes Pro */ pay?: boolean; resets: number; credits: CreditsLeft }
+export interface UsesToday { features: { id: Feature; used: number; /** of those, the ones credits paid for: they take nothing from the limit */ paid?: number; limit: Limit; most: Limit; after?: Limit }[]; inForce: boolean; admin: boolean; pro: boolean; trial?: number | null; /** the trial is over, and what is closed takes Pro */ past?: boolean; /** what is said of a trial that still goes: after it takes Pro */ pay?: boolean; resets: number; credits: CreditsLeft }
 /** sold: this person can buy some. How many credits somebody has, how many of them are gone first and when (ends, in ms; null without any), and what one use of each feature takes once the day's uses are used up (0: it takes none). */
 export interface CreditsLeft { sold: boolean; left: number; next: number; ends: number | null; costs: Record<Feature, number> }
 

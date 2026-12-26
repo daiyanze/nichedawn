@@ -86,6 +86,7 @@ if (sky) {
   // a tile lit: it turns orange, the large tile above shows its mark, and the line under the picture names it
   const uses = [...sky.querySelectorAll<SVGGElement>(".lpuse")], say = document.getElementById("lpsay"), leadMark = sky.querySelector(".lpleadic > g");
   const idle = say?.textContent ?? "", idleMark = leadMark?.innerHTML ?? "";
+  const names = sky.querySelectorAll(".lpname");
   let lit: SVGGElement | null = null, touched = 0, over = false;
   const light = (t: SVGGElement | null) => {
     if (t === lit) return;
@@ -93,6 +94,7 @@ if (sky) {
     lit = t;
     t?.classList.add("on");
     if (say) say.textContent = t?.getAttribute("aria-label") ?? idle;
+    for (const n of names) n.textContent = t?.getAttribute("aria-label") ?? "";
     if (leadMark) leadMark.innerHTML = t?.querySelector(".lift > g")?.innerHTML ?? idleMark;
   };
   // where the picture is cut to its middle some tiles lie outside the window: those are left out of the keys' round and of the turns

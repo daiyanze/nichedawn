@@ -274,3 +274,21 @@ html[lang="zh-CN"] .lphero h1{line-height:1.16;font-size:clamp(34px,5.6vw,80px)}
 .prtop .prcol{display:block;grid-row:auto}.prtop .prcol .prtakes{font-size:14px;line-height:32px;color:var(--text-primary)}.prtop .prcol ul{margin-top:8px}
 html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 @media (max-width:760px){.prtop{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- version 4: the product first. The hero is the box that checks an idea; under it the latest scan stands in a
+   window on a tinted stage as wide as the window; the picture closes the page, its horizon the footer's top edge */
+.lphero h1{font-size:clamp(36px,5vw,72px);max-width:13em}
+.lpgo{display:flex;gap:8px;width:min(100%,640px);margin-top:40px;padding:8px;border-radius:20px;background:var(--surface-1);box-shadow:0 0 0 1.5px var(--text-primary)}
+.lp .lpgo input{flex:1;min-width:0;height:56px;padding:0 16px;border:0;background:none;box-shadow:none;font-size:20px;outline:none}
+.lp .lpgo button{height:56px;padding:0 28px;border-radius:13px;font-size:17px;font-weight:500;cursor:pointer}
+.lpgo:focus-within{outline:2px solid var(--focus);outline-offset:3px}
+.lphero .lpact{margin-top:20px;font-size:15px}.lphero .lpact a{display:inline-flex;align-items:center;min-height:44px;color:var(--text-secondary);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--axis)}
+.lpstage{margin:clamp(40px,6vw,80px) calc(50% - 50vw) 0;padding:clamp(40px,6vw,96px) max(24px,calc(50vw - 640px));background:var(--surface-2)}
+.lpwin{border-radius:24px;background:var(--surface-1);box-shadow:0 0 0 1px var(--line),0 40px 80px -40px rgb(0 0 0/.25);overflow:hidden}
+.lpwin .lpaddr{margin:0!important;padding:14px 24px;border-radius:0;border-bottom:1px solid var(--line);background:none;text-align:center}
+.lpwin .bento{padding:clamp(12px,2vw,24px);gap:12px}
+.lpwin .bn{padding:28px}.lpwin .bn h3{font-size:20px}.lpwin .bncalls b,.lpwin .bnbig b{font-size:40px}
+.lpwin .bn-agent{grid-column:1/-1}
+main>.lpdawn{margin-top:clamp(96px,13vw,192px)}main>.lpdawn figcaption{display:none}
+main:has(>.lpdawn)+.foot{margin-top:0;border-top:0}
+@media (max-width:760px){.lpgo{margin-top:28px}.lp .lpgo input{font-size:17px;padding:0 10px}.lp .lpgo button{padding:0 18px}.lpwin{border-radius:16px}.lpwin .bn{padding:20px}}

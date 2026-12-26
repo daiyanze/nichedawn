@@ -84,10 +84,34 @@ export function dawnSvg(rising: Today["rising"]): string {
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const W = 1440, H = 640, cx = W / 2, cy = 1500, R = 1360, pitch = 25;
   /** The ground under x: how high the edge is there, and how far it leans. */
-  const edge = (x: number) => ({ y: cy - Math.sqrt(R * R - (x - cx) ** 2), lean: (Math.asin((x - cx) / R) * 180) / Math.PI });
+  let edge = (x: number) => ({ y: cy - Math.sqrt(R * R - (x - cx) ** 2), lean: (Math.asin((x - cx) / R) * 180) / Math.PI });
   let tiles = "", depth = 0;
   const V = process.env.PLANET ?? "";
-  if (V === "H" || V === "I") {
+  if (V === "J") {
+    // dunes: three long ridges, each one flat tone, the nearest the darkest. The meerkats stand on its crest
+    const g = (x: number, m: number, w: number) => Math.exp(-(((x - m) / w) ** 2));
+    const ridge = [
+      (x: number) => 188 - 80 * g(x, 360, 300) - 36 * g(x, 1300, 240),
+      (x: number) => 240 - 96 * g(x, 120, 300) - 52 * g(x, 760, 280),
+      (x: number) => 300 - 150 * g(x, 1012, 340) - 40 * g(x, 300, 260),
+    ];
+    const tone = [0.06, 0.1, 0.17];
+    ridge.forEach((f, k) => {
+      let d = `M-20 ${H + 20} L-20 ${r1(f(-20))}`;
+      for (let x = 0; x <= W + 20; x += 20) d += ` L${x} ${r1(f(x))}`;
+      tiles += `<path d="${d} L${W + 20} ${H + 20}Z" opacity="${tone[k]}"/>`;
+    });
+    // the lee side of the nearest dune, in shade
+    { const f = ridge[2]; let d = `M1012 ${r1(f(1012))}`; for (let x = 1032; x <= W + 20; x += 20) d += ` L${x} ${r1(f(x))}`; tiles += `<path d="${d} L${W + 20} ${H + 20} L760 ${H + 20} Q900 330 1012 ${r1(f(1012))}Z" opacity=".07"/>`; }
+    tiles = `<g fill="currentColor">${tiles}</g>`;
+    const f = ridge[2]; edge = (x: number) => ({ y: f(x), lean: (Math.atan((f(x + 4) - f(x - 4)) / 8) * 180) / Math.PI });
+  } else if (V === "K") {
+    // steps: a few large blocks, a chart you could stand on. The meerkats are on the highest
+    const top = [330, 296, 310, 258, 222, 242, 124, 170, 236], shade = [0.07, 0.1, 0.08, 0.13, 0.1, 0.16, 0.22, 0.12, 0.15];
+    top.forEach((y, i) => { tiles += `<path d="M${-20 + i * 160} ${H + 20} V${y + 12} q0 -12 12 -12 h126 q12 0 12 12 V${H + 20}Z" opacity="${shade[i]}"/>`; });
+    tiles = `<g fill="currentColor">${tiles}</g>`;
+    edge = (x: number) => ({ y: top[Math.max(0, Math.min(8, Math.floor((x + 25) / 160)))], lean: 0 });
+  } else if (V === "H" || V === "I") {
     // larger tiles laid close, lit as the first drawing was: bright where day comes over the edge, each tile its own shade
     const big = V === "I", P = big ? 62 : 44, T = big ? 50 : 36, rings = big ? 8 : 10;
     for (let ring = 0; ring < rings; ring++) {
@@ -228,7 +252,7 @@ export function dawnSvg(rising: Today["rising"]): string {
     for (let dy = -rad; dy <= rad; dy += 5) for (let dx = -rad; dx <= rad; dx += 5) if (Math.hypot(dx, dy) <= rad && keep(dx, dy)) out += `<rect x="${ox + dx - 2}" y="${oy + dy - 2}" width="4" height="4" rx="1"/>`;
     return out;
   };
-  const lx = 1078, ly = 50;
+  const lx = V === "J" || V === "K" ? 866 : 1078, ly = V === "J" || V === "K" ? 46 : 50;
   const rays = Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5; return `<rect x="-2.4" y="-5" width="4.8" height="10" rx="1.3" transform="translate(${r1(lx + 41 * Math.sin(a))} ${r1(ly - 41 * Math.cos(a))}) rotate(${i * 36})"/>`; }).join("");
   const sun = `<g class="lpday" fill="#f0a81e">${disc(lx, ly, 25, () => true)}${rays}</g>`;
   const moon = `<g class="lpnite" fill="currentColor">${disc(lx, ly, 25, (dx, dy) => Math.hypot(dx - 9, dy + 6) > 19.5)}</g>`;

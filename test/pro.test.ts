@@ -94,7 +94,7 @@ describe("the days", () => {
 describe("while it is closed", () => {
   test("only an administrator can buy it or open the page with the prices", async () => {
     const { s, mei, boss, page } = await open(false);
-    expect(await page()).toEqual({ until: null, offer: null, orders: [], subs: [], credits: { left: 0, orders: [] } });
+    expect(await page()).toEqual({ hides: null, until: null, offer: null, orders: [], subs: [], credits: { left: 0, orders: [] } });
     expect((await mei.ask("/api/account/pro-buy", { body: { plan: "month" } })).status).toBe(404);
     expect([(await mei.ask("/pricing")).status, (await s.browser().ask("/pricing/zh")).status, (await boss.ask("/pricing")).status]).toEqual([404, 404, 200]);
     expect((await boss.ask("/pricing")).headers.get("X-Robots-Tag")).toBe("noindex");
@@ -530,8 +530,8 @@ describe("a subscription", () => {
     for (const t of [en, zhCard]) { expect(t).toContain("$9<"); expect(t).toContain("$79<"); expect(t).not.toContain("¥60"); for (const plan of ["day", "month", "year"]) expect(t).toContain(`/app/account?pay=usd&amp;plan=${plan}#pro`); }
     for (const t of [zh, enYuan]) { expect(t).toContain("¥60<"); expect(t).not.toContain("$79"); }
     for (const t of [en, zh, enYuan, zhCard]) expect(t).not.toMatch(/undefined|NaN|·|→/);
-    // three columns, the year with what twelve months cost struck through and what it saves; and a link to the other way to pay
-    for (const t of [en, zh, enYuan, zhCard]) expect([t.match(/class="prcol\b/g)!.length, t.match(/class="btn cta big"/g)!.length, t.includes("−27%")]).toEqual([4, 1, true]);
+    // a tile for a day and one for a month or a year, which begins with the year: with what twelve months cost struck through and what it saves; and a link to the other way to pay
+    for (const t of [en, zh, enYuan, zhCard]) expect([t.match(/class="prcol\b/g)!.length, t.match(/class="btn cta big"/g)!.length, t.includes("−27%"), t.match(/value="year" checked/g)!.length]).toEqual([3, 2, true, 1]);
     expect([/<s>.*?\$108<\/s>/.test(en), /<s>.*?¥720<\/s>/.test(zh), en.includes("$6.58 a month, $29 saved a year"), zh.includes("相当于每月 ¥44，一年省 ¥192")]).toEqual([true, true, true, true]);
     expect([en.includes('href="?pay=yuan"'), zh.includes('href="?pay=usd"')]).toEqual([true, true]);
     await o.boss.ask("/api/admin/pro-sale", { body: { ...PRO.first, on: false, sub: { ...SUB, on: true } } });
@@ -554,7 +554,7 @@ describe("a subscription", () => {
     // the same number for both is still a limit; what is closed for both is not offered
     expect((await save(undefined, { ...all, check: { visitor: 0, member: 4, pro: 4 }, mcp: { visitor: 0, member: 0, pro: 0 } })).status).toBe(200);
     const next = await rows("/pricing");
-    expect([next.find((r) => r[0] === FEATURE.check), next.some((r) => r[0] === FEATURE.mcp), next.at(-2)]).toEqual([[FEATURE.check, "4", "4"], false, ["Extensions on My extensions", "7", "77"]]);
+    expect([next.find((r) => r[0] === FEATURE.check), next.some((r) => r[0] === FEATURE.mcp), next.at(-1)]).toEqual([[FEATURE.check, "4", "4"], false, ["Extensions on My extensions", "7", "77"]]);
     for (const holds of [{ member: 0, pro: 5 }, { member: 6, pro: 5 }, { member: 1, pro: MINE.most + 1 }, null]) expect((await save(holds)).status).toBe(400);
   });
   test("a length that is taken off sale is not on the page and cannot be bought", async () => {
@@ -572,11 +572,13 @@ describe("a subscription", () => {
     const at = "a\n<!--pricing-->\nb", offer = { once: { credits: 33, day: 5, month: 60, year: 528, ...NOT, open: true }, sub: { credits: 5, day: 1, month: 9, year: 100, ...NOT, open: true }, pack }, rules = { on: true, features: LIMITS.first };
     expect(landingPrices(at, "en", null, null)).toBe("a\n\nb");
     const [en, zh] = [landingPrices(at, "en", offer, rules), landingPrices(at, "zh", offer, rules)];
-    expect([en, zh].map((t) => [t.match(/id="pricing"/g)!.length, t.match(/class="prcol\b/g)!.length])).toEqual([[1, 8], [1, 4]]);
+    expect([en, zh].map((t) => [t.match(/id="pricing"/g)!.length, t.match(/class="prcol\b/g)!.length])).toEqual([[1, 6], [1, 3]]);
+    // each language has its own switch, and there is none for one length alone
+    expect([...new Set(en.match(/name="pr-\w+"/g))]).toEqual(['name="pr-en"', 'name="pr-zh"']);
     expect([en.includes('href="/pricing"'), en.includes('href="/pricing?pay=yuan"'), zh.includes('href="/pricing/zh?pay=usd"'), zh.includes("$9<")]).toEqual([true, true, true, false]);
     // a column for each length that is sold; a year is not held against single months nobody can buy
     const some = (off: ("day" | "month" | "year")[]) => landingPrices(at, "zh", { once: { ...offer.once, off: [...off, "credits"] }, sub: null, pack }, rules);
-    expect([some(["day"]), some(["month"]), some(["month", "year"])].map((t) => [t.match(/class="prcol\b/g)!.length, t.includes("<s>"), t.match(/plan=\w+/g)])).toEqual([[3, true, ["plan=month", "plan=year"]], [3, false, ["plan=day", "plan=year"]], [2, false, ["plan=day"]]]);
+    expect([some(["day"]), some(["month"]), some(["month", "year"])].map((t) => [t.match(/class="prcol\b/g)!.length, t.includes("prpick"), t.includes("<s>"), t.match(/plan=\w+/g)])).toEqual([[2, true, true, ["plan=month", "plan=year"]], [3, false, false, ["plan=day", "plan=year"]], [2, false, false, ["plan=day"]]]);
     // a year that saves too little for a whole percent has nothing struck through
     const dear = landingPrices(at, "zh", { once: { ...offer.once, year: 720 }, sub: null, pack }, rules);
     expect([dear.includes("<s>"), dear.includes("%"), dear.includes("?pay=usd")]).toEqual([false, false, false]);

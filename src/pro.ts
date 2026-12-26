@@ -19,9 +19,10 @@ import { adminCredits, askBack, countCreditsBack, creditOrders, creditsLeft, cre
 import { FEATURES } from "./features";
 import { HOME } from "./home";
 import type { AdminPro, AdminProOrder, CreditPack, CreditsLeft, Feature, OverCredits, ProCurrency, ProOffer, ProOrder, ProPage, ProPlan, ProPrices, ProSale, ProSold, ProState, ProSubPlan } from "./me";
-import { adminSubs, cancelSub, countSubsBack, forgetSubs, notSubscribed, subBack, subCheck, subDone, subHeard, subRefunded, subscribe, subscribers, subsOf, subUntil, sweepSubs, USED } from "./prosub";
+import { adminSubs, cancelSub, countSubsBack, forgetSubs, notSubscribed, subBack, subCheck, subDone, subHeard, subRefunded, subscribe, subscribers, subsOf, subEnds, sweepSubs, USED } from "./prosub";
 import { dayOf, pastFree } from "./rules";
 import { ProError, signedByStripe, stripe, type ProEnv } from "./stripe";
+import { hiddenFor } from "./sponsors";
 import { random } from "./tokens";
 import { send, type Note } from "./watch";
 
@@ -53,27 +54,34 @@ export function daysOf(orders: Paid[]): Map<string, { starts: number; ends: numb
 
 /** What a Worker remembers for a few seconds, so that not every request for data asks again. */
 const CACHE_MS = 20_000, CACHE_SIZE = 2000;
-const kept = new WeakMap<AccountsDb, Map<string, { until: number; read: number }>>();
+type Ends = { plan: ProPlan; ends: number }[];
+const kept = new WeakMap<AccountsDb, Map<string, { ends: Ends; read: number }>>();
 const forgetKept = (db: AccountsDb, user: string | null) => { if (user) kept.get(db)?.delete(user); };
 
-/** Until when the paid orders reach. */
-const paidUntil = async (db: AccountsDb, user: string) =>
-  Math.max(0, ...[...daysOf(await all<Paid>(db, `SELECT id, days, ${FROM} FROM pro_orders WHERE user_id = ? AND ${BEGUN}`, user)).values()].map((d) => d.ends));
+/** Until when each paid order reaches. */
+async function paidEnds(db: AccountsDb, user: string): Promise<Ends> {
+  const orders = await all<Paid & { plan: ProPlan }>(db, `SELECT id, plan, days, ${FROM} FROM pro_orders WHERE user_id = ? AND ${BEGUN}`, user), days = daysOf(orders);
+  return orders.map((o) => ({ plan: o.plan, ends: days.get(o.id)!.ends }));
+}
+const lastOf = (ends: Ends) => Math.max(0, ...ends.map((e) => e.ends));
+const paidUntil = async (db: AccountsDb, user: string) => lastOf(await paidEnds(db, user));
 
-/** Until when somebody has Pro, or null. Trouble with it must not stop an answer: they are then treated like anybody with a login. */
-export async function proUntil(db: AccountsDb, user: string, now = Date.now(), cached = false): Promise<number | null> {
-  const known = kept.get(db) ?? new Map<string, { until: number; read: number }>(), had = known.get(user);
-  if (cached && had && now - had.read < CACHE_MS) return had.until > now ? had.until : null;
+/** Until when somebody has Pro, or null, and which lengths of it. Trouble with it must not stop an answer: they are then treated like anybody with a login. */
+export async function proOf(db: AccountsDb, user: string, now = Date.now(), cached = false): Promise<{ pro: number | null; plans: ProPlan[] }> {
+  const known = kept.get(db) ?? new Map<string, { ends: Ends; read: number }>(), had = known.get(user);
+  const say = (all: Ends) => { const ends = all.filter((e) => e.ends > now); return { pro: ends.length ? lastOf(ends) : null, plans: [...new Set(ends.map((e) => e.plan))] }; };
+  if (cached && had && now - had.read < CACHE_MS) return say(had.ends);
   try {
-    const until = Math.max(...(await Promise.all([paidUntil(db, user), subUntil(db, user)])));
+    const ends = (await Promise.all([paidEnds(db, user), subEnds(db, user)])).flat();
     if (known.size >= CACHE_SIZE) known.clear();
-    kept.set(db, known.set(user, { until, read: now }));
-    return until > now ? until : null;
+    kept.set(db, known.set(user, { ends, read: now }));
+    return say(ends);
   } catch (e) {
     console.error("pro:", e);
-    return had && had.until > now ? had.until : null;
+    return say(had?.ends ?? []);
   }
 }
+export const proUntil = async (db: AccountsDb, user: string, now = Date.now()) => (await proOf(db, user, now)).pro;
 
 // ---------------------------------------------------------------- the prices and credits
 
@@ -260,7 +268,7 @@ async function proPage(env: ProEnv, c: Caller, now: number): Promise<ProPage> {
     return { id: r.id, plan: r.plan, price: r.price / 100, currency: r.currency, paid: r.paid, starts: d?.starts ?? null, ends: d?.ends ?? null, state: r.state, back: used ? null : open, used, start: day ? open : null };
   });
   const until = Math.max(reach, ...subs.filter((s) => s.state === "active" || s.state === "late" || s.state === "ended").map((s) => s.until ?? 0));
-  return { until: until > now ? until : null, offer, orders, subs, credits: { left, orders: bought } };
+  return { hides: await hiddenFor(env), until: until > now ? until : null, offer, orders, subs, credits: { left, orders: bought } };
 }
 
 /** Whoever runs the site can do something about it: a permission the key lacks, a wallet that is not switched on. */

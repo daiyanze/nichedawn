@@ -63,7 +63,7 @@ export default async function freePage() {
       <li>Trials that are running keep the days they were given</li>
       {() => draft.value.after === "pay" && <li>After the trial an account can still use what is open without a login</li>}
       {() => page.value.without > 0 && <li>Accounts that never had a trial keep their free uses until you give them one</li>}
-      <li>Sponsors stay on the site during the trial</li>
+      <li><a href={`${BASE}/admin/sponsors?tab=plans`}>Whether they see sponsors</a></li>
       <li>All free accounts behind one connection also count together, during the trial too</li>
     </ul>,
   );

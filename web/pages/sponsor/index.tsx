@@ -1,6 +1,6 @@
 /** /sponsor: what sponsoring the site is, what each place costs and how it goes. Closed to everybody but administrators until they open it. */
 import { SPONSOR } from "../../../src/config";
-import { dayWords, dealOf, firstFree, PLACES, SITE } from "../../../src/places";
+import { dayWords, dealOf, firstFree, PAID, PLACES, SITE } from "../../../src/places";
 import type { SponsorForm, SponsorPlace } from "../../../src/me";
 import { SponsorCard, SponsorLine } from "../../components/sponsor";
 import { Bar, filled, PLACE, RailScene, savedWords, TableScene, Was, Where } from "../../components/sponsorform";
@@ -65,7 +65,7 @@ export default async function sponsorPage() {
         <div><h2>What you should know</h2><ul>
           <li>Every place says that it is a sponsor</li>
           <li>A sponsor changes no call, no score and no order</li>
-          <li>On the site, people who pay for Nichedawn see no sponsors and are not counted</li>
+          {prices.hides.length > 0 && <li>{prices.hides.join() === PAID.join() ? "On the site, people who pay for Nichedawn see no sponsors and are not counted" : "On the site, some plans hide sponsors, and people who have one are not counted"}</li>}
           <li>No gambling, no adult content, nothing that sells installs or reviews</li>
         </ul></div>
       </section>

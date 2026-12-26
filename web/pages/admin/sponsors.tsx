@@ -1,10 +1,10 @@
 /**
  * /admin/sponsors: who wants to sponsor the site and who does, one at a time (?id=); ?tab=days shows which place is taken when,
- * ?tab=prices what each costs and whether any of it is open to others, ?tab=add takes one down for somebody who wrote to us.
+ * ?tab=prices what each costs and whether any of it is open to others, ?tab=plans who sees no sponsors, ?tab=add takes one down for somebody who wrote to us.
  */
-import { SPONSOR } from "../../../src/config";
-import { addDays, answerBy, between, dayOf, dayWords, dealOf, firstFree, hostOf, lastDay, PLACES, priceOf, SITE } from "../../../src/places";
-import type { AdminSponsorDone, AdminSponsors, AdminSponsorship, SponsorLink, SponsorPlace, SponsorPrices, SponsorTaken, Tongue } from "../../../src/me";
+import { PRO, SPONSOR } from "../../../src/config";
+import { addDays, answerBy, between, dayOf, dayWords, dealOf, firstFree, hostOf, lastDay, PAID, PLACES, PLANS, priceOf, SITE } from "../../../src/places";
+import type { AdminSponsorDone, AdminSponsors, AdminSponsorship, SponsorLink, SponsorPlace, SponsorPlan, SponsorPrices, SponsorTaken, Tongue } from "../../../src/me";
 import { action, computed, For, setQuery, signal, type PageCtx } from "../../../lean";
 import { noWords, PLACE, Places, Preview, WordFields, wrongIn, type Words, type Wrong } from "../../components/sponsorform";
 import { BASE, data, load, send, show, title } from "../../lib/site";
@@ -14,15 +14,16 @@ import { lang } from "../../shell/i18n";
 import { STEP } from "../sponsor/mine";
 
 const LIST = "/api/admin/sponsors";
-type Tab = "list" | "days" | "prices" | "add";
-const TABS: [Tab, string][] = [["list", "Sponsors"], ["days", "Who is where when"], ["prices", "Places and prices"]];
+type Tab = "list" | "days" | "prices" | "plans" | "add";
+const TABS: [Tab, string][] = [["list", "Sponsors"], ["days", "Who is where when"], ["prices", "Places and prices"], ["plans", "Plans without sponsors"]];
+const PLAN: Record<SponsorPlan, string> = { free: "Free account", trial: "Free trial", day: "Pro, 1 day", month: `Pro, a month or ${PRO.days.month} days`, year: "Pro, 1 year" };
 const HELD = ["open", "ask", "approved", "paid"];
 const value = (e: Event) => (e.target as HTMLInputElement).value;
 
 export default async function sponsorsPage(ctx: PageCtx) {
   title("Sponsors");
   const asked = ctx.query.get("tab") as Tab, page = signal(await load<AdminSponsors>(LIST));
-  const tab = signal<Tab>(["days", "prices", "add"].includes(asked) ? asked : "list"), picked = signal<string | null>(ctx.query.get("id")), problem = signal<string | null>(null);
+  const tab = signal<Tab>(["days", "prices", "plans", "add"].includes(asked) ? asked : "list"), picked = signal<string | null>(ctx.query.get("id")), problem = signal<string | null>(null);
   const today = page.peek().today, day = (d: string) => dayWords(d, "en", today);
   const go = (t: Tab, id: string | null = null) => { problem.value = null; picked.value = id; tab.value = t; setQuery({ tab: t === "list" ? "" : t, id: id ?? "" }); };
   const put = (d: AdminSponsorDone) => { data.clear(); page.value = d.page; problem.value = d.error; void readWaiting(); };
@@ -167,7 +168,7 @@ export default async function sponsorsPage(ctx: PageCtx) {
           <button type="button" aria-pressed={() => String(!draft.value.on)} onClick={() => set({ on: false })}>Only administrators</button>
           <button type="button" aria-pressed={() => String(draft.value.on)} onClick={() => set({ on: true })}>Open to everybody</button>
         </span></div>
-        <p class="adlimnote">{() => (draft.value.on ? "Everybody can apply, and sponsors are shown to everybody who does not pay for Nichedawn" : "Nobody else can open the pages for sponsors, and nobody else sees a sponsor on the site")}</p>
+        <p class="adlimnote">{() => (draft.value.on ? "Everybody can apply, and sponsors are shown on the site" : "Nobody else can open the pages for sponsors, and nobody else sees a sponsor on the site")}</p>
         <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Place</th><th>Price</th><th>Can be asked for</th></tr></thead><tbody>
           {SITE.map((p) => <Place p={p} />)}
           <Row name="All three together" per={`for ${SPONSOR.days} days`} get={() => draft.peek().all} put={(all) => set({ all })} />
@@ -181,6 +182,32 @@ export default async function sponsorsPage(ctx: PageCtx) {
           {() => save.error.value && <p class="ferr" role="alert">{save.error.value}</p>}
         </div>
         <ul class="adlimfoot meta"><li>{() => { const d = dealOf(draft.value); return d ? `The pages for sponsors show all three as $${d.price}, with $${d.was} crossed out: the three prices above it added up` : "The pages for sponsors do not offer all three together: it saves nothing, or one of them is paused"; }}</li><li>A new price is for new applications. Whoever has asked already pays what they saw</li><li>A paused place takes no new applications. Whoever has it keeps it until their last day</li></ul>
+      </>
+    );
+  };
+
+  // ---- who sees none
+
+  const Plans = () => {
+    const draft = signal<SponsorPlan[]>(page.peek().prices.hides), changed = computed(() => draft.value.join() !== page.value.prices.hides.join());
+    const put1 = (hides: SponsorPlan[]) => { save.clear(); draft.value = hides; };
+    const save = action(() => send<AdminSponsorDone>("/api/admin/sponsor-plans", { hides: draft.peek() }), { done: put });
+    /** Somebody paid for it with the promise that there are none. */
+    const taken = () => PAID.some((p) => page.value.prices.hides.includes(p) && !draft.value.includes(p));
+    return (
+      <>
+        <div class="adlist"><table class="adlimits adprices adports adfeats adplans"><thead><tr><th>Plan</th><th>Sponsors on the site</th></tr></thead><tbody>
+          <tr><td><b>Without a login</b></td><td>Always shown</td></tr>
+          {PLANS.map((p) => <tr><td><b id={`adplan-${p}`}>{PLAN[p]}</b></td><td><label class="adsw"><input type="checkbox" role="switch" aria-labelledby={`adplan-${p} adplans-hide`} checked={() => draft.value.includes(p)} onChange={(e: Event) => { const on = (e.target as HTMLInputElement).checked; put1(PLANS.filter((x) => (x === p ? on : draft.peek().includes(x)))); }} /><span>{() => (draft.value.includes(p) ? "Hidden" : "Shown")}</span></label></td></tr>)}
+        </tbody></table></div>
+        <span id="adplans-hide" hidden>Hide sponsors</span>
+        <>{() => taken() && <p class="chipst u-odd"><i></i>Whoever has this plan now sees sponsors again too, and can ask for the price of the days that are left</p>}</>
+        <div class="adlimbar">
+          <button type="button" class="primary" disabled={() => !changed.value || save.busy.value} onClick={() => save.run()}>Save</button>
+          {() => changed.value && <button type="button" onClick={() => put1(page.peek().prices.hides)}>Undo the changes</button>}
+          {() => save.error.value && <p class="ferr" role="alert">{save.error.value}</p>}
+        </div>
+        <p class="meta">{() => (page.value.prices.on ? <><span>The pricing page shows this.</span> <a href="/pricing">See the pricing page</a></> : <><span>The pricing page does not mention sponsors until they are open to everybody.</span> <button type="button" class="linkbtn" onClick={() => go("prices")}>Places and prices</button></>)}</p>
       </>
     );
   };
@@ -220,6 +247,6 @@ export default async function sponsorsPage(ctx: PageCtx) {
   show(
     <div class="phead"><h1>{() => (tab.value === "add" ? "Add a sponsor by hand" : n.value ? `${n.value} ${n.value === 1 ? "sponsor is" : "sponsors are"} waiting for you` : "No sponsor is waiting for you")}</h1><span class="meta">{() => (page.value.prices.on ? "Open to everybody" : <><span>Only administrators see it</span> <a href={`${BASE}/sponsor`}>Look at the page</a></>)}</span></div>,
     <div class="adfind"><span class="adseg" role="group" aria-label="What to look at">{TABS.map(([id, name]) => <button type="button" aria-pressed={() => String(tab.value === id || (id === "list" && tab.value === "add"))} onClick={() => go(id)}>{name}</button>)}</span></div>,
-    <>{() => (tab.value === "list" ? <List /> : tab.value === "days" ? <Days /> : tab.value === "prices" ? <Prices /> : <Add />)}</>,
+    <>{() => (tab.value === "list" ? <List /> : tab.value === "days" ? <Days /> : tab.value === "prices" ? <Prices /> : tab.value === "plans" ? <Plans /> : <Add />)}</>,
   );
 }

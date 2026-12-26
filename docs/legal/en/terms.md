@@ -49,19 +49,19 @@ A few places on the site, and the page of its code on GitHub, can hold a sponsor
 - If you are not happy with it, you get the whole price back when you ask within {{sponsorRefundDays}} days of its first day.
 - The text, logo and link have to be yours to use, true and lawful, and stay so. We do not take gambling, adult content or services that sell installs or reviews. A sponsorship that turns out to be one of these, or leads to something harmful, comes down.
 - If we take one down for a reason that is not yours, you get the price of the remaining days back.
-- It is always marked as a sponsor, and people who pay for the site do not see it there. It changes no call, score or order, and we do not promise a number of views or clicks.
+- It is always marked as a sponsor, and people whose plan hides sponsors do not see it there. It changes no call, score or order, and we do not promise a number of views or clicks.
 
 ## Free trial
 
 - A new account can start with a free trial. While one is given, the pricing page and the login page say for how many days.
-- During it your account has the daily limits of Pro. Nothing else of Pro comes with it: sponsors stay on the site.
+- During it your account has the daily limits of Pro. Nothing else of Pro comes with it, unless the pricing page says so.
 - It costs nothing and asks for no card, and it ends by itself. The pricing page says what an account can use after it without Pro. That can be less than before the trial ended, or only what is open to everybody. You can still log in, and your account, your lists and what you bought stay yours.
 - There is one trial for each person and mailbox. All accounts without Pro behind one connection have a limit together, during the trial too.
 - We may change the trial, or what an account can use without Pro, or stop giving either. A trial you have already started keeps its days.
 
 ## Pro
 
-Pro gives your account higher daily limits and hides sponsors on the site. This part applies when you buy it.
+Pro gives your account higher daily limits. Where the pricing page says so for what you buy, it also hides sponsors on the site. This part applies when you buy it.
 
 <!--day-->- The pricing page says what it costs and what you get. There are two ways to pay: by card in US dollars, for a subscription or a single day, or once in yuan with Alipay or WeChat Pay.
 <!--no-day-->- The pricing page says what it costs and what you get. There are two ways to pay: by card in US dollars, as a subscription, or once in yuan with Alipay or WeChat Pay.
@@ -76,7 +76,7 @@ Pro gives your account higher daily limits and hides sponsors on the site. This 
 - If you are not happy with 30 days, a year or a new subscription, ask for your money back on the account page within {{proRefundDays}} days of your first payment for it. You get the whole price as long as you have not used Pro: on no day since it started did you use a feature more often than the limit for money back on the pricing page. Days of your free trial do not count for this. Pro then ends at once.
 - If we stop Pro, or close your account although you kept to these terms, you get back the price of the days that are left. When you delete the account yourself, or it is closed because it broke these terms, Pro ends with it.
 - The lists and pages of extensions also have an end for each day and for {{rowsDays}} days, all together, and so does the number of different terms you are shown in a day. They are on the pricing page. They are there against copying the whole data, and hold with Pro too.
-- A daily limit may change while you have Pro. If one goes down and you no longer want it, write to {{contact}} for the price of the days that are left.
+- A daily limit may change while you have Pro, and so may whether it hides sponsors. If a limit goes down, or sponsors are no longer hidden, and you no longer want it, write to {{contact}} for the price of the days that are left.
 - Who sells it for yuan is on the page [特定商取引法に基づく表記](/legal/commerce).
 <!--credits-->
 <!--credits-->## Credits

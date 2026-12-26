@@ -5,7 +5,7 @@ import { FEATURES } from "../../../src/features";
 import { FEATURE } from "../../lib/features";
 import { action, computed, signal } from "../../../lean";
 import { HeldSwitch } from "../../components/held";
-import { data, fmt, load, send, show, title } from "../../lib/site";
+import { BASE, data, fmt, load, send, show, title } from "../../lib/site";
 import { ago } from "../../lib/when";
 
 const AT = "/api/admin/pro";
@@ -61,7 +61,7 @@ export default async function proPage() {
   );
   const { pack } = draft.peek();
   show(
-    <div class="phead"><h1>Pro and credits</h1><a class="btn" href="/pricing">See the pricing page</a></div>,
+    <div class="phead"><h1>Pro and credits</h1><span class="acts"><a class="btn" href={`${BASE}/admin/sponsors?tab=plans`}>Plans without sponsors</a><a class="btn" href="/pricing">See the pricing page</a></span></div>,
     <dl class="adfacts prready">{ready.map(([name, what]) => <div><dt>{name}</dt><dd>{what}</dd></div>)}<div><dt>People with Pro now</dt><dd>{fmt(active)}</dd></div></dl>,
     <HeldSwitch />,
     <Who name="US dollars, by card" on={() => draft.value.sub.on} turn={(on) => setSub({ on })} hint={() => (draft.value.sub.on ? "Everybody with a login can pay this way, except buyers in China" : "Nobody else can buy it this way. Whoever has it already keeps it")} />,

@@ -1,8 +1,9 @@
 // Sponsorships from the application to the last day, through the Worker. No network.
 import { describe, expect, test } from "bun:test";
-import { SPONSOR } from "../src/config";
-import type { AdminHome, AdminSponsorDone, AdminSponsors, Me, MySponsorships, SponsorForm, SponsorPlace, SponsorsNow } from "../src/me";
+import { LIMITS, PRO, SPONSOR } from "../src/config";
+import type { AdminHome, AdminSponsorDone, AdminSponsors, Me, MySponsorships, SponsorForm, SponsorPlace, SponsorPlan, SponsorsNow } from "../src/me";
 import { addDays, answerBy, cleanLine, cleanLink, dayOf, dealOf, firstFree, isFree, lastDay, pictureType, priceOf, wrongWords } from "../src/places";
+import { landingPrices, pricingPage } from "../src/pricing";
 import { onlySponsoring, withSponsoring } from "../src/selling";
 import { sponsorMail, type SponsorNews } from "../src/sponsormail";
 import { isSponsoring, listSponsors, readPrices, sponsorOverdue, sweepSponsors } from "../src/sponsors";
@@ -128,6 +129,47 @@ describe("while it is closed", () => {
     // but whoever has one can still see to it
     expect((await mia.ask("/api/sponsor/mine")).status).toBe(200);
     expect((await s.browser().json<SponsorsNow>("/api/sponsor")).shown).toEqual({});
+  });
+});
+
+describe("who sees none", () => {
+  const seen = async (b: { json: <T>(p: string) => Promise<T> }) => Object.keys((await b.json<SponsorsNow>("/api/sponsor")).shown).length > 0;
+  test("each plan is set on its own, and saving prices leaves it alone", async () => {
+    const { s, boss, mia, up, act, admin } = await open(), nobody = s.browser(), now = Date.now();
+    await up();
+    const { id } = s.raw.query("SELECT id FROM user WHERE email = 'mia@listinglab.example'").get() as { id: string };
+    const plans = async (...hides: string[]) => { expect((await act("plans", { hides })).status).toBe(200); return seen(mia); };
+    const order = (n: string, plan: string, days: number, paid = now) => s.rows("INSERT INTO pro_orders (id, user_id, at, plan, days, price, currency, state, paid, started) VALUES (?, ?, ?, ?, ?, 100, 'cny', 'paid', ?, ?)", n, id, String(paid), plan, String(days), String(paid), String(paid));
+    expect((await admin()).prices.hides).toEqual(["day", "month", "year"]);
+    expect([await seen(mia), await plans("free"), await seen(nobody)]).toEqual([true, false, true]);
+    s.rows("UPDATE user SET trial_from = ?, trial = ? WHERE id = ?", String(now), String(now + DAY), id);
+    // what a Worker keeps for a few seconds is asked again for the page itself
+    expect([await plans("free"), await plans("trial")]).toEqual([true, false]);
+    order("m", "month", 30);
+    expect([await plans("trial", "year"), await plans("month")]).toEqual([true, false]);
+    // a year that waits behind the month was paid for with none
+    order("y", "year", 365, now + 1);
+    expect([await plans("year"), await plans("day"), await plans()]).toEqual([false, true, true]);
+    await plans("year", "month");
+    await act("prices", { ...SPONSOR.first, on: true, hides: [] });
+    expect((await admin()).prices.hides).toEqual(["month", "year"]);
+    for (const hides of [null, ["all"], "free"]) expect((await act("plans", { hides })).status).toBe(400);
+    expect((await mia.ask("/api/admin/sponsor-plans", { body: { hides: [] } })).status).toBe(403);
+  });
+  test("the prices say what each plan does, and nothing while sponsors are closed", () => {
+    const offer = { once: { ...PRO.first, open: true }, sub: null, pack: PRO.first.pack }, rules = { on: true, features: LIMITS.first };
+    const page = (hides: SponsorPlan[] | null, days: number | null = 7, pay = false) => pricingPage("<!--pricing-->", "en", offer, rules, null, { days, pay }, hides);
+    const land = (hides: SponsorPlan[] | null) => landingPrices("<!--pricing-->", "zh", offer, rules, { days: 7, pay: true }, hides);
+    const cells = (t: string) => [...t.matchAll(/<li><span>(?:Sponsors on the site|网站上的赞助)<\/span><b>([^<]*)/g)].map((m) => m[1]);
+    for (const t of [page(null), page(null, 7, true), page([]), land(null)]) expect(t).not.toMatch(/[Ss]ponsor|赞助|ADS/);
+    expect(cells(page(["day", "month", "year"]))).toEqual(["Shown", "Hidden", "Hidden", "Hidden"]);
+    expect(page(["day", "month", "year"])).toContain("<tr><td>Sponsors on the site</td><td>Shown</td><td>Hidden</td></tr>");
+    expect(page(["day", "month", "year"])).toContain("Sponsors stay on the site.");
+    expect(page(["year"])).toContain("<td>Hidden with Pro for 1 year</td>");
+    expect(page(["trial"])).toContain("Sponsors are hidden during it.");
+    // with no trial given it counts for nothing
+    expect(page(["trial"], null)).not.toMatch(/sponsor/i);
+    expect(cells(land(["trial", "year"]))).toEqual(["不显示", "显示", "显示", "不显示"]);
   });
 });
 

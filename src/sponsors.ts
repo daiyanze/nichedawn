@@ -16,8 +16,8 @@ import { loginMode, type AccountsDb, type AuthEnv } from "./auth";
 import { APP, LIMITS, SPONSOR } from "./config";
 import { HOME } from "./home";
 import { esc, sendMail } from "./mail";
-import type { AdminSponsorDone, AdminSponsors, AdminSponsorship, MySponsorships, SponsorForm, SponsorLink, SponsorPlace, SponsorPrices, Sponsorship, SponsorsNow, SponsorState, SponsorStep, SponsorTaken, SponsorWords, Tongue } from "./me";
-import { addDays, answerBy, between, cleanLine, cleanLink, dayOf, dayWords, firstFree, isDay, isFree, isPlace, lastDay, letters, pictureType, PLACES, priceOf, wrongWords } from "./places";
+import type { AdminSponsorDone, AdminSponsors, AdminSponsorship, MySponsorships, SponsorForm, SponsorLink, SponsorPlace, SponsorPlan, SponsorPrices, Sponsorship, SponsorsNow, SponsorState, SponsorStep, SponsorTaken, SponsorWords, Tongue } from "./me";
+import { addDays, answerBy, between, cleanLine, cleanLink, dayOf, dayWords, firstFree, isDay, isFree, isPlace, lastDay, letters, pictureType, PLACES, PLANS, priceOf, wrongWords } from "./places";
 import { sponsorMail, type SponsorNews } from "./sponsormail";
 import { random } from "./tokens";
 import { visits, type VisitsEnv } from "./visits";
@@ -48,24 +48,26 @@ export async function pricesOf(db: AccountsDb): Promise<SponsorPrices> {
   return { ...SPONSOR.first, ...saved, places: { ...SPONSOR.first.places, ...saved.places } };
 }
 
-const openKept = new WeakMap<AccountsDb, { on: boolean; read: number }>();
-/** Whether everybody can ask for a place, for the links in the footers. Every public page asks, so it is kept for a few seconds, and a database that does not answer takes no page down: the last answer stands. */
-export async function isSponsoring(env: AuthEnv, now = Date.now()): Promise<boolean> {
-  if (loginMode(env) === "off") return false;
+const openKept = new WeakMap<AccountsDb, { hides: SponsorPlan[] | null; read: number }>();
+/** The plans that hide sponsors, for the pages that say so, or null while sponsors are not open and nothing is to be said. Every public page asks, so it is kept for a few seconds, and a database that does not answer takes no page down: the last answer stands. */
+export async function hiddenFor(env: AuthEnv, now = Date.now()): Promise<SponsorPlan[] | null> {
+  if (loginMode(env) === "off") return null;
   const db = env.ACCOUNTS!, had = openKept.get(db);
-  if (had && now - had.read < LIMITS.cacheMs) return had.on;
+  if (had && now - had.read < LIMITS.cacheMs) return had.hides;
   try {
-    const { on } = await pricesOf(db);
-    openKept.set(db, { on, read: now });
-    return on;
+    const { on, hides } = await pricesOf(db), said = on ? hides : null;
+    openKept.set(db, { hides: said, read: now });
+    return said;
   } catch (e) {
     console.error("sponsors:", e);
-    return had?.on ?? false;
+    return had?.hides ?? null;
   }
 }
+/** Whether everybody can ask for a place, for the links in the footers. */
+export const isSponsoring = async (env: AuthEnv, now = Date.now()) => (await hiddenFor(env, now)) !== null;
 
-/** Settings as they came from the page, or what is wrong with them. */
-export function readPrices(v: unknown): SponsorPrices | string {
+/** Prices as they came from the page, or what is wrong with them. Who sees no sponsors is saved on its own (readHides). */
+export function readPrices(v: unknown): Omit<SponsorPrices, "hides"> | string {
   const r = (v && typeof v === "object" ? v : {}) as { on?: unknown; places?: Record<string, { price?: unknown; open?: unknown }>; all?: { price?: unknown; open?: unknown }; mail?: unknown };
   const price = (x: unknown): x is number => Number.isInteger(x) && (x as number) > 0 && (x as number) <= SPONSOR.most, one = (x?: { price?: unknown; open?: unknown }) => !!x && price(x.price) && typeof x.open === "boolean";
   if (typeof r.on !== "boolean") return "These settings are not complete.";
@@ -74,9 +76,11 @@ export function readPrices(v: unknown): SponsorPrices | string {
   return { on: r.on, places: Object.fromEntries(PLACES.map((p) => [p, pick(r.places![p])])) as SponsorPrices["places"], all: pick(r.all!), mail: r.mail };
 }
 
+export const readHides = (v: unknown): SponsorPlan[] | null => (Array.isArray(v) && v.every((p) => PLANS.includes(p)) ? PLANS.filter((p) => v.includes(p)) : null);
+
 const isAdmin = (c: Caller | null) => c?.person.role === "admin";
-/** Whoever pays for Nichedawn (pro.ts) sees no sponsors. */
-export const paysUs = (c: Caller | null) => !!c?.pro;
+/** Whether somebody sees no sponsors. Whoever has more than one length of Pro sees none when one of them hides them. */
+export const seesNone = (c: Caller | null, hides: SponsorPlan[]) => !!c && (c.pro ? c.plans ?? [] : [c.trial ? "trial" as const : "free" as const]).some((p) => hides.includes(p));
 
 // ---------------------------------------------------------------- reading them
 
@@ -128,7 +132,7 @@ export async function sponsorApi(req: Request, url: URL, env: SponsorEnv, caller
   const db = env.ACCOUNTS!, what = url.pathname.slice("/api/sponsor".length).replace(/^\//, ""), today = dayOf(now);
   const c = caller ?? (await looker(req, url, env)), prices = await pricesOf(db), inside = prices.on || isAdmin(c);
   if (req.method === "GET") {
-    if (what === "") return json(await shownNow(db, inside && !paysUs(c), today), 200, c?.cookies);
+    if (what === "") return json(await shownNow(db, inside && !seesNone(c, prices.hides), today), 200, c?.cookies);
     if (what.startsWith("logo/")) return picture(db, what.slice(5), c);
     if (what === "github.svg" || what === "github") {
       const r = prices.on ? await githubNow(db, today) : null;
@@ -148,7 +152,7 @@ export async function sponsorApi(req: Request, url: URL, env: SponsorEnv, caller
   if (!sameSite(req, url)) return json({ error: "Not from this site." }, 403);
   const b = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   if (what === "seen") {
-    if (inside && !paysUs(c) && !ROBOT.test(req.headers.get("User-Agent") ?? "")) later(tick(db, b, today).catch((e) => console.error("sponsor count:", e)));
+    if (inside && !seesNone(c, prices.hides) && !ROBOT.test(req.headers.get("User-Agent") ?? "")) later(tick(db, b, today).catch((e) => console.error("sponsor count:", e)));
     return new Response(null, { status: 204 });
   }
   if (!caller) return unknown();
@@ -389,12 +393,22 @@ export async function handleSponsor(env: SponsorEnv, what: string, b: Record<str
   const db = env.ACCOUNTS!, today = dayOf(now), reply = str(b.reply);
   if (reply.length > SPONSOR.note) throw new SponsorError(400, "That is too long.");
   const log = (did: string, target: string) => all(db, "INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, ?, ?)", now, admin, `sponsor-${did}`, target);
-  if (what === "prices") {
-    const p = readPrices(b);
-    if (typeof p === "string") throw new SponsorError(400, p);
+  const save = async (p: SponsorPrices) => {
     await all(db, "INSERT INTO settings (key, value, at) VALUES ('sponsors', ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at", JSON.stringify(p), now);
-    openKept.set(db, { on: p.on, read: now });
-    await log("prices", p.on ? "on" : "off");
+    openKept.set(db, { hides: p.on ? p.hides : null, read: now });
+  };
+  if (what === "prices") {
+    const r = readPrices(b);
+    if (typeof r === "string") throw new SponsorError(400, r);
+    await save({ ...r, hides: (await pricesOf(db)).hides });
+    await log("prices", r.on ? "on" : "off");
+    return { page: await listSponsors(db, now), id: "", error: null };
+  }
+  if (what === "plans") {
+    const hides = readHides(b.hides);
+    if (!hides) throw new SponsorError(400, "These settings are not complete.");
+    await save({ ...(await pricesOf(db)), hides });
+    await log("plans", hides.join(" ") || "none");
     return { page: await listSponsors(db, now), id: "", error: null };
   }
   if (what === "add") {

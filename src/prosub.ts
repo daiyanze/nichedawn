@@ -31,10 +31,10 @@ export interface Subscription {
 }
 interface Session { id: string; url: string | null; status: string | null; subscription: string | { id: string } | null }
 
-/** Until when somebody's subscriptions give Pro, for letting them in: one that renews has a day more, since the next payment takes a while. */
-export async function subUntil(db: AccountsDb, user: string): Promise<number> {
-  const rows = await all<{ until: number; state: ProSubState; renews: number }>(db, "SELECT until, state, renews FROM pro_subs WHERE user_id = ? AND state IN ('active', 'late', 'ended') AND until IS NOT NULL", user);
-  return Math.max(0, ...rows.map((r) => r.until + (r.state === "active" && r.renews ? DAY : 0)));
+/** Until when each of somebody's subscriptions gives Pro, for letting them in: one that renews has a day more, since the next payment takes a while. */
+export async function subEnds(db: AccountsDb, user: string): Promise<{ plan: ProSubPlan; ends: number }[]> {
+  const rows = await all<{ plan: ProSubPlan; until: number; state: ProSubState; renews: number }>(db, "SELECT plan, until, state, renews FROM pro_subs WHERE user_id = ? AND state IN ('active', 'late', 'ended') AND until IS NOT NULL", user);
+  return rows.map((r) => ({ plan: r.plan, ends: r.until + (r.state === "active" && r.renews ? DAY : 0) }));
 }
 /** People whose subscription runs now. */
 export const subscribers = async (db: AccountsDb, now: number) => (await all<{ user_id: string }>(db, "SELECT DISTINCT user_id FROM pro_subs WHERE user_id IS NOT NULL AND state IN ('active', 'late', 'ended') AND until > ?", now)).map((r) => r.user_id);

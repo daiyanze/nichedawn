@@ -274,3 +274,10 @@ html[lang="zh-CN"] .lphero h1{line-height:1.16;font-size:clamp(34px,5.6vw,80px)}
 .prtop .prcol{display:block;grid-row:auto}.prtop .prcol .prtakes{font-size:14px;line-height:32px;color:var(--text-primary)}.prtop .prcol ul{margin-top:8px}
 html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 @media (max-width:760px){.prtop{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- version 2: the bar, the hero, the picture and the four numbers stand in the dark whatever the theme, from edge to edge */
+.lptop.lpnight{color:var(--text-primary);box-shadow:0 0 0 100vmax var(--surface-1),0 1px 0 var(--line);clip-path:inset(0 -100vmax)}
+.lptop.lpnight .brand{color:var(--text-primary)}
+.lpdusk{margin:0 calc(50% - 50vw);padding:0 max(24px,calc(50vw - 640px)) clamp(72px,9vw,128px);background:var(--surface-1);color:var(--text-primary)}
+.lpdusk .lpsky{margin:0 calc(-1*max(24px,calc(50vw - 640px)))}
+.lpdusk .lpsun{opacity:1}

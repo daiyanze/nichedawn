@@ -67,7 +67,7 @@ export function frame(landing: string, lang: BlogLang): { header: string; footer
       .replace(/ (aria-label|title)="([^"]+)"/g, (all, a: string, t: string) => { const to = zh(t); return to === null ? all : ` ${a}="${to}"`; })
       .replace(/ href="([^"]+)"/g, (_, h: string) => ` href="${zhHref(h)}"`);
   };
-  return { header: cut(/<header class="lptop">[\s\S]*?<\/header>/, "header"), footer: cut(/<footer class="foot">[\s\S]*?<\/footer>/, "footer").replace("{{lookouts}}", lookoutsSvg) };
+  return { header: cut(/<header class="lptop[^"]*">[\s\S]*?<\/header>/, "header").replace('class="lptop lpnight"', 'class="lptop"'), footer: cut(/<footer class="foot">[\s\S]*?<\/footer>/, "footer").replace("{{lookouts}}", lookoutsSvg) };
 }
 
 interface Page { lang: BlogLang; path: string; title: string; description: string; main: Raw; head: Raw; alternates: Partial<Record<BlogLang, string>>; /** room for columns beside the text (the manual) */ wide?: boolean; /** the picture a shared link shows, when it is not the site's own */ image?: { path: string; alt: string }; /** stands at addresses that name nothing (lost.ts): it has none of its own to give */ lost?: boolean }

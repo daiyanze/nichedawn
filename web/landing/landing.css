@@ -303,5 +303,11 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
    Still, under reduced motion, every tile shows its full shade */
 .lpdusk .lpsun rect{animation:lp-wave 10s ease-in-out infinite}
 .lpdusk .lpsun rect.tw{animation:lp-tw var(--d) ease-in-out var(--o) infinite alternate}
-@keyframes lp-wave{0%,55%,100%{opacity:.42}78%{opacity:1}}
+@keyframes lp-wave{0%,55%,100%{opacity:.6}78%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.lpdusk .lpsun rect,.lpdusk .lpsun rect.tw{animation:none}}
+/* the tile that leads the day: large, with its name beside it, or above it where the picture is cut to its middle */
+.lpsparks .bob{animation:lp-bob var(--d) ease-in-out infinite alternate}
+.lpsparks .lw{font-size:22px}.lpsparks .lw .us{font-size:16px}
+.lpsparks .ln{display:none;font-size:30px}.lpsparks .ln .us{font-size:24px}
+@media (max-width:1000px){.lpsparks text.ln{display:block}}
+@media (prefers-reduced-motion:reduce){.lpsparks .bob{animation:none}}

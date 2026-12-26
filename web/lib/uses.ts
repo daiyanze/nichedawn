@@ -7,9 +7,9 @@ export interface Left { id: Feature; limit: number; left: number; /** what it is
 /** Limited features, the one with the smallest share left first (untouched ones keep the usual order), then those without a limit. A closed one is left out. */
 export function byLeft(features: UsesToday["features"]) {
   const limited: Left[] = [], free: Feature[] = [];
-  for (const { id, used, limit, after } of features) {
+  for (const { id, used, paid = 0, limit, after } of features) {
     if (limit === null) free.push(id);
-    else if (limit > 0) limited.push({ id, limit, left: Math.max(0, limit - used), ...(after !== undefined && { after }) });
+    else if (limit > 0) limited.push({ id, limit, left: Math.max(0, limit - used + paid), ...(after !== undefined && { after }) });
   }
   return { limited: limited.sort((a, b) => a.left / a.limit - b.left / b.limit), free };
 }

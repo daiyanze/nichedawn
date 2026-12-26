@@ -15,7 +15,7 @@ import { setMails } from "./mailing";
 import { setWeekly, weeklyFor } from "./weeklymail";
 import { creditsFor, proApi, ProError, proOf, offerFor, type ProEnv } from "./pro";
 import { FEATURES } from "./features";
-import { capsOf, closedTo, hold, isOff, limitOf, pastTrial, rulesOf, setUses, takesPro, usesToday } from "./rules";
+import { capsOf, closedTo, forgetRows, hold, isOff, limitOf, pastTrial, rulesOf, setUses, takesPro, usesToday } from "./rules";
 import { clearSeen } from "./seen";
 import type { AccountPage, Me, ProPlan, Tongue } from "./me";
 import { ListingError } from "./listing";
@@ -242,7 +242,7 @@ export async function accountApi(req: Request, url: URL, env: ProEnv, c: Caller,
     case "held-day":
       if (c.person.role !== "admin") return fail(404, "Not found.");
       if (what === "held") await hold(env, id, b.on === true);
-      if (what === "held-day" || b.on === true) { await setUses(env, id, "all", 0); await clearSeen(env, id); }
+      if (what === "held-day" || b.on === true) { await setUses(env, id, "all", 0); await clearSeen(env, id); await forgetRows(env, id); }
       return done({ held: what === "held" ? b.on === true : !!c.held });
     case "follow":
       return done(await changeList(db, id, cleanList(b.add), cleanList(b.drop)));

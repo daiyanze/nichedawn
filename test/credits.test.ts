@@ -5,7 +5,7 @@ import { creditsLeft, giveBack, takeCredits } from "../src/credits";
 import { FEATURES, TOOL_OF } from "../src/features";
 import type { AdminHome, AdminPro, AdminUserPage, DayOver, Feature, Me, ProPage, ProSale, UsesToday } from "../src/me";
 import { offerFor, openOffer, soldNow, sweepPro, withDays } from "../src/pro";
-import { creditsAt } from "../web/lib/uses";
+import { byLeft, creditsAt } from "../web/lib/uses";
 import { pricingFiles } from "../src/pricing";
 import { site } from "./help/site";
 
@@ -290,6 +290,24 @@ describe("spending them", () => {
     expect((await o.boss.ask("/api/account/held", { body: { on: false } })).status).toBe(200);
     expect([await read(), await read(), await mine()]).toEqual([200, 200, [true, 0, true, false]]);
     expect(o.s.rows("SELECT what FROM admin_log WHERE what LIKE 'held%' ORDER BY at, what")).toHaveLength(2);
+  });
+  test("uses paid with credits take nothing from those Pro gives on the same day", async () => {
+    const o = await open(), id = o.id, today = async () => byLeft((await o.mei.json<UsesToday>("/api/account/uses")).features).limited.find((l) => l.id === "today")!.left;
+    await o.bought(200);
+    const read = async () => { const r = await o.read(); await o.s.settle(); return [r.status, await o.left()]; };
+    expect([await read(), await read(), await read()]).toEqual([[200, 200], [200, 199], [200, 198]]);
+    expect(await today()).toBe(0);
+    // Pro has two a day here: one was used, two were paid for
+    o.s.rows("INSERT INTO pro_orders (id, user_id, at, plan, days, price, state, paid) VALUES ('p', ?, 0, 'month', 30, 6000, 'paid', ?)", id, Date.now() as never);
+    o.s.env.ACCOUNTS = { ...o.s.env.ACCOUNTS! };
+    expect(await today()).toBe(1);
+    expect([await read(), await read()]).toEqual([[200, 198], [200, 197]]);
+  });
+  test("what an administrator read before real charges does not count against the month", async () => {
+    const o = await open(), id = o.s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'boss@x.test'")[0].id;
+    o.s.rows("INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, date('now', '-3 day'), 'rows', 90000)", id);
+    expect((await o.boss.ask("/api/account/held", { body: { on: true } })).status).toBe(200);
+    expect((await o.boss.ask("/api/today")).status).toBe(200);
   });
   test("uses paid with credits do not cost somebody the money back for Pro", async () => {
     const o = await open();

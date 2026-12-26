@@ -24,7 +24,7 @@ export default async function exportPage(ctx: PageCtx) {
   // sent here by a file that was refused (src/index.ts)
   if (ctx.query.has("over")) {
     const u = await readUses(), f = u?.features.find((x) => x.id === "download");
-    if (u && f?.limit && f.used >= f.limit) {
+    if (u && f?.limit && f.used - (f.paid ?? 0) >= f.limit) {
       title(name);
       over.value = { error: "", feature: "download", limit: f.most !== null && f.used >= f.most ? f.most : f.limit, resets: u.resets, member: null, pro: null, credits: creditsAt(u, "download") };
       return overNote();

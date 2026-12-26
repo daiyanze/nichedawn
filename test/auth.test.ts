@@ -280,7 +280,7 @@ describe("tokens and the account page", () => {
     const s = site(), b = s.browser(), day = new Date().toISOString().slice(0, 10);
     const used = () => s.rows("SELECT day, feature, n FROM feature_uses ORDER BY day, feature");
     await b.byCode("a@x.test");
-    s.raw.exec(`INSERT INTO feature_uses SELECT id, '${day}', 'check', 7 FROM user; INSERT INTO feature_uses SELECT id, '2026-01-01', 'check', 3 FROM user`);
+    s.raw.exec(`INSERT INTO feature_uses (user_id, day, feature, n) SELECT id, '${day}', 'check', 7 FROM user; INSERT INTO feature_uses (user_id, day, feature, n) SELECT id, '2026-01-01', 'check', 3 FROM user`);
     for (const again of ["a+2@x.test", "a@x.test"]) {
       expect((await b.ask("/api/account/delete", { body: {} })).status).toBe(200);
       expect(used()).toEqual([]);

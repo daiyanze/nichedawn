@@ -20,6 +20,7 @@ import type { LoginMode, Way } from "./me";
 import { forgetPro, type ProEnv } from "./pro";
 import { endSubs } from "./prosub";
 import { forgetSponsor } from "./sponsors";
+import { leaveTrial, startTrial } from "./trial";
 
 /** The part of D1 used for accounts. */
 export type AccountsDb = Db & Pick<D1Database, "batch">;
@@ -94,6 +95,7 @@ function make(env: AuthEnv, origin: string) {
         // nobody goes on paying for an account that is gone
         beforeDelete: async (u) => {
           await endSubs(env as ProEnv, u.id).catch((e) => { console.error("pro:", e); throw new APIError("BAD_GATEWAY", { code: "SUB_RUNS", message: "the subscription still runs" }); });
+          await leaveTrial(env, u).catch((e) => console.error("trial:", e));
         },
         afterDelete: async (u) => { await leaveUses(db, env.AUTH_SECRET!, u); await forget(db, u.id); await forgetPro(db, u.id); await forgetSponsor(db, u); },
       },
@@ -109,7 +111,7 @@ function make(env: AuthEnv, origin: string) {
             if ((await db.prepare("SELECT 1 FROM user WHERE mailbox = ?").bind(mailbox).all()).results.length) throw new APIError("CONFLICT", { code: "MAILBOX_TAKEN", message: "mailbox taken" });
             return { data: { ...u, image: null, role: isAdmin(env, u.email) ? "admin" : "user", mailbox } };
           },
-          after: async (u) => { await takeUses(db, env.AUTH_SECRET!, u); },
+          after: async (u) => { await takeUses(db, env.AUTH_SECRET!, u); await startTrial(env, u); },
         },
       },
       session: {

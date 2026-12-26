@@ -1,7 +1,7 @@
 ---
 title: Terms of use
 description: What you agree to when you use Nichedawn
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 By using Nichedawn, or by making an account on it, you agree to these terms. If you do not agree, please do not use it.
 
@@ -51,6 +51,14 @@ A few places on the site, and the page of its code on GitHub, can hold a sponsor
 - If we take one down for a reason that is not yours, you get the price of the remaining days back.
 - It is always marked as a sponsor, and people who pay for the site do not see it there. It changes no call, score or order, and we do not promise a number of views or clicks.
 
+## Free trial
+
+- A new account can start with a free trial. While one is given, the pricing page and the login page say for how many days.
+- During it your account has the daily limits of Pro. Nothing else of Pro comes with it: sponsors stay on the site.
+- It costs nothing and asks for no card. It ends by itself, and your account goes on as a free account.
+- There is one trial for each person and mailbox. All free accounts behind one connection have a limit together, during the trial too.
+- We may change the trial or stop giving it. One you have already started keeps its days.
+
 ## Pro
 
 Pro gives your account higher daily limits and hides sponsors on the site. This part applies when you buy it.
@@ -65,7 +73,7 @@ Pro gives your account higher daily limits and hides sponsors on the site. This 
 - 30 days and a year start when the payment is confirmed. Days you buy while you still have some are added to the end.
 <!--day-->- A single day starts when you start it on the account page, and lasts 24 hours. Start it within {{proStartDays}} days of paying: after that it is gone. You can have its price back within those days as long as you have not started it.
 <!--no-day-->- Single days are not sold at the moment. One you have starts when you start it on the account page, and lasts 24 hours. Start it within {{proStartDays}} days of paying: after that it is gone. You can have its price back within those days as long as you have not started it.
-- If you are not happy with 30 days, a year or a new subscription, ask for your money back on the account page within {{proRefundDays}} days of your first payment for it. You get the whole price as long as you have not used Pro: on no day since it started did you use a feature more often than a free account may, by the numbers on the pricing page. Pro then ends at once.
+- If you are not happy with 30 days, a year or a new subscription, ask for your money back on the account page within {{proRefundDays}} days of your first payment for it. You get the whole price as long as you have not used Pro: on no day since it started did you use a feature more often than a free account may, by the numbers on the pricing page. Days of your free trial do not count for this. Pro then ends at once.
 - If we stop Pro, or close your account although you kept to these terms, you get back the price of the days that are left. When you delete the account yourself, or it is closed because it broke these terms, Pro ends with it.
 - The lists and pages of extensions also have an end for each day and for {{rowsDays}} days, all together, and so does the number of different terms you are shown in a day. They are on the pricing page. They are there against copying the whole data, and hold with Pro too.
 - A daily limit may change while you have Pro. If one goes down and you no longer want it, write to {{contact}} for the price of the days that are left.

@@ -23,6 +23,8 @@ export function site(over: Partial<Env> = {}) {
     ASSETS: { fetch: async (r: Request) => (r.url.endsWith("/feed.json") ? Response.json([]) : r.url.endsWith("/days.json") ? Response.json({ "2026-12-22": { new: 9, gone: 2, checked: 30, go: 1, ids: 400 } }) : /^\/data\/(?!runs\/.*\/day\.json)/.test(new URL(r.url).pathname) ? Response.json({ path: new URL(r.url).pathname }) : new Response("<html>shell</html>", { headers: { "Content-Type": "text/html" } })) } as unknown as Fetcher,
     ...over,
   } as Env;
+  // most tests are about what a free account gets, so new ones start without the trial (trial.ts); its own tests turn it on
+  a.rows("INSERT INTO settings (key, value, at) VALUES ('trial', '{\"on\":false,\"days\":7}', 0)");
   const people = new Map<string, { id: string; email: string; verified: boolean }>();
   globalThis.fetch = (async (i: RequestInfo | URL, init?: RequestInit) => {
     const url = i instanceof Request ? i.url : String(i), h = new Headers(init?.headers ?? (i instanceof Request ? i.headers : undefined));

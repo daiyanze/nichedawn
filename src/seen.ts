@@ -7,7 +7,7 @@ import type { Caller } from "./account";
 import type { AccountsDb, AuthEnv } from "./auth";
 import type { Rules } from "./me";
 import { visitor } from "./limit";
-import { capsOf, dayOf, network, nextDay, unlimited, type RowsOver } from "./rules";
+import { asPro, capsOf, dayOf, network, nextDay, unlimited, type RowsOver } from "./rules";
 import { sha256 } from "./tokens";
 
 const all = async <T>(db: AccountsDb, sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
@@ -30,10 +30,10 @@ async function show(db: AccountsDb, secret: string, who: string, day: string, te
  */
 export async function takeTerms(req: Request, env: AuthEnv, rules: Rules, c: Caller | null, terms: string[], shared: boolean, now = Date.now(), paid = false): Promise<RowsOver | null> {
   if (!terms.length || !rules.on || unlimited(c)) return null;
-  const db = env.ACCOUNTS!, secret = env.AUTH_SECRET!, caps = capsOf(rules).terms, pro = !!c?.pro || paid, own = caps[!c ? "visitor" : pro ? "pro" : "member"], day = dayOf(now), net = `net:${network(visitor(req))}`;
+  const db = env.ACCOUNTS!, secret = env.AUTH_SECRET!, caps = capsOf(rules).terms, pro = asPro(c) || paid, own = caps[!c ? "visitor" : pro ? "pro" : "member"], day = dayOf(now), net = `net:${network(visitor(req))}`;
   try {
     if (!(await show(db, secret, c ? c.person.id : net, day, terms, own))) return { limit: own, resets: nextDay(now), terms: true };
-    if (c && !pro && !shared && !(await show(db, secret, `free:${net}`, day, terms, caps.network))) return { limit: caps.network, resets: nextDay(now), terms: true };
+    if (c && !c.pro && !paid && !shared && !(await show(db, secret, `free:${net}`, day, terms, caps.network))) return { limit: caps.network, resets: nextDay(now), terms: true };
   } catch (e) {
     console.error("count:", e);
   }

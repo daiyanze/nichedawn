@@ -1,15 +1,15 @@
 /** What somebody has left of each feature today, in the order it is shown. No DOM. */
 import { pageFeatures } from "../../src/features";
-import type { Feature, OverCredits, UsesToday } from "../../src/me";
+import type { Feature, Limit, OverCredits, UsesToday } from "../../src/me";
 
-export interface Left { id: Feature; limit: number; left: number }
+export interface Left { id: Feature; limit: number; left: number; /** what it is after the free trial */ after?: Limit }
 
 /** Limited features, the one with the smallest share left first (untouched ones keep the usual order), then those without a limit. A closed one is left out. */
 export function byLeft(features: UsesToday["features"]) {
   const limited: Left[] = [], free: Feature[] = [];
-  for (const { id, used, limit } of features) {
+  for (const { id, used, limit, after } of features) {
     if (limit === null) free.push(id);
-    else if (limit > 0) limited.push({ id, limit, left: Math.max(0, limit - used) });
+    else if (limit > 0) limited.push({ id, limit, left: Math.max(0, limit - used), ...(after !== undefined && { after }) });
   }
   return { limited: limited.sort((a, b) => a.left / a.limit - b.left / b.limit), free };
 }

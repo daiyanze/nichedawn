@@ -28,8 +28,8 @@ export interface OverCredits { cost: number; left: number; sold: boolean }
 /** The languages the site is in. A person's is null until a page has told it. */
 export type Tongue = "en" | "zh";
 
-/** The answer of /api/me. closed: the features this person may not use now. off: those stopped for everybody, which the site does not speak of. reread: how often extensions are read again, for the texts that say so. mcpToken: the MCP server wants a personal token. sold: this person can buy Pro. selling: everybody can. sponsoring: this person can ask for a place for a sponsor. pro: until when this person has it, in ms. */
-export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; /** an administrator with real charges on: held to the limits like anybody */ held?: true; follows: Followed; lang: Tongue | null; pro: number | null } | null; closed?: Feature[]; off?: Feature[]; reread?: RereadSet; mcpToken?: boolean; sold?: boolean; selling?: boolean; sponsoring?: boolean }
+/** The answer of /api/me. closed: the features this person may not use now. off: those stopped for everybody, which the site does not speak of. reread: how often extensions are read again, for the texts that say so. mcpToken: the MCP server wants a personal token. sold: this person can buy Pro. selling: everybody can. sponsoring: this person can ask for a place for a sponsor. pro: until when this person has it, in ms. trial: the same for the free trial (trial.ts). */
+export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; /** an administrator with real charges on: held to the limits like anybody */ held?: true; follows: Followed; lang: Tongue | null; pro: number | null; trial: number | null } | null; /** how many days a new account has the limits of Pro; not there: none */ trialDays?: number; closed?: Feature[]; off?: Feature[]; reread?: RereadSet; mcpToken?: boolean; sold?: boolean; selling?: boolean; sponsoring?: boolean }
 
 /** The answer of /api/account. */
 export interface AccountPage {
@@ -54,9 +54,9 @@ export interface AccountPage {
 /**
  * GET /api/account/uses: what this person has left today. features: how often each was used today, and how often a day somebody
  * with a login may (0: closed, null: no limit). inForce: false while uses are only counted and nobody is stopped. admin: the
- * limits shown do not hold for this person. most: the end of a day that credits do not go past either. pro: they are the ones of Pro. resets: when the next day of counting begins, in ms.
+ * limits shown do not hold for this person. most: the end of a day that credits do not go past either. pro: they are the ones of Pro. trial: they are too, but only until then, in ms (trial.ts), and after is what a free account gets. resets: when the next day of counting begins, in ms.
  */
-export interface UsesToday { features: { id: Feature; used: number; limit: Limit; most: Limit }[]; inForce: boolean; admin: boolean; pro: boolean; resets: number; credits: CreditsLeft }
+export interface UsesToday { features: { id: Feature; used: number; limit: Limit; most: Limit; after?: Limit }[]; inForce: boolean; admin: boolean; pro: boolean; trial?: number | null; resets: number; credits: CreditsLeft }
 /** sold: this person can buy some. How many credits somebody has, how many of them are gone first and when (ends, in ms; null without any), and what one use of each feature takes once the day's uses are used up (0: it takes none). */
 export interface CreditsLeft { sold: boolean; left: number; next: number; ends: number | null; costs: Record<Feature, number> }
 
@@ -117,6 +117,10 @@ export interface AdminUserPage extends AdminUser {
   rows: { today: number; limit: Limit; month: number; monthLimit: Limit };
   /** until when they have Pro, in ms */
   pro: number | null;
+  /** until when their free trial goes or went, in ms; null: they never had one */
+  trial: number | null;
+  /** how many days one is given at a time */
+  trialDays: number;
   /** how many credits they have left */
   credits: number;
   /** when the next day of counting begins */
@@ -279,6 +283,13 @@ export interface AdminWeekly { running: boolean; key: boolean; sender: WeeklySen
 export interface AdminMailingPage extends AdminMailing { missed: { email: string; state: "failed" | "unsure" | "off"; error: string | null }[]; people: MailPerson[] }
 /** The answer to one step of the sending. error: why it stopped for now. */
 export interface MailStep { mailing: AdminMailing; error: string | null }
+
+// ---------------------------------------------------------------- the free trial (trial.ts)
+
+/** on: a new account has the limits of Pro for its first `days` days. */
+export interface TrialSet { on: boolean; days: number }
+/** /api/admin/free. running, over: accounts in their trial and past it. without: accounts that never had one, administrators left out. most: the most days that can be given. */
+export interface AdminFree { set: TrialSet; at: number | null; first: TrialSet; most: number; running: number; over: number; without: number; seconds: number }
 
 // ---------------------------------------------------------------- Pro (pro.ts)
 

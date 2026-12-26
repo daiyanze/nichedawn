@@ -50,6 +50,19 @@ jobs:
           # mine.json too: which extensions people have on their own lists is nobody else's business
           git add -A -- . ':!runs/*/details.jsonl' ':!runs/*/mine.json'
           git diff --cached --quiet || { git commit -qm "scan $(TZ=Asia/Tokyo date +%F)"; git push; }
+      - name: Keep the pages read today
+        # for fill.yml, should the next step fail: they are not in the data repository. The bucket drops them after 180 days (backup.yml)
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        env:
+          BUCKET: ${{ vars.BACKUP_BUCKET || 'nichedawn-backup' }}
+        run: |
+          day=$(TZ=Asia/Tokyo date +%F)
+          gzip -c "data/runs/$day/details.jsonl" > details.jsonl.gz
+          for wait in 10 30 0; do
+            bunx wrangler r2 object put "$BUCKET/details/$day.jsonl.gz" --file details.jsonl.gz --remote && exit 0
+            sleep $wait
+          done
+          echo "::warning::not kept: if the day can't be saved to D1 now, its permissions, versions and ratings are lost"
       - name: Save to D1
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         run: bun run d1 data

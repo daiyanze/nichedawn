@@ -60,6 +60,12 @@ describe("watchdog", () => {
     expect(staleMessage("2026-12-20", at)).toBeNull();
     expect(await watch({ DB: db("2026-12-20") }, at)).toEqual({ stale: false, sent: [] });
   });
+  test("a scan that ran and could not be saved says why", async () => {
+    const said = { prepare: (q: string) => ({ bind: () => ({ all: async <T>() => ({ results: [q.includes("FROM runs") ? { said: "Not saved to the database: statement too long" } : { day: "2026-12-19" }] as T[] }) }) }) };
+    let text = "";
+    await watch({ DB: said, SLACK_WEBHOOK_URL: "https://hooks.example/x" }, at, (async (_: string, o: RequestInit) => { text = String(o.body); return new Response("ok"); }) as unknown as typeof fetch);
+    expect(text).toContain("The scan ran, and stopped with: Not saved to the database: statement too long.");
+  });
   test("a missing day is said over every channel there is", async () => {
     expect(staleMessage("2026-12-18", at)?.text).toContain("2 days old");
     const calls: string[] = [];

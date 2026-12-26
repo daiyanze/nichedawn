@@ -59,7 +59,10 @@
 <div class="lpsky">
 {{dawn}}
 </div>
-<figcaption><span>Every tile is something extensions do, the orange one is taking off</span><a href="/app/day/{{day}}">Scan of {{day}}</a></figcaption>
+<figcaption><span id="lpsay" aria-live="polite">Every tile is something extensions do, the orange one is taking off</span><a href="/app/day/{{day}}">Scan of {{day}}</a></figcaption>
+<!--on check-->
+<form id="lpask" class="lpask" action="/app/check" method="get" role="search" hidden><input type="search" name="t" maxlength="60" required placeholder="claude export" aria-label="A keyword to check" autocomplete="off" spellcheck="false"><button type="submit" class="primary">Check</button></form>
+<!--/on-->
 </figure>
 <!--/proof-->
 

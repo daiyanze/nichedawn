@@ -283,7 +283,7 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 /* day and night: the light theme is the day side, with the sun and clouds; the dark one the night side, with the moon and stars */
 :root:not([data-theme="dark"]) .lpnite,:root[data-theme="dark"] .lpday{display:none}
 .lpclouds{opacity:.1}
-:root:not([data-theme="dark"]) .lpdusk .lpsun{opacity:.78}
+
 /* the bar and the footer reach both edges of the window, so nothing scrolls past beside them */
 .lptop::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:calc(50% - 50vw);width:100vw;background:inherit;box-shadow:0 1px 0 var(--line)}
 .lptop{box-shadow:none}
@@ -301,3 +301,21 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 .lpdusk .lpdawn figcaption{margin-top:12px;pointer-events:auto}
 /* the orange tile bobs slowly over the place it left */
 .lplead{animation:lp-bob 4s ease-in-out infinite alternate}
+/* the picture answers: a tile lights when pointed at, tapped or reached with the keys; the sun and the moon change
+   the theme; the empty place opens a box to check an idea */
+.lpdusk .lpdawn{position:relative}
+.lpuse,.lpsw,.lpslot.can{pointer-events:auto;cursor:pointer;outline:none}
+.lpuse .lift{transition:translate .18s ease-out}
+.lpdusk .lpuse:is(:hover,:focus-visible,.on) .lift{translate:0 -10px}
+.lpdusk .lpuse:is(:hover,:focus-visible,.on) rect{fill:#ff7a1a;fill-opacity:1;opacity:1;animation:none}
+.lpdusk .lpuse:is(:hover,:focus-visible,.on) .lift>g{stroke:#1a0d00;opacity:1}
+.lpuse:focus-visible rect,.lpslot.can:focus-visible rect{stroke:currentColor;stroke-width:3;stroke-opacity:1;stroke-dasharray:none}
+.lpsw circle{stroke:currentColor;stroke-width:1.5;stroke-opacity:0;transition:stroke-opacity .15s}
+.lpsw:hover circle{stroke-opacity:.25}.lpsw:focus-visible circle{stroke-opacity:1;stroke-width:2}
+.lpslot .lpslotic{display:none}.lpslot.can .lpslotic{display:block}
+.lpslot.can:hover rect{stroke-opacity:1}.lpslot.can:hover .lpslotic>g{opacity:1}
+.lpask{position:absolute;left:50%;z-index:2;display:flex;gap:8px;width:min(380px,calc(100% - 32px));padding:8px;border-radius:14px;background:var(--surface-1);box-shadow:0 0 0 1px var(--line),0 12px 32px rgb(0 0 0/.18);translate:-50% -50%;pointer-events:auto}
+.lpask[hidden]{display:none}
+.lpask input{flex:1;min-width:0;min-height:44px;background:var(--surface-2);box-shadow:0 0 0 1px var(--line)}
+.lpask button{min-height:44px;padding:0 18px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.lpuse .lift{transition:none}.lpdusk .lpuse:is(:hover,:focus-visible,.on) .lift{translate:none}}

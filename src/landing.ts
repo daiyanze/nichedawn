@@ -83,6 +83,8 @@ export function lookoutsSvg(): string {
 const WAVE = 10;
 /** What the tiles of the picture stand for: kinds of thing an extension does, each by its icon. */
 const USES: IconName[] = ["shield", "capture", "tabs", "key", "play", "translate", "pen", "clock", "volume", "search", "moon", "download", "tag", "mail", "code", "star"];
+/** What each tile says when it is lit, under the picture and to a screen reader. */
+const USE_NAME: Record<string, string> = { shield: "Block ads", capture: "Screenshots", tabs: "Tabs", key: "Passwords", play: "Video", translate: "Translate", pen: "Writing", clock: "Timers", volume: "Volume", search: "Search", moon: "Dark mode", download: "Downloads", tag: "Prices", mail: "Mail", code: "Developer tools", star: "Bookmarks" };
 export function dawnSvg(): string {
   let seed = 97;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -92,7 +94,7 @@ export function dawnSvg(): string {
   const glyph = (name: IconName, size: number, ink: string, o = 1) => `<g transform="translate(${r1(-size / 2)} ${r1(-size / 2)}) scale(${r1(size / 16 * 100) / 100})" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ""}>${ICONS[name]}</g>`;
   // few large tiles, each marked with something extensions do, so the world says what it is made of
   const S = 108, GAP = 14;
-  let tiles = "", slot = "", laid = 0;
+  let tiles = "", slot = "", laid = 0, first = true;
   for (let ring = 0; ring < 3; ring++) {
     const r = R - S / 2 - ring * (S + GAP), step = (S + GAP) / r;
     for (let i = -9; i <= 9; i++) {
@@ -101,7 +103,7 @@ export function dawnSvg(): string {
       if (x < -S || x > W + S) continue;
       const at = `transform="translate(${r1(x)} ${r1(y)}) rotate(${deg})"`, box = `x="${-S / 2}" y="${-S / 2}" width="${S}" height="${S}" rx="24"`;
       // the place the orange tile has left
-      if (!ring && !i) { slot = `<rect ${box} ${at} fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="5 7"/>`; continue; }
+      if (!ring && !i) { slot = `<g class="lpslot" ${at}><rect ${box} fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="5 7"/><g class="lpslotic">${glyph("plus", S * 0.3, "currentColor", 0.6)}</g></g>`; continue; }
       // day comes over the edge from the middle of the picture: tiles are lighter in tone below and to the sides, and a few are dark
       const dark = roll < 0.17, depth = [1, 0.62, 0.38][ring]!, side = 0.55 + 0.45 * Math.exp(-((x - cx) ** 2) / (2 * 520 ** 2)), fade = Math.max(0, Math.min(1, (H - 40 - y) / 160));
       const op = r1((dark ? 0.95 : 0.1 + 0.16 * tone) * depth * side * fade * 100) / 100;
@@ -110,7 +112,11 @@ export function dawnSvg(): string {
       const turn = r1(WAVE * (x / W - ring * 0.12 - roll * 0.05) - 2 * WAVE);
       const move = own < 0.25 ? ` class="tw" style="--d:${r1(3.2 + pace * 4.2)}s;--o:${r1(-start * 7)}s"` : ` style="animation-delay:${turn}s"`;
       const use = USES[(laid++ * 7 + ring * 3) % USES.length]!;
-      tiles += `<g ${at}><rect fill-opacity="${op}"${move} ${box}/>${dark && ring < 2 ? glyph(use, S * 0.46, "var(--surface-1)", r1(Math.min(1, depth * fade + 0.2) * 100) / 100) : glyph(use, S * 0.46, "currentColor", r1(Math.max(0.12, 0.7 * depth * side * fade) * 100) / 100)}</g>`;
+      const mark = dark && ring < 2 ? glyph(use, S * 0.46, "var(--surface-1)", r1(Math.min(1, depth * fade + 0.2) * 100) / 100) : glyph(use, S * 0.46, "currentColor", r1(Math.max(0.12, 0.7 * depth * side * fade) * 100) / 100);
+      // the tiles that are plain to see can be lit: one stop for the keyboard, the arrow keys go from tile to tile
+      const live = ring < 2 && fade > 0.5 && x > S / 2 && x < W - S / 2;
+      tiles += live ? `<g class="lpuse" role="button" tabindex="${first ? 0 : -1}" aria-label="${USE_NAME[use]}" ${at}><g class="lift"><rect fill-opacity="${op}"${move} ${box}/>${mark}</g></g>` : `<g ${at}><rect fill-opacity="${op}"${move} ${box}/>${mark}</g>`;
+      if (live) first = false;
     }
   }
   let stars = "";
@@ -127,14 +133,15 @@ export function dawnSvg(): string {
   };
   const lx = 1078, ly = 50;
   const rays = Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5; return `<rect x="-2.4" y="-5" width="4.8" height="10" rx="1.3" transform="translate(${r1(lx + 41 * Math.sin(a))} ${r1(ly - 41 * Math.cos(a))}) rotate(${i * 36})"/>`; }).join("");
-  const sun = `<g class="lpday" fill="#f0a81e">${disc(lx, ly, 25, () => true)}${rays}</g>`;
-  const moon = `<g class="lpnite" fill="currentColor">${disc(lx, ly, 25, (dx, dy) => Math.hypot(dx - 9, dy + 6) > 19.5)}</g>`;
+  const press = `<circle cx="${lx}" cy="${ly}" r="52" fill="transparent"/>`;
+  const sun = `<g class="lpday lpsw" role="button" tabindex="0" aria-label="Switch to the dark theme" fill="#f0a81e">${press}${disc(lx, ly, 25, () => true)}${rays}</g>`;
+  const moon = `<g class="lpnite lpsw" role="button" tabindex="0" aria-label="Switch to the light theme" fill="currentColor">${press}${disc(lx, ly, 25, (dx, dy) => Math.hypot(dx - 9, dy + 6) > 19.5)}</g>`;
   // by day a few clouds of tiles drift where the stars were
   const cloud = (ox: number, oy: number, rows: number[][]) => rows.map((row, j) => row.map((dx) => `<rect x="${ox + dx * 11}" y="${oy + j * 11}" width="9" height="9" rx="2"/>`).join("")).join("");
   const clouds = `<g class="lpday lpclouds" fill="currentColor">${cloud(96, 112, [[1, 2, 3], [0, 1, 2, 3, 4, 5]])}${cloud(360, 34, [[2, 3], [0, 1, 2, 3, 4]])}${cloud(1284, 30, [[1, 2, 3, 4], [0, 1, 2, 3, 4, 5, 6]])}</g>`;
   // one tile has lifted off its place and floats large over it, in orange: the one that is taking off
   const LEAD = 176, ly0 = r1(edge(cx).y - 150);
-  const lead = `<g transform="translate(${cx} ${ly0}) rotate(6)"><g class="lplead"><rect x="${-LEAD / 2}" y="${-LEAD / 2}" width="${LEAD}" height="${LEAD}" rx="39" fill="#ff7a1a"/>${glyph("trends", LEAD * 0.46, "#1a0d00")}</g></g>`;
+  const lead = `<g transform="translate(${cx} ${ly0}) rotate(6)"><g class="lplead"><rect x="${-LEAD / 2}" y="${-LEAD / 2}" width="${LEAD}" height="${LEAD}" rx="39" fill="#ff7a1a"/><g class="lpleadic">${glyph("trends", LEAD * 0.46, "#1a0d00")}</g></g></g>`;
   const rope = `<path d="M${cx} ${r1(ly0 + LEAD / 2 + 14)}V${r1(edge(cx).y - 8)}" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="2 8" stroke-linecap="round"/>`;
   // the three stand on the edge beside it, each upright on its own patch of ground
   const on = (x: number, k: number, flip: boolean, figure: string) => { const g = edge(x); return `<g transform="translate(${x} ${r1(g.y + 1)}) rotate(${r1(g.lean)})">${place(0, 0, k, flip, figure)}</g>`; };

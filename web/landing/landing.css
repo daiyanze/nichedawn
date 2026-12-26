@@ -274,3 +274,19 @@ html[lang="zh-CN"] .lphero h1{line-height:1.16;font-size:clamp(34px,5.6vw,80px)}
 .prtop .prcol{display:block;grid-row:auto}.prtop .prcol .prtakes{font-size:14px;line-height:32px;color:var(--text-primary)}.prtop .prcol ul{margin-top:8px}
 html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 @media (max-width:760px){.prtop{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- version 3: a poster. The heading runs the width of the page from its left edge, a rule under it, and every
+   section starts at the left under a rule of its own */
+.lphero{justify-items:stretch;text-align:left;padding-top:clamp(32px,6vh,72px)}
+.lphero h1{max-width:none;font-size:clamp(44px,8.6vw,132px);line-height:.96;letter-spacing:-.055em;text-wrap:wrap}
+.lpunder{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:24px 48px;margin-top:clamp(28px,4vw,56px);padding-top:24px;border-top:1.5px solid currentColor}
+.lpunder .lplede{margin:0;max-width:34em}.lpunder .lpact{margin:0;justify-content:flex-end}
+.lpstats{gap:0;padding-top:clamp(56px,7vw,96px)}
+.lpstats>div{justify-items:start;text-align:left;padding:4px 24px 4px 24px;border-left:1px solid var(--line)}.lpstats>div:first-child{padding-left:0;border-left:0}
+.lpstats span{text-wrap:wrap}
+.lpsec>h2,.lpprices h2{margin:0 0 56px;max-width:none;padding-top:24px;border-top:1.5px solid currentColor;text-align:left;font-size:clamp(34px,6vw,88px);line-height:1;letter-spacing:-.05em}
+.lpseclede{margin:-32px 0 48px;text-align:left}
+.lptry{margin:0}.lppicks{justify-content:flex-start}.lptry .lpsample{text-align:left}#try>.lpmore{justify-content:flex-start}
+html[lang="zh-CN"] .lphero h1{font-size:clamp(36px,8vw,120px);line-height:1.12}
+@media (max-width:1000px){.lpstats>div:nth-child(odd){padding-left:0;border-left:0}.lpstats{row-gap:32px}}
+@media (max-width:760px){.lpunder{grid-template-columns:1fr}.lpunder .lpact{justify-content:stretch}}

@@ -424,7 +424,7 @@ export const PRO = {
 };
 
 /** The free trial of a new account (trial.ts). first: until an administrator saves others at /app/admin/free. most: the most days that can be given. keepDays: how long a deleted account's trial is remembered, so that the same mailbox gets no second one. */
-export const TRIAL = { first: { on: true, days: 7 } as TrialSet, most: 90, keepDays: 365 };
+export const TRIAL = { first: { on: true, days: 7, after: "pay" } as TrialSet, most: 90, keepDays: 365 };
 
 /** Credits (credits.ts). Their prices and what a use takes are set at /app/admin/pro, next to those of Pro. */
 export const CREDITS = {

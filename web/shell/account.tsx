@@ -21,7 +21,7 @@ export function startAccount(at: HTMLElement, footer: HTMLElement) {
     if (user) {
       const name = user.name || user.email.split("@")[0];
       const left = user.pro || !user.trial ? 0 : Math.ceil((user.trial - Date.now()) / 86400_000);
-      return (<>{left > 0 ? <a class="acctpro" href={`${BASE}/account#uses`}><Html html={ic("star")} />{left === 1 ? "Pro trial, last day" : `Pro trial, ${left} days left`}</a> : me.value.selling && !user.pro && <a class="acctpro" href="/pricing"><Html html={ic("star")} />Get Pro</a>}<div class="acctrow">
+      return (<>{left > 0 ? <a class="acctpro" href={`${BASE}/account#uses`}><Html html={ic("star")} />{left === 1 ? "Pro trial, last day" : `Pro trial, ${left} days left`}</a> : (me.value.selling || user.past) && !user.pro && <a class="acctpro" href="/pricing"><Html html={ic("star")} />{user.past?.at ? "Trial over, get Pro" : "Get Pro"}</a>}<div class="acctrow">
         <a class="acctme" href={`${BASE}/account`}>
           <span class="acctface" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
           <span class="acctwho" translate="no"><b>{name}</b><span>{user.email}</span></span>

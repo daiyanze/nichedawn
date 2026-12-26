@@ -64,7 +64,7 @@ Half of the new extensions have a name of 21 characters or fewer. Chrome allows 
 3. **Write other companies' products as what you work with.** "Exporter for Notion" says what it is for, while "Notion Exporter" can look official. Google's [policy](https://developer.chrome.com/docs/webstore/program-policies/impersonation-and-intellectual-property) forbids passing as another company and using its trademark without the right to. Writing "for" doesn't settle the trademark question, but it is clearer to everyone.
 4. **Look outside the store too**, for a company or a registered trademark with that name. We don't check those.
 
-[Check a name](/app/name) looks through the names in the Chrome and Firefox stores and shows who has yours, or one a word or a letter away. You need to log in, and a free account is enough.
+[Check a name](/app/name) looks through the names in the Chrome and Firefox stores and shows who has yours, or one a word or a letter away. You need to log in.
 
 ## About the numbers
 

@@ -139,9 +139,9 @@ async function show(): Promise<void> {
     if (n === seq) { icons = p.icons ?? {}; paint(p); }
   } catch (e) {
     if (n !== seq) return;
-    const kind = e instanceof ApiError ? e.kind : "error", say = { offline: C.offline, login: W.login, busy: C.busyApi, spent: C.spent, stopped: C.stopped, error: C.error }[kind];
+    const kind = e instanceof ApiError ? e.kind : "error", say = { offline: C.offline, login: W.login, busy: C.busyApi, spent: C.spent, ended: C.ended, stopped: C.stopped, error: C.error }[kind];
     root.replaceChildren(header(), box(), h("div", { class: "state" }, h("p", {}, say),
-      kind === "login" || kind === "spent" ? out("btn", `${SITE}/app/sites?s=${encodeURIComponent(asked)}`, W.full, icon("external")) : kind !== "stopped" && h("button", { class: "btn", type: "button", click: () => void show() }, C.retry)));
+      kind === "login" || kind === "spent" ? out("btn", `${SITE}/app/sites?s=${encodeURIComponent(asked)}`, W.full, icon("external")) : kind === "ended" ? out("btn", `${SITE}/pricing`, C.pro, icon("external")) : kind !== "stopped" && h("button", { class: "btn", type: "button", click: () => void show() }, C.retry)));
   }
 }
 

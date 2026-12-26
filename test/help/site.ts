@@ -24,7 +24,7 @@ export function site(over: Partial<Env> = {}) {
     ...over,
   } as Env;
   // most tests are about what a free account gets, so new ones start without the trial (trial.ts); its own tests turn it on
-  a.rows("INSERT INTO settings (key, value, at) VALUES ('trial', '{\"on\":false,\"days\":7}', 0)");
+  a.rows("INSERT INTO settings (key, value, at) VALUES ('trial', '{\"on\":false,\"days\":7,\"after\":\"free\"}', 0)");
   const people = new Map<string, { id: string; email: string; verified: boolean }>();
   globalThis.fetch = (async (i: RequestInfo | URL, init?: RequestInit) => {
     const url = i instanceof Request ? i.url : String(i), h = new Headers(init?.headers ?? (i instanceof Request ? i.headers : undefined));

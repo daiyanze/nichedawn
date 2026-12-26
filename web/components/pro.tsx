@@ -15,7 +15,7 @@ const PLAN: Record<ProPlan, string> = { day: "1 day", month: `${PRO.days.month} 
 const day = (at: number) => new Date(at).toLocaleDateString("sv-SE"); // 2027-01-22, on the reader's own calendar
 const minute = (at: number) => `${day(at)} ${new Date(at).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}`;
 /** Whether the money can still come back, under what was bought. */
-const Back = ({ of }: { of: ProOrder | ProSub }) => (of.used ? <small>Used past the free limits, so the money stays paid</small> : of.back === null || ("start" in of && of.start !== null) ? null : <small>{`Money back until ${day(of.back)}, as long as no day goes past the free limits`}</small>);
+const Back = ({ of }: { of: ProOrder | ProSub }) => (of.used ? <small>Used past the limit for money back, so the money stays paid</small> : of.back === null || ("start" in of && of.start !== null) ? null : <small>{`Money back until ${day(of.back)}, as long as no day goes past the limit for money back`}</small>);
 const DAY = `Start it when you need it, within ${PRO.startDays} days`;
 const SIGN: Record<ProCurrency, string> = { cny: "¥", usd: "$" };
 /** An end that is near needs its hour. */
@@ -116,7 +116,7 @@ export function ProPart() {
                 <button type="button" aria-pressed={String(card)} onClick={() => { buy.clear(); way.value = "usd"; }}>US dollars, by card</button>
                 <button type="button" aria-pressed={String(!card)} onClick={() => { buy.clear(); way.value = "yuan"; }}>Yuan, Alipay or WeChat Pay</button>
               </div>}
-              <p class="meta">{`Money back within ${PRO.refundDays} days, as long as no day goes past the free limits`}</p>
+              <p class="meta">{`Money back within ${PRO.refundDays} days, as long as no day goes past the limit for money back`}</p>
               {card && <p class="meta">Taxes are included. Not for buyers in China</p>}
               {!open && <p class="meta">Only administrators can buy it for now</p>}
               {card

@@ -18,12 +18,15 @@ export function byLeft(features: UsesToday["features"]) {
 export function leftAt(path: string, u: UsesToday): Left[] {
   if (!u.inForce || u.admin) return [];
   const { limited } = byLeft(u.features);
-  return pageFeatures(path).flatMap((f) => limited.find((l) => l.id === f) ?? []);
+  // after the trial what is closed still goes for credits, and says what it takes
+  const paid = (f: Feature): Left[] => { const c = u.past && u.features.some((x) => x.id === f && x.limit === 0) ? creditsAt(u, f) : null; return c && c.left >= c.cost ? [{ id: f, limit: 0, left: 0 }] : []; };
+  return pageFeatures(path).flatMap((f) => limited.find((l) => l.id === f) ?? paid(f));
 }
 
 /** How much of the day is left over all limited features, 0 to 1, each counting the same; 1 for an administrator, whom nothing stops. */
 export function shareLeft(u: UsesToday): number {
   const { limited } = byLeft(u.features);
+  if (u.past && !limited.length) return 0;
   return u.admin || !limited.length ? 1 : limited.reduce((sum, l) => sum + l.left / l.limit, 0) / limited.length;
 }
 

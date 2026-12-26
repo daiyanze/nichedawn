@@ -28,6 +28,12 @@ export function closedPage(path: string): "login" | "off" | null {
   return user ? "off" : "login";
 }
 
+/** What a page needs once somebody's trial is over: the feature that takes Pro now, when nothing else on the page is left to them. */
+export const endedPage = (path: string): Feature | null => {
+  const past = me.peek().user?.past, of = pageFeatures(path);
+  return past && of.length && of.every((f) => past.ended.includes(f) || shut(f)) ? of.find((f) => past.ended.includes(f)) ?? null : null;
+};
+
 /** Set once a day's uses of what the page needs are used up, until the next page: site.ts then shows that in place of the page. */
 export const over = signal<DayOver | null>(null);
 let onOver = () => {};

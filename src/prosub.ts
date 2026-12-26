@@ -88,9 +88,9 @@ export async function subRefunded(db: AccountsDb, customer: string): Promise<Not
 
 // ---------------------------------------------------------------- the account page
 
-export const USED = "It was used past the free limits, so it cannot be sent back.";
+export const USED = "It was used past the limit for money back, so it cannot be sent back.";
 
-/** `past`: the last day Pro was used past the free limits (rules.ts). */
+/** `past`: the last day Pro was used past the limit for money back (rules.ts). */
 export async function subsOf(db: AccountsDb, user: string, now: number, past: string | null = null): Promise<ProSub[]> {
   const rows = await all<Row & { paid: number }>(db, "SELECT id, plan, price, state, until, renews, paid FROM pro_subs WHERE user_id = ? AND paid IS NOT NULL ORDER BY paid DESC, id LIMIT 20", user);
   return rows.map((r) => {

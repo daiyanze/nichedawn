@@ -37,10 +37,11 @@ const Free = ({ u }: { u: UsesToday }) => (
 const Rows = ({ u }: { u: UsesToday }) => {
   const { limited, free } = byLeft(u.features);
   if (u.admin && limited.length) return <Free u={u} />;
-  if (!limited.length) return <div class="setrow"><span>Nothing is limited at the moment</span></div>;
+  if (!limited.length && !u.past) return <div class="setrow"><span>Nothing is limited at the moment</span></div>;
   return (
     <>
-      <table class="lefts">
+      {u.past && <div class="setrow"><span><span>Everything else</span></span>{me.peek().sold ? <a class="btn" href="/pricing">Get Pro</a> : <span class="meta">Needs Pro</span>}</div>}
+      {limited.length > 0 && <table class="lefts">
         <tbody>
           {limited.map((l) => (
             <tr class={{ out: !l.left, low: isLow(l) }}>
@@ -51,7 +52,7 @@ const Rows = ({ u }: { u: UsesToday }) => {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table>}
       {u.credits.left > 0 && <div class="setrow"><span><span>{`${fmt(u.credits.left)} credits left`}</span><small>{`Used once a day's uses are used up. ${fmt(u.credits.next)} of them end on ${new Date(u.credits.ends!).toLocaleDateString("sv-SE")}`}</small></span></div>}
       {free.length > 0 && <div class="setrow leftfree"><span>{free.map((id) => <Name id={id} />)}</span><span class="meta">No limit</span></div>}
     </>
@@ -59,11 +60,11 @@ const Rows = ({ u }: { u: UsesToday }) => {
 };
 
 /** Beside the numbers: when they come back, and what to know when they do not stop this person. */
-const About = ({ u }: { u: UsesToday }) => !byLeft(u.features).limited.length ? null : u.admin ? <p>Administrators have no limits and spend no credits: you can always go on. To try what other people get, turn on <a href="/app/admin/pro">real charges</a></p> : (
+const About = ({ u }: { u: UsesToday }) => u.past ? <p>Your free trial is over</p> : !byLeft(u.features).limited.length ? null : u.admin ? <p>Administrators have no limits and spend no credits: you can always go on. To try what other people get, turn on <a href="/app/admin/pro">real charges</a></p> : (
   <>
     <p>{`All of it comes back at ${hour(u.resets)}, your time`}</p>
     {!u.inForce && <p>These are the planned limits. Uses are only counted for now, and nobody is stopped</p>}
-    {u.trial ? <p>{`The limits of Pro until ${clockDay(u.trial)}. Then those of a free account`}</p> : null}
+    {u.trial ? <p>{`The limits of Pro until ${clockDay(u.trial)}. ${u.pay ? "After that you need Pro" : "Then those of a free account"}`}</p> : null}
     {u.pro ? <p>These are the limits of Pro</p> : me.peek().sold && <p><a href="/pricing">See what Pro gives</a></p>}
   </>
 );
@@ -124,7 +125,7 @@ export function Welcome() {
   const close = () => { kept.set("hello", "1"); read.value = true; };
   return <>{() => {
     const u = uses.value;
-    if (read.value || !u?.inForce || over.value || place.value.startsWith("/admin")) return null;
+    if (read.value || !u?.inForce || u.past || over.value || place.value.startsWith("/admin")) return null;
     const { limited, free } = byLeft(FRESH(u));
     if (!limited.length) return null;
     return (
@@ -135,6 +136,7 @@ export function Welcome() {
           <div><h3>{u.trial ? `The limits of Pro until ${clockDay(u.trial)}` : "A number of times a day"}</h3><ul class="counted">{limited.map((l) => <li><Name id={l.id} /><b>{`${fmt(l.limit)} a day`}{u.trial && l.after !== undefined && l.after !== l.limit && <small>{l.after === 0 ? "then closed" : `then ${fmt(l.after!)}`}</small>}</b></li>)}</ul></div>
         </div>
         <p class="meta">{`The counts start again every day at ${hour(u.resets)}, your time. What is left always shows in the ring beside your name in the sidebar`}</p>
+        {u.pay && <p class="meta">After the trial you need Pro to go on. Nothing is charged by itself</p>}
         {u.admin && <p class="meta">Administrators have no limits. This is what other people with a login see</p>}
         <button type="button" class="primary" onClick={close}>Got it</button>
       </section>

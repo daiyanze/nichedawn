@@ -61,10 +61,25 @@ export const lit = (v: unknown) =>
   v === null || v === undefined || v === "" ? "NULL" : typeof v === "number" ? String(v) : `'${String(v).replaceAll("'", "''")}'`;
 const num = (v: string) => (v === "" || isNaN(Number(v)) ? v : Number(v));
 
-function inserts(table: string, cols: string[], rows: unknown[][]) {
+/** Bytes of rows in one statement: D1 refuses a statement over 100,000 ("statement too long"), and one refused loses the whole day. */
+export const STATEMENT_BYTES = 90_000;
+
+/** Up to 50 rows a statement, and fewer when they are long. */
+export function inserts(table: string, cols: string[], rows: unknown[][]) {
   const out: string[] = [];
-  for (let i = 0; i < rows.length; i += 50)
-    out.push(`INSERT INTO ${table} (${cols.join(",")}) VALUES\n` + rows.slice(i, i + 50).map((r) => `(${r.map(lit).join(",")})`).join(",\n") + ";");
+  let part: string[] = [], bytes = 0;
+  const flush = () => {
+    if (part.length) out.push(`INSERT INTO ${table} (${cols.join(",")}) VALUES\n${part.join(",\n")};`);
+    part = [];
+    bytes = 0;
+  };
+  for (const r of rows) {
+    const row = `(${r.map(lit).join(",")})`, n = Buffer.byteLength(row) + 2;
+    if (part.length === 50 || bytes + n > STATEMENT_BYTES) flush();
+    part.push(row);
+    bytes += n;
+  }
+  flush();
   return out;
 }
 
@@ -137,7 +152,14 @@ export function parseDetails(text: string): DetailLine[] {
   return out;
 }
 
-const list = (a: unknown) => (Array.isArray(a) ? JSON.stringify(a) : null);
+/** A list as JSON, cut where it gets so long that the four of one extension would not fit in a statement: a manifest may name any number of sites. */
+const LIST_BYTES = 18_000;
+function list(a: unknown) {
+  if (!Array.isArray(a)) return null;
+  let bytes = 2;
+  const over = a.findIndex((x) => (bytes += Buffer.byteLength(lit(JSON.stringify(x))) + 1) > LIST_BYTES);
+  return JSON.stringify(over < 0 ? a : a.slice(0, over));
+}
 
 /**
  * SQL that keeps the day's detail pages: details (the latest of each extension), changes (a row when the version, the

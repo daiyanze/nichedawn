@@ -8,6 +8,7 @@ import { prototypePrompt, type Brief } from "./brief";
 import { PANEL_PAGE } from "./gate";
 import { SAMPLE_SITE, samples, type Sample } from "./sample";
 import { statusCls, termChart } from "../web/components/termchart";
+import { ICONS, type IconName } from "../web/components/icons";
 import { COATS, place, point, r1, sit, stand } from "./meerkat";
 import { zh } from "../web/shell/zh";
 import { shareHead } from "./share";
@@ -31,7 +32,6 @@ const row = (x: Today["rising"][number]) =>
 /** One scan as days.json has it. */
 export interface ScanMeta { ids?: number; new?: number; gone?: number; checked?: number; go?: number; watch?: number; skip?: number; top?: string }
 /** Extensions that float above the sun in the hero, in the accent. */
-export const LANDING_SPARKS = 5;
 
 const { cream, brown, orange } = COATS;
 
@@ -81,34 +81,42 @@ export function lookoutsSvg(): string {
  */
 /** Seconds for the light to cross the world once; landing.css has the same number. */
 const WAVE = 10;
-export function dawnSvg(rising: Today["rising"]): string {
+/** What the tiles of the picture stand for: kinds of thing an extension does, each by its icon. */
+const USES: IconName[] = ["shield", "capture", "tabs", "key", "play", "translate", "pen", "clock", "volume", "search", "moon", "download", "tag", "mail", "code", "star"];
+/** What each tile says when it is lit, under the picture and to a screen reader. */
+const USE_NAME: Record<string, string> = { shield: "Block ads", capture: "Screenshots", tabs: "Tabs", key: "Passwords", play: "Video", translate: "Translate", pen: "Writing", clock: "Timers", volume: "Volume", search: "Search", moon: "Dark mode", download: "Downloads", tag: "Prices", mail: "Mail", code: "Developer tools", star: "Bookmarks" };
+export function dawnSvg(): string {
   let seed = 97;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const W = 1440, H = 640, cx = W / 2, cy = 1500, R = 1360, pitch = 25;
+  const W = 1440, H = 640, cx = W / 2, cy = 1680, R = 1360;
   /** The ground under x: how high the edge is there, and how far it leans. */
   const edge = (x: number) => ({ y: cy - Math.sqrt(R * R - (x - cx) ** 2), lean: (Math.asin((x - cx) / R) * 180) / Math.PI });
-  let tiles = "", depth = 0;
-  // large tiles laid close, so the world reads as one surface and not as a swarm of dots
-  const P = 44, T = 36;
-  for (let ring = 0; ring < 10; ring++) {
-    // near the edge the rings are seen from the side, so they are thin
-    const flat = Math.min(1, 0.36 + ring * 0.11), tall = r1(T * flat), r = R - depth - tall / 2 - 1;
-    depth += tall + 3;
-    const step = P / r, from = -Math.asin(Math.min(1, (cx + P) / r)), n = Math.ceil((-2 * from) / step);
-    for (let i = 0; i <= n; i++) {
-      const a = from + i * step + (ring % 2 ? step / 2 : 0), x = cx + r * Math.sin(a), y = cy - r * Math.cos(a);
-      const roll = rnd();
-      if (y > H + 30 || x < -P || x > W + P) continue;
-      // day comes over the edge from the middle of the picture: bright there, dark below and far to the sides
-      const light = Math.exp(-(R - r) / 150) * Math.exp(-((x - cx) ** 2) / (2 * 560 ** 2));
-      const fade = Math.max(0, Math.min(1, (H - 24 - y) / 240));
-      const op = r1(fade * Math.min(1, (0.05 + 0.1 * roll) * Math.max(0, 1 - (R - r) / 340) + light * (0.45 + 0.55 * roll)) * 100) / 100;
+  const glyph = (name: IconName, size: number, ink: string, o = 1) => `<g transform="translate(${r1(-size / 2)} ${r1(-size / 2)}) scale(${r1(size / 16 * 100) / 100})" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ""}>${ICONS[name]}</g>`;
+  // few large tiles, each marked with something extensions do, so the world says what it is made of
+  const S = 108, GAP = 14;
+  let tiles = "", slot = "", laid = 0, first = true;
+  for (let ring = 0; ring < 3; ring++) {
+    const r = R - S / 2 - ring * (S + GAP), step = (S + GAP) / r;
+    for (let i = -9; i <= 9; i++) {
+      const a = (i + (ring % 2) / 2) * step, x = cx + r * Math.sin(a), y = cy - r * Math.cos(a), deg = r1((a * 180) / Math.PI);
+      const roll = rnd(), tone = rnd(), own = rnd(), pace = rnd(), start = rnd();
+      if (x < -S || x > W + S) continue;
+      const at = `transform="translate(${r1(x)} ${r1(y)}) rotate(${deg})"`, box = `x="${-S / 2}" y="${-S / 2}" width="${S}" height="${S}" rx="24"`;
+      // the place the orange tile has left
+      if (!ring && !i) { slot = `<g class="lpslot" ${at}><rect ${box} fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="5 7"/><g class="lpslotic">${glyph("plus", S * 0.3, "currentColor", 0.6)}</g></g>`; continue; }
+      // day comes over the edge from the middle of the picture: tiles are lighter in tone below and to the sides, and a few are dark
+      const dark = roll < 0.17, depth = [1, 0.62, 0.38][ring]!, side = 0.55 + 0.45 * Math.exp(-((x - cx) ** 2) / (2 * 520 ** 2)), fade = Math.max(0, Math.min(1, (H - 40 - y) / 160));
+      const op = r1((dark ? 0.95 : 0.1 + 0.16 * tone) * depth * side * fade * 100) / 100;
       if (op < 0.02) continue;
-      // the light drifts: every tile brightens and settles in turn, by where it lies across the picture and how deep, so a band of light crosses the world from the left
-      const turn = r1(WAVE * (x / W - (R - r) / 700 - roll * 0.05) - 2 * WAVE);
-      // and about one tile in three keeps a pace of its own, as in the first drawing, only slower
-      const own = rnd() < 0.3 && op > 0.2 ? ` class="tw" style="--d:${r1(3.2 + rnd() * 4.2)}s;--o:${r1(-rnd() * 7)}s"` : ` style="animation-delay:${turn}s"`;
-      tiles += `<rect fill-opacity="${op}"${own} x="${r1(-(P - 3) / 2)}" y="${r1(-tall / 2)}" width="${P - 3}" height="${tall}" rx="${r1(Math.min(5, tall / 3.4))}" transform="translate(${r1(x)} ${r1(y)}) rotate(${r1((a * 180) / Math.PI)})"/>`;
+      // the light drifts: a band of it crosses the world from the left, and about one tile in four keeps a pace of its own
+      const turn = r1(WAVE * (x / W - ring * 0.12 - roll * 0.05) - 2 * WAVE);
+      const move = own < 0.25 ? ` class="tw" style="--d:${r1(3.2 + pace * 4.2)}s;--o:${r1(-start * 7)}s"` : ` style="animation-delay:${turn}s"`;
+      const use = USES[(laid++ * 7 + ring * 3) % USES.length]!;
+      const mark = dark && ring < 2 ? glyph(use, S * 0.46, "var(--surface-1)", r1(Math.min(1, depth * fade + 0.2) * 100) / 100) : glyph(use, S * 0.46, "currentColor", r1(Math.max(0.12, 0.7 * depth * side * fade) * 100) / 100);
+      // the tiles that are plain to see can be lit: one stop for the keyboard, the arrow keys go from tile to tile
+      const live = ring < 2 && fade > 0.5 && x > S / 2 && x < W - S / 2;
+      tiles += live ? `<g class="lpuse" role="button" tabindex="${first ? 0 : -1}" aria-label="${USE_NAME[use]}" ${at}><g class="lift"><rect fill-opacity="${op}"${move} ${box}/>${mark}</g></g>` : `<g ${at}><rect fill-opacity="${op}"${move} ${box}/>${mark}</g>`;
+      if (live) first = false;
     }
   }
   let stars = "";
@@ -125,24 +133,21 @@ export function dawnSvg(rising: Today["rising"]): string {
   };
   const lx = 1078, ly = 50;
   const rays = Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5; return `<rect x="-2.4" y="-5" width="4.8" height="10" rx="1.3" transform="translate(${r1(lx + 41 * Math.sin(a))} ${r1(ly - 41 * Math.cos(a))}) rotate(${i * 36})"/>`; }).join("");
-  const sun = `<g class="lpday" fill="#f0a81e">${disc(lx, ly, 25, () => true)}${rays}</g>`;
-  const moon = `<g class="lpnite" fill="currentColor">${disc(lx, ly, 25, (dx, dy) => Math.hypot(dx - 9, dy + 6) > 19.5)}</g>`;
+  const press = `<circle cx="${lx}" cy="${ly}" r="52" fill="transparent"/>`;
+  const sun = `<g class="lpday lpsw" role="button" tabindex="0" aria-label="Switch to the dark theme" fill="#f0a81e">${press}${disc(lx, ly, 25, () => true)}${rays}</g>`;
+  const moon = `<g class="lpnite lpsw" role="button" tabindex="0" aria-label="Switch to the light theme" fill="currentColor">${press}${disc(lx, ly, 25, (dx, dy) => Math.hypot(dx - 9, dy + 6) > 19.5)}</g>`;
   // by day a few clouds of tiles drift where the stars were
   const cloud = (ox: number, oy: number, rows: number[][]) => rows.map((row, j) => row.map((dx) => `<rect x="${ox + dx * 11}" y="${oy + j * 11}" width="9" height="9" rx="2"/>`).join("")).join("");
-  const clouds = `<g class="lpday lpclouds" fill="currentColor">${cloud(96, 112, [[1, 2, 3], [0, 1, 2, 3, 4, 5]])}${cloud(548, 26, [[2, 3], [0, 1, 2, 3, 4]])}${cloud(1284, 30, [[1, 2, 3, 4], [0, 1, 2, 3, 4, 5, 6]])}</g>`;
-  // where each floating tile is: across the picture, how high above the ground, and how it is turned
-  const spots: [number, number, number][] = [[452, 62, -12], [700, 76, 8], [236, 60, -20], [1150, 84, 16], [1330, 52, 14]];
-  const short = (s: string) => (s.length > 18 ? s.slice(0, 17).trimEnd() + "…" : s);
-  const sparks = rising.slice(0, LANDING_SPARKS).map((x, i) => {
-    const [sx, up, rot] = spots[i], sy = r1(edge(sx).y - up), far = sx > 1200, tx = far ? sx - 22 : sx + 22;
-    return `<a href="/app/item?id=${esc(x.id)}" style="--i:${i};--d:${r1(3 + rnd() * 2)}s"><title>${esc(x.name)}, ${num(x.users)} users</title><g transform="translate(${sx} ${sy}) rotate(${rot})"><rect x="-11" y="-11" width="22" height="22" rx="4.8" fill="#ff7a1a"/></g>` +
-      `<text x="${tx}" y="${r1(sy - 1)}"${far ? ' text-anchor="end"' : ""}><tspan class="nm" translate="no">${esc(short(x.name))}</tspan><tspan class="us" x="${tx}" dy="16">${num(x.users)} users</tspan></text></a>`;
-  }).join("");
-  // the three stand on the edge, each upright on its own patch of ground: small, so the world is large
+  const clouds = `<g class="lpday lpclouds" fill="currentColor">${cloud(96, 112, [[1, 2, 3], [0, 1, 2, 3, 4, 5]])}${cloud(360, 34, [[2, 3], [0, 1, 2, 3, 4]])}${cloud(1284, 30, [[1, 2, 3, 4], [0, 1, 2, 3, 4, 5, 6]])}</g>`;
+  // one tile has lifted off its place and floats large over it, in orange: the one that is taking off
+  const LEAD = 176, ly0 = r1(edge(cx).y - 150);
+  const lead = `<g transform="translate(${cx} ${ly0}) rotate(6)"><g class="lplead"><rect x="${-LEAD / 2}" y="${-LEAD / 2}" width="${LEAD}" height="${LEAD}" rx="39" fill="#ff7a1a"/><g class="lpleadic">${glyph("trends", LEAD * 0.46, "#1a0d00")}</g></g></g>`;
+  const rope = `<path d="M${cx} ${r1(ly0 + LEAD / 2 + 14)}V${r1(edge(cx).y - 8)}" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="2 8" stroke-linecap="round"/>`;
+  // the three stand on the edge beside it, each upright on its own patch of ground
   const on = (x: number, k: number, flip: boolean, figure: string) => { const g = edge(x); return `<g transform="translate(${x} ${r1(g.y + 1)}) rotate(${r1(g.lean)})">${place(0, 0, k, flip, figure)}</g>`; };
-  const cats = on(1004, 1.45, false, point(brown, { tilt: -4, x: 1.6 })) + on(962, 1.15, false, sit(cream, { tilt: -7, x: 1.2 })) + on(1062, 1.8, true, stand(orange, { tilt: 3, x: 1.4 }));
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice" role="img" aria-label="A world built of small tiles, so large that only its edge shows, under a small sun by day and a moon by night, with three meerkats standing on it">` +
-    `<g class="lpstars lpnite" fill="currentColor">${stars}</g>${clouds}${sun}${moon}<g class="lpsun">${tiles}</g>${cats}<g class="lpsparks">${sparks}</g></svg>`;
+  const cats = on(560, 1.5, false, point(brown, { tilt: -4, x: 1.6 })) + on(478, 1.2, false, sit(cream, { tilt: -7, x: 1.2 })) + on(826, 1.9, true, stand(orange, { tilt: 3, x: 1.4 }));
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice" role="img" aria-label="A world built of large tiles, each marked with something extensions do, so large that only its edge shows. One orange tile has lifted off it, under a small sun by day and a moon by night, and three meerkats stand watching">` +
+    `<g class="lpstars lpnite" fill="currentColor">${stars}</g>${clouds}${sun}${moon}<g class="lpsun">${tiles}</g>${slot}${rope}${cats}${lead}</svg>`;
 }
 
 const CALL: Record<string, [string, string]> = { GO: ["Build now", "go"], WATCH: ["Watch", "watch"], SKIP: ["Skip", "dorm"] };
@@ -242,7 +247,8 @@ export function landingHtml(tpl: string, t: Today | null, scans: Record<string, 
   const fill: Record<string, string> = {
     n90: num(t.n90), hit: num(t.hit), hitUsers: num(TODAY.hitUsers), days: String(TODAY.launchDays), day: esc(t.day),
     rising: num(t.rising.length), ids: num(scan.ids ?? 0), new: num(scan.new ?? 0), gone: num(scan.gone ?? 0),
-    dawn: dawnSvg(t.rising), top: esc(scan.top ?? ""), checked: num(scan.checked ?? 0),
+    dawn: dawnSvg(),
+    top: esc(scan.top ?? ""), checked: num(scan.checked ?? 0),
     go: num(scan.go ?? 0), watch: num(scan.watch ?? 0), skip: num(scan.skip ?? 0), open: num(t.open.length), platforms: plats.map(bar).join("\n"), rows: t.rising.slice(0, LANDING_ROWS).map(row).join("\n"),
   };
   return tpl.replace(/<!--\/?proof-->/g, "").replace(/\{\{(\w+)\}\}/g, (all, k: string) => fill[k] ?? all);

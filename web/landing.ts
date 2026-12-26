@@ -72,3 +72,82 @@ for (const box of document.querySelectorAll<HTMLElement>("[data-table]")) {
     }
   });
 }
+
+// ---- the hero's picture answers (src/landing.ts drew it)
+const sky = document.querySelector<SVGSVGElement>(".lpsky svg");
+if (sky) {
+  const keyed = (el: Element, act: () => void) => {
+    el.addEventListener("click", act);
+    el.addEventListener("keydown", (e) => { const k = (e as KeyboardEvent).key; if (k === "Enter" || k === " ") { e.preventDefault(); act(); } });
+  };
+  // the sun and the moon are the theme button, again
+  for (const sw of sky.querySelectorAll(".lpsw")) keyed(sw, () => document.getElementById("theme")?.click());
+
+  // a tile lit: it turns orange, the large tile above shows its mark, and the line under the picture names it
+  const uses = [...sky.querySelectorAll<SVGGElement>(".lpuse")], say = document.getElementById("lpsay"), leadMark = sky.querySelector(".lpleadic > g");
+  const idle = say?.textContent ?? "", idleMark = leadMark?.innerHTML ?? "";
+  let lit: SVGGElement | null = null, touched = 0, over = false;
+  const light = (t: SVGGElement | null) => {
+    if (t === lit) return;
+    lit?.classList.remove("on");
+    lit = t;
+    t?.classList.add("on");
+    if (say) say.textContent = t?.getAttribute("aria-label") ?? idle;
+    if (leadMark) leadMark.innerHTML = t?.querySelector(".lift > g")?.innerHTML ?? idleMark;
+  };
+  // where the picture is cut to its middle some tiles lie outside the window: those are left out of the keys' round and of the turns
+  const seen = () => { const w = document.documentElement.clientWidth; return uses.filter((t) => { const r = t.getBoundingClientRect(), mid = r.left + r.width / 2; return mid > 0 && mid < w; }); };
+  const stop = () => { const round = seen(); if (!round.some((t) => t.tabIndex === 0)) { for (const t of uses) t.tabIndex = -1; if (round[0]) round[0].tabIndex = 0; } };
+  stop();
+  addEventListener("resize", stop);
+  uses.forEach((t) => {
+    const mine = () => { touched = Date.now(); light(t); };
+    t.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") mine(); });
+    t.addEventListener("focus", mine);
+    t.addEventListener("click", mine);
+    t.addEventListener("keydown", (e) => {
+      const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const round = seen(), next = round[(round.indexOf(t) + step + round.length) % round.length] ?? t;
+      t.tabIndex = -1; next.tabIndex = 0; next.focus();
+    });
+  });
+  sky.addEventListener("pointerenter", () => { over = true; });
+  sky.addEventListener("pointerleave", () => { over = false; touched = Date.now(); });
+  // left alone, the orange moves on by itself every few seconds; anyone who asked for less motion keeps a still picture
+  if (uses.length && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    let turn = 0;
+    setInterval(() => {
+      if (document.hidden || over || sky.contains(document.activeElement) || Date.now() - touched < 8000) return;
+      const round = seen();
+      if (!round.length) return;
+      turn = (turn + 5) % round.length;
+      light(round[turn]!);
+    }, 3200);
+  }
+
+  // the empty place takes an idea, where checking one is on
+  const slot = sky.querySelector<SVGGElement>(".lpslot"), ask = document.querySelector<HTMLFormElement>("#lpask");
+  if (slot && ask) {
+    const input = ask.querySelector("input")!;
+    slot.classList.add("can");
+    slot.setAttribute("role", "button");
+    slot.setAttribute("tabindex", "0");
+    slot.setAttribute("aria-label", input.getAttribute("aria-label") ?? "");
+    const shut = (back: boolean) => { ask.hidden = true; if (back) slot.focus(); };
+    keyed(slot, () => {
+      const at = slot.getBoundingClientRect(), box = ask.parentElement!.getBoundingClientRect();
+      ask.style.top = `${at.top + at.height / 2 - box.top}px`;
+      ask.hidden = false;
+      touched = Date.now() + 3600_000;
+      input.focus();
+    });
+    ask.addEventListener("keydown", (e) => { if (e.key === "Escape") shut(true); });
+    // a press on the button does not always move the focus to it (Safari), so the box waits a moment before it goes
+    let held = false;
+    ask.addEventListener("pointerdown", () => { held = true; setTimeout(() => { held = false; }, 500); });
+    ask.addEventListener("focusout", () => setTimeout(() => { if (!held && !ask.contains(document.activeElement)) { touched = Date.now(); shut(false); } }, 120));
+  }
+}
+

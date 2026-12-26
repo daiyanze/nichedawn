@@ -25,7 +25,7 @@ import { heading, footer, link, sendMail, small, table, frame, type Mail, type M
 import { MailError, offLinks, type MailingEnv } from "./mailing";
 import type { AdminWeekly, AlikeHit, Feature, Followed, MailPlan, MailTimes, Rules, WeeklySender } from "./me";
 import { proUntil } from "./pro";
-import { trialUntil } from "./trial";
+import { trialOf } from "./trial";
 import { holdsOf, isOff, limitOf, rulesOf, dayOf } from "./rules";
 import { hmac } from "./tokens";
 import type { TermIndex } from "./types";
@@ -272,8 +272,8 @@ export async function sendWeekly(env: WeeklyEnv, read: Read, now = Date.now(), p
     const oldest = addDays(day, -FOLLOW_DAYS - 9), w: Period = { from: p.week < oldest ? oldest : p.week, to: addDays(day, -1) };
     try {
       const person: Person = { id: p.id, name: "", email: p.email };
-      const [pro, free] = await Promise.all([proUntil(db, p.id, now), trialUntil(db, p.id, now)]), { member, pro: most } = holdsOf(rules);
-      if (limitOf(rules, FEATURE, { person, via: "session", pro, trial: free, cookies: [] }) === 0) continue;
+      const [pro, { trial: free, past }] = await Promise.all([proUntil(db, p.id, now), trialOf(env, p.id, now)]), { member, pro: most } = holdsOf(rules);
+      if (limitOf(rules, FEATURE, { person, via: "session", pro, trial: free, past, cookies: [] }) === 0) continue;
       const list = await listOf(db, p.id), news = newsOf(list, idx, await followed(env.DB, list.i, now), w, like(p.id, pro || free ? most : member));
       if (!some(news)) continue;
       const m = weeklyMail(p.lang ?? "en", w, news, sender, await offLinks(env.AUTH_SECRET, p.id, FEATURE), tokyoDay(p.at));

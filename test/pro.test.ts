@@ -193,7 +193,7 @@ describe("the money back is for who did not use it", () => {
     uses(o, free + 1);
     expect((await o.page()).orders[0]).toMatchObject({ used: true, back: null });
     const no = await refund(o, x);
-    expect([no.status, await no.json()]).toEqual([409, { error: "It was used past the free limits, so it cannot be sent back." }]);
+    expect([no.status, await no.json()]).toEqual([409, { error: "It was used past the limit for money back, so it cannot be sent back." }]);
     near((await o.page()).until, Date.now() + 30 * DAY);
     // a day later the day before still counts
     o.s.rows("UPDATE feature_uses SET day = ?", today(1));

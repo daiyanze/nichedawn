@@ -8,7 +8,7 @@ import type { SitePanel } from "../../src/sitepanel";
 import type { DayMeta } from "../../src/types";
 import { INSTALLED, SITE } from "./config";
 
-export type Failure = "offline" | "login" | "busy" | "spent" | "stopped" | "error";
+export type Failure = "offline" | "login" | "busy" | "spent" | "ended" | "stopped" | "error";
 
 /** Where the token comes from: the panel and the service worker each say once (token.ts). */
 let token: () => Promise<string | null> = async () => null;
@@ -31,7 +31,11 @@ async function get(path: string): Promise<Response> {
   }
   if (r.status === 401) throw new ApiError("login", 401);
   // the limit per minute says to come back in a minute, the one per day when the next day begins
-  if (r.status === 429) throw new ApiError(((await r.json().catch(() => null)) as { resets?: number } | null)?.resets ? "spent" : "busy", 429);
+  if (r.status === 429) {
+    const said = (await r.json().catch(() => null)) as { resets?: number; ended?: boolean } | null;
+    // ended: the free trial is over, and tomorrow brings nothing back
+    throw new ApiError(said?.ended ? "ended" : said?.resets ? "spent" : "busy", 429);
+  }
   if (!r.ok) {
     let msg = "";
     try {

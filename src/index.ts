@@ -65,7 +65,7 @@ import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termDay
 import { featuresOf, givesRows, internal, isDay, PAGED, ROW_TOOLS, ROWS_HEADER, rowsIn, TERM_TOOLS, TOOL_OF, useAt } from "./features";
 import type { Feature, OverCredits, Rules } from "./me";
 import { giveBack, takeCredits } from "./credits";
-import { asPro, capOf, capOver, dayOver, limitOf, liveSpent, mcpNeedsToken, offNow, overText, rowsOver, rowsText, rulesOf, sweepVisitors, takeRows, Use, type RowsOver } from "./rules";
+import { asPro, capOf, capOver, dayOver, endedText, limitOf, liveSpent, mcpNeedsToken, offNow, overText, rowsOver, rowsText, rulesOf, sweepVisitors, takeRows, takesPro, Use, type RowsOver } from "./rules";
 import { sweepSeen, takeTerms } from "./seen";
 import { handed, marksPage, offers, SHOWN, termsPage } from "./termlist";
 import { alertsPage, devPage, devRow, devsPage, portInsPage, portsPage, replayPage, signalsPage, weekPage, type PortsAnswer } from "./lists";
@@ -97,7 +97,7 @@ import { beside } from "./beside";
 import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { alarm } from "./alarm";
-import { sweepTrials, trialDays } from "./trial";
+import { sweepTrials, trialSaid } from "./trial";
 import { counted, monitor, sweepTraffic, tally } from "./traffic";
 import { mark, unmarked } from "./mark";
 import { staged, stopped, type StageEnv } from "./staging";
@@ -614,10 +614,16 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     // while the rules are off anybody may read; who is logged in is only counted, so no trouble with an account may stop the answer
     caller = await identify(req, url, env, need).catch((e) => { if (rules!.on) throw e; console.error("identify:", e); return null; });
     if (rules.on) {
-      const of = featuresOf(url.pathname), may = (f: Feature) => limitOf(rules!, f, caller) !== 0;
+      const of = featuresOf(url.pathname), may = (f: Feature) => limitOf(rules!, f, caller) !== 0 || takesPro(rules!, f, caller);
       // a token that stopped working is told so, also where nobody needs one
       if (!caller && (givenToken(req, url, need) || !of.some(may) || (as && !may(as)))) return refusal(need, url.pathname, url.origin, false);
       if (caller && ((of.length && !of.some(may)) || (as && !may(as)))) return Response.json({ error: "This part of the site is closed at the moment." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+      // what is not counted by the use goes to somebody whose trial is over only when it goes to everybody, or while they have credits for its feature
+      const over = !as && of.length && of.every((f) => limitOf(rules!, f, caller) === 0) ? of.find((f) => takesPro(rules!, f, caller)) : undefined;
+      if (over) {
+        const could = await overCredits(env, caller!, over, now);
+        if (!could || could.left < could.cost) return withCookies(dayOver(rules, over, caller, now, could), caller!.cookies);
+      }
     }
   }
   if (data && internal(url.pathname) && caller?.person.role !== "admin") return Response.json({ error: "Not found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
@@ -652,9 +658,9 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   };
   /** For a tool of the MCP server: the use, or an error the agent can read. */
   const tool = async (feature: Feature, name = "") => {
-    if (rules && limitOf(rules, feature, caller) === 0) throw new Error(caller ? "This is closed at the moment." : `This needs a personal token from ${url.origin}${APP}/account.`);
+    if (rules && limitOf(rules, feature, caller) === 0 && !takesPro(rules, feature, caller)) throw new Error(caller ? "This is closed at the moment." : `This needs a personal token from ${url.origin}${APP}/account.`);
     const got = await spend(feature), c = got.credits;
-    if (!got.ok) throw new Error(overText(got.cap ?? limitOf(rules!, feature, caller)!) + (c?.sold ? ` To go on now, buy credits at ${url.origin}${PRICING}: one more takes ${c.cost}${c.left ? `, and ${c.left} ${c.left === 1 ? "is" : "are"} left` : ""}.` : "") + (caller?.pro ? ` Not enough? Write to ${CONTACT} and say how many you need.` : ""));
+    if (!got.ok) throw new Error((takesPro(rules!, feature, caller) && !got.cap ? endedText(caller) : overText(got.cap ?? limitOf(rules!, feature, caller)!)) + (c?.sold ? ` To go on now, buy credits at ${url.origin}${PRICING}: one more takes ${c.cost}${c.left ? `, and ${c.left} ${c.left === 1 ? "is" : "are"} left` : ""}.` : "") + (caller?.pro ? ` Not enough? Write to ${CONTACT} and say how many you need.` : ""));
     if (feature === "mcp") used(env, feature, name);
     return got;
   };
@@ -688,7 +694,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   const feature = data ? as : null, seen = featureOf(req, url), spent = feature && (rules?.on || seen) ? await spend(feature) : null;
   // a file opened from a link has no page to say it on: back to the page of the files, which does
   if (spent && !spent.ok && feature === "download") return withCookies(new Response(null, { status: 303, headers: { Location: `${APP}/export?over=1`, "Cache-Control": "no-store" } }), caller?.cookies ?? []);
-  if (spent && !spent.ok) return withCookies(spent.cap ? capOver(rules!, feature!, caller, spent.cap, now) : dayOver(rules!, feature!, caller, now, spent.credits ?? null), caller?.cookies ?? []);
+  if (spent && !spent.ok) return withCookies(spent.cap ? capOver(rules!, feature!, caller, spent.cap, now) : dayOver(rules!, feature!, caller, now, spent.credits ?? null, await trialSaid(env, rules!.on)), caller?.cookies ?? []);
   /** Null: these terms may go out. For a tool of the MCP server the connection is not the person's own. */
   let could: OverCredits | null = null;
   const terms: ShowTerms = async (list, shared) => {
@@ -864,7 +870,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname === "/" || url.pathname === "/zh") {
     const zh = url.pathname === "/zh", [page, offer] = await Promise.all([env.ASSETS.fetch(new Request(url.origin + (zh ? "/landing-zh" : "/landing"))), openOffer(env)]);
     const rules = offer && (await rulesOf(env)).rules;
-    const text = landingPrices(await dress(env, await page.text(), url.origin, off), zh ? "zh" : "en", offer, rules, rules && (await trialDays(env, rules.on)));
+    const text = landingPrices(await dress(env, await page.text(), url.origin, off), zh ? "zh" : "en", offer, rules, rules ? await trialSaid(env, rules.on) : undefined);
     return new Response(text, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
   }
   // the blog, the manual, the track record, the weekly and the yearly report, the terms and the privacy policy: pages and a feed the build wrote, with a stand-in for the site's own address in them
@@ -893,7 +899,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
     const c = await identify(req, url, env, "open").catch(() => null), offer = (await offerFor(env, c)) ?? (await openOffer(env)), frame = offer && (await file(env, url.origin, pricingFile(prices)));
     if (!offer || !frame) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
     const { rules } = await rulesOf(env);
-    const body = pricingPage(await dress(env, await frame.text(), url.origin, off), prices, offer, rules, url.searchParams.get("pay"), await trialDays(env, rules.on));
+    const body = pricingPage(await dress(env, await frame.text(), url.origin, off), prices, offer, rules, url.searchParams.get("pay"), await trialSaid(env, rules.on));
     return withCookies(new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache", ...(offer.once?.open || offer.sub?.open ? {} : { "X-Robots-Tag": "noindex" }) } }), c?.cookies ?? []);
   }
   if (SUMMARY_PAGE.test(url.pathname) && !stoppedPath(url.pathname, off)) return summaryPage(req, url, env, ctx, off);

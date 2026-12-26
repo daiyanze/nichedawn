@@ -18,7 +18,7 @@
 /* The theme is set on <html data-theme> by the script in index.html: the saved choice, else the system setting. */
 /* the landing page's .lpband stands in the other theme, so each set of tokens is also given to it under the opposite one */
 html{font-size:14px}
-.lpnight,:root:not([data-theme="dark"]) .lpband,:root[data-theme="dark"]{color-scheme:dark;
+:root:not([data-theme="dark"]) .lpband,:root[data-theme="dark"]{color-scheme:dark;
  --chrome:#000000;--line:rgb(255 255 255/.08);--row-h:rgb(255 255 255/.05);--row-on:rgb(255 255 255/.08);--thumb:rgb(255 255 255/.36);--thumb-h:rgb(255 255 255/.45);--focus:#6ea1dc;
  --surface-1:#0c0c0c;--surface-2:#181818;--raised:#0c0c0c;--text-primary:#f3f3f3;--text-secondary:#9a9a9a;
  --grid:#262626;--axis:#5a5a5a;--accent:#f3f3f3;--accent-bg:#242424;--on-accent:#0c0c0c;--pill:#202020;--pill-h:#2c2c2c;

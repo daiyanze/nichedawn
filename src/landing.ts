@@ -110,6 +110,19 @@ export function dawnSvg(rising: Today["rising"]): string {
     if (y > edge(x).y - 26) continue;
     stars += `<rect x="${x}" y="${y}" width="${z}" height="${z}" rx="${r1(z * 0.22)}" opacity="${o}"/>`;
   }
+  // the sky's own light, small: a sun of tiles with rays by day, a crescent of tiles by night. The page shows the one its theme calls for
+  const disc = (ox: number, oy: number, rad: number, keep: (dx: number, dy: number) => boolean) => {
+    let out = "";
+    for (let dy = -rad; dy <= rad; dy += 5) for (let dx = -rad; dx <= rad; dx += 5) if (Math.hypot(dx, dy) <= rad && keep(dx, dy)) out += `<rect x="${ox + dx - 2}" y="${oy + dy - 2}" width="4" height="4" rx="1"/>`;
+    return out;
+  };
+  const lx = 1078, ly = 50;
+  const rays = Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5; return `<rect x="-2.4" y="-5" width="4.8" height="10" rx="1.3" transform="translate(${r1(lx + 41 * Math.sin(a))} ${r1(ly - 41 * Math.cos(a))}) rotate(${i * 36})"/>`; }).join("");
+  const sun = `<g class="lpday" fill="#f0a81e">${disc(lx, ly, 25, () => true)}${rays}</g>`;
+  const moon = `<g class="lpnite" fill="currentColor">${disc(lx, ly, 25, (dx, dy) => Math.hypot(dx - 9, dy + 6) > 19.5)}</g>`;
+  // by day a few clouds of tiles drift where the stars were
+  const cloud = (ox: number, oy: number, rows: number[][]) => rows.map((row, j) => row.map((dx) => `<rect x="${ox + dx * 11}" y="${oy + j * 11}" width="9" height="9" rx="2"/>`).join("")).join("");
+  const clouds = `<g class="lpday lpclouds" fill="currentColor">${cloud(96, 112, [[1, 2, 3], [0, 1, 2, 3, 4, 5]])}${cloud(548, 26, [[2, 3], [0, 1, 2, 3, 4]])}${cloud(1284, 30, [[1, 2, 3, 4], [0, 1, 2, 3, 4, 5, 6]])}</g>`;
   // where each floating tile is: across the picture, how high above the ground, and how it is turned
   const spots: [number, number, number][] = [[452, 62, -12], [700, 76, 8], [236, 60, -20], [1150, 84, 16], [1330, 52, 14]];
   const short = (s: string) => (s.length > 18 ? s.slice(0, 17).trimEnd() + "…" : s);
@@ -121,8 +134,8 @@ export function dawnSvg(rising: Today["rising"]): string {
   // the three stand on the edge, each upright on its own patch of ground: small, so the world is large
   const on = (x: number, k: number, flip: boolean, figure: string) => { const g = edge(x); return `<g transform="translate(${x} ${r1(g.y + 1)}) rotate(${r1(g.lean)})">${place(0, 0, k, flip, figure)}</g>`; };
   const cats = on(1004, 1.45, false, point(brown, { tilt: -4, x: 1.6 })) + on(962, 1.15, false, sit(cream, { tilt: -7, x: 1.2 })) + on(1062, 1.8, true, stand(orange, { tilt: 3, x: 1.4 }));
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice" role="img" aria-label="A world built of small tiles, so large that only its edge shows, with day breaking over it and three meerkats standing on it">` +
-    `<g class="lpstars" fill="currentColor">${stars}</g><g class="lpsun">${tiles}</g>${cats}<g class="lpsparks">${sparks}</g></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice" role="img" aria-label="A world built of small tiles, so large that only its edge shows, under a small sun by day and a moon by night, with three meerkats standing on it">` +
+    `<g class="lpstars lpnite" fill="currentColor">${stars}</g>${clouds}${sun}${moon}<g class="lpsun">${tiles}</g>${cats}<g class="lpsparks">${sparks}</g></svg>`;
 }
 
 const CALL: Record<string, [string, string]> = { GO: ["Build now", "go"], WATCH: ["Watch", "watch"], SKIP: ["Skip", "dorm"] };

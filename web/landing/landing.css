@@ -275,13 +275,9 @@ html[lang="zh-CN"] .lphero h1{line-height:1.16;font-size:clamp(34px,5.6vw,80px)}
 html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 @media (max-width:760px){.prtop{grid-template-columns:minmax(0,1fr)}}
 
-/* ---- version 2: the bar, the hero, the picture and the four numbers stand in the dark whatever the theme, from edge to edge */
-.lptop.lpnight{color:var(--text-primary);box-shadow:0 0 0 100vmax var(--surface-1),0 1px 0 var(--line);clip-path:inset(0 -100vmax)}
-.lptop.lpnight .brand{color:var(--text-primary)}
+/* ---- the hero, its picture and the four numbers stand on one ground from edge to edge of the window */
 .lpdusk{margin:0 calc(50% - 50vw);padding:0 max(24px,calc(50vw - 640px)) clamp(72px,9vw,128px);background:var(--surface-1);color:var(--text-primary)}
 .lpdusk .lpsky{margin:0 calc(-1*max(24px,calc(50vw - 640px)))}
-.lpdusk .lpsun{opacity:1}
-
 /* ---- version 5: the store as a world. The picture is the edge of a planet of tiles, as wide as the window; the
    four numbers stand on the dark of it */
 .lpdusk{padding-bottom:clamp(64px,8vw,112px);overflow:clip}
@@ -292,3 +288,7 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 .lpdusk .lpdawn figcaption{position:relative;z-index:1;margin-top:clamp(-150px,-9vw,-40px);justify-content:center;gap:4px 24px}
 .lpdusk .lpstats{position:relative;z-index:1;padding-top:clamp(32px,4vw,56px)}
 .lphero{position:relative;z-index:1}
+/* day and night: the light theme is the day side, with the sun and clouds; the dark one the night side, with the moon and stars */
+:root:not([data-theme="dark"]) .lpnite,:root[data-theme="dark"] .lpday{display:none}
+.lpclouds{opacity:.1}
+:root:not([data-theme="dark"]) .lpdusk .lpsun{opacity:.78}

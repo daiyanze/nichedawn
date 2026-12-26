@@ -311,3 +311,11 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 .lpsparks .ln{display:none;font-size:30px}.lpsparks .ln .us{font-size:24px}
 @media (max-width:1000px){.lpsparks text.ln{display:block}}
 @media (prefers-reduced-motion:reduce){.lpsparks .bob{animation:none}}
+/* the caption sits under the picture now that the world is drawn in large tiles, and on a phone the other risers are named there */
+.lpdusk .lpdawn figcaption{margin-top:12px;pointer-events:auto}
+.lpothers{display:none;margin:16px 0 0;padding:0;list-style:none;pointer-events:auto}
+.lpothers a{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--line);font-size:14px;color:var(--text-primary);text-decoration:none}
+.lpothers i{flex:none;width:12px;height:12px;border-radius:3px;background:#ff7a1a}
+.lpothers span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpothers b{margin-left:auto;padding-left:12px;font-weight:400;white-space:nowrap;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+@media (max-width:1000px){.lpothers{display:block}.lpdusk .lpdawn{margin-top:12px}}

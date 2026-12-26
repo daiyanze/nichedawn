@@ -102,7 +102,7 @@ export function dawnSvg(rising: Today["rising"]): string {
       if (x < -S || x > W + S) continue;
       const at = `transform="translate(${r1(x)} ${r1(y)}) rotate(${deg})"`, box = `x="${-S / 2}" y="${-S / 2}" width="${S}" height="${S}" rx="24"`;
       // the place the orange tile has left
-      if (!ring && !i) { slot = `<rect ${box} ${at} fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="5 7"/>`; continue; }
+      if (!ring && !i) { slot = `<rect ${box} ${at} fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="5 7"/>`; continue; }
       // day comes over the edge from the middle of the picture: tiles are lighter in tone below and to the sides, and a few are dark
       const dark = roll < 0.17, depth = [1, 0.62, 0.38][ring]!, side = 0.55 + 0.45 * Math.exp(-((x - cx) ** 2) / (2 * 520 ** 2)), fade = Math.max(0, Math.min(1, (H - 40 - y) / 160));
       const op = r1((dark ? 0.95 : 0.1 + 0.16 * tone) * depth * side * fade * 100) / 100;
@@ -250,7 +250,10 @@ export function landingHtml(tpl: string, t: Today | null, scans: Record<string, 
   const fill: Record<string, string> = {
     n90: num(t.n90), hit: num(t.hit), hitUsers: num(TODAY.hitUsers), days: String(TODAY.launchDays), day: esc(t.day),
     rising: num(t.rising.length), ids: num(scan.ids ?? 0), new: num(scan.new ?? 0), gone: num(scan.gone ?? 0),
-    dawn: dawnSvg(t.rising), top: esc(scan.top ?? ""), checked: num(scan.checked ?? 0),
+    dawn: dawnSvg(t.rising),
+    // where the picture is cut to its middle the small orange tiles carry no names, so they are listed under it
+    others: t.rising.slice(1, LANDING_SPARKS).map((x) => `<li><a href="/app/item?id=${esc(x.id)}"><i></i><span translate="no">${esc(x.name)}</span><b>${num(x.users)} users</b></a></li>`).join(""),
+    top: esc(scan.top ?? ""), checked: num(scan.checked ?? 0),
     go: num(scan.go ?? 0), watch: num(scan.watch ?? 0), skip: num(scan.skip ?? 0), open: num(t.open.length), platforms: plats.map(bar).join("\n"), rows: t.rising.slice(0, LANDING_ROWS).map(row).join("\n"),
   };
   return tpl.replace(/<!--\/?proof-->/g, "").replace(/\{\{(\w+)\}\}/g, (all, k: string) => fill[k] ?? all);

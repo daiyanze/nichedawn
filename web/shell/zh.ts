@@ -746,7 +746,7 @@ const PHRASES: Record<string, string> = {
   "Today in the store": "今天的商店", "Platforms": "平台",
  
   "10,000+ users, but no update for a year, rated under 3.5, or gone today": "有 10,000+ 用户，但一年没更新、评分低于 3.5，或今天下架", "I build for": "我做的平台", "Your platform": "你的平台", "Moved": "异动",
-  "Taking off": "正在起量", "Left open": "空出来的老需求", "Where new extensions take off": "新插件在哪里做得起来",
+  "Taking off": "正在起量", "Also taking off": "同样在起量", "Left open": "空出来的老需求", "Where new extensions take off": "新插件在哪里做得起来",
   "No term in the latest scan": "最近一次扫描没有词",
   "Launched in the last 90 days, 1,000+ users": "90 天内上架，1,000+ 用户", "10,000+ users, no update for a year, rated under 3.5, or gone today": "10,000+ 用户，一年没更新、评分低于 3.5，或今天下架",
   "Marked": "标记的词", "Any platform": "全部平台", "call": "判定", "marked on": "标记于", "The latest scan by early score": "最近一次扫描，按早期分排序",

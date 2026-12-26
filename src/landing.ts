@@ -80,7 +80,7 @@ export function lookoutsSvg(): string {
  * the same picture.
  */
 /** Seconds for the light to cross the world once; landing.css has the same number. */
-const WAVE = 16;
+const WAVE = 10;
 export function dawnSvg(rising: Today["rising"]): string {
   let seed = 97;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -104,9 +104,11 @@ export function dawnSvg(rising: Today["rising"]): string {
       const fade = Math.max(0, Math.min(1, (H - 24 - y) / 240));
       const op = r1(fade * Math.min(1, (0.05 + 0.1 * roll) * Math.max(0, 1 - (R - r) / 340) + light * (0.45 + 0.55 * roll)) * 100) / 100;
       if (op < 0.02) continue;
-      // the light drifts: every tile dims and comes back in turn, by where it lies across the picture and how deep, so a slow wave crosses the world
-      const turn = r1(-WAVE * (x / W + (R - r) / 900 + roll * 0.06));
-      tiles += `<rect style="--a:${op};--o:${turn}s" x="${r1(-(P - 3) / 2)}" y="${r1(-tall / 2)}" width="${P - 3}" height="${tall}" rx="${r1(Math.min(5, tall / 3.4))}" transform="translate(${r1(x)} ${r1(y)}) rotate(${r1((a * 180) / Math.PI)})"/>`;
+      // the light drifts: every tile brightens and settles in turn, by where it lies across the picture and how deep, so a band of light crosses the world from the left
+      const turn = r1(WAVE * (x / W - (R - r) / 700 - roll * 0.05) - 2 * WAVE);
+      // and about one tile in three keeps a pace of its own, as in the first drawing, only slower
+      const own = rnd() < 0.3 && op > 0.2 ? ` class="tw" style="--d:${r1(3.2 + rnd() * 4.2)}s;--o:${r1(-rnd() * 7)}s"` : ` style="animation-delay:${turn}s"`;
+      tiles += `<rect fill-opacity="${op}"${own} x="${r1(-(P - 3) / 2)}" y="${r1(-tall / 2)}" width="${P - 3}" height="${tall}" rx="${r1(Math.min(5, tall / 3.4))}" transform="translate(${r1(x)} ${r1(y)}) rotate(${r1((a * 180) / Math.PI)})"/>`;
     }
   }
   let stars = "";

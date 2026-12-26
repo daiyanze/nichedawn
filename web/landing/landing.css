@@ -292,3 +292,6 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 :root:not([data-theme="dark"]) .lpnite,:root[data-theme="dark"] .lpday{display:none}
 .lpclouds{opacity:.1}
 :root:not([data-theme="dark"]) .lpdusk .lpsun{opacity:.78}
+/* the day side stands on a slightly warm ground, and the bar above it shares it */
+:root:not([data-theme="dark"]) .lpdusk,:root:not([data-theme="dark"]) body.lp:has(.lpdusk) .lptop{background:#f7f4ec}
+:root:not([data-theme="dark"]) body.lp:has(.lpdusk) .lptop{box-shadow:0 0 0 100vmax #f7f4ec;clip-path:inset(0 -100vmax)}

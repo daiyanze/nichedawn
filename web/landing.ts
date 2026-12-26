@@ -130,7 +130,7 @@ if (sky) {
   }
 
   // the empty place takes an idea, where checking one is on
-  const slot = sky.querySelector<SVGGElement>(".lpslot"), ask = document.querySelector<HTMLFormElement>("#lpask");
+  const slot = sky.querySelector<SVGGElement>(".lpslot"), ask = document.querySelector<HTMLFormElement>("#lpidea");
   if (slot && ask) {
     const input = ask.querySelector("input")!;
     slot.classList.add("can");

@@ -88,12 +88,12 @@ describe("rows a day", () => {
     const spent = async () => { await s.settle(); return s.rows("SELECT 1 FROM credit_spends").length; };
     expect([(await ann.ask(all(0))).status, await spent()]).toEqual([200, 0]);
     expect([(await ann.ask(all(1))).status, await spent()]).toEqual([200, 0]); // 50 of 30
-    expect([(await ann.ask(all(2))).status, await spent()]).toEqual([200, 1]); // still one of the day's three, but past the rows
-    expect([(await ann.ask(all(3))).status, await spent()]).toEqual([200, 2]); // 100 of Pro's 100
+    expect([(await ann.ask(all(2))).status, await spent()]).toEqual([200, 0]); // past the rows, but still one of the day's three
+    expect([(await ann.ask(all(3))).status, await spent()]).toEqual([200, 1]); // 100 of Pro's 100
     // what is no list ends where a free account does
-    expect([(await ann.ask("/api/items?q=word7")).status, await spent()]).toEqual([429, 2]);
+    expect([(await ann.ask("/api/items?q=word7")).status, await spent()]).toEqual([429, 1]);
     const over = await ann.ask(all(4)), b = (await over.json()) as DayOver;
-    expect([over.status, b.rows, b.limit, b.credits, await spent()]).toEqual([429, true, 100, undefined, 2]);
+    expect([over.status, b.rows, b.limit, b.credits, await spent()]).toEqual([429, true, 100, undefined, 1]);
     // without any left it says what they would do
     s.rows("DELETE FROM credit_orders");
     s.rows("INSERT INTO credit_orders (id, user_id, at, credits, price, currency, state, paid, ends) SELECT 'b', id, 0, 9, 500, 'usd', 'paid', 1, 9999999999999 FROM user WHERE email = 'boss@x.test'");

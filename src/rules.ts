@@ -155,6 +155,8 @@ export async function hold(env: AuthEnv, admin: string, on: boolean, now = Date.
     db.prepare("INSERT INTO admin_log (at, admin, what, target) VALUES (?, ?, ?, ?)").bind(now, admin, `held:${on ? "on" : "off"}`, admin),
   ] as unknown as D1PreparedStatement[]);
 }
+/** What an administrator read without limits is no part of the rows of the month they are now held to (monthOver): with those they would be past it from the first page. */
+export const forgetRows = (env: AuthEnv, admin: string) => all(env.ACCOUNTS!, "UPDATE feature_uses SET n = 0 WHERE user_id = ? AND feature = 'rows'", admin);
 const capSet = (rules: Rules, f: Feature): Limit => (f === "check" || f === "download" ? capsOf(rules)[f] : null);
 /** The most uses of a feature one person gets in a day, those paid for one by one included. null: there is no such end. */
 export const capOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (!rules.on || unlimited(c) ? null : capSet(rules, f));
@@ -191,13 +193,20 @@ export class Use {
   }
   private get key() { return this.table === "feature_uses" ? "user_id" : "visitor"; }
 
-  /** Counts it, or `by` at once; false when `limit` are counted already. */
+  /** Counts it, or `by` at once; false when `limit` are counted already. Those that credits paid for are not among them. */
   async take(limit: Limit, by = 1): Promise<boolean> {
     if (limit === 0) return false;
+    const given = this.table === "feature_uses" ? "n - paid" : "n";
     const rows = await all(this.db, `INSERT INTO ${this.table} (${this.key}, day, feature, n) VALUES (?1, ?2, ?3, ?5)
-      ON CONFLICT (${this.key}, day, feature) DO UPDATE SET n = n + excluded.n WHERE ?4 IS NULL OR n < ?4 RETURNING n`, this.who, this.day, this.feature, limit, by);
+      ON CONFLICT (${this.key}, day, feature) DO UPDATE SET n = n + excluded.n WHERE ?4 IS NULL OR ${given} < ?4 RETURNING n`, this.who, this.day, this.feature, limit, by);
     return rows.length > 0;
   }
+  /** Counts one that credits pay for; false when `most` are counted already, those included. */
+  async takePaid(most: Limit): Promise<boolean> {
+    return (await all(this.db, `INSERT INTO feature_uses (user_id, day, feature, n, paid) VALUES (?1, ?2, ?3, 1, 1)
+      ON CONFLICT (user_id, day, feature) DO UPDATE SET n = n + 1, paid = paid + 1 WHERE ?4 IS NULL OR n < ?4 RETURNING n`, this.who, this.day, this.feature, most)).length > 0;
+  }
+  async undoPaid() { await all(this.db, "UPDATE feature_uses SET n = n - 1, paid = paid - 1 WHERE user_id = ? AND day = ? AND feature = ? AND paid > 0", this.who, this.day, this.feature); }
   /** Takes the count back: there was no answer. */
   async undo() { await all(this.db, `UPDATE ${this.table} SET n = n - 1 WHERE ${this.key} = ? AND day = ? AND feature = ? AND n > 0`, this.who, this.day, this.feature); }
 }
@@ -270,10 +279,11 @@ function over(body: DayOver, now: number): Response {
 export async function usesToday(env: AuthEnv, c: Caller, credits: CreditsLeft, now = Date.now()): Promise<UsesToday> {
   const [{ rules }, rows] = await Promise.all([
     rulesOf(env, now),
-    all<{ feature: string; n: number }>(env.ACCOUNTS!, "SELECT feature, n FROM feature_uses WHERE user_id = ? AND day = ?", c.person.id, dayOf(now)),
+    all<{ feature: string; n: number; paid: number }>(env.ACCOUNTS!, "SELECT feature, n, paid FROM feature_uses WHERE user_id = ? AND day = ?", c.person.id, dayOf(now)),
   ]);
   const trial = c.pro ? null : c.trial ?? null, past = rules.on && pastTrial(c), pay = !!trial && (await trialSaid(env, rules.on)).pay;
-  const features = FEATURES.map((id) => ({ id, used: rows.find((r) => r.feature === id)?.n ?? 0, limit: setFor(rules, id, past ? "visitor" : asPro(c) ? "pro" : "member"), most: capSet(rules, id), ...(trial && !pay && { after: setFor(rules, id, "member") }) }));
+  const of = (id: Feature) => rows.find((r) => r.feature === id), paid = (id: Feature) => of(id)?.paid ?? 0;
+  const features = FEATURES.map((id) => ({ id, used: of(id)?.n ?? 0, ...(paid(id) && { paid: paid(id) }), limit: setFor(rules, id, past ? "visitor" : asPro(c) ? "pro" : "member"), most: capSet(rules, id), ...(trial && !pay && { after: setFor(rules, id, "member") }) }));
   return { features, inForce: rules.on, admin: unlimited(c), pro: !!c.pro, trial, ...(past && { past }), ...(pay && { pay }), resets: nextDay(now), credits };
 }
 
@@ -298,12 +308,12 @@ export async function pastFree(env: AuthEnv, c: Caller, from: number, now = Date
 export async function setUses(env: AuthEnv, user: string, feature: unknown, n: unknown, now = Date.now()): Promise<{ log: string } | string> {
   const db = env.ACCOUNTS!, day = dayOf(now);
   if (feature === "all" && n === 0) {
-    await all(db, "UPDATE feature_uses SET n = 0 WHERE user_id = ? AND day = ?", user, day);
+    await all(db, "UPDATE feature_uses SET n = 0, paid = 0 WHERE user_id = ? AND day = ?", user, day);
     return { log: "user-uses:all:0" };
   }
   if (!FEATURES.includes(feature as Feature)) return "No such feature.";
   if (!Number.isInteger(n) || (n as number) < 0 || (n as number) > LIMITS.most) return `Give a whole number from 0 to ${LIMITS.most}.`;
-  await all(db, "INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, day, feature) DO UPDATE SET n = excluded.n", user, day, feature, n);
+  await all(db, "INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, day, feature) DO UPDATE SET n = excluded.n, paid = 0", user, day, feature, n);
   return { log: `user-uses:${feature}:${n}` };
 }
 

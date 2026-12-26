@@ -643,14 +643,14 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
       const db = env.ACCOUNTS!, cost = (await saleNow(env, now)).pack.costs[feature];
       if (cost) {
         // counted first, so nobody is asked for credits where the most of a day is reached
-        if (!(await use.take(most).catch(failed))) { ctx.waitUntil(countLimited(env, caller!, now).catch(failed)); return { ...free, ok: false, cap: most! }; }
+        if (!(await use.takePaid(most).catch(failed))) { ctx.waitUntil(countLimited(env, caller!, now).catch(failed)); return { ...free, ok: false, cap: most! }; }
         const paid = await takeCredits(db, caller!.person.id, feature, cost, now).catch((e) => { failed(e); return null; });
         if (paid) {
           let back = false;
           const unpay = () => { if (!back) ctx.waitUntil(giveBack(db, paid).catch(failed)); back = true; };
-          return { ok: true, paid: true, undo: () => { undo(); unpay(); }, unpay };
+          return { ok: true, paid: true, undo: () => { ctx.waitUntil(use.undoPaid().catch(failed)); unpay(); }, unpay };
         }
-        await use.undo().catch(failed);
+        await use.undoPaid().catch(failed);
       }
     }
     if (caller) ctx.waitUntil(countLimited(env, caller, now).catch(failed));
@@ -672,20 +672,16 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   };
 
   /**
-   * What an answer takes of the rows or the terms of a day; what it gives is why it may not go out. On the lists that page credits go on past the
-   * end of a free account, to that of Pro: also for a page that was still one of the day's uses.
+   * What an answer takes of the rows or the terms of a day; what it gives is why it may not go out. On the lists that page, whoever has the
+   * credits for one more goes on past the end of a free account, to that of Pro. A page that was still one of the day's uses takes none of them: credits go
+   * only once those uses are used up (spend).
    */
   const within = async (take: (paid: boolean) => Promise<RowsOver | null>): Promise<{ over: RowsOver; credits: OverCredits | null } | null> => {
     const over = await take(!!spent?.paid);
     if (!over) return null;
     if (!spent || spent.paid || !caller || asPro(caller) || !feature || !PAGED.has(feature)) return { over, credits: null };
-    const db = env.ACCOUNTS!, cost = (await saleNow(env, now)).pack.costs[feature], failed = (e: unknown) => { console.error("credits:", e); return null; };
-    const paid = cost ? await takeCredits(db, caller.person.id, feature, cost, now).catch(failed) : null;
-    if (!paid) return { over, credits: await overCredits(env, caller, feature, now) };
-    const undo = spent.undo;
-    let back = false;
-    const unpay = () => { if (!back) ctx.waitUntil(giveBack(db, paid).catch(failed)); back = true; };
-    Object.assign(spent, { paid: true, unpay, undo: () => { undo(); unpay(); } });
+    const credits = await overCredits(env, caller, feature, now);
+    if (!credits || credits.left < credits.cost) return { over, credits };
     const still = await take(true);
     return still && { over: still, credits: null };
   };

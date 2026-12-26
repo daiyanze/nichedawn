@@ -79,6 +79,58 @@ export function lookoutsSvg(): string {
  * floating ones bob, each at its own pace. The shades and paces come from a fixed sequence, so the same build draws
  * the same picture.
  */
+/** Drafts only, chosen with HERO=1|2|3 at build time: three other pictures for the hero, drawn after designs on recent.design. Labels are in Chinese because the drafts are looked at on /zh. */
+function heroDraft(which: string, rising: Today["rising"], n: Record<string, string>): string {
+  const W = 1440, H = 640;
+  const sky = (x: number, y: number) => {
+    const rays = Array.from({ length: 10 }, (_, i) => `<rect x="-2" y="-34" width="4" height="9" rx="2" transform="translate(${x} ${y}) rotate(${i * 36})"/>`).join("");
+    return `<g class="lpday" fill="#f0a81e"><circle cx="${x}" cy="${y}" r="19"/>${rays}</g>` +
+      `<g class="lpnite" fill="currentColor"><path d="M${x + 6} ${y - 22} A22 22 0 1 0 ${x + 22} ${y + 8} A17 17 0 1 1 ${x + 6} ${y - 22}Z"/></g>`;
+  };
+  const t = (x: number, y: number, size: number, weight: number, text: string, more = "") => `<text x="${x}" y="${y}" style="font-size:${size}px;font-weight:${weight};fill:currentColor" ${more}>${esc(text)}</text>`;
+  const short = (s: string, k: number) => (s.length > k ? s.slice(0, k - 1).trimEnd() + "…" : s);
+  const cats = (x: number, y: number, k = 1) => place(x, y, 1.15 * k, false, sit(cream, { tilt: -7, x: 1.2 })) + place(x + 42 * k, y, 1.45 * k, false, point(brown, { tilt: -4, x: 1.6 })) + place(x + 100 * k, y, 1.8 * k, true, stand(orange, { tilt: 3, x: 1.4 }));
+  let out = "";
+  if (which === "1") {
+    // steps with the day's numbers on them (after X Advertising's rising blocks of figures)
+    const steps: [number, string, string][] = [[330, n.gone, "今天下架"], [262, n.fresh, "今天新上架"], [190, n.ids, "个插件已读"], [112, n.hit, "个 90 天内过 1,000 用户"]];
+    steps.forEach(([y, big, label], i) => {
+      const x = 96 + i * 316, last = i === 3;
+      out += `<rect x="${x}" y="${y}" width="300" height="${H}" rx="18" fill="currentColor" opacity="${last ? 0.92 : [0.05, 0.08, 0.12][i]}"/>` +
+        `<g ${last ? 'style="color:var(--surface-1)"' : ""}>${t(x + 28, y + 86, 60, 600, big, 'letter-spacing="-1.5"')}${t(x + 28, y + 120, 16, 400, label, 'opacity=".62"')}</g>`;
+    });
+    rising.slice(0, 3).forEach((x, i) => {
+      const sx = 130 + i * 316, sy = [262, 196, 124][i];
+      out += `<g transform="translate(${sx} ${sy}) rotate(${[-12, 8, -6][i]})"><rect x="-11" y="-11" width="22" height="22" rx="4.8" fill="#ff7a1a"/></g>${t(sx + 22, sy - 1, 14, 500, short(x.name, 18))}${t(sx + 22, sy + 15, 12, 400, num(x.users) + " 用户", 'opacity=".55"')}`;
+    });
+    out += cats(1122, 113) + sky(980, 62);
+  } else if (which === "2") {
+    // the day's number as the picture itself (after Harry Atkins and dirt: type that fills the window)
+    out += `<text x="720" y="470" text-anchor="middle" style="font-size:430px;font-weight:700;fill:currentColor" letter-spacing="-14" fill-opacity=".07" stroke="currentColor" stroke-opacity=".55" stroke-width="1.5">${esc(n.fresh)}</text>` +
+      `<path d="M0 471.5H${W}" stroke="currentColor" stroke-width="2" opacity=".85"/>` + t(140, 506, 18, 500, "今天新上架的插件") + t(1300, 506, 14, 400, "每天早上更新", 'text-anchor="end" opacity=".55"');
+    rising.slice(0, 3).forEach((x, i) => {
+      const sx = [250, 600, 800][i], sy = [120, 96, 60][i];
+      out += `<g transform="translate(${sx} ${sy}) rotate(${[-12, 8, 14][i]})"><rect x="-11" y="-11" width="22" height="22" rx="4.8" fill="#ff7a1a"/></g>${t(sx + 22, sy - 1, 14, 500, short(x.name, 18))}${t(sx + 22, sy + 15, 12, 400, num(x.users) + " 用户", 'opacity=".55"')}`;
+    });
+    out += cats(1085, 150) + sky(990, 70);
+  } else {
+    // real pieces of the product scattered around, each a little turned (after Shopify Design's collage of cards)
+    const card = (x: number, y: number, w: number, h: number, rot: number, inner: string) => `<g transform="translate(${x} ${y}) rotate(${rot} ${w / 2} ${h / 2})"><rect width="${w}" height="${h}" rx="16" fill="var(--surface-1)" stroke="currentColor" stroke-opacity=".16"/>${inner}</g>`;
+    const rise = (x: Today["rising"][number]) => `<rect x="24" y="26" width="34" height="34" rx="8" fill="#ff7a1a"/>${t(72, 40, 16, 500, short(x.name, 20))}${t(72, 60, 13, 400, num(x.users) + " 用户", 'opacity=".55"')}${t(24, 100, 13, 400, "正在起量", 'opacity=".55"')}`;
+    const dot = (x: number, c: string) => `<circle cx="${x}" cy="84" r="4.5" fill="${c}"/>`;
+    out += cats(1052, 318) +
+      card(70, 150, 290, 124, -6, rise(rising[0])) +
+      card(410, 70, 300, 122, 4, t(24, 54, 40, 600, n.go, "") + t(124, 54, 40, 600, n.watch) + t(214, 54, 40, 600, n.skip) + dot(29, "var(--go)") + t(40, 89, 13, 400, "现在做") + dot(129, "var(--watch)") + t(140, 89, 13, 400, "观察") + dot(219, "currentColor") + t(230, 89, 13, 400, "跳过")) +
+      card(250, 318, 360, 190, -3, t(24, 42, 15, 500, "新关键词的走势") + `<path d="M24 150 C70 146 96 128 130 124 S190 132 222 100 S290 66 336 48" fill="none" stroke="#ff7a1a" stroke-width="2.5" stroke-linecap="round"/><path d="M24 164H336" stroke="currentColor" stroke-opacity=".16"/>`) +
+      card(760, 160, 330, 150, 5, t(26, 78, 56, 600, n.ids, 'letter-spacing="-1.5"') + t(28, 112, 15, 400, "个插件已读", 'opacity=".6"')) +
+      card(1110, 80, 270, 124, -5, rise(rising[1] ?? rising[0])) +
+      card(1000, 318, 300, 124, 3, rise(rising[2] ?? rising[0])) +
+      card(680, 380, 250, 130, -4, t(24, 68, 48, 600, n.fresh, 'letter-spacing="-1"') + t(26, 100, 14, 400, "今天新上架", 'opacity=".6"')) +
+      sky(680, 44);
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice" role="img" aria-label="Draft">${out}</svg>`;
+}
+
 /** Seconds for the light to cross the world once; landing.css has the same number. */
 const WAVE = 10;
 export function dawnSvg(rising: Today["rising"]): string {
@@ -242,7 +294,7 @@ export function landingHtml(tpl: string, t: Today | null, scans: Record<string, 
   const fill: Record<string, string> = {
     n90: num(t.n90), hit: num(t.hit), hitUsers: num(TODAY.hitUsers), days: String(TODAY.launchDays), day: esc(t.day),
     rising: num(t.rising.length), ids: num(scan.ids ?? 0), new: num(scan.new ?? 0), gone: num(scan.gone ?? 0),
-    dawn: dawnSvg(t.rising), top: esc(scan.top ?? ""), checked: num(scan.checked ?? 0),
+    dawn: process.env.HERO ? heroDraft(process.env.HERO, t.rising, { ids: num(scan.ids ?? 0), fresh: num(scan.new ?? 0), gone: num(scan.gone ?? 0), hit: num(t.hit), go: num(scan.go ?? 0), watch: num(scan.watch ?? 0), skip: num(scan.skip ?? 0) }) : dawnSvg(t.rising), top: esc(scan.top ?? ""), checked: num(scan.checked ?? 0),
     go: num(scan.go ?? 0), watch: num(scan.watch ?? 0), skip: num(scan.skip ?? 0), open: num(t.open.length), platforms: plats.map(bar).join("\n"), rows: t.rising.slice(0, LANDING_ROWS).map(row).join("\n"),
   };
   return tpl.replace(/<!--\/?proof-->/g, "").replace(/\{\{(\w+)\}\}/g, (all, k: string) => fill[k] ?? all);

@@ -22,7 +22,8 @@ import { endSubs } from "./prosub";
 import { isBanned } from "./tokens";
 import { monitor, rangeOf } from "./traffic";
 import { countOpen, handle, listRequests, reread, RequestError } from "./requests";
-import { capsOf, limitsPage, nextDay, readRules, rulesOf, saveRules, setFor, setUses } from "./rules";
+import { asPro, capsOf, limitsPage, nextDay, readRules, rulesOf, saveRules, setFor, setUses } from "./rules";
+import { adminFree, giveAll, readTrialSet, saveTrialSet, setTrial, trialSetOf } from "./trial";
 import { clearSeen } from "./seen";
 import { creditsLeft } from "./credits";
 import { adminPro, countPro, proDone, ProError, proUntil, saveSale, type ProEnv } from "./pro";
@@ -91,7 +92,7 @@ async function users(db: AccountsDb, url: URL, now: number, limit: number): Prom
 
 async function one(env: AuthEnv, id: string, now: number): Promise<AdminUserPage | null> {
   const db = env.ACCOUNTS!, day = dayOf(now), { usual, odd } = await measure(db, now);
-  const [{ rules }, [r], tokens, sessions, days, used, log, pro, credits, [seen]] = await Promise.all([
+  const [{ rules }, [r], tokens, sessions, days, used, log, paid, credits, [seen], [tried], { set: trials }] = await Promise.all([
     rulesOf(env, now, true),
     all<Row>(db, `SELECT ${COLS} FROM user u WHERE u.id = ?`, day, id),
     all<AdminUserPage["tokenList"][number]>(db, "SELECT name, tail, used FROM token WHERE user_id = ? AND kind = 'full' ORDER BY created DESC", id),
@@ -101,10 +102,12 @@ async function one(env: AuthEnv, id: string, now: number): Promise<AdminUserPage
     all<AdminUserPage["log"][number]>(db, "SELECT l.at, l.what, u.email AS admin FROM admin_log l LEFT JOIN user u ON u.id = l.admin WHERE l.target = ? ORDER BY l.at DESC LIMIT 5", id),
     proUntil(db, id, now), creditsLeft(db, id, now),
     all<{ n: number }>(db, "SELECT coalesce(sum(n), 0) AS n FROM feature_uses WHERE user_id = ? AND feature = 'rows' AND day > ?", id, dayOf(now - LIMITS.monthDays * 86400_000)),
+    all<{ trial: number | null }>(db, "SELECT trial FROM user WHERE id = ?", id), trialSetOf(env, now, true),
   ]);
   if (!r) return null;
-  const features = FEATURES.map((f) => { const x = used.find((u) => u.id === f); return { id: f, n: x?.n ?? 0, today: x?.today ?? 0, limit: setFor(rules, f, r.role === "admin" ? "admin" : pro ? "pro" : "member") }; }).sort((a, b) => b.today - a.today || b.n - a.n);
-  return { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, features, inForce: rules.on, rows: { today: used.find((u) => u.id === "rows")?.today ?? 0, limit: r.role === "admin" ? null : capsOf(rules).rows[pro ? "pro" : "member"], month: seen.n, monthLimit: r.role === "admin" ? null : capsOf(rules).month[pro ? "pro" : "member"] }, pro, credits: credits.left, resets: nextDay(now), log };
+  const pro = asPro({ pro: paid, trial: tried?.trial && tried.trial > now ? tried.trial : null }), past = !pro && r.role !== "admin" && !!tried?.trial && trials.after === "pay";
+  const features = FEATURES.map((f) => { const x = used.find((u) => u.id === f); return { id: f, n: x?.n ?? 0, today: x?.today ?? 0, limit: setFor(rules, f, r.role === "admin" ? "admin" : pro ? "pro" : past ? "visitor" : "member") }; }).sort((a, b) => b.today - a.today || b.n - a.n);
+  return { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, features, inForce: rules.on, rows: { today: used.find((u) => u.id === "rows")?.today ?? 0, limit: r.role === "admin" ? null : capsOf(rules).rows[pro ? "pro" : "member"], month: seen.n, monthLimit: r.role === "admin" ? null : capsOf(rules).month[pro ? "pro" : "member"] }, pro: paid, trial: tried?.trial ?? null, past, trialDays: trials.days, credits: credits.left, resets: nextDay(now), log };
 }
 
 /** What the scan's database says; a table that is not there yet is empty. */
@@ -193,6 +196,7 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     if (what === "visits") return done(await visits(env, rangeOf(url.searchParams.get("range")), filterOf(url.searchParams), now));
     if (what === "usage") return done(await usage(env, rangeOf(url.searchParams.get("range")), now));
     if (what === "limits") return done(await limitsPage(env, now));
+    if (what === "free") return done(await adminFree(env, now));
     if (what === "names") return done(await adminNames(env, now));
     if (what === "listing") return done(await adminListing(env, now));
     if (what === "alike") return done(await adminAlike(env, read, now));
@@ -260,6 +264,16 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
     await saveSiteSet(env, c.person.id, set, now);
     return done(await adminSites(env, now));
   }
+  if (what === "free") {
+    const set = readTrialSet(b);
+    if (typeof set === "string") return fail(400, set);
+    await saveTrialSet(env, c.person.id, set, now);
+    return done(await adminFree(env, now));
+  }
+  if (what === "free-all") {
+    const wrong = await giveAll(env, c.person.id, (b as { days?: unknown } | null)?.days, now);
+    return wrong ? fail(400, wrong) : done(await adminFree(env, now));
+  }
   if (what === "names") {
     const set = readNameSet(b);
     if (typeof set === "string") return fail(400, set);
@@ -321,6 +335,12 @@ export async function adminApi(req: Request, url: URL, env: AdminEnv, c: Caller,
       const r = await setUses(env, id, b?.feature, b?.n, now);
       if (typeof r === "string") return fail(400, r);
       if (b?.feature === "all") await clearSeen(env, id, now);
+      await log(r.log).all();
+      return done((await one(env, id, now))!);
+    }
+    case "user-trial": {
+      const r = await setTrial(env, id, (b as { days?: unknown }).days, now);
+      if (typeof r === "string") return fail(400, r);
       await log(r.log).all();
       return done((await one(env, id, now))!);
     }

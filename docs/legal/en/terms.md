@@ -1,7 +1,7 @@
 ---
 title: Terms of use
 description: What you agree to when you use Nichedawn
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 By using Nichedawn, or by making an account on it, you agree to these terms. If you do not agree, please do not use it.
 
@@ -51,6 +51,14 @@ A few places on the site, and the page of its code on GitHub, can hold a sponsor
 - If we take one down for a reason that is not yours, you get the price of the remaining days back.
 - It is always marked as a sponsor, and people who pay for the site do not see it there. It changes no call, score or order, and we do not promise a number of views or clicks.
 
+## Free trial
+
+- A new account can start with a free trial. While one is given, the pricing page and the login page say for how many days.
+- During it your account has the daily limits of Pro. Nothing else of Pro comes with it: sponsors stay on the site.
+- It costs nothing and asks for no card, and it ends by itself. The pricing page says what an account can use after it without Pro. That can be less than before the trial ended, or only what is open to everybody. You can still log in, and your account, your lists and what you bought stay yours.
+- There is one trial for each person and mailbox. All accounts without Pro behind one connection have a limit together, during the trial too.
+- We may change the trial, or what an account can use without Pro, or stop giving either. A trial you have already started keeps its days.
+
 ## Pro
 
 Pro gives your account higher daily limits and hides sponsors on the site. This part applies when you buy it.
@@ -65,7 +73,7 @@ Pro gives your account higher daily limits and hides sponsors on the site. This 
 - 30 days and a year start when the payment is confirmed. Days you buy while you still have some are added to the end.
 <!--day-->- A single day starts when you start it on the account page, and lasts 24 hours. Start it within {{proStartDays}} days of paying: after that it is gone. You can have its price back within those days as long as you have not started it.
 <!--no-day-->- Single days are not sold at the moment. One you have starts when you start it on the account page, and lasts 24 hours. Start it within {{proStartDays}} days of paying: after that it is gone. You can have its price back within those days as long as you have not started it.
-- If you are not happy with 30 days, a year or a new subscription, ask for your money back on the account page within {{proRefundDays}} days of your first payment for it. You get the whole price as long as you have not used Pro: on no day since it started did you use a feature more often than a free account may, by the numbers on the pricing page. Pro then ends at once.
+- If you are not happy with 30 days, a year or a new subscription, ask for your money back on the account page within {{proRefundDays}} days of your first payment for it. You get the whole price as long as you have not used Pro: on no day since it started did you use a feature more often than the limit for money back on the pricing page. Days of your free trial do not count for this. Pro then ends at once.
 - If we stop Pro, or close your account although you kept to these terms, you get back the price of the days that are left. When you delete the account yourself, or it is closed because it broke these terms, Pro ends with it.
 - The lists and pages of extensions also have an end for each day and for {{rowsDays}} days, all together, and so does the number of different terms you are shown in a day. They are on the pricing page. They are there against copying the whole data, and hold with Pro too.
 - A daily limit may change while you have Pro. If one goes down and you no longer want it, write to {{contact}} for the price of the days that are left.
@@ -73,12 +81,12 @@ Pro gives your account higher daily limits and hides sponsors on the site. This 
 <!--credits-->
 <!--credits-->## Credits
 <!--credits-->
-<!--credits-->Credits let you go on when you have used up a day's uses of a feature. You can buy them with a free account and with Pro. This part applies when you buy them.
+<!--credits-->Credits let you go on when you have used up a day's uses of a feature. You can buy them with Pro and without it. This part applies when you buy them.
 <!--credits-->
 <!--credits-->- The pricing page says what they cost and how many one use of each feature takes. You pay once, by card in US dollars, where Link is the seller, or in yuan with Alipay or WeChat Pay.
 <!--credits-->- The uses your account has for the day always go first. After them each use takes its credits by itself, also one made by an app or a script with your token. A use that gets no answer takes none.
 <!--credits-->- They are good for {{creditDays}} days from the moment the payment is confirmed. What is left then is gone, without money back. If we change this number, credits you already have keep the days they were bought with. The ones that end first are used first.
-<!--credits-->- In the lists, credits also let a free account read on past its own rows and terms of the day, but never past what Pro gives in a day. Credits do not lift that, nor the other limits on what one account can use in a day. These limits keep the site up for everybody and the data from being copied as a whole.
+<!--credits-->- In the lists, credits also let an account without Pro read on past its own rows and terms of the day, but never past what Pro gives in a day. Credits do not lift that, nor the other limits on what one account can use in a day. These limits keep the site up for everybody and the data from being copied as a whole.
 <!--credits-->- If you change your mind, ask for your money back on the account page within {{creditRefundDays}} days of paying. You get the whole price of that purchase as long as none of its credits was spent. After that there is no money back for a change of mind.
 <!--credits-->- They belong to your account. They cannot be passed on, sold or turned into money, and they are good for nothing but this site.
 <!--credits-->- What a use takes may change. If it goes up and you no longer want the credits you have, write to {{contact}} for the price of the ones that are left.

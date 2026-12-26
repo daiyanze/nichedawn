@@ -31,7 +31,7 @@ Timing is why. On the WhatsApp sound-sticker wave of late 2026-11, extensions pu
 - **Follow it**: see how your own extensions and the ones you follow change from day to day.
 - **Use it where you work**: a [Chrome extension](extension/README.md) that shows what is made for the website you are on, and an [MCP server](docs/internals.md#mcp) for AI assistants.
 
-It also keeps a [track record](https://nichedawn.com/record) of what became of every keyword it flagged, misses included. Most of the site needs a free account.
+It also keeps a [track record](https://nichedawn.com/record) of what became of every keyword it flagged, misses included. Most of the site needs an account.
 
 <p align="center"><a href="https://nichedawn.com/api/sponsor/github"><img src="https://nichedawn.com/api/sponsor/github.svg" alt="Sponsor"></a></p>
 

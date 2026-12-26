@@ -5,7 +5,7 @@
  */
 import { COMPARE_MAX } from "../../src/compare";
 import { RULE_IDS } from "../../src/draft";
-import { CONTACT, CREDITS, DAYS_LEFT_OPEN, DEVS, FATE, MINE, JUDGE, LIMITS, LIST, LOGIN, MAILING, PRO, RECORD, REQUESTS, WINS, SCAN, TRAFFIC, USER_AGENT, SPONSOR, WEEKLY } from "../../src/config";
+import { CONTACT, CREDITS, DAYS_LEFT_OPEN, DEVS, FATE, MINE, JUDGE, LIMITS, LIST, LOGIN, MAILING, PRO, TRIAL, RECORD, REQUESTS, WINS, SCAN, TRAFFIC, USER_AGENT, SPONSOR, WEEKLY } from "../../src/config";
 import { NEW_DAYS } from "../../src/score";
 
 const n = (v: number) => v.toLocaleString("en-US");
@@ -46,7 +46,7 @@ export function docVars(): Record<string, string> {
     proRefundDays: n(PRO.refundDays),
     proStartDays: n(PRO.startDays),
     proLateDays: n(PRO.lateDays),
-    proOpenDays: n(PRO.keepOpenDays),
+    proOpenDays: n(PRO.keepOpenDays), trialKeepDays: n(TRIAL.keepDays),
     creditDays: DAYS_LEFT_OPEN,
     creditRefundDays: n(CREDITS.refundDays),
     creditKeepDays: n(CREDITS.keepDays),

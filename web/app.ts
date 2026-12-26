@@ -15,12 +15,12 @@ import { startKeyboard } from "./shell/palette";
 import { startInstall } from "./shell/install";
 import { startAccount } from "./shell/account";
 import { readWaiting, startAdmin } from "./shell/admin";
-import { closedNote, loginInstead, overNote } from "./components/login";
+import { closedNote, endedNote, loginInstead, overNote } from "./components/login";
 import { lostPage } from "./components/lost";
 import { useAt } from "../src/features";
 import { hostIn } from "../src/sitehost";
 import { homeOf } from "../src/switches";
-import { closedPage, me, over, ready, whenOver } from "./lib/me";
+import { closedPage, endedPage, me, over, ready, whenOver } from "./lib/me";
 import { startSponsor } from "./shell/sponsor";
 import { place, startLeft } from "./lib/left";
 import { missed, move, scrolledTo, startUpdates, whole } from "./lib/update";
@@ -96,6 +96,9 @@ function startPages() {
       if (stripBase(location.pathname, BASE) === "/" && stopped("today")) return () => { location.replace(BASE + homeOf(me.peek().off!)); };
       const closed = inAdmin() ? null : closedPage(stripBase(location.pathname, BASE));
       if (closed) return closed === "login" ? loginInstead(ctx) : closedNote;
+      // nothing on it is left to somebody whose trial is over: said at once, not after they filled something in
+      const ended = inAdmin() ? null : endedPage(stripBase(location.pathname, BASE));
+      if (ended) return () => endedNote(ended);
       if (inAdmin()) void readWaiting();
     },
   }));

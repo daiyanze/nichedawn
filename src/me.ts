@@ -22,14 +22,14 @@ export interface Holds { member: number; pro: number }
 /** For somebody without a login, with one, and with Pro. */
 export interface Limits { visitor: Limit; member: Limit; pro: Limit }
 /** The 429 of somebody who used up a day's uses. cap: nothing that can be bought by the use goes past it (Caps). rows: it is the rows that are used up, and the limits are in rows. month: those of the last LIMITS.monthDays days. terms: it is the different terms. resets: when the next day begins, in ms. member: what a login gives, for somebody without one. pro: what Pro gives, for somebody with a login and without it. */
-export interface DayOver { error: string; feature: Feature; limit: number; resets: number; member: { limit: Limit } | null; pro: { limit: Limit } | null; credits?: OverCredits | null; cap?: true; rows?: true; month?: true; terms?: true }
+export interface DayOver { error: string; feature: Feature; limit: number; resets: number; member: { limit: Limit; /** a new account has it for this many days, and then it takes Pro */ days?: number } | null; pro: { limit: Limit } | null; credits?: OverCredits | null; cap?: true; rows?: true; month?: true; terms?: true; /** their free trial is over and this takes Pro now: no day brings it back */ ended?: true }
 /** Credits at the end of a day's uses, for somebody with a login: what one more use takes, how many they have, and whether they can buy some. null: this feature takes none, or there are none to have. */
 export interface OverCredits { cost: number; left: number; sold: boolean }
 /** The languages the site is in. A person's is null until a page has told it. */
 export type Tongue = "en" | "zh";
 
-/** The answer of /api/me. closed: the features this person may not use now. off: those stopped for everybody, which the site does not speak of. reread: how often extensions are read again, for the texts that say so. mcpToken: the MCP server wants a personal token. sold: this person can buy Pro. selling: everybody can. sponsoring: this person can ask for a place for a sponsor. pro: until when this person has it, in ms. */
-export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; /** an administrator with real charges on: held to the limits like anybody */ held?: true; follows: Followed; lang: Tongue | null; pro: number | null } | null; closed?: Feature[]; off?: Feature[]; reread?: RereadSet; mcpToken?: boolean; sold?: boolean; selling?: boolean; sponsoring?: boolean }
+/** The answer of /api/me. closed: the features this person may not use now. off: those stopped for everybody, which the site does not speak of. reread: how often extensions are read again, for the texts that say so. mcpToken: the MCP server wants a personal token. sold: this person can buy Pro. selling: everybody can. sponsoring: this person can ask for a place for a sponsor. pro: until when this person has it, in ms. trial: the same for the free trial (trial.ts). */
+export interface Me { login: LoginMode; ways: Way[]; user: { name: string; email: string; admin: boolean; /** an administrator with real charges on: held to the limits like anybody */ held?: true; follows: Followed; lang: Tongue | null; pro: number | null; trial: number | null; /** their trial is over, and what is in `ended` takes Pro. at: when it ended, null: they never had one */ past?: { at: number | null; ended: Feature[] } } | null; /** once a trial is over it takes Pro */ pay?: true; /** how many days a new account has the limits of Pro; not there: none */ trialDays?: number; closed?: Feature[]; off?: Feature[]; reread?: RereadSet; mcpToken?: boolean; sold?: boolean; selling?: boolean; sponsoring?: boolean }
 
 /** The answer of /api/account. */
 export interface AccountPage {
@@ -54,9 +54,9 @@ export interface AccountPage {
 /**
  * GET /api/account/uses: what this person has left today. features: how often each was used today, and how often a day somebody
  * with a login may (0: closed, null: no limit). inForce: false while uses are only counted and nobody is stopped. admin: the
- * limits shown do not hold for this person. most: the end of a day that credits do not go past either. pro: they are the ones of Pro. resets: when the next day of counting begins, in ms.
+ * limits shown do not hold for this person. most: the end of a day that credits do not go past either. pro: they are the ones of Pro. trial: they are too, but only until then, in ms (trial.ts), and after is what a free account gets. resets: when the next day of counting begins, in ms.
  */
-export interface UsesToday { features: { id: Feature; used: number; limit: Limit; most: Limit }[]; inForce: boolean; admin: boolean; pro: boolean; resets: number; credits: CreditsLeft }
+export interface UsesToday { features: { id: Feature; used: number; limit: Limit; most: Limit; after?: Limit }[]; inForce: boolean; admin: boolean; pro: boolean; trial?: number | null; /** the trial is over, and what is closed takes Pro */ past?: boolean; /** what is said of a trial that still goes: after it takes Pro */ pay?: boolean; resets: number; credits: CreditsLeft }
 /** sold: this person can buy some. How many credits somebody has, how many of them are gone first and when (ends, in ms; null without any), and what one use of each feature takes once the day's uses are used up (0: it takes none). */
 export interface CreditsLeft { sold: boolean; left: number; next: number; ends: number | null; costs: Record<Feature, number> }
 
@@ -117,6 +117,12 @@ export interface AdminUserPage extends AdminUser {
   rows: { today: number; limit: Limit; month: number; monthLimit: Limit };
   /** until when they have Pro, in ms */
   pro: number | null;
+  /** until when their free trial goes or went, in ms; null: they never had one */
+  trial: number | null;
+  /** it is over, and they have to pay to go on */
+  past: boolean;
+  /** how many days one is given at a time */
+  trialDays: number;
   /** how many credits they have left */
   credits: number;
   /** when the next day of counting begins */
@@ -279,6 +285,18 @@ export interface AdminWeekly { running: boolean; key: boolean; sender: WeeklySen
 export interface AdminMailingPage extends AdminMailing { missed: { email: string; state: "failed" | "unsure" | "off"; error: string | null }[]; people: MailPerson[] }
 /** The answer to one step of the sending. error: why it stopped for now. */
 export interface MailStep { mailing: AdminMailing; error: string | null }
+
+// ---------------------------------------------------------------- the free trial (trial.ts)
+
+/**
+ * on: a new account has the limits of Pro for its first `days` days. after: what it has once they are over, and what a new account has while
+ * none is given. "pay": only what everybody has without a login, and the rest with Pro; "free": the uses of a free account.
+ */
+export interface TrialSet { on: boolean; days: number; after: "pay" | "free" }
+/** What the pages for people without Pro say of it. days: how long a new account has the limits of Pro, null: not at all. pay: after that it takes Pro. */
+export interface TrialSaid { days: number | null; pay: boolean }
+/** /api/admin/free. running, over: accounts in their trial and past it. without: accounts that never had one, administrators left out. most: the most days that can be given. */
+export interface AdminFree { set: TrialSet; at: number | null; first: TrialSet; most: number; running: number; over: number; without: number; seconds: number }
 
 // ---------------------------------------------------------------- Pro (pro.ts)
 

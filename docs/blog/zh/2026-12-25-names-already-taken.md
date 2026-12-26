@@ -64,7 +64,7 @@ description: 比较 327,452 个插件的名字，看重名有没有影响，以�
 3. **提到别家产品时，写成“给它用的”。** “Exporter for Notion”说明了用途，“Notion Exporter”容易让人以为是官方的。谷歌的[规定](https://developer.chrome.com/docs/webstore/program-policies/impersonation-and-intellectual-property)不许冒充别的公司，也不许侵犯商标权。写了“for”不等于商标上就没问题，但至少不会让人误会。
 4. **商店外面也查一下**，看有没有公司或注册商标叫这个名字。这一项我们不查。
 
-[起名查重](/app/name)会比对 Chrome 和 Firefox 商店里的名字，列出谁用了同样的，以及只差一个词或一个字母的。需要登录，免费账号就可以用。
+[起名查重](/app/name)会比对 Chrome 和 Firefox 商店里的名字，列出谁用了同样的，以及只差一个词或一个字母的。需要登录。
 
 ## 关于这些数字
 

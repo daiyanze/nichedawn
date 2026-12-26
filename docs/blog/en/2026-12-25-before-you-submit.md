@@ -62,6 +62,6 @@ Read the code name in the email and look it up on the troubleshooting page, whic
 
 ## Check your files
 
-[Check a listing](/app/mine/check) goes through {{draftRules}} of these rules. Paste your manifest and it marks the lines to look at, with a link to Google's page for each. This happens in your browser, and the manifest isn't sent anywhere. You need to log in, and a free account is enough.
+[Check a listing](/app/mine/check) goes through {{draftRules}} of these rules. Paste your manifest and it marks the lines to look at, with a link to Google's page for each. This happens in your browser, and the manifest isn't sent anywhere. You need to log in.
 
 It doesn't see your code, your screenshots or the dashboard's privacy form, so an extension without a single remark can still be refused.

@@ -15,6 +15,7 @@ const DID: Record<string, string> = { "user-logout": "Logged out everywhere", "u
 /** What a line of the log says. Setting a day's uses is written down as user-uses:<feature or all>:<number>. */
 const Did = ({ what }: { what: string }) => {
   const [did, of, n] = what.split(":");
+  if (did === "user-trial") return <span>{of === "0" ? "Trial ended" : `Trial of ${of} days given`}</span>;
   return did === "user-uses" ? <span><span>{of === "all" ? "All features" : FEATURE[of as Feature] ?? of}</span> <span>{`set to ${fmt(Number(n))} today`}</span></span> : <span>{DID[what] ?? did}</span>;
 };
 const WAYS: Record<string, string> = { google: "Google", github: "GitHub" };
@@ -117,6 +118,8 @@ export default async function usersPage(ctx: PageCtx) {
   };
   const act = action((what: "logout" | "tokens" | "ban" | "unban", id: string) => send<AdminUserPage>(`/api/admin/user-${what}`, { id }), { done: changed });
 
+  const trial = action((id: string, days: number) => send<AdminUserPage>("/api/admin/user-trial", { id, days }), { done: changed });
+
   const person = (u: AdminUserPage | null, failed: string | null) => {
     if (!u) return !picked.peek() ? null : failed ? <p class="ferr" role="alert">{failed}</p> : <p class="meta">Loading</p>;
     const stopped = u.days.at(-1)?.limited ?? 0, times = u.usual ? Math.round(u.today / u.usual) : 0;
@@ -124,7 +127,7 @@ export default async function usersPage(ctx: PageCtx) {
       ["Last used", u.last ? ago(u.last) : "Not yet"], ["Requests today", fmt(u.today)], ["Stopped by the limit", fmt(stopped)],
       ["Extensions shown today", u.rows.limit === null ? fmt(u.rows.today) : `${fmt(u.rows.today)} / ${fmt(u.rows.limit)}`],
       ["Extensions shown in 30 days", u.rows.monthLimit === null ? fmt(u.rows.month) : `${fmt(u.rows.month)} / ${fmt(u.rows.monthLimit)}`],
-      ["Tokens", String(u.tokens)], ["Devices logged in", String(u.sessions)], ...(u.credits ? [["Credits left", fmt(u.credits)] as [string, string]] : []), ...(u.pro ? [["Pro until", new Date(u.pro).toISOString().slice(0, 10)] as [string, string]] : []),
+      ["Tokens", String(u.tokens)], ["Devices logged in", String(u.sessions)], ...(u.credits ? [["Credits left", fmt(u.credits)] as [string, string]] : []), ...(u.pro ? [["Pro until", new Date(u.pro).toISOString().slice(0, 10)] as [string, string]] : []), ...(u.trial ? [[u.trial > Date.now() ? "Trial until" : "Trial ended", new Date(u.trial).toISOString().slice(0, 10)] as [string, string]] : []),
     ];
     return (
       <>
@@ -133,6 +136,11 @@ export default async function usersPage(ctx: PageCtx) {
         <dl class="adfacts">{rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         {u.days.length > 0 && <figure class="adbars"><Html html={bars(lastDays(u))} /><figcaption class="meta">Requests a day</figcaption></figure>}
         <Uses u={u} />
+        {!u.pro && <p class="acts">
+          <button type="button" disabled={() => trial.busy.value} onClick={() => trial.run(u.id, u.trialDays)}>{u.trial && u.trial > Date.now() ? `Start the trial again, ${u.trialDays} days` : `Give a trial of ${u.trialDays} days`}</button>
+          {!!u.trial && u.trial > Date.now() && <button type="button" disabled={() => trial.busy.value} onClick={() => trial.run(u.id, 0)}>End the trial</button>}
+        </p>}
+        {() => trial.error.value && <p class="ferr" role="alert">{trial.error.value}</p>}
         {u.state === "odd" && <p><span class="chipst u-odd"><i></i>{times > 1 ? `${times} times what people usually read in a day` : "Far more than people usually read in a day"}</span></p>}
         {u.state !== "admin" && (
           <p class="acts">

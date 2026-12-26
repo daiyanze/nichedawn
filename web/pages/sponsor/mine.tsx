@@ -90,7 +90,7 @@ export default async function minePage(ctx: PageCtx) {
                 {PLACES.filter((p) => s.places.includes(p)).map((p) => <tr><td>{PLACE[p].name}</td><td class="n">{p === "github" ? "" : n(sum(p, "views"))}</td><td class="n">{n(sum(p, "clicks"))}</td></tr>)}
                 {s.places.length > 1 && <tr><td><b>Together</b></td><td class="n"><b>{n(sum(null, "views"))}</b></td><td class="n"><b>{n(sum(null, "clicks"))}</b></td></tr>}
               </tbody></table>
-              <p class="meta">A view counts once half of it has been in sight for a second. We do not record who it was, and people who pay for Nichedawn are not counted</p>
+              <p class="meta">A view counts once half of it has been in sight for a second. We do not record who it was, and people whose plan hides sponsors are not counted</p>
               {s.places.includes("github") && <p class="meta">On the GitHub page we can count clicks, but not how often it was shown</p>}
             </section>
           </div>

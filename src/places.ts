@@ -3,12 +3,16 @@
  * Nothing here asks the database or the page.
  */
 import { SPONSOR } from "./config";
-import type { SponsorPlace, SponsorPrices, SponsorTaken, Tongue } from "./me";
+import type { ProPlan, SponsorPlace, SponsorPlan, SponsorPrices, SponsorTaken, Tongue } from "./me";
 
 /** The three on the site itself, which can be had together for less. */
 export const SITE: SponsorPlace[] = ["table", "rail", "blog"];
 export const PLACES: SponsorPlace[] = [...SITE, "github"];
 export const isPlace = (v: unknown): v is SponsorPlace => PLACES.includes(v as SponsorPlace);
+
+/** Who can be shown no sponsors (SponsorPrices.hides). Somebody without a login always sees them. */
+export const PAID: ProPlan[] = ["day", "month", "year"];
+export const PLANS: SponsorPlan[] = ["free", "trial", ...PAID];
 
 const DAY = 86400_000;
 /** Days are counted in UTC, for everybody alike. */

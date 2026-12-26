@@ -1,7 +1,7 @@
 /**
  * The free trial: for its first days an account has the daily limits of Pro (rules.ts, asPro), and after them it takes Pro
  * to go on: an account has what everybody has without a login then (Caller.past), or the uses of a free account when /app/admin/free says so.
- * Nothing is paid and nothing renews. Sponsors stay, since those are hidden for whoever pays.
+ * Nothing is paid and nothing renews. Whether sponsors are hidden during it is set with them (sponsors.ts).
  *
  * Whether new accounts get one and for how many days is set at /app/admin/free, kept in the accounts database (settings, key "trial").
  * Each account keeps its own first and last moment, so a change there never cuts short what somebody was given. Accounts from before

@@ -13,11 +13,11 @@ import { loginCode, sendMail } from "./mail";
 import { mailboxOf } from "./mailbox";
 import { setMails } from "./mailing";
 import { setWeekly, weeklyFor } from "./weeklymail";
-import { creditsFor, proApi, ProError, proUntil, offerFor, type ProEnv } from "./pro";
+import { creditsFor, proApi, ProError, proOf, offerFor, type ProEnv } from "./pro";
 import { FEATURES } from "./features";
 import { capsOf, closedTo, hold, isOff, limitOf, pastTrial, rulesOf, setUses, takesPro, usesToday } from "./rules";
 import { clearSeen } from "./seen";
-import type { AccountPage, Me, Tongue } from "./me";
+import type { AccountPage, Me, ProPlan, Tongue } from "./me";
 import { ListingError } from "./listing";
 import { passAlike } from "./alike";
 import { addMine, dropMine } from "./mine";
@@ -33,6 +33,8 @@ export interface Caller {
   via: "session" | "token";
   /** until when they have Pro, in ms; null without it (pro.ts) */
   pro: number | null;
+  /** the lengths of Pro they have paid for that are not over, one that waits behind another too (pro.ts) */
+  plans?: ProPlan[];
   /** until when their free trial goes, in ms; null or not there without it (trial.ts) */
   trial?: number | null;
   /** their trial is over, and it takes Pro to go on (trial.ts); with Pro it stays, and means nothing (rules.ts, pastTrial) */
@@ -67,7 +69,7 @@ export const givenToken = (req: Request, url: URL, need: Need): string | null =>
 /** Asked for administrators only. When it cannot be read they go on without limits. */
 const heldNow = async (db: AccountsDb, u: { id: string; role?: string | null }) => u.role === "admin" && (await all<{ held: number | null }>(db, "SELECT held FROM user WHERE id = ?", u.id).catch((e) => { console.error("held:", e); return []; }))[0]?.held === 1;
 
-const until = async (env: AuthEnv, id: string, now: number, cached: boolean) => { const [pro, trial] = await Promise.all([proUntil(env.ACCOUNTS!, id, now, cached), trialOf(env, id, now, cached)]); return { pro, ...trial }; };
+const until = async (env: AuthEnv, id: string, now: number, cached: boolean) => { const [pro, trial] = await Promise.all([proOf(env.ACCOUNTS!, id, now, cached), trialOf(env, id, now, cached)]); return { ...pro, ...trial }; };
 
 /** Who sent this request, when it says so in a way `need` takes: a token in the header, a feed key in the address, or the login cookie. */
 export async function identify(req: Request, url: URL, env: AuthEnv, need: Need, now = Date.now()): Promise<Caller | null> {

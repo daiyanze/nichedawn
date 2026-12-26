@@ -321,7 +321,7 @@ export type ProCurrency = "cny" | "usd";
 /** One order that was paid. price: yuan, or US dollars. starts, ends: the days it gives, in ms; null once the money goes back. back: until when it can be asked back, null when it cannot. used: it is not too late, but Pro was used past the free limits. start: by when a single day can be started, null when it cannot or was. */
 export interface ProOrder { id: string; plan: ProPlan; price: number; currency: ProCurrency; paid: number; starts: number | null; ends: number | null; state: ProState; back: number | null; used: boolean; start: number | null }
 /** GET /api/account/pro, and the answer to a change there. offer: null while it cannot be bought. */
-export interface ProPage { until: number | null; offer: ProOffer | null; orders: ProOrder[]; subs: ProSub[]; credits: { left: number; orders: CreditOrder[] } }
+export interface ProPage { /** the plans that hide sponsors; null while there are none to hide */ hides: SponsorPlan[] | null; until: number | null; offer: ProOffer | null; orders: ProOrder[]; subs: ProSub[]; credits: { left: number; orders: CreditOrder[] } }
 /** An order of credits that was paid. left: how many are not spent. ends: when those are gone, in ms. back: until when the money can be asked back, null when it cannot. */
 export interface CreditOrder { id: string; credits: number; left: number; price: number; currency: ProCurrency; paid: number; ends: number; state: ProState; back: number | null }
 export interface AdminCreditOrder extends Omit<CreditOrder, "back"> { email: string | null; stripe: string | null }
@@ -333,13 +333,15 @@ export interface AdminPro { now: number; sale: ProSale; keys: { secret: boolean;
 
 /** The first row of the extension tables, the foot of the rail, the end of a blog post. */
 export type SponsorPlace = "table" | "rail" | "blog" | "github";
-/** What the administrator sets. on: the pages for sponsors are open and sponsors are shown; until then only an administrator sees any of it. Each place is open or paused on its own. all: the three on the site together. mail: the scheduled mail, an issue; not sold yet. */
-export interface SponsorPrices { on: boolean; places: Record<SponsorPlace, { price: number; open: boolean }>; all: { price: number; open: boolean }; mail: number }
+/** What an account can have: neither a trial nor Pro, the trial, or one of the lengths of Pro. */
+export type SponsorPlan = "free" | "trial" | ProPlan;
+/** What the administrator sets. hides: who sees no sponsors on the site. on: the pages for sponsors are open and sponsors are shown; until then only an administrator sees any of it. Each place is open or paused on its own. all: the three on the site together. mail: the scheduled mail, an issue; not sold yet. */
+export interface SponsorPrices { on: boolean; places: Record<SponsorPlace, { price: number; open: boolean }>; all: { price: number; open: boolean }; mail: number; hides: SponsorPlan[] }
 /** Days a place is taken, both included. */
 export interface SponsorTaken { place: SponsorPlace; start: string; ends: string }
 /** logo: the address of the picture. zh: the line for people who read Chinese, "" when there is none. */
 export interface SponsorWords { name: string; line: string; zh: string; url: string; logo: string }
-/** GET /api/sponsor: what to show where. Empty for whoever pays. */
+/** GET /api/sponsor: what to show where. Empty for whoever has a plan that hides them. */
 export interface SponsorsNow { shown: Partial<Record<SponsorPlace, SponsorWords & { id: string }>> }
 /** GET /api/sponsor/form. visits: to the site in the last 30 days, null when not known. trial: still closed to others. */
 export interface SponsorForm { prices: SponsorPrices; today: string; first: string; last: string; taken: SponsorTaken[]; visits: number | null; trial: boolean }

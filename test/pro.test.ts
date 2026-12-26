@@ -94,7 +94,7 @@ describe("the days", () => {
 describe("while it is closed", () => {
   test("only an administrator can buy it or open the page with the prices", async () => {
     const { s, mei, boss, page } = await open(false);
-    expect(await page()).toEqual({ until: null, offer: null, orders: [], subs: [], credits: { left: 0, orders: [] } });
+    expect(await page()).toEqual({ hides: null, until: null, offer: null, orders: [], subs: [], credits: { left: 0, orders: [] } });
     expect((await mei.ask("/api/account/pro-buy", { body: { plan: "month" } })).status).toBe(404);
     expect([(await mei.ask("/pricing")).status, (await s.browser().ask("/pricing/zh")).status, (await boss.ask("/pricing")).status]).toEqual([404, 404, 200]);
     expect((await boss.ask("/pricing")).headers.get("X-Robots-Tag")).toBe("noindex");
@@ -554,7 +554,7 @@ describe("a subscription", () => {
     // the same number for both is still a limit; what is closed for both is not offered
     expect((await save(undefined, { ...all, check: { visitor: 0, member: 4, pro: 4 }, mcp: { visitor: 0, member: 0, pro: 0 } })).status).toBe(200);
     const next = await rows("/pricing");
-    expect([next.find((r) => r[0] === FEATURE.check), next.some((r) => r[0] === FEATURE.mcp), next.at(-2)]).toEqual([[FEATURE.check, "4", "4"], false, ["Extensions on My extensions", "7", "77"]]);
+    expect([next.find((r) => r[0] === FEATURE.check), next.some((r) => r[0] === FEATURE.mcp), next.at(-1)]).toEqual([[FEATURE.check, "4", "4"], false, ["Extensions on My extensions", "7", "77"]]);
     for (const holds of [{ member: 0, pro: 5 }, { member: 6, pro: 5 }, { member: 1, pro: MINE.most + 1 }, null]) expect((await save(holds)).status).toBe(400);
   });
   test("a length that is taken off sale is not on the page and cannot be bought", async () => {

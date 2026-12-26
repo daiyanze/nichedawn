@@ -52,7 +52,7 @@ import { recordFile, RECORD_PAGE } from "./recordpage";
 import { movedReport, weeklyFile } from "./report";
 import { yearFile } from "./yearpage";
 import { signals } from "./signals";
-import { isSponsoring, sponsorApi, sponsorOverdue, sweepSponsors } from "./sponsors";
+import { hiddenFor, isSponsoring, sponsorApi, sponsorOverdue, sweepSponsors } from "./sponsors";
 import { busyKey, setBusy, storePage, storeReader } from "./storepage";
 import { mailOff, sweepMailings } from "./mailing";
 import { sendWeekly, sweepWeekly } from "./weeklymail";
@@ -870,7 +870,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (url.pathname === "/" || url.pathname === "/zh") {
     const zh = url.pathname === "/zh", [page, offer] = await Promise.all([env.ASSETS.fetch(new Request(url.origin + (zh ? "/landing-zh" : "/landing"))), openOffer(env)]);
     const rules = offer && (await rulesOf(env)).rules;
-    const text = landingPrices(await dress(env, await page.text(), url.origin, off), zh ? "zh" : "en", offer, rules, rules ? await trialSaid(env, rules.on) : undefined);
+    const text = landingPrices(await dress(env, await page.text(), url.origin, off), zh ? "zh" : "en", offer, rules, rules ? await trialSaid(env, rules.on) : undefined, await hiddenFor(env));
     return new Response(text, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
   }
   // the blog, the manual, the track record, the weekly and the yearly report, the terms and the privacy policy: pages and a feed the build wrote, with a stand-in for the site's own address in them
@@ -899,7 +899,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
     const c = await identify(req, url, env, "open").catch(() => null), offer = (await offerFor(env, c)) ?? (await openOffer(env)), frame = offer && (await file(env, url.origin, pricingFile(prices)));
     if (!offer || !frame) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
     const { rules } = await rulesOf(env);
-    const body = pricingPage(await dress(env, await frame.text(), url.origin, off), prices, offer, rules, url.searchParams.get("pay"), await trialSaid(env, rules.on));
+    const body = pricingPage(await dress(env, await frame.text(), url.origin, off), prices, offer, rules, url.searchParams.get("pay"), await trialSaid(env, rules.on), await hiddenFor(env));
     return withCookies(new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache", ...(offer.once?.open || offer.sub?.open ? {} : { "X-Robots-Tag": "noindex" }) } }), c?.cookies ?? []);
   }
   if (SUMMARY_PAGE.test(url.pathname) && !stoppedPath(url.pathname, off)) return summaryPage(req, url, env, ctx, off);

@@ -1,6 +1,7 @@
 /** Pro on the account page: until when somebody has it, buying it in yuan or as a subscription in US dollars, what they paid, cancelling, and asking for the money back. Not there while it cannot be bought and never was. Credits (credits.tsx) come after it, on what is read here. */
 import type { ProCurrency, ProOrder, ProPage, ProPlan, ProSub } from "../../src/me";
 import { plansOf, PRO } from "../../src/config";
+import { PAID } from "../../src/places";
 import { action, onMount, setQuery, signal } from "../../lean";
 import { CreditsPart } from "./credits";
 import { readUses } from "../lib/left";
@@ -96,13 +97,15 @@ export function ProPart() {
     if (unread.value && back) return <p class="ferr" role="alert">Could not read this. Open the page again</p>;
     if (!p || !(p.offer || p.until || p.orders.length || p.subs.length)) return null;
     const { offer } = p, runs = p.subs.find((s) => s.renews);
+    // said of Pro as a whole when it holds for each length that is sold, or else beside those it holds for
+    const sells = offer ? [offer.once, offer.sub].flatMap((s) => (s ? plansOf(s) : [])) : PAID, none = (of: ProPlan[]) => !!p.hides && of.length > 0 && of.every((x) => p.hides!.includes(x));
     const Buy = ({ what, plan, name, more, price, pay }: { what: "buy" | "subscribe"; plan: ProPlan; name: string; more: string; price: string; pay: "usd" | "yuan" }) => (
-      <div class="setrow"><span><span>{name}</span><small>{more}</small></span>
+      <div class="setrow"><span><span>{name}</span><small>{more}</small>{p.hides?.includes(plan) && !none(sells) && <small>No sponsors on the site</small>}</span>
         <span class="setacts prbuy"><b translate="no">{price}</b><button type="button" class={{ primary: plan === picked.peek() }} disabled={() => buy.busy.value} aria-label={what === "subscribe" ? `Subscribe, ${name}` : p.until ? `Add ${name}` : `Buy ${name}`} onClick={() => buy.run(what, plan, pay)}>{what === "subscribe" ? "Subscribe" : p.until ? "Add" : "Buy"}</button></span></div>
     );
     return (
       <section class="set" id="pro" ref={(el: HTMLElement) => { here = el; }}>
-        <div class="setname"><h2>Pro</h2><p>Higher daily limits, and no sponsors on the site</p>{offer && <p><a href="/pricing">What it gives</a></p>}</div>
+        <div class="setname"><h2>Pro</h2><p>{none(sells) ? "Higher daily limits, and no sponsors on the site" : "Higher daily limits"}</p>{offer && <p><a href="/pricing">What it gives</a></p>}</div>
         <div>
           {p.until !== null && !runs && <div class="setrow"><span><span>{`You have Pro until ${endOf(p.until)}`}</span><small>It does not renew itself</small></span></div>}
           {!forCredits && <Came />}

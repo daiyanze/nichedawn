@@ -219,9 +219,9 @@ html[lang="zh-CN"] .lpprices>[lang="en"],html:not([lang="zh-CN"]) .lpprices>[lan
 .footcol ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .lp .foot a{text-decoration:none}
 .footbrand .brand,.footbrand .brand:hover{color:var(--text-primary)}
-.lp .footnote{padding-top:16px;border-top:1px solid var(--line);font-size:12px}
+.footbrand .footcopy{margin-top:20px;font-size:12px}
 /* the picture under the small print: burrows along the ground, a meerkat on watch in most (src/landing.ts) */
-.footart{display:block;width:100%;height:150px;margin-top:16px;color:var(--text-primary);pointer-events:none}
+.footart{display:block;width:100%;height:150px;margin-top:-24px;color:var(--text-primary);pointer-events:none}
 .footart .peek{animation:lp-peek var(--d) ease-in-out var(--o) infinite}
 @keyframes lp-peek{0%,58%,100%{translate:0 0}68%,88%{translate:0 var(--h)}}
 @media (max-width:1000px){
@@ -293,5 +293,11 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 .lpclouds{opacity:.1}
 :root:not([data-theme="dark"]) .lpdusk .lpsun{opacity:.78}
 /* the day side stands on a slightly warm ground, and the bar above it shares it */
-:root:not([data-theme="dark"]) .lpdusk,:root:not([data-theme="dark"]) body.lp:has(.lpdusk) .lptop{background:#f7f4ec}
-:root:not([data-theme="dark"]) body.lp:has(.lpdusk) .lptop{box-shadow:0 0 0 100vmax #f7f4ec;clip-path:inset(0 -100vmax)}
+:root:not([data-theme="dark"]) .lpdusk,:root:not([data-theme="dark"]) body.lp:has(.lpdusk) .lptop{background:var(--surface-2)}
+/* the bar and the footer reach both edges of the window, so nothing scrolls past beside them */
+.lptop::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:calc(50% - 50vw);width:100vw;background:inherit;box-shadow:0 1px 0 var(--line)}
+.lptop{box-shadow:none}
+.lp .foot{position:relative;z-index:0;border-top:0}
+.lp .foot::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:calc(50% - 50vw);width:100vw;background:var(--surface-2);border-top:1px solid var(--line)}
+/* in the light theme the page's greys are the warm one of the day side */
+:root:not([data-theme="dark"]) body.lp{--surface-2:#f7f4ec;--sh0:#f7f4ec;--pill:#eeeadf;--pill-h:#e5e0d3;--line:#e6e2d8;--text-secondary:#6b6b6b}

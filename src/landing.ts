@@ -86,6 +86,82 @@ export function dawnSvg(rising: Today["rising"]): string {
   /** The ground under x: how high the edge is there, and how far it leans. */
   const edge = (x: number) => ({ y: cy - Math.sqrt(R * R - (x - cx) ** 2), lean: (Math.asin((x - cx) / R) * 180) / Math.PI });
   let tiles = "", depth = 0;
+  const V = process.env.PLANET ?? "";
+  if (V === "A") {
+    // large tiles, few rings, even tone
+    const P = 66;
+    for (let ring = 0; ring < 7; ring++) {
+      const flat = Math.min(1, 0.4 + ring * 0.16), tall = r1(50 * flat), r = R - depth - tall / 2 - 2;
+      depth += tall + 14 * flat + 2;
+      const step = P / r, from = -Math.asin(Math.min(1, (cx + 60) / r)), n = Math.ceil((-2 * from) / step);
+      for (let i = 0; i <= n; i++) {
+        const a = from + i * step + (ring % 2 ? step / 2 : 0), x = cx + r * Math.sin(a), y = cy - r * Math.cos(a);
+        const roll = rnd();
+        if (y > H + 30 || x < -40 || x > W + 40) continue;
+        const light = Math.exp(-(R - r) / 190) * Math.exp(-((x - cx) ** 2) / (2 * 620 ** 2));
+        const fade = Math.max(0, Math.min(1, (H - 24 - y) / 260));
+        const op = r1(fade * (0.05 + light * (0.2 + 0.12 * roll)) * 100) / 100;
+        if (op < 0.02) continue;
+        tiles += `<rect x="-25" y="${r1(-tall / 2)}" width="50" height="${tall}" rx="${r1(Math.min(11, tall / 2.6))}" opacity="${op}" transform="translate(${r1(x)} ${r1(y)}) rotate(${r1((a * 180) / Math.PI)})"/>`;
+      }
+    }
+  } else if (V === "D" || V === "E" || V === "F") {
+    // a point on the world: across the picture and how deep below the edge
+    const at = (x: number, d: number) => { const r = R - d, a = Math.asin(Math.max(-1, Math.min(1, (x - cx) / r))); return [r1(cx + r * Math.sin(a)), r1(cy - r * Math.cos(a))]; };
+    const arc = (d: number) => { const r = R - d, y = r1(cy - Math.sqrt(Math.max(0, r * r - (cx + 20) ** 2))); return { r, y }; };
+    const body = (d: number, o: number) => { const k = arc(d); return `<path d="M-20 ${H + 20} L-20 ${k.y} A${k.r} ${k.r} 0 0 1 ${W + 20} ${k.y} L${W + 20} ${H + 20}Z" opacity="${o}"/>`; };
+    if (V === "D") {
+      // the sea, one flat tone, and a few large lands on it
+      tiles += body(0, 0.07);
+      const lands: [number, number, number, number, number][] = [[300, 64, 260, 70, -12], [640, 40, 170, 30, -2], [800, 130, 320, 90, 3], [1200, 70, 220, 56, 15], [480, 200, 230, 80, -6], [1080, 240, 280, 90, 9], [130, 210, 200, 80, -20]];
+      for (const [x, d, w, h, rot] of lands) {
+        const [px, py] = at(x, d), f = Math.min(1, 0.45 + d / 260);
+        const hh = h * f, q = (dx: number, dy: number) => `${r1(dx * w)} ${r1(dy * hh)}`;
+        tiles += `<path transform="translate(${px} ${py}) rotate(${rot})" opacity=".16" d="M${q(-0.5, 0.05)} C${q(-0.52, -0.35)} ${q(-0.2, -0.55)} ${q(0.02, -0.42)} C${q(0.2, -0.3)} ${q(0.3, -0.56)} ${q(0.46, -0.3)} C${q(0.58, -0.08)} ${q(0.44, 0.2)} ${q(0.3, 0.26)} C${q(0.12, 0.34)} ${q(0.1, 0.52)} ${q(-0.1, 0.46)} C${q(-0.3, 0.4)} ${q(-0.48, 0.36)} ${q(-0.5, 0.05)}Z"/>`;
+      }
+    } else if (V === "E") {
+      // wide bands, each one flat tone, lighter with depth
+      const cuts = [0, 34, 82, 150, 240, 360], tone = [0.2, 0.15, 0.11, 0.075, 0.045];
+      for (let i = 0; i < tone.length; i++) tiles += body(cuts[i], tone[i] - (tone[i + 1] ?? 0));
+    } else {
+      // a patchwork without gaps: large fields that touch, each one flat tone
+      const cuts = [0, 40, 96, 170, 262, 380], width = [150, 190, 230, 280, 340];
+      tiles += body(0, 0.05);
+      for (let i = 0; i < 5; i++) {
+        const d0 = cuts[i], d1 = cuts[i + 1], r0 = R - d0, r1_ = R - d1; let x = -40 - rnd() * width[i];
+        while (x < W + 40) {
+          const w = width[i] * (0.7 + rnd() * 0.7), o = r1((0.02 + rnd() * 0.13) * (1 - i * 0.13) * 100) / 100;
+          const a0 = Math.asin(Math.max(-1, Math.min(1, (x - cx) / r0))), a1 = Math.asin(Math.max(-1, Math.min(1, (x + w - cx) / r0)));
+          const P = (r: number, a: number) => `${r1(cx + r * Math.sin(a))} ${r1(cy - r * Math.cos(a))}`;
+          tiles += `<path opacity="${o}" d="M${P(r0, a0)} A${r0} ${r0} 0 0 1 ${P(r0, a1)} L${P(r1_, a1)} A${r1_} ${r1_} 0 0 0 ${P(r1_, a0)}Z"/>`;
+          x += w;
+        }
+      }
+    }
+    tiles = `<g fill="currentColor">${tiles}</g>`;
+    const k = arc(0); tiles += `<path d="M-20 ${k.y} A${R} ${R} 0 0 1 ${W + 20} ${k.y}" fill="none" stroke="currentColor" stroke-width="2" opacity=".85"/>`;
+  } else if (V === "B" || V === "C") {
+    // a solid world: one smooth body, lit from the top
+    tiles += `<defs><linearGradient id="lpbody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".16"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>`;
+    tiles += `<path d="M-20 ${H} L-20 ${r1(edge(0).y + 4)} A${R} ${R} 0 0 1 ${W + 20} ${r1(edge(W).y + 4)} L${W + 20} ${H}Z" fill="url(#lpbody)"/>`;
+    tiles += `<path d="M-20 ${r1(edge(-20).y)} A${R} ${R} 0 0 1 ${W + 20} ${r1(edge(W + 20).y)}" fill="none" stroke="currentColor" stroke-width="2" opacity=".85"/>`;
+    if (V === "B") {
+      // a few tiles lie on it, far apart, like lit windows
+      for (let i = 0; i < 26; i++) {
+        const x = 60 + rnd() * (W - 120), d = 26 + rnd() * 210, r = R - d, a = Math.asin((x - cx) / r), y = cy - r * Math.cos(a);
+        const flat = Math.min(1, 0.4 + d / 200), z = 16 + rnd() * 10, o = r1((0.1 + rnd() * 0.22) * Math.max(0, 1 - d / 260) * 100) / 100;
+        tiles += `<rect x="${r1(-z / 2)}" y="${r1((-z * flat) / 2)}" width="${r1(z)}" height="${r1(z * flat)}" rx="${r1(z * flat * 0.24)}" opacity="${o}" transform="translate(${r1(x)} ${r1(y)}) rotate(${r1((a * 180) / Math.PI)})"/>`;
+      }
+    } else {
+      // three quiet lines of latitude, and one row of tiles standing on the edge like a skyline
+      for (const d of [46, 108, 190]) { const r = R - d; tiles += `<path d="M-20 ${r1(cy - Math.sqrt(r * r - (cx + 20) ** 2))} A${r} ${r} 0 0 1 ${W + 20} ${r1(cy - Math.sqrt(r * r - (cx + 20) ** 2))}" fill="none" stroke="currentColor" stroke-width="1" opacity="${r1((0.16 - d / 1600) * 100) / 100}"/>`; }
+      for (let x = 30; x < W; x += 44 + rnd() * 30) {
+        if (x > 930 && x < 1100) continue;
+        const g = edge(x), h = 8 + rnd() * 22, w = 20 + rnd() * 14, o = r1((0.14 + rnd() * 0.3) * 100) / 100;
+        tiles += `<rect x="${r1(-w / 2)}" y="${r1(-h)}" width="${r1(w)}" height="${r1(h)}" rx="3" opacity="${o}" transform="translate(${r1(x)} ${r1(g.y)}) rotate(${r1(g.lean)})"/>`;
+      }
+    }
+  } else
   for (let ring = 0; ring < 17; ring++) {
     // near the edge the rings are seen from the side, so they are thin and close together
     const flat = Math.min(1, 0.34 + ring * 0.085), tall = r1(17 * flat), r = R - depth - tall / 2 - 1.5;

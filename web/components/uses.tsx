@@ -7,6 +7,9 @@ import { me, over } from "../lib/me";
 import { BASE, fmt, kept } from "../lib/site";
 import { byLeft, creditsAt, inCredits, isLow, leftAt, PAGE, shareLeft } from "../lib/uses";
 
+/** "2027-01-02 14:05" on the reader's own clock and calendar. */
+const clockDay = (at: number) => `${new Date(at).toLocaleDateString("sv-SE")} ${hour(at)}`;
+
 /** A feature's name, as a link to the page it is used on. */
 export const Name = ({ id }: { id: Feature }) => (PAGE[id] ? <a href={BASE + (PAGE[id] === "/" ? "" : PAGE[id])}>{FEATURE[id]}</a> : <span>{FEATURE[id]}</span>);
 
@@ -60,6 +63,7 @@ const About = ({ u }: { u: UsesToday }) => !byLeft(u.features).limited.length ? 
   <>
     <p>{`All of it comes back at ${hour(u.resets)}, your time`}</p>
     {!u.inForce && <p>These are the planned limits. Uses are only counted for now, and nobody is stopped</p>}
+    {u.trial ? <p>{`The limits of Pro until ${clockDay(u.trial)}. Then those of a free account`}</p> : null}
     {u.pro ? <p>These are the limits of Pro</p> : me.peek().sold && <p><a href="/pricing">See what Pro gives</a></p>}
   </>
 );
@@ -128,7 +132,7 @@ export function Welcome() {
         <h2 id="hello">You are logged in. This is what you can do</h2>
         <div class="hellocols">
           {free.length > 0 && <div><h3>As often as you like</h3><ul>{free.map((id) => <li><Name id={id} /></li>)}</ul></div>}
-          <div><h3>A number of times a day</h3><ul class="counted">{limited.map((l) => <li><Name id={l.id} /><b>{`${fmt(l.limit)} a day`}</b></li>)}</ul></div>
+          <div><h3>{u.trial ? `The limits of Pro until ${clockDay(u.trial)}` : "A number of times a day"}</h3><ul class="counted">{limited.map((l) => <li><Name id={l.id} /><b>{`${fmt(l.limit)} a day`}{u.trial && l.after !== undefined && l.after !== l.limit && <small>{l.after === 0 ? "then closed" : `then ${fmt(l.after!)}`}</small>}</b></li>)}</ul></div>
         </div>
         <p class="meta">{`The counts start again every day at ${hour(u.resets)}, your time. What is left always shows in the ring beside your name in the sidebar`}</p>
         {u.admin && <p class="meta">Administrators have no limits. This is what other people with a login see</p>}

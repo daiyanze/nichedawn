@@ -135,6 +135,9 @@ export const offNow = async (env: Partial<AuthEnv>): Promise<Feature[]> => {
   return FEATURES.filter((f) => isOff(rules, f));
 };
 
+/** Whether somebody has the limits of Pro: they pay for it, or their free trial still goes (trial.ts). */
+export const asPro = (c: Pick<Caller, "pro" | "trial"> | null) => !!(c?.pro || c?.trial);
+
 /** Whether nothing stops this person: an administrator, unless they turned on real charges for themselves (Caller.held). */
 export const unlimited = (c: Pick<Caller, "person" | "held"> | null) => c?.person.role === "admin" && !c.held;
 /** Real charges on or off for one administrator. The day begins again with them: what was used without limits would have it used up at once. */
@@ -156,7 +159,7 @@ export const setFor = (rules: Rules, f: Feature, who: "admin" | "pro" | "member"
   return more(l, cap) ? cap : l;
 };
 /** 0: closed. null: as often as they like, which an administrator always may, unless it is stopped. */
-export const limitOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (isOff(rules, f) ? 0 : !rules.on || unlimited(c) ? null : setFor(rules, f, !c ? "visitor" : c.pro ? "pro" : "member"));
+export const limitOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (isOff(rules, f) ? 0 : !rules.on || unlimited(c) ? null : setFor(rules, f, !c ? "visitor" : asPro(c) ? "pro" : "member"));
 export const closedTo = (rules: Rules, c: Caller | null): Feature[] => FEATURES.filter((f) => limitOf(rules, f, c) === 0);
 
 /** The MCP server is closed to whoever brings no token. */
@@ -205,19 +208,19 @@ async function monthOver(db: AccountsDb, user: string, limit: number, now: numbe
 
 /**
  * Counts the rows of an answer that is ready to go out. Gives what is used up already, or null: it may go.
- * The answer that crosses the line still goes, so nobody loses half a page. Free accounts also count together by their connection, so
+ * The answer that crosses the line still goes, so nobody loses half a page. Free accounts also count together by their connection, those in their trial too, so
  * that ten of them do not get ten times as much; not where the connection is not the person's own (`shared`: AI apps, feed readers).
  * `paid`: credits were taken for it, so what Pro gives holds, and the connection does not count.
  * A count that cannot be written stops nobody.
  */
 export async function takeRows(req: Request, env: AuthEnv, rules: Rules, c: Caller | null, n: number, shared: boolean, now = Date.now(), paid = false): Promise<RowsOver | null> {
   if (n <= 0) return null;
-  const free = !rules.on || unlimited(c), caps = capsOf(rules), pro = !!c?.pro || paid, own = caps.rows[!c ? "visitor" : pro ? "pro" : "member"];
+  const free = !rules.on || unlimited(c), caps = capsOf(rules), pro = asPro(c) || paid, own = caps.rows[!c ? "visitor" : pro ? "pro" : "member"];
   try {
     const over = c && !free ? await monthOver(env.ACCOUNTS!, c.person.id, caps.month[pro ? "pro" : "member"], now) : null;
     if (over) return over;
     if (!(await (await Use.of(req, env, c, "rows", now)).take(free ? null : own, n))) return { limit: own, resets: nextDay(now) };
-    if (c && !pro && !shared && !free && !(await (await Use.of(req, env, null, "network", now)).take(caps.network, n))) return { limit: caps.network, resets: nextDay(now) };
+    if (c && !c.pro && !paid && !shared && !free && !(await (await Use.of(req, env, null, "network", now)).take(caps.network, n))) return { limit: caps.network, resets: nextDay(now) };
   } catch (e) {
     console.error("count:", e);
   }
@@ -259,20 +262,23 @@ export async function usesToday(env: AuthEnv, c: Caller, credits: CreditsLeft, n
     rulesOf(env, now),
     all<{ feature: string; n: number }>(env.ACCOUNTS!, "SELECT feature, n FROM feature_uses WHERE user_id = ? AND day = ?", c.person.id, dayOf(now)),
   ]);
-  const features = FEATURES.map((id) => ({ id, used: rows.find((r) => r.feature === id)?.n ?? 0, limit: setFor(rules, id, c.pro ? "pro" : "member"), most: capSet(rules, id) }));
-  return { features, inForce: rules.on, admin: unlimited(c), pro: !!c.pro, resets: nextDay(now), credits };
+  const trial = c.pro ? null : c.trial ?? null;
+  const features = FEATURES.map((id) => ({ id, used: rows.find((r) => r.feature === id)?.n ?? 0, limit: setFor(rules, id, asPro(c) ? "pro" : "member"), most: capSet(rules, id), ...(trial && { after: setFor(rules, id, "member") }) }));
+  return { features, inForce: rules.on, admin: unlimited(c), pro: !!c.pro, trial, resets: nextDay(now), credits };
 }
 
-/** The last day since `from` on which somebody used a feature more often than a free account may, or null. What credits paid for is not Pro's and does not count. The number is the one a free account has now. */
+/** The last day since `from` on which somebody used a feature more often than a free account may, or null. What credits paid for is not Pro's and does not count, nor do the days of their free trial, which gave them as much. The number is the one a free account has now. */
 export async function pastFree(env: AuthEnv, c: Caller, from: number, now = Date.now()): Promise<string | null> {
-  const [{ rules }, rows] = await Promise.all([
+  const [{ rules }, [u], rows] = await Promise.all([
     rulesOf(env, now),
+    all<{ trial_from: number | null; trial: number | null }>(env.ACCOUNTS!, "SELECT trial_from, trial FROM user WHERE id = ?", c.person.id),
     all<{ day: string; feature: Feature; n: number }>(env.ACCOUNTS!, `SELECT day, feature, n - (SELECT count(DISTINCT s.use) FROM credit_spends s WHERE s.user_id = f.user_id AND s.feature = f.feature AND date(s.at / 1000, 'unixepoch') = f.day) AS n
       FROM feature_uses f WHERE user_id = ? AND day >= ? AND n > 0 ORDER BY day DESC`, c.person.id, dayOf(from)),
   ]);
   // of a feature stopped since then the numbers that wait still count; one left to nobody has none to go by
-  const free: Caller = { ...c, pro: null }, set: Rules = { ...rules, off: [] };
-  return rows.find((r) => FEATURES.includes(r.feature) && !isOff(set, r.feature) && more(r.n, limitOf(set, r.feature, free)))?.day ?? null;
+  const free: Caller = { ...c, pro: null, trial: null }, set: Rules = { ...rules, off: [] };
+  const tried = (day: string) => !!u?.trial && day >= dayOf(u.trial_from!) && day <= dayOf(u.trial);
+  return rows.find((r) => !tried(r.day) && FEATURES.includes(r.feature) && !isOff(set, r.feature) && more(r.n, limitOf(set, r.feature, free)))?.day ?? null;
 }
 
 /**

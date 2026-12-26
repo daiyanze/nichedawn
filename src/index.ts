@@ -65,7 +65,7 @@ import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termDay
 import { featuresOf, givesRows, internal, isDay, PAGED, ROW_TOOLS, ROWS_HEADER, rowsIn, TERM_TOOLS, TOOL_OF, useAt } from "./features";
 import type { Feature, OverCredits, Rules } from "./me";
 import { giveBack, takeCredits } from "./credits";
-import { capOf, capOver, dayOver, limitOf, liveSpent, mcpNeedsToken, offNow, overText, rowsOver, rowsText, rulesOf, sweepVisitors, takeRows, Use, type RowsOver } from "./rules";
+import { asPro, capOf, capOver, dayOver, limitOf, liveSpent, mcpNeedsToken, offNow, overText, rowsOver, rowsText, rulesOf, sweepVisitors, takeRows, Use, type RowsOver } from "./rules";
 import { sweepSeen, takeTerms } from "./seen";
 import { handed, marksPage, offers, SHOWN, termsPage } from "./termlist";
 import { alertsPage, devPage, devRow, devsPage, portInsPage, portsPage, replayPage, signalsPage, weekPage, type PortsAnswer } from "./lists";
@@ -97,6 +97,7 @@ import { beside } from "./beside";
 import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { alarm } from "./alarm";
+import { sweepTrials, trialDays } from "./trial";
 import { counted, monitor, sweepTraffic, tally } from "./traffic";
 import { mark, unmarked } from "./mark";
 import { staged, stopped, type StageEnv } from "./staging";
@@ -550,7 +551,7 @@ export default {
     ctx.waitUntil(watch(env));
     ctx.waitUntil(digest(env, (path, fallback) => json(env, HOME, path, fallback)));
     if (!env.ACCOUNTS) return;
-    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepSeen(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS), sweepWeekly(env.ACCOUNTS), sweepSponsors(env), sweepPro(env), sweepWins(env.ACCOUNTS)]));
+    ctx.waitUntil(Promise.all([sweep(env.ACCOUNTS), sweepTraffic(env.ACCOUNTS), sweepVisitors(env.ACCOUNTS), sweepSeen(env.ACCOUNTS), sweepRequests(env), sweepMailings(env.ACCOUNTS), sweepWeekly(env.ACCOUNTS), sweepSponsors(env), sweepPro(env), sweepWins(env.ACCOUNTS), sweepTrials(env.ACCOUNTS)]));
     ctx.waitUntil(sponsorOverdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(overdue(env.ACCOUNTS).then((note) => note && send(env, note)));
     ctx.waitUntil(monitor(env, "24h").then((m) => alarm(m)).then((note) => note && send(env, note)));
@@ -671,7 +672,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   const within = async (take: (paid: boolean) => Promise<RowsOver | null>): Promise<{ over: RowsOver; credits: OverCredits | null } | null> => {
     const over = await take(!!spent?.paid);
     if (!over) return null;
-    if (!spent || spent.paid || !caller || caller.pro || !feature || !PAGED.has(feature)) return { over, credits: null };
+    if (!spent || spent.paid || !caller || asPro(caller) || !feature || !PAGED.has(feature)) return { over, credits: null };
     const db = env.ACCOUNTS!, cost = (await saleNow(env, now)).pack.costs[feature], failed = (e: unknown) => { console.error("credits:", e); return null; };
     const paid = cost ? await takeCredits(db, caller.person.id, feature, cost, now).catch(failed) : null;
     if (!paid) return { over, credits: await overCredits(env, caller, feature, now) };
@@ -862,7 +863,8 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   // the landing page, and the Chinese one: plain HTML the build wrote (src/landing.ts)
   if (url.pathname === "/" || url.pathname === "/zh") {
     const zh = url.pathname === "/zh", [page, offer] = await Promise.all([env.ASSETS.fetch(new Request(url.origin + (zh ? "/landing-zh" : "/landing"))), openOffer(env)]);
-    const text = landingPrices(await dress(env, await page.text(), url.origin, off), zh ? "zh" : "en", offer, offer && (await rulesOf(env)).rules);
+    const rules = offer && (await rulesOf(env)).rules;
+    const text = landingPrices(await dress(env, await page.text(), url.origin, off), zh ? "zh" : "en", offer, rules, rules && (await trialDays(env, rules.on)));
     return new Response(text, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
   }
   // the blog, the manual, the track record, the weekly and the yearly report, the terms and the privacy policy: pages and a feed the build wrote, with a stand-in for the site's own address in them
@@ -890,7 +892,8 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
     // before it is sold only an administrator sees the page, so nobody may keep a copy of it
     const c = await identify(req, url, env, "open").catch(() => null), offer = (await offerFor(env, c)) ?? (await openOffer(env)), frame = offer && (await file(env, url.origin, pricingFile(prices)));
     if (!offer || !frame) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
-    const body = pricingPage(await dress(env, await frame.text(), url.origin, off), prices, offer, (await rulesOf(env)).rules, url.searchParams.get("pay"));
+    const { rules } = await rulesOf(env);
+    const body = pricingPage(await dress(env, await frame.text(), url.origin, off), prices, offer, rules, url.searchParams.get("pay"), await trialDays(env, rules.on));
     return withCookies(new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache", ...(offer.once?.open || offer.sub?.open ? {} : { "X-Robots-Tag": "noindex" }) } }), c?.cookies ?? []);
   }
   if (SUMMARY_PAGE.test(url.pathname) && !stoppedPath(url.pathname, off)) return summaryPage(req, url, env, ctx, off);

@@ -24,6 +24,7 @@ import { addMine, dropMine } from "./mine";
 import { storeReader } from "./storepage";
 import { myWins, sendWin, WinError, withdrawWin } from "./wins";
 import { pricesOf } from "./sponsors";
+import { trialDays, trialUntil } from "./trial";
 import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
 
 export interface Person { id: string; name: string; email: string; role?: string | null }
@@ -32,6 +33,8 @@ export interface Caller {
   via: "session" | "token";
   /** until when they have Pro, in ms; null without it (pro.ts) */
   pro: number | null;
+  /** until when their free trial goes, in ms; null or not there without it (trial.ts) */
+  trial?: number | null;
   /** an administrator who turned on real charges: counted, charged and stopped like anybody (rules.ts, unlimited) */
   held?: boolean;
   /** the id of the session, for a login in the browser */
@@ -62,6 +65,8 @@ export const givenToken = (req: Request, url: URL, need: Need): string | null =>
 /** Asked for administrators only. When it cannot be read they go on without limits. */
 const heldNow = async (db: AccountsDb, u: { id: string; role?: string | null }) => u.role === "admin" && (await all<{ held: number | null }>(db, "SELECT held FROM user WHERE id = ?", u.id).catch((e) => { console.error("held:", e); return []; }))[0]?.held === 1;
 
+const until = async (db: AccountsDb, id: string, now: number, cached: boolean) => { const [pro, trial] = await Promise.all([proUntil(db, id, now, cached), trialUntil(db, id, now, cached)]); return { pro, trial }; };
+
 /** Who sent this request, when it says so in a way `need` takes: a token in the header, a feed key in the address, or the login cookie. */
 export async function identify(req: Request, url: URL, env: AuthEnv, need: Need, now = Date.now()): Promise<Caller | null> {
   if (loginMode(env) === "off") return null;
@@ -71,7 +76,7 @@ export async function identify(req: Request, url: URL, env: AuthEnv, need: Need,
     // a token that is no good is not made up for by a cookie: the caller should hear that it stopped working
     if (given) {
       const person = await ownerOf(db, given, need === "feed", now);
-      return person && { person, via: "token", pro: await proUntil(db, person.id, now, true), held: await heldNow(db, person), cookies: [] };
+      return person && { person, via: "token", ...(await until(db, person.id, now, true)), held: await heldNow(db, person), cookies: [] };
     }
   }
   if (!(req.headers.get("Cookie") ?? "").includes("session_token=")) return null;
@@ -82,7 +87,7 @@ export async function identify(req: Request, url: URL, env: AuthEnv, need: Need,
   const u = response.user as Person;
   // put on the list while logged in: it counts at once, not from the next login
   if (u.role !== "admin" && isAdmin(env, u.email)) { await makeAdmin(db, u.id); u.role = "admin"; }
-  return { person: { id: u.id, name: u.name, email: u.email, role: u.role ?? null }, via: "session", pro: await proUntil(db, u.id, now, need === "login" || need === "feed"), held: await heldNow(db, u), session: response.session.id, cookies: headers.getSetCookie() };
+  return { person: { id: u.id, name: u.name, email: u.email, role: u.role ?? null }, via: "session", ...(await until(db, u.id, now, need === "login" || need === "feed")), held: await heldNow(db, u), session: response.session.id, cookies: headers.getSetCookie() };
 }
 
 export const allowed = (need: Need, c: Caller | null) => need === "open" || (!!c && (need === "login" || need === "feed" || (c.via === "session" && (need === "account" || c.person.role === "admin"))));
@@ -130,9 +135,9 @@ export async function sweep(db: AccountsDb, now = Date.now()) {
 
 export async function me(req: Request, url: URL, env: ProEnv): Promise<Response> {
   if (loginMode(env) === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
-  const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]), [offer, { on }, reread] = await Promise.all([offerFor(env, c), pricesOf(env.ACCOUNTS!), rereadSetOf(env)]);
+  const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]), [offer, { on }, reread, days] = await Promise.all([offerFor(env, c), pricesOf(env.ACCOUNTS!), rereadSetOf(env), trialDays(env, rules.on)]);
   const db = env.ACCOUNTS!, [follows, [u]] = c ? await Promise.all([listOf(db, c.person.id), all<{ lang: Tongue | null }>(db, "SELECT lang FROM user WHERE id = ?", c.person.id)]) : [{} as never, []];
-  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), off: FEATURES.filter((f) => isOff(rules, f)), reread: reread.set, mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", ...(c.held && { held: true as const }), follows, lang: u?.lang ?? null, pro: c.pro }, sold: !!offer, selling: !!(offer?.once?.open || offer?.sub?.open), sponsoring: on || c?.person.role === "admin" };
+  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), off: FEATURES.filter((f) => isOff(rules, f)), reread: reread.set, mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", ...(c.held && { held: true as const }), follows, lang: u?.lang ?? null, pro: c.pro, trial: c.trial ?? null }, ...(days && { trialDays: days }), sold: !!offer, selling: !!(offer?.once?.open || offer?.sub?.open), sponsoring: on || c?.person.role === "admin" };
   return done(out, c?.cookies);
 }
 

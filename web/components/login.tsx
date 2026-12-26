@@ -81,6 +81,7 @@ export function LoginForm({ heading, lede, next }: { heading: string; lede: stri
         </form>
       )}
       {!ways.length && <p class="meta">Login is not set up yet</p>}
+      {me.peek().trialDays && <p class="lgsmall">{me.peek().trialDays === 1 ? "A new account has the limits of Pro on its first day" : `A new account has the limits of Pro for its first ${me.peek().trialDays} days`}</p>}
       <p class="lgsmall">The first login makes your account, free. By going on you agree to the <a href="/legal/terms">terms</a> and the <a href="/legal/privacy">privacy policy</a></p>
     </>
   );

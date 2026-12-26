@@ -1242,6 +1242,12 @@ const PHRASES: Record<string, string> = {
   "None to build now": "没有现在做的", "Read Firefox and compare the terms": "读 Firefox 并对照", "Health": "检查结果", "Save to D1": "写入数据库",
   "What raises an alarm": "出现这些情况就报警", "No new extensions": "新增为 0", "The store list is read again every 10 minutes for an hour first": "先每 10 分钟重读一次，满 1 小时才报",
   "The scan stops": "同时停止扫描", "No results for today in the morning": "到早上还没有当天的数据",
+  // the free trial (src/trial.ts, admin/free.tsx)
+  "Free accounts": "免费账号", "Extensions on My extensions": "“我的插件”能放几个", "Trial for new accounts": "新账号试用", "Days": "天数", "Trial": "试用", "During the trial": "试用期间", "After it": "试用之后", "Change the numbers": "修改次数", "Who has a trial": "谁有试用", "In their trial": "正在试用", "Trial over": "试用已结束", "Never had one": "没有试用过",
+  "What a new account gets": "新账号能用多少", "Yes, give it": "确定，发给他们", "End the trial": "结束试用", "Trial until": "试用到期日", "Trial ended": "试用已结束", "Pro trial, last day": "Pro 试用，最后一天", "then closed": "之后关闭",
+  "Trials that are running keep the days they were given": "正在进行的试用保留原来的天数", "Sponsors stay on the site during the trial": "试用期间网站上仍显示赞助", "All free accounts behind one connection also count together, during the trial too": "同一网络下的免费账号合计仍有上限，试用期间也算",
+  "A new account has the limits of Pro on its first day": "新账号第一天的次数和 Pro 一样",
+  "Not saved yet: these are the first settings": "还没保存过，这是初始设置",
   // Pro: on the account page, where uses are used up, and the administrator's pages
   "Pro": "Pro", "Higher daily limits, and no sponsors on the site": "每天能用更多次，网站上不显示赞助", "What it gives": "包含什么", "See all prices": "看全部价格", "See what Pro gives": "看看 Pro 包含什么", "These are the limits of Pro": "这是 Pro 的次数", "Not enough?": "不够用？", "Tell us how many you need": "告诉我们你要多少",
   "It does not renew itself": "到期不自动续费", "Thank you, the payment is through": "谢谢，付款成功", "Looking for your payment": "正在确认付款", "The payment is not confirmed yet": "还没确认到付款", "This can take a minute. If you paid, nothing is lost": "可能要等一分钟。已经付了的话不会丢", "Look again": "再查一次",
@@ -1396,6 +1402,18 @@ const RULES: Rule[] = [
   [/^Tick up to (\d) extensions to see them side by side\.$/, (m) => `勾选最多 ${m[1]} 个插件，可以并排对比。`],
   [/^The scan has not read (\d) of these extensions\.$/, (m) => `其中 ${m[1]} 个插件还没有被扫描读到。`],
   [/^Two to (\d) extensions side by side\. Tick them in any list, or press Compare on an extension's page\. The address holds the choice, so it can be shared\.$/, (m) => `把 2 到 ${m[1]} 个插件并排放在一起。在任何列表里勾选，或在插件页点“对比”。选了哪些写在网址里，可以直接分享。`],
+  // the free trial
+  [/^A new account has the limits of Pro for its first (\d+) days$/, (m) => `新账号前 ${m[1]} 天的次数和 Pro 一样`],
+  [/^Pro trial, (\d+) days left$/, (m) => `Pro 试用，还剩 ${m[1]} 天`],
+  [/^The limits of Pro until (\S+ \d\d:\d\d)$/, (m) => `${m[1]} 前次数和 Pro 一样`],
+  [/^The limits of Pro until (\S+ \d\d:\d\d)\. Then those of a free account$/, (m) => `试用中，${m[1]} 前次数和 Pro 一样，之后是免费账号的次数`],
+  [/^then ([\d,]+)$/, (m) => `之后 ${m[1]}`],
+  [/^Give a trial of (\d+) days?$/, (m) => `给 ${m[1]} 天试用`],
+  [/^Start the trial again, (\d+) days?$/, (m) => `重新给 ${m[1]} 天试用`],
+  [/^Trial of (\d+) days given$/, (m) => `给了 ${m[1]} 天试用`],
+  [/^Give them (\d+) days?$/, (m) => `给他们 ${m[1]} 天`],
+  [/^([\d,]+) accounts? will have the limits of Pro for (\d+) days? from now\. Give it\?$/, (m) => `${m[1]} 个账号从现在起 ${m[2]} 天内次数和 Pro 一样。确定吗？`],
+  [/^Give a whole number of days from 1 to (\d+)\.$/, (m) => `天数请填 1 到 ${m[1]} 的整数。`],
   // Pro
   [/^\$(\d+) a (month|year)$/, (m) => `每${m[2] === "month" ? "月" : "年"} $${m[1]}`],
   [/^Renews on (\S+)$/, (m) => `${m[1]} 自动续费`],

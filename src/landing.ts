@@ -32,7 +32,6 @@ const row = (x: Today["rising"][number]) =>
 /** One scan as days.json has it. */
 export interface ScanMeta { ids?: number; new?: number; gone?: number; checked?: number; go?: number; watch?: number; skip?: number; top?: string }
 /** Extensions that float above the sun in the hero, in the accent. */
-export const LANDING_SPARKS = 5;
 
 const { cream, brown, orange } = COATS;
 
@@ -84,7 +83,7 @@ export function lookoutsSvg(): string {
 const WAVE = 10;
 /** What the tiles of the picture stand for: kinds of thing an extension does, each by its icon. */
 const USES: IconName[] = ["shield", "capture", "tabs", "key", "play", "translate", "pen", "clock", "volume", "search", "moon", "download", "tag", "mail", "code", "star"];
-export function dawnSvg(rising: Today["rising"]): string {
+export function dawnSvg(): string {
   let seed = 97;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const W = 1440, H = 640, cx = W / 2, cy = 1680, R = 1360;
@@ -133,24 +132,15 @@ export function dawnSvg(rising: Today["rising"]): string {
   // by day a few clouds of tiles drift where the stars were
   const cloud = (ox: number, oy: number, rows: number[][]) => rows.map((row, j) => row.map((dx) => `<rect x="${ox + dx * 11}" y="${oy + j * 11}" width="9" height="9" rx="2"/>`).join("")).join("");
   const clouds = `<g class="lpday lpclouds" fill="currentColor">${cloud(96, 112, [[1, 2, 3], [0, 1, 2, 3, 4, 5]])}${cloud(360, 34, [[2, 3], [0, 1, 2, 3, 4]])}${cloud(1284, 30, [[1, 2, 3, 4], [0, 1, 2, 3, 4, 5, 6]])}</g>`;
-  // the one that leads the day floats large over the place it left, with its name; the next few are small and further out
-  const short = (s: string, k = 18) => (s.length > k ? s.slice(0, k - 1).trimEnd() + "…" : s);
-  const link = (x: Today["rising"][number], i: number) => `<a href="/app/item?id=${esc(x.id)}" style="--i:${i};--d:${r1(3 + rnd() * 2)}s"><title>${esc(x.name)}, ${num(x.users)} users</title>`;
-  const words = (x: Today["rising"][number], tx: number, y: number, dy: number, more: string, k = 18) => `<text x="${tx}" y="${r1(y)}"${more}><tspan class="nm" translate="no">${esc(short(x.name, k))}</tspan><tspan class="us" x="${tx}" dy="${dy}">${num(x.users)} users</tspan></text>`;
+  // one tile has lifted off its place and floats large over it, in orange: the one that is taking off
   const LEAD = 176, ly0 = r1(edge(cx).y - 150);
-  const spots: [number, number, number][] = [[236, 60, -20], [410, 120, -12], [1190, 96, 16], [1345, 56, 14]];
-  const sparks = rising.slice(0, LANDING_SPARKS).map((x, i) => {
-    if (!i) return link(x, 0) + `<g transform="translate(${cx} ${ly0}) rotate(6)"><g class="bob"><rect x="${-LEAD / 2}" y="${-LEAD / 2}" width="${LEAD}" height="${LEAD}" rx="39" fill="#ff7a1a"/>${glyph("trends", LEAD * 0.46, "#1a0d00")}</g></g>` +
-      words(x, cx + LEAD / 2 + 31, ly0 - 6, 26, ' class="lw"', 22) + words(x, cx, ly0 - LEAD / 2 - 44, 32, ' class="ln" text-anchor="middle"') + `</a>`;
-    const [sx, up, rot] = spots[i - 1]!, sy = r1(edge(sx).y - up), far = sx > 1300, tx = far ? sx - 22 : sx + 22;
-    return link(x, i) + `<g transform="translate(${sx} ${sy}) rotate(${rot})"><rect x="-11" y="-11" width="22" height="22" rx="4.8" fill="#ff7a1a"/></g>` + words(x, tx, sy - 1, 16, far ? ' text-anchor="end"' : "") + `</a>`;
-  }).join("");
+  const lead = `<g transform="translate(${cx} ${ly0}) rotate(6)"><g class="lplead"><rect x="${-LEAD / 2}" y="${-LEAD / 2}" width="${LEAD}" height="${LEAD}" rx="39" fill="#ff7a1a"/>${glyph("trends", LEAD * 0.46, "#1a0d00")}</g></g>`;
   const rope = `<path d="M${cx} ${r1(ly0 + LEAD / 2 + 14)}V${r1(edge(cx).y - 8)}" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="2 8" stroke-linecap="round"/>`;
   // the three stand on the edge beside it, each upright on its own patch of ground
   const on = (x: number, k: number, flip: boolean, figure: string) => { const g = edge(x); return `<g transform="translate(${x} ${r1(g.y + 1)}) rotate(${r1(g.lean)})">${place(0, 0, k, flip, figure)}</g>`; };
   const cats = on(560, 1.5, false, point(brown, { tilt: -4, x: 1.6 })) + on(478, 1.2, false, sit(cream, { tilt: -7, x: 1.2 })) + on(826, 1.9, true, stand(orange, { tilt: 3, x: 1.4 }));
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice" role="img" aria-label="A world built of large tiles, each marked with something extensions do, so large that only its edge shows. One orange tile has lifted off it, under a small sun by day and a moon by night, and three meerkats stand watching">` +
-    `<g class="lpstars lpnite" fill="currentColor">${stars}</g>${clouds}${sun}${moon}<g class="lpsun">${tiles}</g>${slot}${rope}${cats}<g class="lpsparks">${sparks}</g></svg>`;
+    `<g class="lpstars lpnite" fill="currentColor">${stars}</g>${clouds}${sun}${moon}<g class="lpsun">${tiles}</g>${slot}${rope}${cats}${lead}</svg>`;
 }
 
 const CALL: Record<string, [string, string]> = { GO: ["Build now", "go"], WATCH: ["Watch", "watch"], SKIP: ["Skip", "dorm"] };
@@ -250,9 +240,7 @@ export function landingHtml(tpl: string, t: Today | null, scans: Record<string, 
   const fill: Record<string, string> = {
     n90: num(t.n90), hit: num(t.hit), hitUsers: num(TODAY.hitUsers), days: String(TODAY.launchDays), day: esc(t.day),
     rising: num(t.rising.length), ids: num(scan.ids ?? 0), new: num(scan.new ?? 0), gone: num(scan.gone ?? 0),
-    dawn: dawnSvg(t.rising),
-    // where the picture is cut to its middle the small orange tiles carry no names, so they are listed under it
-    others: t.rising.slice(1, LANDING_SPARKS).map((x) => `<li><a href="/app/item?id=${esc(x.id)}"><i></i><span translate="no">${esc(x.name)}</span><b>${num(x.users)} users</b></a></li>`).join(""),
+    dawn: dawnSvg(),
     top: esc(scan.top ?? ""), checked: num(scan.checked ?? 0),
     go: num(scan.go ?? 0), watch: num(scan.watch ?? 0), skip: num(scan.skip ?? 0), open: num(t.open.length), platforms: plats.map(bar).join("\n"), rows: t.rising.slice(0, LANDING_ROWS).map(row).join("\n"),
   };

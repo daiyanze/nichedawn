@@ -78,7 +78,7 @@ const PHRASES: Record<string, string> = {
   "extensions read": "个插件已读", "new today": "今天新上架",
   "Every call is kept": "每个判定都留着", "The rules are open": "规则是公开的",
   'The <a href="/record">Track record</a> page shows how past calls turned out': '<a href="/record">战绩</a>页能看到过去的判定后来怎么样',
-  "Every tile is something extensions do, orange ones are taking off": "每块方块是插件的一种用途，橙色的正在起量", "keywords checked": "个关键词已查", "Open source, free to start": "开源，可以免费开始用", "Reports": "报告",
+  "Every tile is something extensions do, the orange one is taking off": "每块方块是插件的一种用途，橙色的那块正在起量", "keywords checked": "个关键词已查", "Open source, free to start": "开源，可以免费开始用", "Reports": "报告",
   "Nichedawn checks the whole Chrome Web Store for changes every day and shows which new extensions are gaining users, which keywords just appeared, and which old needs were left open. Open source, free to start.":
     "Nichedawn 每天查看整个 Chrome 应用商店有什么变化，告诉你哪些新插件在涨用户、哪些关键词刚出现、哪些老需求没人管了。开源，可以免费开始用。",
   "New extensions gaining users, new keywords with a call on each, and old needs left open. Read from the store every day.": "在涨用户的新插件、每个都有判定的新关键词，以及没人管的老需求。每天从商店读取。",
@@ -746,7 +746,7 @@ const PHRASES: Record<string, string> = {
   "Today in the store": "今天的商店", "Platforms": "平台",
  
   "10,000+ users, but no update for a year, rated under 3.5, or gone today": "有 10,000+ 用户，但一年没更新、评分低于 3.5，或今天下架", "I build for": "我做的平台", "Your platform": "你的平台", "Moved": "异动",
-  "Taking off": "正在起量", "Also taking off": "同样在起量", "Left open": "空出来的老需求", "Where new extensions take off": "新插件在哪里做得起来",
+  "Taking off": "正在起量", "Left open": "空出来的老需求", "Where new extensions take off": "新插件在哪里做得起来",
   "No term in the latest scan": "最近一次扫描没有词",
   "Launched in the last 90 days, 1,000+ users": "90 天内上架，1,000+ 用户", "10,000+ users, no update for a year, rated under 3.5, or gone today": "10,000+ 用户，一年没更新、评分低于 3.5，或今天下架",
   "Marked": "标记的词", "Any platform": "全部平台", "call": "判定", "marked on": "标记于", "The latest scan by early score": "最近一次扫描，按早期分排序",

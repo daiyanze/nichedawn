@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { LANDING_ROWS, LANDING_SPARKS, landingHtml } from "../src/landing";
+import { LANDING_ROWS, landingHtml } from "../src/landing";
 import type { Today } from "../src/today";
 import { judge } from "../src/judge";
 import { sampleSite, samples, statOf } from "../src/sample";
@@ -11,9 +11,9 @@ const t: Today = { day: "2026-12-21", n90: 74890, hit: 382, platforms: [{ key: "
 
 test("the latest scan's numbers and extensions are written into the page", () => {
   const html = landingHtml(tpl, t, { "2026-12-20": { new: 509 }, "2026-12-21": { ids: 416750, new: 1018, gone: 143, top: "a <b>", checked: 424 } });
-  // the hero's picture: the five biggest risers float over the sun, each a link to its page
-  expect(html.match(/<a href="\/app\/item\?id=a+\d" style="--i:\d;--d:[\d.]+s">/g)?.length).toBe(LANDING_SPARKS);
-  expect(html).toContain('<tspan class="nm" translate="no">Ext &lt;0&gt;</tspan><tspan class="us" x="839" dy="26">2,000 users</tspan>');
+  // the hero's picture names no extension: one orange tile stands for what is taking off
+  expect(html).toContain('<g class="lplead">');
+  expect(html.slice(html.indexOf("<svg viewBox=\"0 0 1440 640\""), html.indexOf("</svg>", html.indexOf("lplead")))).not.toContain("/app/item");
   expect(html).toContain('<a href="/app/day/2026-12-21">Scan of 2026-12-21</a>');
   expect(html).toContain("<b data-count>416,750</b>");
   expect(html).toContain("<b data-count>382</b><span>of 74,890 launches in 90 days reached 1,000 users</span>");

@@ -38,19 +38,11 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 :root:not([data-theme="dark"]) .lpsun{opacity:.82}
 .lpdawn figcaption{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin-top:16px;font-size:13px;line-height:1.4;color:var(--text-secondary)}
 .lpdawn figcaption a{color:var(--text-primary);text-decoration:none;white-space:nowrap}.lpdawn figcaption a:hover{text-decoration:underline}
-.lpsparks text{font-size:15px;fill:currentColor}.lpsparks .nm{font-weight:500}.lpsparks .us{fill:var(--text-secondary);font-size:13px;font-variant-numeric:tabular-nums}
-.lpsparks a:is(:hover,:focus-visible) .nm{text-decoration:underline}
 .lpsun{animation:lp-rise .7s cubic-bezier(.2,.8,.2,1) both}
 .lpsun .tw{animation:lp-tw var(--d) ease-in-out var(--o) infinite alternate}
-.lpsparks a{animation:lp-pop .3s ease-out both;animation-delay:calc(.5s + var(--i)*70ms)}
-.lpsparks a>g>rect{animation:lp-bob var(--d) ease-in-out calc(var(--i)*-.9s) infinite alternate}
-.lpsparks a:is(:hover,:focus-visible) rect{fill:#ffa45c}.lpsparks a:focus-visible{outline:none}.lpsparks a:focus-visible rect{stroke:currentColor;stroke-width:2}
-/* where the picture is cut to its middle the names would be too small: the tiles stay, and say their names when pointed at */
-@media (max-width:1000px){.lpsparks text{display:none}}
 @keyframes lp-rise{from{translate:0 48px;opacity:0}}
 @keyframes lp-tw{to{opacity:.25}}
 @keyframes lp-bob{from{translate:0 -3px}to{translate:0 4px}}
-@keyframes lp-pop{from{opacity:0}to{opacity:1}}
 
 /* ---- the latest scan in four numbers, large, with nothing around them */
 .lpstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 32px;padding-top:clamp(72px,9vw,128px)}
@@ -207,7 +199,7 @@ html[lang="zh-CN"] .lpprices>[lang="en"],html:not([lang="zh-CN"]) .lpprices>[lan
 @media (min-width:641px) and (max-width:900px){.prcols[style*="3"]{grid-template-columns:minmax(0,1fr)}.prcols[style*="3"] .prcol:not(:last-child){margin-bottom:12px}}
 @media (max-width:760px){.lpprices{scroll-margin-top:12px}}
 
-@media (prefers-reduced-motion:reduce){.lpsun,.lpsun .tw,.lpsparks a,.lpsparks a>g>rect,.footart .peek{animation:none}}
+@media (prefers-reduced-motion:reduce){.lpsun,.lpsun .tw,.lplead,.footart .peek{animation:none}}
 :is(.lp a,.lp button,.lp input):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* ---- the footer in columns: the brand, then the pages by group, then the small print */
@@ -282,7 +274,7 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
    four numbers stand on the dark of it */
 .lpdusk{padding-bottom:clamp(64px,8vw,112px);overflow:clip}
 .lpdusk .lpsky{border-bottom:0}
-.lpdusk .lpdawn{margin-top:0;pointer-events:none}.lpdusk .lpsparks a{pointer-events:auto}
+.lpdusk .lpdawn{margin-top:0;pointer-events:none}
 .lpdusk .lpdawn svg{height:max(300px,44.45vw)}
 .lpdusk .lpsun{animation:none}
 .lpdusk .lpdawn figcaption{position:relative;z-index:1;margin-top:clamp(-150px,-9vw,-40px);justify-content:center;gap:4px 24px}
@@ -305,17 +297,7 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 .lpdusk .lpsun rect.tw{animation:lp-tw var(--d) ease-in-out var(--o) infinite alternate}
 @keyframes lp-wave{0%,55%,100%{opacity:.6}78%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.lpdusk .lpsun rect,.lpdusk .lpsun rect.tw{animation:none}}
-/* the tile that leads the day: large, with its name beside it, or above it where the picture is cut to its middle */
-.lpsparks .bob{animation:lp-bob var(--d) ease-in-out infinite alternate}
-.lpsparks .lw{font-size:22px}.lpsparks .lw .us{font-size:16px}
-.lpsparks .ln{display:none;font-size:30px}.lpsparks .ln .us{font-size:24px}
-@media (max-width:1000px){.lpsparks text.ln{display:block}}
-@media (prefers-reduced-motion:reduce){.lpsparks .bob{animation:none}}
-/* the caption sits under the picture now that the world is drawn in large tiles, and on a phone the other risers are named there */
+/* the caption sits under the picture now that the world is drawn in large tiles, and it no longer lies over the tiles */
 .lpdusk .lpdawn figcaption{margin-top:12px;pointer-events:auto}
-.lpothers{display:none;margin:16px 0 0;padding:0;list-style:none;pointer-events:auto}
-.lpothers a{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--line);font-size:14px;color:var(--text-primary);text-decoration:none}
-.lpothers i{flex:none;width:12px;height:12px;border-radius:3px;background:#ff7a1a}
-.lpothers span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lpothers b{margin-left:auto;padding-left:12px;font-weight:400;white-space:nowrap;color:var(--text-secondary);font-variant-numeric:tabular-nums}
-@media (max-width:1000px){.lpothers{display:block}.lpdusk .lpdawn{margin-top:12px}}
+/* the orange tile bobs slowly over the place it left */
+.lplead{animation:lp-bob 4s ease-in-out infinite alternate}

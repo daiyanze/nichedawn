@@ -165,6 +165,52 @@ function heroDraft(which: string, rising: Today["rising"], n: Record<string, str
     });
     out += `<path d="M0 560H${W}" stroke="currentColor" stroke-width="2"/>` + cats(650, 560, 1.3) + sky(1085, 330);
   }
+  if (+which >= 7) {
+    // whole scenes with the lookouts as the leads, flat shapes only (after December Habits Illustrations and Lucky Air Balloon Brand Identity)
+    const sq = (x: number, y: number, size: number, rot: number) => `<rect x="${-size / 2}" y="${-size / 2}" width="${size}" height="${size}" rx="${r1(size * 0.22)}" fill="#ff7a1a" transform="translate(${x} ${y}) rotate(${rot})"/>`;
+    const cloud = (x: number, y: number, k: number) => `<g transform="translate(${x} ${y}) scale(${k})"><rect x="0" y="14" width="150" height="30" rx="15"/><rect x="28" y="0" width="70" height="40" rx="20"/></g>`;
+    const clouds = (list: [number, number, number][]) => `<g class="lpday" fill="currentColor" opacity=".09">${list.map((c) => cloud(...c)).join("")}</g>`;
+    const stars = (n: number, top: number, bottom: number) => { let sd = 11; const rn = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); return `<g class="lpnite" fill="currentColor">${Array.from({ length: n }, () => `<rect x="${r1(rn() * W)}" y="${r1(top + rn() * (bottom - top))}" width="4" height="4" rx="1" opacity="${r1(0.25 + rn() * 0.6)}"/>`).join("")}</g>`; };
+    const land = (d: string, o: number) => `<path d="${d}" fill="currentColor" opacity="${o}"/>`;
+    const cover = (d: string) => `<path d="${d}" fill="var(--surface-1)"/>`;
+    out = "";
+    if (which === "7") {
+      // a garden: what takes off comes up out of the ground, the lookouts tend it
+      out += clouds([[180, 90, 1.2], [860, 150, 0.9], [1180, 60, 1.1]]) + stars(40, 10, 330) + sky(1010, 96);
+      out += land("M0 452 Q300 372 640 430 T1440 388 V720 H0Z", 0.07);
+      const front = "M0 532 Q380 486 760 520 T1440 506 V720 H0Z";
+      const stems: [number, number, number, number][] = [[150, 110, 30, -10], [330, 230, 44, 8], [470, 70, 24, 14], [585, 330, 54, -6], [980, 180, 40, 10], [1115, 280, 48, -12], [1290, 120, 32, 6]];
+      for (const [x, h, size, rot] of stems) {
+        const by = 522, bend = rot * 1.6;
+        out += `<path d="M${x} ${by} Q${x + bend} ${by - h / 2} ${x} ${by - h}" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>` +
+          `<path d="M${x + bend / 2} ${by - h * 0.45} q${size * 0.7} ${-size * 0.5} ${size * 0.95} ${-size * 0.1} q${-size * 0.5} ${size * 0.5} ${-size * 0.95} ${size * 0.1}Z" fill="currentColor" opacity=".75"/>` +
+          (h > 100 ? `<path d="M${x + bend / 3} ${by - h * 0.25} q${-size * 0.7} ${-size * 0.5} ${-size * 0.95} ${-size * 0.1} q${size * 0.5} ${size * 0.5} ${size * 0.95} ${size * 0.1}Z" fill="currentColor" opacity=".75"/>` : "") + sq(x, by - h - size / 2 + 4, size, rot);
+      }
+      out += cover(front) + land(front, 0.16);
+      out += `<ellipse cx="830" cy="548" rx="70" ry="16" fill="currentColor" opacity=".55"/>`;
+      out += place(650, 528, 2.0, false, sit(cream, { tilt: -7, x: 1.2 })) + place(722, 526, 2.5, false, point(brown, { tilt: -4, x: 1.6 })) + place(852, 532, 3.0, true, stand(orange, { tilt: 3, x: 1.4 }));
+    } else if (which === "8") {
+      // balloons: what takes off leaves the ground, the lookouts hold the last rope
+      out += clouds([[120, 210, 1.3], [520, 70, 1.0], [1150, 250, 1.2]]) + stars(40, 10, 360) + sky(1080, 300);
+      const balloon = (x: number, y: number, size: number, rot: number) => { const b = size * 0.24; return `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M${-size * 0.34} ${size * 0.5}L${-b / 2} ${size * 0.92}M${size * 0.34} ${size * 0.5}L${b / 2} ${size * 0.92}" stroke="currentColor" stroke-width="1.6"/>${sq(0, 0, size, 0)}<rect x="${-size * 0.5}" y="${-size * 0.08}" width="${size}" height="${size * 0.16}" fill="#1a0d00" opacity=".16"/><rect x="${-b / 2}" y="${size * 0.92}" width="${b}" height="${b * 0.8}" rx="2" fill="currentColor"/></g>`; };
+      out += balloon(360, 150, 132, -5) + balloon(610, 320, 62, 4) + balloon(905, 96, 96, 6) + balloon(1220, 150, 54, -4) + balloon(150, 330, 44, 5) + balloon(1060, 420, 34, -3);
+      out += land("M0 500 Q260 430 560 476 T1440 440 V720 H0Z", 0.07);
+      const hill = "M0 600 Q360 560 560 520 Q720 486 900 524 Q1160 580 1440 560 V720 H0Z";
+      out += `<path d="M770 430 L778 318" stroke="currentColor" stroke-width="1.8"/>` + `<g transform="translate(0 0)">${balloon(782, 250, 108, 3)}</g>`;
+      out += cover(hill) + land(hill, 0.16);
+      out += place(612, 520, 2.0, false, sit(cream, { tilt: -7, x: 1.2 })) + place(690, 508, 2.5, false, point(brown, { tilt: -4, x: 1.6 })) + place(800, 510, 3.0, true, stand(orange, { tilt: 3, x: 1.4 }));
+    } else {
+      // stargazing: the lookouts on a ridge with a telescope, what takes off is a constellation climbing the sky
+      out += clouds([[160, 300, 1.2], [1180, 330, 1.0]]) + stars(70, 10, 400) + sky(420, 120);
+      const pts: [number, number, number][] = [[560, 300, 20], [690, 250, 26], [800, 270, 22], [930, 170, 32], [1060, 120, 26], [1160, 44, 38]];
+      out += `<path d="M${pts.map((p) => `${p[0]} ${p[1]}`).join("L")}" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="2 7" stroke-linecap="round"/>` + pts.map((p, i) => sq(p[0], p[1], p[2], [8, -10, 14, -6, 10, -12][i])).join("");
+      out += land("M0 470 Q200 420 420 452 T900 430 T1440 410 V720 H0Z", 0.07);
+      const ridge = "M0 720 V590 Q250 560 470 500 Q640 452 800 486 Q1100 550 1440 520 V720Z";
+      out += cover(ridge) + land(ridge, 0.9);
+      out += `<g stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M560 478L540 400M560 478L590 400M562 400L566 474"/></g><g transform="translate(566 396) rotate(-38)"><rect x="-58" y="-13" width="130" height="26" rx="6" fill="currentColor"/><rect x="66" y="-17" width="30" height="34" rx="6" fill="currentColor"/><rect x="-78" y="-8" width="24" height="16" rx="4" fill="currentColor"/><rect x="10" y="-13" width="10" height="26" fill="var(--surface-1)" opacity=".5"/></g>`;
+      out += place(404, 506, 2.5, false, point(brown, { tilt: -4, x: 1.6 })) + place(626, 476, 2.0, false, sit(cream, { tilt: -7, x: 1.2 })) + place(700, 474, 3.0, true, stand(orange, { tilt: 3, x: 1.4 }));
+    }
+  }
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice" role="img" aria-label="Draft"><g transform="translate(0 ${+which > 3 ? -56 : 0})">${out}</g></svg>`;
 }
 

@@ -7,7 +7,7 @@ import type { AdminHome, AdminPro, AdminUserPage, DayOver, Feature, Me, ProPage,
 import { offerFor, openOffer, soldNow, sweepPro, withDays } from "../src/pro";
 import { byLeft, creditsAt } from "../web/lib/uses";
 import { pricingFiles } from "../src/pricing";
-import { site } from "./help/site";
+import { noTrial, site } from "./help/site";
 
 const frames = pricingFiles(await Bun.file("web/blog/index.html").text(), await Bun.file("web/landing/index.html").text());
 const DAY = 86400_000, HOOK = "whsec_test", OPEN: ProSale = { ...PRO.first, on: true, sub: { ...PRO.first.sub, on: true }, pack: { ...PRO.first.pack, on: true } };
@@ -17,9 +17,9 @@ const sign = async (body: string) => {
 };
 interface Session { id: string; url: string; client_reference_id: string; status: string; payment_status: string; amount_total: number; currency: string; payment_intent: string | null }
 
-/** Credits are sold both ways, the limits hold, and Mei has a free account with one read of Today a day. */
+/** Credits are sold both ways, the limits hold, and Mei has no Pro and no trial, with one read of Today a day. */
 async function open(sale: ProSale = OPEN) {
-  const s = site({ LOGIN: "on", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: HOOK }), sessions: Session[] = [], forms: Record<string, string>[] = [], others = globalThis.fetch, assets = s.env.ASSETS.fetch.bind(s.env.ASSETS);
+  const s = noTrial(site({ LOGIN: "on", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: HOOK })), sessions: Session[] = [], forms: Record<string, string>[] = [], others = globalThis.fetch, assets = s.env.ASSETS.fetch.bind(s.env.ASSETS);
   s.env.ASSETS = { fetch: async (r: Request) => { const f = frames[new URL(r.url).pathname.replace("/pricing/", "")]; return f ? new Response(f) : assets(r); } } as unknown as Fetcher;
   globalThis.fetch = (async (i: RequestInfo | URL, init?: RequestInit) => {
     const url = String(i instanceof Request ? i.url : i);
@@ -35,7 +35,7 @@ async function open(sale: ProSale = OPEN) {
   await boss.byCode("boss@x.test");
   await mei.byCode("mei@x.test");
   expect((await boss.ask("/api/admin/pro-sale", { body: sale })).status).toBe(200);
-  expect((await boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, today: { visitor: 0, member: 1, pro: 2 } } } })).status).toBe(200);
+  expect((await boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, today: { visitor: 1, member: 1, pro: 2 } } } })).status).toBe(200);
   const hook = async (type: string, object: object) => { const body = { id: "evt", type, data: { object } }; return s.browser().ask("/api/stripe", { body, headers: { "Stripe-Signature": await sign(JSON.stringify(body)) } }); };
   const buy = (credits: unknown, pay = "usd") => mei.ask("/api/account/pro-credits", { body: { credits, pay, lang: "en" } });
   const pay = (x: Session) => Object.assign(x, { status: "complete", payment_status: "paid", payment_intent: `pi_${x.id}` });
@@ -217,11 +217,11 @@ describe("spending them", () => {
     mine: "/api/mine", listing: "/api/listing", names: "/api/name", search: "/api/items?q=tab", lists: "/api/board?kind=new", publisher: "/api/dev?name=x", sites: "/api/sites", here: "/api/sites/here?s=x.com", beside: `/api/item/here?id=${"a".repeat(32)}`, ports: "/api/ports", signals: "/api/signals", reports: "/api/week",
     record: "/data/record.json", replay: "/api/replay", following: "/api/follow", feed: "/feed.xml", download: "/data/export/terms.csv", mcp: "/mcp",
   };
-  test("with the day's uses and the credits used up every feature stops, on the site, with a token and in an AI app, with a free account and with Pro", async () => {
+  test("with the day's uses and the credits used up every feature stops, on the site, with a token and in an AI app, without Pro and with it", async () => {
     // the scheduled mail is nothing anybody asks for
     expect(FEATURES.filter((f) => !AT[f])).toEqual(["weekly"]);
     const costs = Object.fromEntries(FEATURES.map((f) => [f, 5])) as ProSale["pack"]["costs"], o = await open({ ...OPEN, pack: { ...OPEN.pack, costs } }), day = new Date().toISOString().slice(0, 10);
-    expect((await o.boss.ask("/api/admin/limits", { body: { on: true, off: [], features: Object.fromEntries(FEATURES.map((f) => [f, { visitor: 0, member: 1, pro: 2 }])) } })).status).toBe(200);
+    expect((await o.boss.ask("/api/admin/limits", { body: { on: true, off: [], features: Object.fromEntries(FEATURES.map((f) => [f, { visitor: 1, member: 1, pro: 2 }])) } })).status).toBe(200);
     const { token } = await o.mei.json<{ token: string }>("/api/account/token", { body: { name: "t" } }), Authorization = `Bearer ${token}`, app = o.s.browser();
     const call = (name: string) => ({ body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: { term: "tab" } } } });
     /** "stopped", or what came instead. */
@@ -272,13 +272,13 @@ describe("spending them", () => {
     // nobody else has the switch
     expect((await o.mei.ask("/api/account/held", { body: { on: true } })).status).toBe(404);
     expect((await o.boss.ask("/api/account/held", { body: { on: true } })).status).toBe(200);
-    // the day starts again: one use of a free account, two credits, the end
+    // the day starts again: one use without Pro, two credits, the end
     expect([await read(), await read(), await read(), await read(), await mine()]).toEqual([200, 200, 200, 429, [false, 0, true, true]]);
     // the same with a token and in an AI app
     expect((await o.s.browser().ask("/api/today", { headers: { Authorization } })).status).toBe(429);
     o.s.rows("INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, date('now'), 'mcp', 5)", id);
-    const { result } = await o.s.browser().json<{ result: { isError?: boolean } }>("/mcp", { headers: { Authorization }, body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_days", arguments: {} } } });
-    expect(result.isError).toBe(true);
+    const app = await o.s.browser().ask("/mcp", { headers: { Authorization }, body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_days", arguments: {} } } });
+    expect(await app.text()).toContain("This takes Pro.");
     // the admin pages stay open, the other account keeps its own count, and the day can start again
     expect([(await o.boss.ask("/api/admin/pro")).status, (await o.read()).status]).toEqual([200, 200]);
     expect((await o.boss.ask("/api/account/held-day", { body: {} })).status).toBe(200);
@@ -338,7 +338,7 @@ describe("the money back and the end", () => {
     expect((await o.refund(z)).status).toBe(409);
   });
   test("the most of a day holds with credits too: it takes none, offers none and says why", async () => {
-    const o = await open(), limits = (caps: object) => o.boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, download: { visitor: 0, member: 1, pro: 2 } }, caps: { ...LIMITS.caps, ...caps } } });
+    const o = await open(), limits = (caps: object) => o.boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, download: { visitor: 1, member: 1, pro: 2 } }, caps: { ...LIMITS.caps, ...caps } } });
     expect((await limits({ download: 3 })).status).toBe(200);
     await o.bought();
     const file = async () => (await o.mei.ask("/data/export/terms.csv")).status, got = [];
@@ -350,7 +350,7 @@ describe("the money back and the end", () => {
   });
   test("a page over the most of a day answers with that number", async () => {
     const o = await open();
-    await o.boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, check: { visitor: 0, member: 1, pro: 2 } }, caps: { ...LIMITS.caps, check: 2 } } });
+    await o.boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, check: { visitor: 1, member: 1, pro: 2 } }, caps: { ...LIMITS.caps, check: 2 } } });
     await o.bought();
     o.s.rows("INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, ?, 'check', 2)", o.id, new Date().toISOString().slice(0, 10));
     const r = await o.mei.ask("/api/check?term=tab");

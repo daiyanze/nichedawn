@@ -55,7 +55,7 @@ const One = ({ x, alike, onDrop }: { x: MineItem; alike: () => AlikePage | null;
       </div>
       <div class="winsays">
         {f ? <Standing f={f} /> : x.over
-          ? <p class="meta">Past what a free account holds, so nothing is read for it</p>
+          ? <p class="meta">Past what the list holds, so nothing is read for it</p>
           : <p class="meta">The scan has not read it yet. That takes about a day after the launch</p>}
         <p class="acts">
           <a class="btn" href={`/mine/check?id=${x.id}${x.term ? `&term=${q(x.term)}` : ""}`}>Check the listing</a>
@@ -75,7 +75,7 @@ const One = ({ x, alike, onDrop }: { x: MineItem; alike: () => AlikePage | null;
 
 export default async function minePage(ctx: PageCtx) {
   title("My extensions");
-  const { user, login, selling } = me.peek();
+  const { user, login } = me.peek();
   if (!user) return show(login === "off" ? <div class="rqcard"><h1>My extensions</h1><p>This is not open yet</p></div> : <div class="spologin"><LoginForm heading="Log in to keep your extensions here" lede="See every day how they do beside others launched at the same time" /></div>);
   const read = () => ask<MinePage>("/api/mine");
   const page = signal(await read()), add = ctx.query.get("add") ?? "";
@@ -96,7 +96,7 @@ export default async function minePage(ctx: PageCtx) {
     </form>
   );
   const Full = () => (
-    <p class="meta">{`Your list holds ${page.value.most}`}{page.value.most < page.value.pro && selling && <><br /><span>{`With Pro it holds ${page.value.pro}`}</span> <a href="/pricing">See Pro</a></>}</p>
+    <p class="meta">{`Your list holds ${page.value.most}`}</p>
   );
   show(
     <div class="phead">

@@ -272,9 +272,9 @@ export async function sendWeekly(env: WeeklyEnv, read: Read, now = Date.now(), p
     const oldest = addDays(day, -FOLLOW_DAYS - 9), w: Period = { from: p.week < oldest ? oldest : p.week, to: addDays(day, -1) };
     try {
       const person: Person = { id: p.id, name: "", email: p.email };
-      const [pro, { trial: free, past }] = await Promise.all([proUntil(db, p.id, now), trialOf(env, p.id, now)]), { member, pro: most } = holdsOf(rules);
+      const [pro, { trial: free, past }] = await Promise.all([proUntil(db, p.id, now), trialOf(env, p.id, now)]);
       if (limitOf(rules, FEATURE, { person, via: "session", pro, trial: free, past, cookies: [] }) === 0) continue;
-      const list = await listOf(db, p.id), news = newsOf(list, idx, await followed(env.DB, list.i, now), w, like(p.id, pro || free ? most : member));
+      const list = await listOf(db, p.id), news = newsOf(list, idx, await followed(env.DB, list.i, now), w, like(p.id, holdsOf(rules).pro));
       if (!some(news)) continue;
       const m = weeklyMail(p.lang ?? "en", w, news, sender, await offLinks(env.AUTH_SECRET, p.id, FEATURE), tokyoDay(p.at));
       const r: Sent = trial ? { error: await sendMail(env.EMAIL!, [p.email], m) } : await resend(env.RESEND_KEY!, p.email, m, (await hmac(env.AUTH_SECRET, `weekly:${day}:${p.id}`)).slice(0, 40), post);

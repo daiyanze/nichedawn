@@ -10,7 +10,7 @@ import type { AdminLimits, AdminUserPage, Caps, DayOver, Limits, Rules } from ".
 import { capOf, limitOf, liveSpent, readRules } from "../src/rules";
 import { STORES_SCHEMA } from "../src/stores";
 import type { Item } from "../src/types";
-import { site } from "./help/site";
+import { noTrial, site } from "./help/site";
 
 const N = 300, id = (i: number) => [...String(i).padStart(32, "0")].map((c) => "abcdefghij"[Number(c)]).join("");
 function scanDb(): Db {
@@ -33,7 +33,7 @@ const rules = (c?: Caps, on = true): Rules => ({ on, features: Object.fromEntrie
 const ip = (a: string) => ({ headers: { "CF-Connecting-IP": a } });
 
 async function start(c: Partial<Caps>, on = true) {
-  const s = site({ LOGIN: "try", DB: scanDb() }), boss = s.browser(), ann = s.browser(), bob = s.browser();
+  const s = noTrial(site({ LOGIN: "try", DB: scanDb() })), boss = s.browser(), ann = s.browser(), bob = s.browser();
   await boss.byCode("boss@x.test");
   await ann.byCode("ann@x.test");
   await bob.byCode("bob@x.test");
@@ -46,7 +46,7 @@ const all = (page: number) => `/api/board?kind=all&page=${page}`;
 
 describe("rows a day", () => {
   test("every way to the lists and pages counts together; the answer that crosses the line still goes", async () => {
-    const { s, ann, boss, mcp } = await start({ rows: { visitor: 10, member: 120, pro: 200 }, network: 1000 });
+    const { s, ann, boss, mcp } = await start({ rows: { visitor: 120, pro: 200 }, network: 1000 });
     const first = await ann.ask(all(0));
     expect([first.status, first.headers.get("X-Rows"), ((await first.json()) as { rows: unknown[] }).rows.length]).toEqual([200, null, 25]);
     expect((await ann.ask(`/api/follow?i=${Array.from({ length: 50 }, (_, i) => id(i)).join(",")}`)).status).toBe(200);
@@ -61,28 +61,28 @@ describe("rows a day", () => {
     for (let i = 0; i < 5; i++) expect((await boss.ask(all(i))).status).toBe(200);
     await s.settle();
     const who = s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'ann@x.test'")[0].id, p = await boss.json<AdminUserPage>(`/api/admin/user?id=${who}`);
-    expect(p.rows).toEqual({ today: 125, limit: 120, month: 125, monthLimit: 5000 });
+    expect(p.rows).toEqual({ today: 125, limit: 120, month: 125, monthLimit: 15_000 });
     // set back to 0 by an administrator, it goes on
     await boss.ask("/api/admin/user-uses", { body: { id: who, feature: "all", n: 0 } });
     expect((await ann.ask(all(1))).status).toBe(200);
   });
   test("an answer kept for others counts for whoever gets it, and many at once pass by one answer each at most", async () => {
-    const { ann, bob } = await start({ rows: { visitor: 10, member: 50, pro: 200 }, network: 1000 });
+    const { ann, bob } = await start({ rows: { visitor: 50, pro: 200 }, network: 1000 });
     await ann.ask(all(0));
     const got = await Promise.all(Array.from({ length: 8 }, () => bob.ask(all(0))));
     expect(got.filter((r) => r.status === 200)).toHaveLength(2);
   });
-  test("free accounts behind one connection share a number; an AI app's own server is no such connection", async () => {
-    const { ann, bob, mcp } = await start({ rows: { visitor: 10, member: 50, pro: 200 }, network: 50 });
+  test("accounts without Pro behind one connection share a number; an AI app's own server is no such connection", async () => {
+    const { ann, bob, mcp } = await start({ rows: { visitor: 50, pro: 200 }, network: 50 });
     for (const i of [0, 1]) expect((await ann.ask(all(i), ip("9.9.9.9"))).status).toBe(200);
     expect((await bob.ask(all(2), ip("9.9.9.9"))).status).toBe(429);
     expect((await mcp(bob, "find_extension", { query: "word9" })).isError).toBeUndefined();
     expect((await bob.ask(all(3), ip("8.8.8.8"))).status).toBe(200);
   });
-  test("credits go on past a free account's rows, to those of Pro, and come back for a page that does not go out", async () => {
-    const { s, ann, boss } = await start({ rows: { visitor: 10, member: 30, pro: 100 }, network: 1000 });
-    const r = rules(caps({ rows: { visitor: 10, member: 30, pro: 100 }, network: 1000 }));
-    r.features.lists = { visitor: 1, member: 3, pro: 3 };
+  test("credits go on past the rows of a day without Pro, to those of Pro, and come back for a page that does not go out", async () => {
+    const { s, ann, boss } = await start({ rows: { visitor: 30, pro: 100 }, network: 1000 });
+    const r = rules(caps({ rows: { visitor: 30, pro: 100 }, network: 1000 }));
+    r.features.lists = { visitor: 3, member: 3, pro: 3 };
     expect((await boss.ask("/api/admin/limits", { body: r })).status).toBe(200);
     s.rows("INSERT INTO credit_orders (id, user_id, at, credits, price, currency, state, paid, ends) SELECT 'a', id, 0, 9, 500, 'usd', 'paid', 1, 9999999999999 FROM user WHERE email = 'ann@x.test'");
     const spent = async () => { await s.settle(); return s.rows("SELECT 1 FROM credit_spends").length; };
@@ -90,7 +90,7 @@ describe("rows a day", () => {
     expect([(await ann.ask(all(1))).status, await spent()]).toEqual([200, 0]); // 50 of 30
     expect([(await ann.ask(all(2))).status, await spent()]).toEqual([200, 0]); // past the rows, but still one of the day's three
     expect([(await ann.ask(all(3))).status, await spent()]).toEqual([200, 1]); // 100 of Pro's 100
-    // what is no list ends where a free account does
+    // what is no list ends where a day without Pro does
     expect([(await ann.ask("/api/items?q=word7")).status, await spent()]).toEqual([429, 1]);
     const over = await ann.ask(all(4)), b = (await over.json()) as DayOver;
     expect([over.status, b.rows, b.limit, b.credits, await spent()]).toEqual([429, true, 100, undefined, 1]);
@@ -101,11 +101,11 @@ describe("rows a day", () => {
     expect((await ann.ask(all(5))).status).toBe(429);
   });
   test("nobody is stopped while uses are only counted", async () => {
-    const { ann } = await start({ rows: { visitor: 1, member: 1, pro: 1 }, network: 1 }, false);
+    const { ann } = await start({ rows: { visitor: 1, pro: 1 }, network: 1 }, false);
     for (let i = 0; i < 4; i++) expect((await ann.ask(all(i))).status).toBe(200);
   });
   test("the public summary: what search engines may list is never counted, the small ones are", async () => {
-    const { out } = await start({ rows: { visitor: 3, member: 100, pro: 200 } });
+    const { out } = await start({ rows: { visitor: 3, pro: 200 } });
     const has = async (i: number) => (await (await out.ask(`/app/item?id=${id(i)}`, ip("7.7.7.7"))).text()).includes(`Word${i}`);
     const shell = await (await out.ask(`/app/item?id=${id(10)}`, ip("7.7.7.7"))).status;
     expect(shell).toBe(200);
@@ -115,13 +115,13 @@ describe("rows a day", () => {
     expect(await spent()).toBe(429);
   });
   test("a script that takes a day's share every day is stopped by the 30 days, also through MCP, until enough of them have passed", async () => {
-    const { s, ann, mcp } = await start({ rows: { visitor: 10, member: 120, pro: 200 }, month: { member: 300, pro: 900 }, network: 1000 });
+    const { s, ann, mcp } = await start({ rows: { visitor: 120, pro: 200 }, month: { pro: 300 }, network: 1000 });
     const who = s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'ann@x.test'")[0].id, DAY = 86400_000, day = (ago: number) => new Date(Date.now() - ago * DAY).toISOString().slice(0, 10);
     // 31 days ago no longer counts
     for (const [ago, n] of [[31, 5000], [29, 40], [20, 120], [1, 120]]) s.rows("INSERT INTO feature_uses (user_id, day, feature, n) VALUES (?, ?, 'rows', ?)", who, day(ago), n as never);
     expect((await ann.ask(all(0))).status).toBe(200); // 280 of 300, then 330
     const r = await ann.ask(all(1)), b = (await r.json()) as DayOver;
-    expect([r.status, b.cap, b.rows, b.month, b.limit, b.pro]).toEqual([429, true, true, true, 300, { limit: 900 }]);
+    expect([r.status, b.cap, b.rows, b.month, b.limit, b.pro]).toEqual([429, true, true, true, 300, null]);
     // the 40 of 29 days ago leave tomorrow, and 290 are fewer than 300
     expect(new Date(b.resets).toISOString().slice(0, 10)).toBe(day(-1));
     expect((await mcp(ann, "find_extension", { query: "word9" })).content[0].text).toContain("300 extensions in 30 days");
@@ -171,7 +171,7 @@ test("the settings: kept when a page sends none, and what cannot be is refused",
   await boss.ask("/api/admin/limits", { body: rules() });
   const p = await boss.json<AdminLimits>("/api/admin/limits");
   expect([p.caps.live, p.rules.caps?.live]).toEqual([77, 77]);
-  for (const c of [{ live: 0 }, { check: 1.5 }, { rows: { visitor: 1, member: 9, pro: 5 } }, { rows: { visitor: 9, member: 5, pro: 9 } }, { month: { member: 9, pro: 99_000 } }, { month: { member: 9000, pro: 8000 } }, { network: 1 }]) expect(typeof readRules(rules(caps(c)))).toBe("string");
+  for (const c of [{ live: 0 }, { check: 1.5 }, { rows: { visitor: 9, pro: 5 } }, { month: { pro: 1000 } }, { terms: { visitor: 9, pro: 5, network: 99 } }, { network: 1 }]) expect(typeof readRules(rules(caps(c)))).toBe("string");
 });
 
 test("login codes for everybody stop at the number that is set, also while uses are only counted", async () => {

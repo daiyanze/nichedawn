@@ -45,11 +45,11 @@ describe("before anything is in force", () => {
 
 describe("in force", () => {
   test("a day's uses: counted by connection without a login and by person with one, and told what comes next", async () => {
-    const { s, out, ann, boss } = await start(open({ today: [2, 3] }));
+    const { s, out, ann, boss } = await start(open({ today: [2, 2, 3] }));
     const read = (who: typeof out, a: string) => who.ask("/api/today", ip(a));
     expect([await status(read(out, "1.1.1.1")), await status(read(out, "1.1.1.1"))]).toEqual([200, 200]);
     const r = await read(s.browser(), "1.1.1.1"), b = (await r.json()) as DayOver;
-    expect([r.status, b.feature, b.limit, b.member]).toEqual([429, "today", 2, { limit: 3 }]);
+    expect([r.status, b.feature, b.limit, b.member]).toEqual([429, "today", 2, { limit: 3, days: 7 }]);
     expect(b.resets).toBe(nextDay(Date.now()));
     expect(Number(r.headers.get("Retry-After"))).toBeGreaterThan(0);
     expect(await status(read(out, "2.2.2.2"))).toBe(200);
@@ -69,11 +69,11 @@ describe("in force", () => {
     for (let i = 0; i < 3; i++) { expect(await status(out.ask("/api/items?q=x"))).toBe(503); await s.settle(); }
   });
   test("closed without a login: a login or a token opens it; closed to all: neither does", async () => {
-    const { s, out, ann } = await start(open({ feed: [0, null], today: [0, 0] }));
+    const { s, out, ann } = await start(open({ feed: [0, null], today: [0, 0, 0] }));
     const { token } = await ann.json<{ token: string }>("/api/account/token", { body: { name: "t" } });
     const by = { headers: { Authorization: `Bearer ${token}` } };
     expect([await status(out.ask("/feed.xml")), await status(ann.ask("/feed.xml")), await status(s.browser().ask("/feed.xml", by))]).toEqual([401, 200, 200]);
-    expect([await status(out.ask("/api/today")), await status(ann.ask("/api/today")), await status(s.browser().ask("/api/today", by))]).toEqual([401, 403, 403]);
+    expect([await status(out.ask("/api/today")), await status(ann.ask("/api/today")), await status(s.browser().ask("/api/today", by))]).toEqual([403, 403, 403]);
     expect((await out.json<Me>("/api/me")).closed).toEqual(["today", "feed"]);
     expect((await ann.json<Me>("/api/me")).closed).toEqual(["today"]);
     expect(await status(out.ask("/app/"))).toBe(200);
@@ -112,9 +112,9 @@ describe("the settings", () => {
     expect(readRules(null)).toContain("not complete");
     expect(readRules({ on: true, features: {} })).toContain("whole number");
     for (const n of [-1, 1.5, "3", LIMITS.most + 1]) expect(readRules(open({ check: [n as number, null] }))).toContain("whole number");
-    expect(readRules(open({ check: [5, 4] }))).toContain("cannot get less");
-    expect(readRules(open({ check: [null, 4] }))).toContain("cannot get less");
-    expect(readRules(open({ check: [1, 5, 4] }))).toContain("Pro cannot get less");
+    expect(readRules(open({ check: [5, 4] }))).toContain("Money back cannot end before");
+    expect(readRules(open({ check: [null, 4] }))).toContain("Money back cannot end before");
+    expect(readRules(open({ check: [1, 5, 4] }))).toContain("cannot go past what Pro");
     expect(readRules(open({ check: [0, 0] }))).toEqual(open({ check: [0, 0] }));
     expect(readRules({ on: false, features: LIMITS.first })).toEqual({ on: false, features: LIMITS.first });
   });
@@ -171,7 +171,7 @@ describe("the settings", () => {
 });
 
 test("the page of a person: today and two weeks of every feature, next to what they may; saved numbers show before they are in force", async () => {
-  const { s, boss, ann, save } = await start(open({ feed: [1, 3], record: [0, 0] }, false));
+  const { s, boss, ann, save } = await start(open({ feed: [1, 1, 3], record: [0, 0, 0] }, false));
   await ann.ask("/feed.xml");
   await ann.ask("/feed.xml");
   await s.settle();
@@ -181,14 +181,14 @@ test("the page of a person: today and two weeks of every feature, next to what t
   expect(p.features).toHaveLength(FEATURES.length);
   expect(p.features.slice(0, 2)).toEqual([{ id: "feed", n: 2, today: 2, limit: 3 }, { id: "mcp", n: 9, today: 0, limit: null }]);
   expect([p.inForce, of("record")!.limit, p.resets > Date.now()]).toEqual([false, 0, true]);
-  await save(open({ feed: [1, 3] }));
+  await save(open({ feed: [1, 1, 3] }));
   expect((await page()).inForce).toBe(true);
   expect((await page("boss@x.test")).features.every((f) => f.limit === null)).toBe(true);
 });
 
 describe("what is left today", () => {
-  test("each person reads their own counts next to what a login gives; an administrator is told so", async () => {
-    const { ann, boss, out } = await start(open({ today: [0, 3], check: [0, 0] }));
+  test("each person reads their own counts next to what they may; an administrator reads what Pro gives", async () => {
+    const { ann, boss, out } = await start(open({ today: [0, 1, 3], check: [0, 0, 0] }));
     for (let i = 0; i < 4; i++) await ann.ask("/api/today");
     const u = await ann.json<UsesToday>("/api/account/uses"), of = (f: Feature) => u.features.find((x) => x.id === f);
     expect([u.inForce, u.admin, u.resets, u.features.length]).toEqual([true, false, nextDay(Date.now()), FEATURES.length]);
@@ -204,20 +204,20 @@ describe("what is left today", () => {
     expect([leftAt("/term", u), leftAt("/items", { ...u, inForce: false }), leftAt("/items", { ...u, admin: true })]).toEqual([[], [], []]);
   });
   test("a file opened from a link once the downloads are used up leads to the page of the files", async () => {
-    const { ann } = await start(open({ download: [0, 1] })), file = (mode: string) => ann.ask("/data/export/terms.csv", { headers: { "Sec-Fetch-Mode": mode } });
+    const { ann } = await start(open({ download: [0, 0, 1] })), file = (mode: string) => ann.ask("/data/export/terms.csv", { headers: { "Sec-Fetch-Mode": mode } });
     await file("navigate");
     const r = await file("navigate");
     expect([r.status, r.headers.get("Location")]).toEqual([303, "/app/export?over=1"]);
   });
   test("a count set back lets a person who was stopped go on, up to the same limit", async () => {
-    const { s, ann, boss } = await start(open({ today: [0, 2] })), id = s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'ann@x.test'")[0].id;
+    const { s, ann, boss } = await start(open({ today: [0, 0, 2] })), id = s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'ann@x.test'")[0].id;
     const read = () => status(ann.ask("/api/today"));
     expect([await read(), await read(), await read()]).toEqual([200, 200, 429]);
     await boss.ask("/api/admin/user-uses", { body: { id, feature: "today", n: 1 } });
     expect([await read(), await read()]).toEqual([200, 429]);
   });
   test("looking at it is no use of anything, and it says while nobody is stopped", async () => {
-    const { ann } = await start(open({ today: [1, 1] }, false));
+    const { ann } = await start(open({ today: [1, 1, 1] }, false));
     for (let i = 0; i < 3; i++) await ann.ask("/api/today");
     for (let i = 0; i < 2; i++) await ann.json("/api/account/uses");
     const u = await ann.json<UsesToday>("/api/account/uses");

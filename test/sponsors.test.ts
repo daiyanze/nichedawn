@@ -138,6 +138,7 @@ describe("who sees none", () => {
     const { s, boss, mia, up, act, admin } = await open(), nobody = s.browser(), now = Date.now();
     await up();
     const { id } = s.raw.query("SELECT id FROM user WHERE email = 'mia@listinglab.example'").get() as { id: string };
+    s.rows("UPDATE user SET trial_from = NULL, trial = NULL WHERE id = ?", id);
     const plans = async (...hides: string[]) => { expect((await act("plans", { hides })).status).toBe(200); return seen(mia); };
     const order = (n: string, plan: string, days: number, paid = now) => s.rows("INSERT INTO pro_orders (id, user_id, at, plan, days, price, currency, state, paid, started) VALUES (?, ?, ?, ?, ?, 100, 'cny', 'paid', ?, ?)", n, id, String(paid), plan, String(days), String(paid), String(paid));
     expect((await admin()).prices.hides).toEqual(["day", "month", "year"]);
@@ -158,12 +159,12 @@ describe("who sees none", () => {
   });
   test("the prices say what each plan does, and nothing while sponsors are closed", () => {
     const offer = { once: { ...PRO.first, open: true }, sub: null, pack: PRO.first.pack }, rules = { on: true, features: LIMITS.first };
-    const page = (hides: SponsorPlan[] | null, days: number | null = 7, pay = false) => pricingPage("<!--pricing-->", "en", offer, rules, null, { days, pay }, hides);
-    const land = (hides: SponsorPlan[] | null) => landingPrices("<!--pricing-->", "zh", offer, rules, { days: 7, pay: true }, hides);
+    const page = (hides: SponsorPlan[] | null, days: number | null = 7) => pricingPage("<!--pricing-->", "en", offer, rules, null, { days }, hides);
+    const land = (hides: SponsorPlan[] | null) => landingPrices("<!--pricing-->", "zh", offer, rules, { days: 7 }, hides);
     const cells = (t: string) => [...t.matchAll(/<li><span>(?:Sponsors on the site|网站上的赞助)<\/span><b>([^<]*)/g)].map((m) => m[1]);
-    for (const t of [page(null), page(null, 7, true), page([]), land(null)]) expect(t).not.toMatch(/[Ss]ponsor|赞助|ADS/);
+    for (const t of [page(null), page([]), land(null)]) expect(t).not.toMatch(/[Ss]ponsor|赞助|ADS/);
     expect(cells(page(["day", "month", "year"]))).toEqual(["Shown", "Hidden", "Hidden"]);
-    expect(page(["day", "month", "year"])).toContain("<tr><td>Sponsors on the site</td><td>Shown</td><td>Hidden</td></tr>");
+    expect(page(["day", "month", "year"])).toContain("<tr><td>Sponsors on the site</td><td>Shown</td><td>–</td><td>Hidden</td></tr>");
     expect(page(["day", "month", "year"])).toContain("Sponsors stay on the site.");
     expect(page(["year"])).toContain("<td>Hidden with Pro for 1 year</td>");
     expect(page(["trial"])).toContain("Sponsors are hidden during it.");

@@ -29,7 +29,7 @@ export function HeldSwitch() {
       <button type="button" aria-pressed={() => String(!me.value.user?.held)} disabled={() => go.busy.value} onClick={() => set(false)}>Off</button>
       <button type="button" aria-pressed={() => String(!!me.value.user?.held)} disabled={() => go.busy.value} onClick={() => set(true)}>On</button>
     </span></div>
-    <p class="adlimnote">{() => (me.value.user?.held ? "Your account has the limits of a free account, or of Pro while you have it. After them it spends your credits, and without any it is stopped, on the site, over the API and in AI apps. The admin pages stay open" : "Administrators have no limits and spend no credits. Turn this on to try what other people get. It changes only your account, at once, and your uses of today start at 0")}</p>
+    <p class="adlimnote">{() => (me.value.user?.held ? "Your account has the limits of Pro while you have Pro or a free trial, and else only what is open to everybody. After them it spends your credits, and without any it is stopped, on the site, over the API and in AI apps. The admin pages stay open" : "Administrators have no limits and spend no credits. Turn this on to try what other people get. It changes only your account, at once, and your uses of today start at 0")}</p>
     {() => go.error.value && <p class="ferr" role="alert">{go.error.value}</p>}
   </>;
 }

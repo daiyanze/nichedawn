@@ -673,7 +673,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
 
   /**
    * What an answer takes of the rows or the terms of a day; what it gives is why it may not go out. On the lists that page, whoever has the
-   * credits for one more goes on past the end of a free account, to that of Pro. A page that was still one of the day's uses takes none of them: credits go
+   * credits for one more goes on past the end of a day without Pro, to that of Pro. A page that was still one of the day's uses takes none of them: credits go
    * only once those uses are used up (spend).
    */
   const within = async (take: (paid: boolean) => Promise<RowsOver | null>): Promise<{ over: RowsOver; credits: OverCredits | null } | null> => {
@@ -703,7 +703,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
   const answered = await answer(req, url, env, ctx, caller, off, tool, read, terms, spent);
   if (!(answered instanceof Response)) {
     spent?.undo();
-    return withCookies(rowsOver(rules!, feature ?? "terms", caller, answered, now, could), caller?.cookies ?? []);
+    return withCookies(rowsOver(rules!, feature ?? "terms", caller, answered, now, could, await trialSaid(env, rules!.on)), caller?.cookies ?? []);
   }
   let res = answered;
   if (data && givesRows(url.pathname) && res.ok) {
@@ -711,7 +711,7 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     if (cap) {
       spent?.undo();
       if (caller) ctx.waitUntil(countLimited(env, caller, now).catch((e) => console.error("count:", e)));
-      return withCookies(rowsOver(rules!, feature ?? "lists", caller, cap.over, now, cap.credits), caller?.cookies ?? []);
+      return withCookies(rowsOver(rules!, feature ?? "lists", caller, cap.over, now, cap.credits, await trialSaid(env, rules!.on)), caller?.cookies ?? []);
     }
     res = new Response(res.body, res);
     res.headers.delete(ROWS_HEADER);
@@ -823,7 +823,7 @@ async function answer(req: Request, url: URL, env: Env, ctx: ExecutionContext, c
   if (LIST_ANSWERS.has(url.pathname)) return listAnswer(url, env, ctx, terms, caller?.person.role === "admin");
   if (TERM_ANSWERS.has(url.pathname)) return termAnswer(url, env, terms);
   if (url.pathname === "/api/mine") return caller ? Response.json(await minePage(env, caller), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
-  if (url.pathname === "/api/mine/alike") return caller ? Response.json(await alikePage(env, caller, (await mostOf(env, caller, Date.now())).most, (path, fallback) => json(env, url.origin, path, fallback)), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
+  if (url.pathname === "/api/mine/alike") return caller ? Response.json(await alikePage(env, caller, await mostOf(env, Date.now()), (path, fallback) => json(env, url.origin, path, fallback)), { headers: { "Cache-Control": "no-store" } }) : Response.json({ error: "Log in first." }, { status: 401 });
   if (url.pathname === "/api/listing") return listing(req, url, env);
   if (url.pathname === "/api/listing/set") return Response.json((await listSetOf(env)).set, { headers: { "Cache-Control": "no-store" } });
   if (url.pathname === "/api/name") return naming(req, url, env);

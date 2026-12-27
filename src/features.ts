@@ -85,7 +85,7 @@ const ROWS = new Set(["/api/board", "/api/items", "/api/item", "/api/item/here",
 export const givesRows = (path: string) => ROWS.has(path) || isDay(path);
 /** One day of the scan: the page shows all of it. */
 export const isDay = (path: string) => DAY_FILE.exec(path)?.[1] === "day.json";
-/** The features made of lists that page. In these credits go on past a free account's rows and terms of a day too, to those of Pro (index.ts). */
+/** The features made of lists that page. In these credits go on past the rows and terms of a day without Pro too, to those of Pro (index.ts). */
 export const PAGED = new Set<Feature>(["lists", "terms", "publisher", "sites", "ports", "signals"]);
 /** The tools of the MCP server that tell about one term, counted like a term on the site (seen.ts). */
 export const TERM_TOOLS = new Set(["get_term", "get_brief"]);

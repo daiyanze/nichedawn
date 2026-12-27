@@ -106,7 +106,7 @@ export function dawnSvg(): string {
       // the place the orange tile has left
       if (!ring && !i) { slot = `<g class="lpslot" ${at}><rect ${box} fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="5 7"/><g class="lpslotic">${glyph("plus", S * 0.3, "currentColor", 0.6)}</g></g>`; continue; }
       // day comes over the edge from the middle of the picture: tiles are lighter in tone below and to the sides, and a few are dark
-      const dark = roll < 0.17, depth = [1, 0.62, 0.38][ring]!, side = 0.55 + 0.45 * Math.exp(-((x - cx) ** 2) / (2 * 520 ** 2)), fade = Math.max(0, Math.min(1, (H - 20 - y) / 140));
+      const dark = roll < 0.17, depth = [1, 0.62, 0.38][ring]!, side = 0.55 + 0.45 * Math.exp(-((x - cx) ** 2) / (2 * 520 ** 2)), fade = Math.max(0, Math.min(1, (H - 60 - y) / 90));
       const op = r1((dark ? 0.95 : 0.1 + 0.16 * tone) * depth * side * fade * 100) / 100;
       if (op < 0.02) continue;
       // the light drifts: a band of it crosses the world from the left, and about one tile in four keeps a pace of its own
@@ -132,7 +132,7 @@ export function dawnSvg(): string {
     for (let dy = -rad; dy <= rad; dy += 5) for (let dx = -rad; dx <= rad; dx += 5) if (Math.hypot(dx, dy) <= rad && keep(dx, dy)) out += `<rect x="${ox + dx - 2}" y="${oy + dy - 2}" width="4" height="4" rx="1"/>`;
     return out;
   };
-  const lx = cx + 178, ly = 50;
+  const lx = cx + 178, ly = 62;
   const rays = Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5; return `<rect x="-2.4" y="-5" width="4.8" height="10" rx="1.3" transform="translate(${r1(lx + 41 * Math.sin(a))} ${r1(ly - 41 * Math.cos(a))}) rotate(${i * 36})"/>`; }).join("");
   const press = `<circle cx="${lx}" cy="${ly}" r="52" fill="transparent"/>`;
   const sun = `<g class="lpday lpsw" role="button" tabindex="0" aria-label="Switch to the dark theme" fill="#f0a81e">${press}${disc(lx, ly, 25, () => true)}${rays}</g>`;

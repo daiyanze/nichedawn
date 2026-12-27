@@ -330,3 +330,12 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 .lpdusk .lpname{font-size:26px;font-weight:600;fill:currentColor}
 .lpdusk .lpname.ln{display:none;font-size:32px}
 @media (max-width:1000px){.lpdusk .lpname.lw{display:none}.lpdusk .lpname.ln{display:block}}
+/* the first screen holds the whole picture: a shorter headline in smaller type, less room above it, and a picture
+   whose height is what the window has left (it is drawn wide, so a low window only cuts its far sides) */
+.lphero{padding-top:clamp(28px,5vh,64px)}
+.lphero h1{max-width:20em;font-size:clamp(36px,min(5vw,9vh),72px)}
+html[lang="zh-CN"] .lphero h1{font-size:clamp(34px,min(4.8vw,8.6vh),68px)}
+.lplede{margin-top:20px}.lpact{margin-top:28px}
+.lpdusk .lpdawn svg{height:clamp(260px,calc(100svh - 340px),500px)}
+@media (max-width:1000px){.lpdusk .lpdawn svg{height:clamp(240px,calc(100svh - 400px),400px)}}
+@media (max-width:600px){html[lang="zh-CN"] .lphero h1{font-size:7vw;white-space:nowrap}}

@@ -12,11 +12,13 @@ import { site } from "./help/site";
 const DAY = 86400_000, AT = "/api/admin/free";
 const rules = (over: Partial<Rules> = {}): Rules => ({ on: true, off: [], features: Object.fromEntries(FEATURES.map((f) => [f, f === "mine" ? { visitor: 0, member: null, pro: null } : { visitor: 0, member: 1, pro: 3 } as Limits])) as Rules["features"], ...over });
 
-async function start(over: Partial<Rules> = {}, after: "free" | "pay" = "free") {
+async function start(over: Partial<Rules> = {}) {
   const s = site(), boss = s.browser();
   await boss.byCode("boss@x.test");
+  // as on the live site, where the administrator has never had one
+  s.rows("UPDATE user SET trial_from = NULL, trial = NULL");
   expect((await boss.ask("/api/admin/limits", { body: rules(over) })).status).toBe(200);
-  expect((await boss.ask(AT, { body: { on: true, days: 7, after } })).status).toBe(200);
+  expect((await boss.ask(AT, { body: { on: true, days: 7 } })).status).toBe(200);
   const join = async (email: string) => { const b = s.browser(); expect((await b.byCode(email)).status).toBe(200); return b; };
   const user = (email: string) => s.rows<{ id: string; trial_from: number | null; trial: number | null }>("SELECT id, trial_from, trial FROM user WHERE email = ?", email)[0];
   /** The trial ended an hour ago. A Worker remembers its end for some seconds, so the administrator's way is used. */
@@ -26,21 +28,21 @@ async function start(over: Partial<Rules> = {}, after: "free" | "pay" = "free") 
 const uses = async (b: { ask(p: string): Promise<Response> }, n: number) => { const out: number[] = []; for (let i = 0; i < n; i++) out.push((await b.ask(`/data/record.json?${i}`)).status); return out; };
 
 describe("the free trial", () => {
-  test("a new account has the limits of Pro, and those of a free one after it", async () => {
+  test("a new account has the limits of Pro, and what everybody has after it", async () => {
     const { join, user, end } = await start(), before = Date.now(), ann = await join("ann@x.test"), u = user("ann@x.test");
     expect(u.trial! - u.trial_from!).toBe(7 * DAY);
     expect(u.trial_from!).toBeGreaterThanOrEqual(before);
     const me = await ann.json<Me>("/api/me");
     expect([me.user!.pro, me.user!.trial, me.trialDays]).toEqual([null, u.trial, 7]);
     let left = await ann.json<UsesToday>("/api/account/uses");
-    expect([left.pro, left.trial, left.features[0].limit, left.features[0].after]).toEqual([false, u.trial, 3, 1]);
+    expect([left.pro, left.trial, left.features[0].limit]).toEqual([false, u.trial, 3]);
     expect((await ann.json<MinePage>("/api/mine")).most).toBe(MINE.pro);
     expect(await uses(ann, 4)).toEqual([200, 200, 200, 429]);
     await end("ann@x.test");
     left = await ann.json<UsesToday>("/api/account/uses");
-    expect([left.trial, left.features[0].limit, left.features[0].after]).toEqual([null, 1, undefined]);
+    expect([left.trial, left.past, left.features[0].limit]).toEqual([null, true, 0]);
     expect((await ann.json<Me>("/api/me")).user!.trial).toBeNull();
-    expect((await ann.json<MinePage>("/api/mine")).most).toBe(MINE.free);
+    expect((await ann.ask("/api/mine")).status).toBe(429);
   });
 
   test("a personal token has it too, and whoever is in it still sees sponsors", async () => {
@@ -53,8 +55,8 @@ describe("the free trial", () => {
     expect(await ann.json<SponsorsNow>("/api/sponsor")).toEqual(await s.browser().json<SponsorsNow>("/api/sponsor"));
   });
 
-  test("free accounts behind one connection still count together", async () => {
-    const caps = { ...structuredClone(LIMITS.caps), rows: { visitor: 1, member: 2, pro: 50 }, network: 3 };
+  test("accounts nobody pays for behind one connection still count together", async () => {
+    const caps = { ...structuredClone(LIMITS.caps), rows: { visitor: 1, pro: 50 }, network: 3 };
     const { s } = await start({ caps, features: Object.fromEntries(FEATURES.map((f) => [f, { visitor: null, member: null, pro: null }])) as Rules["features"] });
     const { rules: r } = await rulesOf(s.env);
     const req = new Request("https://x.test/", { headers: { "CF-Connecting-IP": "9.9.9.9" } });
@@ -72,22 +74,22 @@ describe("the free trial", () => {
     expect(s.rows("SELECT id FROM user WHERE email = 'ann@gmail.com'")).toEqual([]);
     const again = await join("a.nn@gmail.com");
     expect(user("a.nn@gmail.com")).toMatchObject({ trial_from: had.trial_from, trial: had.trial });
-    expect((await again.json<UsesToday>("/api/account/uses")).features[0].limit).toBe(1);
+    expect((await again.json<UsesToday>("/api/account/uses")).features[0].limit).toBe(0);
     await sweepTrials(s.env.ACCOUNTS!, Date.now() + (TRIAL.keepDays - 1) * DAY);
     expect(s.rows("SELECT 1 FROM trial_left")).toHaveLength(1);
     await sweepTrials(s.env.ACCOUNTS!, Date.now() + (TRIAL.keepDays + 1) * DAY);
     expect(s.rows("SELECT 1 FROM trial_left")).toHaveLength(0);
   });
 
-  test("the administrator turns it off, sets the days, and gives it to accounts from before", async () => {
+  test("the administrator turns it off, sets the days, and gives it to accounts that had none", async () => {
     const { boss, join, user } = await start(), ann = await join("ann@x.test");
-    expect(await boss.json<AdminFree>(AT, { body: { on: false, days: 7, after: "free" } })).toMatchObject({ set: { on: false, days: 7, after: "free" }, running: 1, over: 0, without: 0 });
+    expect(await boss.json<AdminFree>(AT, { body: { on: false, days: 7 } })).toMatchObject({ set: { on: false, days: 7 }, running: 1, over: 0, without: 0 });
     // what was given stays
     expect((await ann.json<UsesToday>("/api/account/uses")).trial).toBe(user("ann@x.test").trial);
     const bob = await join("bob@x.test");
-    expect(user("bob@x.test").trial).toBeNull();
+    expect([user("bob@x.test").trial, (await boss.json<AdminFree>(AT)).without]).toEqual([user("bob@x.test").trial_from, 1]);
     expect((await bob.json<Me>("/api/me")).trialDays).toBeUndefined();
-    for (const days of [0, 1.5, TRIAL.most + 1, "7"]) expect((await boss.ask(AT, { body: { on: true, days, after: "free" } })).status).toBe(400);
+    for (const days of [0, 1.5, TRIAL.most + 1, "7"]) expect((await boss.ask(AT, { body: { on: true, days } })).status).toBe(400);
     expect((await boss.ask(`${AT}-all`, { body: { days: 0 } })).status).toBe(400);
     const was = user("ann@x.test").trial;
     expect(await boss.json<AdminFree>(`${AT}-all`, { body: { days: 14 } })).toMatchObject({ running: 2, without: 0 });
@@ -113,9 +115,9 @@ describe("the free trial", () => {
 
   test("the prices say it while it is given", async () => {
     const offer = { once: { ...PRO.first, open: true }, sub: null, pack: PRO.first.pack }, r = rules();
-    expect(landingPrices("<!--pricing-->", "zh", offer, r, { days: 7, pay: false })).toContain("前 7 天次数和 Pro 一样");
-    expect(landingPrices("<!--pricing-->", "zh", offer, r)).toContain("用来体验");
-    expect(pricingPage("<!--pricing-->", "en", offer, r, null, { days: 7, pay: false })).toContain("Free trial");
+    expect(landingPrices("<!--pricing-->", "zh", offer, r, { days: 7 })).toContain("前 7 天，之后需要 Pro");
+    expect(landingPrices("<!--pricing-->", "zh", offer, r)).not.toContain("试用");
+    expect(pricingPage("<!--pricing-->", "en", offer, r, null, { days: 7 })).toContain("Free trial");
     expect(pricingPage("<!--pricing-->", "en", offer, r)).not.toContain("trial");
   });
 });
@@ -123,12 +125,10 @@ describe("the free trial", () => {
 describe("once the trial is over it takes Pro", () => {
   // as on the live site: without a login the track record is open and there is one instant check
   const OPEN = { record: { visitor: null, member: null, pro: null }, check: { visitor: 1, member: 2, pro: 3 }, today: { visitor: 0, member: null, pro: null }, sites: { visitor: 0, member: 0, pro: 0 } } as Partial<Rules["features"]>;
-  const pay = () => start({ features: { ...rules().features, ...OPEN } }, "pay");
+  const pay = () => start({ features: { ...rules().features, ...OPEN } });
 
   test("an account has what everybody has, says what takes Pro, and keeps the rest", async () => {
     const { s, join, end } = await pay(), ann = await join("ann@x.test");
-    expect((await ann.json<Me>("/api/me")).pay).toBe(true);
-    expect(await ann.json<UsesToday>("/api/account/uses")).toMatchObject({ pay: true });
     const { token } = await ann.json<{ token: string }>("/api/account/token", { body: { name: "x" } });
     expect((await ann.ask("/api/today")).status).toBe(200);
     await end("ann@x.test");
@@ -174,18 +174,29 @@ describe("once the trial is over it takes Pro", () => {
     expect([limitOf(r, "search", c), limitOf(r, "search", { ...c, pro: null }), takesPro(r, "search", c), takesPro(r, "search", { ...c, pro: null })]).toEqual([3, 0, false, true]);
   });
 
-  test("without a trial a new account needs Pro from the start, one from before keeps its uses, and the switch brings them back", async () => {
-    const { s, boss, join, user } = await pay(), old = await join("old@x.test");
+  test("without a trial it takes Pro from the start, for an account that never had any too, and what was saved before is read", async () => {
+    const { s, boss, join, user, end } = await pay(), old = await join("old@x.test");
+    await end("old@x.test");
     s.rows("UPDATE user SET trial_from = NULL, trial = NULL WHERE email = 'old@x.test'");
-    expect((await boss.ask(AT, { body: { on: false, days: 7, after: "pay" } })).status).toBe(200);
+    // an option from when a free account went on after the trial: it changes nothing any more
+    s.rows("UPDATE settings SET value = ? WHERE key = 'trial'", JSON.stringify({ on: false, days: 9, after: "free" }));
+    expect((await boss.json<AdminFree>(AT)).set).toEqual({ on: false, days: 9 });
     const ann = await join("ann@x.test"), u = user("ann@x.test");
     expect(u.trial).toBe(u.trial_from);
-    expect((await ann.json<Me>("/api/me")).user!.past!.at).toBeNull();
-    expect((await old.json<Me>("/api/me")).user!.past).toBeUndefined();
-    expect((await boss.ask(AT, { body: { on: true, days: 7, after: "free" } })).status).toBe(200);
-    expect((await ann.json<Me>("/api/me")).user!.past).toBeUndefined();
-    expect((await ann.json<UsesToday>("/api/account/uses")).features.find((f) => f.id === "check")!.limit).toBe(2);
-    expect((await boss.ask(AT, { body: { on: true, days: 7 } })).status).toBe(400);
+    for (const who of [ann, old]) {
+      expect((await who.json<Me>("/api/me")).user!.past!.at).toBeNull();
+      expect((await who.json<UsesToday>("/api/account/uses")).features.find((f) => f.id === "check")!.limit).toBe(1);
+      expect((await who.ask("/api/today")).status).toBe(429);
+    }
+  });
+
+  test("an administrator is held to it only with real charges on, and reads the numbers of Pro", async () => {
+    const { s, boss } = await pay();
+    expect((await boss.ask("/api/today")).status).toBe(200);
+    const left = await boss.json<UsesToday>("/api/account/uses");
+    expect([left.admin, left.past, left.features.find((f) => f.id === "check")!.limit]).toEqual([true, undefined, 3]);
+    s.rows("UPDATE user SET held = 1 WHERE email = 'boss@x.test'");
+    expect([(await boss.ask("/api/today")).status, (await boss.json<Me>("/api/me")).user!.past!.at]).toEqual([429, null]);
   });
 
   test("whoever has an account when it goes live gets the seven days", async () => {
@@ -213,12 +224,12 @@ describe("once the trial is over it takes Pro", () => {
 
   test("the prices promise no free uses, and say up to where money goes back", () => {
     const offer = { once: { ...PRO.first, open: true }, sub: null, pack: PRO.first.pack }, r = rules({ features: { ...rules().features, ...OPEN } });
-    const en = pricingPage("<!--pricing-->", "en", offer, r, null, { days: 7, pay: true }), zh = landingPrices("<!--pricing-->", "zh", offer, r, { days: 7, pay: true });
+    const en = pricingPage("<!--pricing-->", "en", offer, r, null, { days: 7 }), zh = landingPrices("<!--pricing-->", "zh", offer, r, { days: 7 });
     for (const t of ["Try all of it for 7 days, free. After that you need Pro", "then you need Pro", "<tr><td>Instant checks</td><td>1</td><td>2</td><td>3</td></tr>", "<tr><td>Today</td><td>–</td><td>No limit</td><td>No limit</td></tr>", "the numbers under “Money back up to” above", "open to everybody: Instant checks (1 a day), Track record"]) expect(en).toContain(t);
     expect(en).not.toMatch(/free account|NUMBERS/);
     expect(zh).toContain("开始免费试用");
     expect(zh).not.toContain("免费账号");
-    const none = pricingPage("<!--pricing-->", "zh", offer, r, null, { days: null, pay: true });
+    const none = pricingPage("<!--pricing-->", "zh", offer, r, null, { days: null });
     expect(none).toContain("大部分功能需要 Pro");
     expect(none).not.toContain("开始免费试用");
   });

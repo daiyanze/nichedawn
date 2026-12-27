@@ -105,9 +105,9 @@ async function one(env: AuthEnv, id: string, now: number): Promise<AdminUserPage
     all<{ trial: number | null }>(db, "SELECT trial FROM user WHERE id = ?", id), trialSetOf(env, now, true),
   ]);
   if (!r) return null;
-  const pro = asPro({ pro: paid, trial: tried?.trial && tried.trial > now ? tried.trial : null }), past = !pro && r.role !== "admin" && !!tried?.trial && trials.after === "pay";
-  const features = FEATURES.map((f) => { const x = used.find((u) => u.id === f); return { id: f, n: x?.n ?? 0, today: x?.today ?? 0, limit: setFor(rules, f, r.role === "admin" ? "admin" : pro ? "pro" : past ? "visitor" : "member") }; }).sort((a, b) => b.today - a.today || b.n - a.n);
-  return { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, features, inForce: rules.on, rows: { today: used.find((u) => u.id === "rows")?.today ?? 0, limit: r.role === "admin" ? null : capsOf(rules).rows[pro ? "pro" : "member"], month: seen.n, monthLimit: r.role === "admin" ? null : capsOf(rules).month[pro ? "pro" : "member"] }, pro: paid, trial: tried?.trial ?? null, past, trialDays: trials.days, credits: credits.left, resets: nextDay(now), log };
+  const pro = asPro({ pro: paid, trial: tried?.trial && tried.trial > now ? tried.trial : null }), past = !pro && r.role !== "admin";
+  const features = FEATURES.map((f) => { const x = used.find((u) => u.id === f); return { id: f, n: x?.n ?? 0, today: x?.today ?? 0, limit: setFor(rules, f, r.role === "admin" ? "admin" : pro ? "pro" : "visitor") }; }).sort((a, b) => b.today - a.today || b.n - a.n);
+  return { ...user(r, odd, now), usual, tokenList: tokens, sessions: sessions[0].n, days, features, inForce: rules.on, rows: { today: used.find((u) => u.id === "rows")?.today ?? 0, limit: r.role === "admin" ? null : capsOf(rules).rows[pro ? "pro" : "visitor"], month: seen.n, monthLimit: r.role === "admin" ? null : capsOf(rules).month.pro }, pro: paid, trial: tried?.trial ?? null, past, trialDays: trials.days, credits: credits.left, resets: nextDay(now), log };
 }
 
 /** What the scan's database says; a table that is not there yet is empty. */

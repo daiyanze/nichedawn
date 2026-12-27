@@ -37,7 +37,7 @@ export interface Caller {
   plans?: ProPlan[];
   /** until when their free trial goes, in ms; null or not there without it (trial.ts) */
   trial?: number | null;
-  /** their trial is over, and it takes Pro to go on (trial.ts); with Pro it stays, and means nothing (rules.ts, pastTrial) */
+  /** they have no trial, or not any more, and at is when it ended (trial.ts); what follows from it is in rules.ts, pastTrial */
   past?: { at: number | null } | null;
   /** an administrator who turned on real charges: counted, charged and stopped like anybody (rules.ts, unlimited) */
   held?: boolean;
@@ -139,9 +139,9 @@ export async function sweep(db: AccountsDb, now = Date.now()) {
 
 export async function me(req: Request, url: URL, env: ProEnv): Promise<Response> {
   if (loginMode(env) === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
-  const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]), [offer, { on }, reread, { days, pay }, left] = await Promise.all([offerFor(env, c), pricesOf(env.ACCOUNTS!), rereadSetOf(env), trialSaid(env, rules.on), c && pastTrial(c) ? creditsFor(env, c) : null]);
+  const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]), [offer, { on }, reread, { days }, left] = await Promise.all([offerFor(env, c), pricesOf(env.ACCOUNTS!), rereadSetOf(env), trialSaid(env, rules.on), c && pastTrial(c) ? creditsFor(env, c) : null]);
   const db = env.ACCOUNTS!, [follows, [u]] = c ? await Promise.all([listOf(db, c.person.id), all<{ lang: Tongue | null }>(db, "SELECT lang FROM user WHERE id = ?", c.person.id)]) : [{} as never, []];
-  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), off: FEATURES.filter((f) => isOff(rules, f)), reread: reread.set, mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", ...(c.held && { held: true as const }), follows, lang: u?.lang ?? null, pro: c.pro, trial: c.trial ?? null, ...(rules.on && pastTrial(c) && { past: { at: c.past!.at, ended: FEATURES.filter((f) => takesPro(rules, f, c) && !(left && left.left >= left.costs[f] && left.costs[f])) } }) }, ...(pay && { pay: true as const }), ...(days && { trialDays: days }), sold: !!offer, selling: !!(offer?.once?.open || offer?.sub?.open), sponsoring: on || c?.person.role === "admin" };
+  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), off: FEATURES.filter((f) => isOff(rules, f)), reread: reread.set, mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", ...(c.held && { held: true as const }), follows, lang: u?.lang ?? null, pro: c.pro, trial: c.trial ?? null, ...(rules.on && pastTrial(c) && { past: { at: c.past?.at ?? null, ended: FEATURES.filter((f) => takesPro(rules, f, c) && !(left && left.left >= left.costs[f] && left.costs[f])) } }) }, ...(days && { trialDays: days }), sold: !!offer, selling: !!(offer?.once?.open || offer?.sub?.open), sponsoring: on || c?.person.role === "admin" };
   return done(out, c?.cookies);
 }
 
@@ -250,7 +250,7 @@ export async function accountApi(req: Request, url: URL, env: ProEnv, c: Caller,
       await setMails(db, id, b.on === true);
       return done({ mails: b.on === true });
     case "weekly":
-      if (b.on === true && limitOf((await rulesOf(env)).rules, "weekly", c) === 0) return fail(403, takesPro((await rulesOf(env)).rules, "weekly", c) ? "This takes Pro now that the free trial is over." : "The scheduled mail is not open.");
+      if (b.on === true && limitOf((await rulesOf(env)).rules, "weekly", c) === 0) return fail(403, takesPro((await rulesOf(env)).rules, "weekly", c) ? "This takes Pro." : "The scheduled mail is not open.");
       await setWeekly(db, id, b.on === true);
       { const { on, plan } = await weeklyFor(db, id); return done({ weekly: on, plan }); }
     case "lang": {

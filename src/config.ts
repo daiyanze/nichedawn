@@ -210,10 +210,10 @@ export const LOGIN = {
 
 /**
  * Who may use each feature and how often a day, until the administrator saves settings of their own (rules.ts, /app/admin/limits).
- * 0: closed, null: no limit. The numbers start tight: raising one later bothers nobody, and a free login is for trying the site.
- * A list counts by the page (LIST.rows rows): opening it, turning a page, sorting and filtering are a use each, in every list alike. A short list
- * gets fewer, so that a free account cannot read it to the end in a day; credits go on from there, up to the rows of Pro. The feed allows one read an hour. They stop nobody before the rules are turned on.
- * pro: for whoever pays (pro.ts). More than a person needs in a day, too few to copy the data by program; checks stay low, because each can read pages of the store.
+ * 0: closed, null: no limit. The numbers start tight: raising one later bothers nobody, and the free trial is for trying the site.
+ * A list counts by the page (LIST.rows rows): opening it, turning a page, sorting and filtering are a use each, in every list alike. The feed allows one read an hour. They stop nobody before the rules are turned on.
+ * member: no limit of anybody's, but up to where the money for Pro goes back (rules.ts, pastFree). Those who paid were promised it, so it is not lowered with the others.
+ * pro: for whoever pays (pro.ts), and during the free trial. More than a person needs in a day, too few to copy the data by program; checks stay low, because each can read pages of the store.
  */
 const DATA = { visitor: 0, member: 5, pro: 100 }, PAGES = (member: number) => ({ visitor: 0, member, pro: 300 }), READ = { visitor: 0, member: null, pro: null };
 export const LIMITS = {
@@ -226,7 +226,7 @@ export const LIMITS = {
   // what nobody gets past in a day, whatever they pay (rules.ts). rows: extensions handed out by the lists, searches and pages;
   // terms: how many different terms the lists show (seen.ts), of the 1,000 or so of the last 30 days;
   // the store has about 420,000 extensions, of which 30,000 have 1,000 users or more. month: the same for one account in monthDays days. network: the same for all free accounts behind one connection. check, download: uses. live: store pages read for everybody together. codes: login codes mailed to everybody in 24 hours; the Workers plan includes 3,000 mails a month
-  caps: { rows: { visitor: 500, member: 500, pro: 2000 }, month: { member: 5000, pro: 15_000 }, terms: { visitor: 60, member: 200, pro: 400, network: 800 }, network: 5000, check: 100, download: 20, live: 5000, codes: 90 } as Caps,
+  caps: { rows: { visitor: 500, pro: 2000 }, month: { pro: 15_000 }, terms: { visitor: 60, pro: 400, network: 800 }, network: 5000, check: 100, download: 20, live: 5000, codes: 90 } as Caps,
   monthDays: 30,
   most: 100_000, // the highest number that can be set
   cacheMs: 20_000, // how long a Worker keeps the settings before it reads them again
@@ -284,8 +284,8 @@ export const WINS = {
   keepDays: 90, // one that was not taken is deleted after this
 };
 
-/** My extensions (mine.ts). free, pro: how many somebody can have there until the administrator saves others at /app/admin/limits, most: the highest number there. near: days between two launches that count as the same time. enough: fewer than this say nothing. */
-export const MINE = { free: 1, pro: 20, most: 100, near: 3, enough: 100 };
+/** My extensions (mine.ts). pro: how many somebody can have there until the administrator saves others at /app/admin/limits, most: the highest number there. near: days between two launches that count as the same time. enough: fewer than this say nothing. */
+export const MINE = { pro: 20, most: 100, near: 3, enough: 100 };
 
 /**
  * The listing check (listing.ts, notes.ts) and the check of a draft (draft.ts). found: extensions read to pick the others from. nameMax, shortMax, summaryMax: what Chrome takes
@@ -413,7 +413,7 @@ export const PRO = {
     pack: { on: false, size: 200, most: 2000, days: 180, costs: { ...(Object.fromEntries(FEATURES.map((f) => [f, 1])) as Record<Feature, number>), check: 3, listing: 3, download: 10, feed: 0, weekly: 0 } },
   } as ProSale,
   days: { day: 1, month: 30, year: 365 } as Record<ProPlan, number>,
-  refundDays: 7, // the promise: the whole price back within this many days, as long as no day went past the free limits
+  refundDays: 7, // the promise: the whole price back within this many days, as long as no day went past Limits.member
   startDays: 7, // a single day is started within this many days of paying, or it is gone; until then it can be sent back
   lateDays: 7, // a subscription whose payment failed goes on this long
   taxCode: "txcd_10701400", // what we sell, for the taxes on a subscription: a website that gives information, for business
@@ -424,7 +424,7 @@ export const PRO = {
 };
 
 /** The free trial of a new account (trial.ts). first: until an administrator saves others at /app/admin/free. most: the most days that can be given. keepDays: how long a deleted account's trial is remembered, so that the same mailbox gets no second one. */
-export const TRIAL = { first: { on: true, days: 7, after: "pay" } as TrialSet, most: 90, keepDays: 365 };
+export const TRIAL = { first: { on: true, days: 7 } as TrialSet, most: 90, keepDays: 365 };
 
 /** Credits (credits.ts). Their prices and what a use takes are set at /app/admin/pro, next to those of Pro. */
 export const CREDITS = {

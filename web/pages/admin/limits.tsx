@@ -1,4 +1,4 @@
-/** /admin/limits: who may use each feature and how often a day, for people without a login, with one, and with Pro. Nothing changes before Save. */
+/** /admin/limits: who may use each feature and how often a day, without Pro and with it, and up to where the money for Pro goes back. Nothing changes before Save. */
 import type { AdminLimits, Caps, Feature, Limit, Rules } from "../../../src/me";
 import { FEATURES } from "../../../src/features";
 import { LIST } from "../../../src/config";
@@ -10,7 +10,7 @@ import { BASE, data, fmt, load, send, show, title } from "../../lib/site";
 
 const AT = "/api/admin/limits";
 type Who = "visitor" | "member" | "pro";
-const WHO: Record<Who, [head: string, inName: string]> = { visitor: ["Without a login", "without a login"], member: ["Logged in", "logged in"], pro: ["With Pro", "with Pro"] };
+const WHO: Record<Who, [head: string, inName: string]> = { visitor: ["Without Pro", "without Pro"], pro: ["With Pro", "with Pro"], member: ["Money back up to", "money back up to"] };
 /** How every list counts. */
 const EACH = `A page of ${LIST.rows} rows is one use, and so is another order or filter`;
 /** What the parts of the site are, where the name alone does not say it. */
@@ -43,7 +43,7 @@ export default async function limitsPage() {
   );
 
   const Cell = ({ f, who }: { f: Feature; who: Who }) => {
-    const now = computed(() => draft.value.features[f][who]), used = who === "pro" ? [] : page.peek().used[f][who];
+    const now = computed(() => draft.value.features[f][who]), used = who === "member" ? [] : page.peek().used[f][who === "pro" ? "member" : "visitor"]; // what accounts used is held against Pro
     const kind = computed(() => (now.value === null ? "open" : now.value === 0 ? "closed" : "some"));
     let last = now.peek() || (used.length ? Math.max(...used.map(([n]) => n)) : 10); // the number to begin with when a limit is picked
     const name = `${FEATURE[f]}, ${WHO[who][1]}`;
@@ -60,18 +60,18 @@ export default async function limitsPage() {
             if (v === "some") box.value = String(last);
             put(f, who, v === "open" ? null : v === "closed" ? 0 : last);
           }}>
-            <option value="open">No limit</option><option value="some">Times a day</option><option value="closed">{who === "visitor" ? "Needs a login" : "Closed"}</option>
+            <option value="open">No limit</option><option value="some">Times a day</option><option value="closed">{who === "visitor" ? "Needs Pro" : who === "pro" ? "Closed" : "Not one use"}</option>
           </select>
           {box}
         </span>
-        {who !== "pro" && <span class="meta">{() => (!most ? "Not used yet" : reached() ? `Most by one: ${fmt(most)}, limit reached ${fmt(reached())} times` : `Most by one: ${fmt(most)}`)}</span>}
+        {who !== "member" && <span class="meta">{() => (!most ? "Not used yet" : reached() ? `Most by one: ${fmt(most)}, limit reached ${fmt(reached())} times` : `Most by one: ${fmt(most)}`)}</span>}
       </td>
     );
   };
 
-  const Held = ({ who }: { who: "member" | "pro" }) => (
-    <tr><td><b>{WHO[who][0]}</b></td><td><span class="adlimset"><input type="number" min="1" max={page.peek().mostHeld} step="1" inputmode="numeric" aria-label={`Extensions on My extensions, ${WHO[who][1]}`} value={String(draft.peek().holds![who])}
-      onInput={(e: Event) => set({ holds: { ...draft.peek().holds!, [who]: Number((e.target as HTMLInputElement).value) } })} /></span></td></tr>
+  const Held = () => (
+    <tr><td><b>Extensions on My extensions</b></td><td><span class="adlimset"><input type="number" min="1" max={page.peek().mostHeld} step="1" inputmode="numeric" aria-label="Extensions on My extensions" value={String(draft.peek().holds!.pro)}
+      onInput={(e: Event) => set({ holds: { pro: Number((e.target as HTMLInputElement).value) } })} /></span></td></tr>
   );
 
   const CapRow = ({ name, what, seen, get, put: write }: { name: string; what: string; seen: () => string | null; get: (c: Caps) => number; put: (c: Caps, n: number) => void }) => (
@@ -87,29 +87,26 @@ export default async function limitsPage() {
       <button type="button" aria-pressed={() => String(draft.value.on)} onClick={() => set({ on: true })}>In force</button>
     </span></div>,
     <p class="adlimnote">{() => (draft.value.on
-      ? `People without a login need one for ${closed("visitor")} of ${FEATURES.length} features. Whoever used up a day's uses is told when the next ones come`
+      ? `${closed("visitor")} of ${FEATURES.length} features need Pro or a trial. Whoever used up a day's uses is told when the next ones come`
       : "Everything is open to everybody and nobody is stopped. Uses are counted, to help you choose the numbers")}</p>,
     <div class="adlist"><table class="adlimits">
-      <thead><tr><th>Feature</th><th>Without a login</th><th>Logged in</th><th>With Pro</th></tr></thead>
-      <tbody>{() => { page.value; return FEATURES.map((f) => <><tr class={() => ({ adoff: stopped(f) || shut(f) })}><Main f={f} /><Cell f={f} who="visitor" /><Cell f={f} who="member" /><Cell f={f} who="pro" /></tr>{() => !stopped(f) && shut(f) && <Gone f={f} off={all()} cols={4} />}</>); }}</tbody>
+      <thead><tr><th>Feature</th><th>Without Pro</th><th>With Pro</th><th>Money back up to</th></tr></thead>
+      <tbody>{() => { page.value; return FEATURES.map((f) => <><tr class={() => ({ adoff: stopped(f) || shut(f) })}><Main f={f} /><Cell f={f} who="visitor" /><Cell f={f} who="pro" /><Cell f={f} who="member" /></tr>{() => !stopped(f) && shut(f) && <Gone f={f} off={all()} cols={4} />}</>); }}</tbody>
     </table></div>,
     <h2>How many extensions fit on My extensions</h2>,
-    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>Who</th><th>Extensions</th></tr></thead>
-      <tbody>{() => { page.value; return <><Held who="member" /><Held who="pro" /></>; }}</tbody>
+    <div class="adlist"><table class="adlimits adprices"><thead><tr><th>What</th><th>Extensions</th></tr></thead>
+      <tbody>{() => { page.value; return <Held />; }}</tbody>
     </table></div>,
     <h2>The most, whatever somebody pays</h2>,
     <div class="adlist"><table class="adlimits adprices"><thead><tr><th>What</th><th>A day, where nothing else is said</th></tr></thead>
       <tbody>{() => { page.value; return <>
-        <CapRow name="Different terms shown, without a login" what="Of the 1,000 or so of the last 30 days. One seen twice counts once" seen={() => null} get={(c) => c.terms.visitor} put={(c, n) => { c.terms.visitor = n; }} />
-        <CapRow name="Different terms shown, logged in" what="For one account" seen={() => null} get={(c) => c.terms.member} put={(c, n) => { c.terms.member = n; }} />
+        <CapRow name="Different terms shown, without Pro" what="Of the 1,000 or so of the last 30 days. One seen twice counts once" seen={() => null} get={(c) => c.terms.visitor} put={(c, n) => { c.terms.visitor = n; }} />
         <CapRow name="Different terms shown, with Pro" what="For one account" seen={() => null} get={(c) => c.terms.pro} put={(c, n) => { c.terms.pro = n; }} />
-        <CapRow name="Different terms shown, one connection" what="All free accounts behind one network address together" seen={() => null} get={(c) => c.terms.network} put={(c, n) => { c.terms.network = n; }} />
-        <CapRow name="Extensions shown, without a login" what="Every row of a list, a search or a page counts. The store has about 420,000" seen={() => most(page.value.rows.visitor)} get={(c) => c.rows.visitor} put={(c, n) => { c.rows.visitor = n; }} />
-        <CapRow name="Extensions shown, logged in" what="For one account" seen={() => most(page.value.rows.member)} get={(c) => c.rows.member} put={(c, n) => { c.rows.member = n; }} />
-        <CapRow name="Extensions shown, with Pro" what="For one account" seen={() => null} get={(c) => c.rows.pro} put={(c, n) => { c.rows.pro = n; }} />
-        <CapRow name="Extensions shown in 30 days, logged in" what="For one account. Against a script that takes a day's share every day" seen={() => null} get={(c) => c.month.member} put={(c, n) => { c.month.member = n; }} />
-        <CapRow name="Extensions shown in 30 days, with Pro" what="For one account. Against a script that takes a day's share every day" seen={() => null} get={(c) => c.month.pro} put={(c, n) => { c.month.pro = n; }} />
-        <CapRow name="Extensions shown, one connection" what="All free accounts behind one network address together" seen={() => most(page.value.rows.network)} get={(c) => c.network} put={(c, n) => { c.network = n; }} />
+        <CapRow name="Different terms shown, one connection" what="All accounts without Pro behind one network address together" seen={() => null} get={(c) => c.terms.network} put={(c, n) => { c.terms.network = n; }} />
+        <CapRow name="Extensions shown, without Pro" what="Every row of a list, a search or a page counts. The store has about 420,000" seen={() => most(page.value.rows.visitor)} get={(c) => c.rows.visitor} put={(c, n) => { c.rows.visitor = n; }} />
+        <CapRow name="Extensions shown, with Pro" what="For one account" seen={() => most(page.value.rows.member)} get={(c) => c.rows.pro} put={(c, n) => { c.rows.pro = n; }} />
+        <CapRow name="Extensions shown in 30 days, one account" what="Against a script that takes a day's share every day" seen={() => null} get={(c) => c.month.pro} put={(c, n) => { c.month.pro = n; }} />
+        <CapRow name="Extensions shown, one connection" what="All accounts without Pro behind one network address together" seen={() => most(page.value.rows.network)} get={(c) => c.network} put={(c, n) => { c.network = n; }} />
         <CapRow name="Instant checks by one person" what="The end also for uses that are paid for one by one" seen={() => null} get={(c) => c.check} put={(c, n) => { c.check = n; }} />
         <CapRow name="Files downloaded by one person" what="The end also for uses that are paid for one by one" seen={() => null} get={(c) => c.download} put={(c, n) => { c.download = n; }} />
         <CapRow name="Store pages read for everybody" what="After that, instant checks answer from the last scan. Holds also while uses are only counted" seen={() => `Read today: ${fmt(page.value.live)}`} get={(c) => c.live} put={(c, n) => { c.live = n; }} />
@@ -118,12 +115,14 @@ export default async function limitsPage() {
     </table></div>,
     <div class="adlimbar">
       {() => (sure.value
-        ? <><span>{!draft.value.on || page.value.rules.on ? "This holds for everybody at once. Save it?" : `This starts to stop people: ${closed("visitor")} features will ask for a login. Turn it on?`}</span><button type="button" class="primary" disabled={() => save.busy.value} onClick={() => save.run()}>{!draft.value.on || page.value.rules.on ? "Yes, save" : "Yes, turn it on"}</button><button type="button" onClick={() => { sure.value = false; }}>Cancel</button></>
+        ? <><span>{!draft.value.on || page.value.rules.on ? "This holds for everybody at once. Save it?" : `This starts to stop people: ${closed("visitor")} features will need Pro or a trial. Turn it on?`}</span><button type="button" class="primary" disabled={() => save.busy.value} onClick={() => save.run()}>{!draft.value.on || page.value.rules.on ? "Yes, save" : "Yes, turn it on"}</button><button type="button" onClick={() => { sure.value = false; }}>Cancel</button></>
         : <><button type="button" class="primary" disabled={() => !changed.value || save.busy.value} onClick={() => { if (draft.peek().on) sure.value = true; else void save.run(); }}>Save</button>
           {changed.value && <button type="button" onClick={() => { save.clear(); draft.value = start(page.peek()); page.value = { ...page.peek() }; }}>Undo the changes</button>}</>)}
       {() => save.error.value && <p class="ferr" role="alert">{save.error.value}</p>}
     </div>,
     <ul class="adlimfoot meta">
+      <li>With Pro is also what the free trial gives. Without Pro is what everybody has, with a login or without one</li>
+      <li>Money back up to stops nobody. Whoever used more on one day after paying gets no money back, also for what is already paid. The pricing page shows it</li>
       <li>{`The numbers under each setting are of the last ${page.peek().days} days, by one person in one day`}</li>
       <li>{`A saved change holds everywhere within ${page.peek().seconds} seconds`}</li>
       <li>The numbers never stop an administrator. To see what others see, open the site in a private window</li>

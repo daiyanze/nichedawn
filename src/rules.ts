@@ -1,7 +1,7 @@
 /**
  * Who may use what, and how often a day: the settings of /app/admin/limits, kept in the accounts database and read by every
- * request for data. Each feature (features.ts) has one setting for people without a login, one for those with one, and one
- * for those who pay (pro.ts).
+ * request for data. Each feature (features.ts) has one setting for people without Pro, with a login or without one, and one
+ * for those who pay (pro.ts) or are in their free trial (trial.ts). A third number stops nobody: up to it the money for Pro goes back (pastFree).
  * Each feature has a main switch too (off): a stopped one is there for nobody, administrators included, whatever its numbers say and
  * whether the rules are on or not. What the site then hides is in switches.ts.
  * While the rules are off nothing else is closed and nobody is stopped: uses are counted, so that the numbers can be chosen by
@@ -17,7 +17,6 @@ import { visitor } from "./limit";
 import type { AdminLimits, Caps, CreditsLeft, DayOver, Feature, Holds, Limit, Limits, OverCredits, Rules, TrialSaid, UsesToday } from "./me";
 import { sha256 } from "./tokens";
 import { liveToday } from "./traffic";
-import { trialSaid } from "./trial";
 
 const DAY = 86400_000;
 export const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
@@ -38,8 +37,8 @@ export function readRules(v: unknown): Rules | string {
   for (const f of FEATURES) {
     const x = Object.hasOwn(r.features, f) ? r.features[f] : null;
     if (!x || !isLimit(x.visitor) || !isLimit(x.member) || !isLimit(x.pro)) return `Give a whole number from 1 to ${LIMITS.most}.`;
-    if (more(x.visitor, x.member)) return "Somebody with a login cannot get less than somebody without one.";
-    if (more(x.member, x.pro)) return "Somebody with Pro cannot get less than somebody without it.";
+    if (more(x.visitor, x.member)) return "Money back cannot end before what everybody has without Pro.";
+    if (more(x.member, x.pro)) return "Money back cannot go past what Pro gives.";
     out[f] = { visitor: x.visitor, member: x.member, pro: x.pro };
   }
   const caps = r.caps === undefined ? undefined : readCaps(r.caps);
@@ -49,10 +48,9 @@ export function readRules(v: unknown): Rules | string {
   const rest = { ...(caps && { caps }), ...(off && { off: FEATURES.filter((f) => (off as Feature[]).includes(f)) }) };
   // a page from before there was this setting sends none: the saved one stays (saveRules)
   if (r.holds === undefined) return { on: r.on, features: out, ...rest };
-  const h = (r.holds && typeof r.holds === "object" ? r.holds : {}) as { member?: unknown; pro?: unknown }, held = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0 && (n as number) <= MINE.most;
-  if (!held(h.member) || !held(h.pro)) return `My extensions holds a whole number from 1 to ${MINE.most}.`;
-  if (h.member > h.pro) return "Somebody with Pro cannot get less than somebody without it.";
-  return { on: r.on, features: out, holds: { member: h.member, pro: h.pro }, ...rest };
+  const h = (r.holds && typeof r.holds === "object" ? r.holds : {}) as { pro?: unknown };
+  if (!(Number.isInteger(h.pro) && (h.pro as number) > 0 && (h.pro as number) <= MINE.most)) return `My extensions holds a whole number from 1 to ${MINE.most}.`;
+  return { on: r.on, features: out, holds: { pro: h.pro as number }, ...rest };
 }
 
 function readCaps(v: unknown): Caps | string {
@@ -60,18 +58,16 @@ function readCaps(v: unknown): Caps | string {
   // a page from before there was a limit for the month, for terms or for login codes sends none
   const m = (c.month && typeof c.month === "object" ? c.month : LIMITS.caps.month) as Record<string, unknown>;
   const t = (c.terms && typeof c.terms === "object" ? c.terms : LIMITS.caps.terms) as Record<string, unknown>;
-  const caps = { rows: { visitor: r.visitor, member: r.member, pro: r.pro }, month: { member: m.member, pro: m.pro }, terms: { visitor: t.visitor, member: t.member, pro: t.pro, network: t.network }, network: c.network, check: c.check, download: c.download, live: c.live, codes: c.codes ?? LIMITS.caps.codes } as Caps;
+  const caps = { rows: { visitor: r.visitor, pro: r.pro }, month: { pro: m.pro }, terms: { visitor: t.visitor, pro: t.pro, network: t.network }, network: c.network, check: c.check, download: c.download, live: c.live, codes: c.codes ?? LIMITS.caps.codes } as Caps;
   const { rows, month, terms, network, check, download, live, codes } = caps;
-  if (![rows.visitor, rows.member, rows.pro, month.member, month.pro, terms.visitor, terms.member, terms.pro, terms.network, network, check, download, live, codes].every((n) => isLimit(n) && n)) return `Give a whole number from 1 to ${LIMITS.most}.`;
-  if (rows.visitor > rows.member || terms.visitor > terms.member) return "Somebody with a login cannot get less than somebody without one.";
-  if (rows.member > rows.pro || terms.member > terms.pro) return "Somebody with Pro cannot get less than somebody without it.";
-  if (month.member > month.pro) return "Somebody with Pro cannot get less than somebody without it.";
-  if (month.member < rows.member || month.pro < rows.pro) return `${LIMITS.monthDays} days cannot get less than one day.`;
-  if (network < rows.member || terms.network < terms.member) return "One connection cannot get less than one account.";
+  if (![rows.visitor, rows.pro, month.pro, terms.visitor, terms.pro, terms.network, network, check, download, live, codes].every((n) => isLimit(n) && n)) return `Give a whole number from 1 to ${LIMITS.most}.`;
+  if (rows.visitor > rows.pro || terms.visitor > terms.pro) return "Somebody with Pro cannot get less than somebody without it.";
+  if (month.pro < rows.pro) return `${LIMITS.monthDays} days cannot get less than one day.`;
+  if (network < rows.visitor || terms.network < terms.visitor) return "One connection cannot get less than one account.";
   return caps;
 }
 
-/** A feature as it was saved. One saved before there was Pro starts with the first number for it, and never with less than a login gives. */
+/** A feature as it was saved. One saved before there was Pro starts with the first number for it, and never with less than the money goes back for. */
 const whole = (f: Feature, saved?: Partial<Limits>): Limits => {
   const x = { ...LIMITS.first[f], ...saved };
   return saved?.pro === undefined && more(x.member, x.pro) ? { ...x, pro: x.member } : x;
@@ -100,7 +96,7 @@ export async function rulesOf(env: AuthEnv, now = Date.now(), fresh = false): Pr
 }
 
 /** How many extensions fit on somebody's list, as it is set. */
-export const holdsOf = (rules: Rules): Holds => rules.holds ?? { member: MINE.free, pro: MINE.pro };
+export const holdsOf = (rules: Rules): Holds => ({ pro: rules.holds?.pro ?? MINE.pro });
 
 /** True once the pages of the store read today for everybody together reach the day's end. It guards the store, so it holds while uses are only counted too. A count that cannot be read stops nobody. */
 export async function liveSpent(env: Partial<AuthEnv>, now = Date.now()): Promise<boolean> {
@@ -140,9 +136,9 @@ export const offNow = async (env: Partial<AuthEnv>): Promise<Feature[]> => {
 /** Whether somebody has the limits of Pro: they pay for it, or their free trial still goes (trial.ts). */
 export const asPro = (c: Pick<Caller, "pro" | "trial"> | null) => !!(c?.pro || c?.trial);
 
-/** Whether somebody's trial is over and it takes Pro to go on: they have what everybody has without a login. */
-export const pastTrial = (c: Pick<Caller, "pro" | "trial" | "past" | "person" | "held"> | null) => !!c?.past && !asPro(c) && !unlimited(c);
-/** A feature somebody no longer has since their trial is over, and would have with Pro. Credits still go for it. */
+/** Whether somebody with a login has no Pro and no trial (any more), and it takes Pro to go on: they have what everybody has without a login. */
+export const pastTrial = (c: Pick<Caller, "pro" | "trial" | "person" | "held"> | null) => !!c && !asPro(c) && !unlimited(c);
+/** A feature somebody does not have without a trial, and would have with Pro. Credits still go for it. */
 export const takesPro = (rules: Rules, f: Feature, c: Caller | null) => pastTrial(c) && limitOf(rules, f, c) === 0 && setFor(rules, f, "pro") !== 0;
 
 /** Whether nothing stops this person: an administrator, unless they turned on real charges for themselves (Caller.held). */
@@ -160,7 +156,7 @@ export const forgetRows = (env: AuthEnv, admin: string) => all(env.ACCOUNTS!, "U
 const capSet = (rules: Rules, f: Feature): Limit => (f === "check" || f === "download" ? capsOf(rules)[f] : null);
 /** The most uses of a feature one person gets in a day, those paid for one by one included. null: there is no such end. */
 export const capOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (!rules.on || unlimited(c) ? null : capSet(rules, f));
-/** What is set for this person, also while the rules only count. */
+/** What is set for somebody, also while the rules only count. member: up to where the money for Pro goes back. */
 export const setFor = (rules: Rules, f: Feature, who: "admin" | "pro" | "member" | "visitor"): Limit => {
   if (isOff(rules, f)) return 0;
   if (who === "admin") return null;
@@ -168,7 +164,7 @@ export const setFor = (rules: Rules, f: Feature, who: "admin" | "pro" | "member"
   return more(l, cap) ? cap : l;
 };
 /** 0: closed. null: as often as they like, which an administrator always may, unless it is stopped. */
-export const limitOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (isOff(rules, f) ? 0 : !rules.on || unlimited(c) ? null : setFor(rules, f, !c || pastTrial(c) ? "visitor" : asPro(c) ? "pro" : "member"));
+export const limitOf = (rules: Rules, f: Feature, c: Caller | null): Limit => (isOff(rules, f) ? 0 : !rules.on || unlimited(c) ? null : setFor(rules, f, asPro(c) ? "pro" : "visitor"));
 export const closedTo = (rules: Rules, c: Caller | null): Feature[] => FEATURES.filter((f) => limitOf(rules, f, c) === 0 && !takesPro(rules, f, c));
 
 /** The MCP server is closed to whoever brings no token. */
@@ -225,16 +221,16 @@ async function monthOver(db: AccountsDb, user: string, limit: number, now: numbe
 
 /**
  * Counts the rows of an answer that is ready to go out. Gives what is used up already, or null: it may go.
- * The answer that crosses the line still goes, so nobody loses half a page. Free accounts also count together by their connection, those in their trial too, so
+ * The answer that crosses the line still goes, so nobody loses half a page. Accounts nobody pays for also count together by their connection, those in their trial too, so
  * that ten of them do not get ten times as much; not where the connection is not the person's own (`shared`: AI apps, feed readers).
  * `paid`: credits were taken for it, so what Pro gives holds, and the connection does not count.
  * A count that cannot be written stops nobody.
  */
 export async function takeRows(req: Request, env: AuthEnv, rules: Rules, c: Caller | null, n: number, shared: boolean, now = Date.now(), paid = false): Promise<RowsOver | null> {
   if (n <= 0) return null;
-  const free = !rules.on || unlimited(c), caps = capsOf(rules), pro = asPro(c) || paid, own = caps.rows[!c ? "visitor" : pro ? "pro" : "member"];
+  const free = !rules.on || unlimited(c), caps = capsOf(rules), pro = asPro(c) || paid, own = caps.rows[pro ? "pro" : "visitor"];
   try {
-    const over = c && !free ? await monthOver(env.ACCOUNTS!, c.person.id, caps.month[pro ? "pro" : "member"], now) : null;
+    const over = c && !free ? await monthOver(env.ACCOUNTS!, c.person.id, caps.month.pro, now) : null;
     if (over) return over;
     if (!(await (await Use.of(req, env, c, "rows", now)).take(free ? null : own, n))) return { limit: own, resets: nextDay(now) };
     if (c && !c.pro && !paid && !shared && !free && !(await (await Use.of(req, env, null, "network", now)).take(caps.network, n))) return { limit: caps.network, resets: nextDay(now) };
@@ -247,7 +243,7 @@ export async function takeRows(req: Request, env: AuthEnv, rules: Rules, c: Call
 /** The day of the counts is the UTC day: when the next one begins. */
 export const nextDay = (now: number) => (Math.floor(now / DAY) + 1) * DAY;
 
-/** The words for somebody whose trial is over, for what takes Pro now. */
+/** The words for somebody without a trial, for what takes Pro now. */
 export const endedText = (c: Caller | null) => `${c?.past?.at ? "The free trial is over, and this takes Pro now" : "This takes Pro"}. What it costs is on ${HOME}/pricing.`;
 /** The words for somebody who has used up a day's uses. */
 export const overText = (limit: number) => `That was all for today: ${limit} a day. It starts again at 00:00 UTC.`;
@@ -257,37 +253,37 @@ export const rowsText = ({ limit, resets, month, terms }: RowsOver) => (terms
   : month
   ? `That was all for now: the lists and pages give ${limit} extensions in ${LIMITS.monthDays} days. It goes on at 00:00 UTC on ${dayOf(resets)}.`
   : `That was all for today: the lists and pages give ${limit} extensions a day. It starts again at 00:00 UTC.`);
-export function dayOver(rules: Rules, feature: Feature, c: Caller | null, now = Date.now(), credits: OverCredits | null = null, said: TrialSaid = { days: null, pay: false }): Response {
-  const ended = takesPro(rules, feature, c), limit = limitOf(rules, feature, c) ?? 0, cap = capOf(rules, feature, c), member = setFor(rules, feature, "member"), pro = setFor(rules, feature, "pro");
-  return over({ error: ended ? endedText(c) : overText(limit), feature, limit, resets: nextDay(now), member: c ? null : !said.pay ? { limit: member } : said.days ? { limit: pro, days: said.days } : null, pro: c && !c.pro && more(pro, limit) ? { limit: pro } : null, credits, ...(ended && { ended: true }), ...(cap !== null && limit >= cap && { cap: true }) }, now);
+export function dayOver(rules: Rules, feature: Feature, c: Caller | null, now = Date.now(), credits: OverCredits | null = null, said: TrialSaid = { days: null }): Response {
+  const ended = takesPro(rules, feature, c), limit = limitOf(rules, feature, c) ?? 0, cap = capOf(rules, feature, c), pro = setFor(rules, feature, "pro");
+  return over({ error: ended ? endedText(c) : overText(limit), feature, limit, resets: nextDay(now), member: !c && said.days ? { limit: pro, days: said.days } : null, pro: c && !c.pro && more(pro, limit) ? { limit: pro } : null, credits, ...(ended && { ended: true }), ...(cap !== null && limit >= cap && { cap: true }) }, now);
 }
 /** The 429 for the uses nobody gets past. */
 export function capOver(rules: Rules, feature: Feature, c: Caller | null, limit: number, now = Date.now()): Response {
   return over({ error: overText(limit), feature, limit, resets: nextDay(now), member: null, pro: null, cap: true }, now);
 }
 /** The 429 for rows (takeRows) or terms (takeTerms) used up. */
-export function rowsOver(rules: Rules, feature: Feature, c: Caller | null, o: RowsOver, now = Date.now(), credits: OverCredits | null = null): Response {
+export function rowsOver(rules: Rules, feature: Feature, c: Caller | null, o: RowsOver, now = Date.now(), credits: OverCredits | null = null, said: TrialSaid = { days: null }): Response {
   const caps = capsOf(rules), rows = o.terms ? caps.terms : caps.rows, pro = o.month ? caps.month.pro : rows.pro;
-  return over({ error: rowsText(o), feature, limit: o.limit, resets: o.resets, member: c ? null : { limit: rows.member }, pro: c && !c.pro && pro > o.limit ? { limit: pro } : null, ...(credits && { credits }), cap: true, ...(o.terms ? { terms: true } : { rows: true }), ...(o.month && { month: true }) }, now);
+  return over({ error: rowsText(o), feature, limit: o.limit, resets: o.resets, member: !c && said.days ? { limit: rows.pro, days: said.days } : null, pro: c && !c.pro && pro > o.limit ? { limit: pro } : null, ...(credits && { credits }), cap: true, ...(o.terms ? { terms: true } : { rows: true }), ...(o.month && { month: true }) }, now);
 }
 function over(body: DayOver, now: number): Response {
   const { resets, ended } = body;
   return Response.json(body, { status: 429, headers: { ...(!ended && { "Retry-After": String(Math.ceil((resets - now) / 1000)) }), "Cache-Control": "no-store" } });
 }
 
-/** /api/account/uses: what one person has used today, next to what a login gives. */
+/** /api/account/uses: what one person has used today, next to what they may. */
 export async function usesToday(env: AuthEnv, c: Caller, credits: CreditsLeft, now = Date.now()): Promise<UsesToday> {
   const [{ rules }, rows] = await Promise.all([
     rulesOf(env, now),
     all<{ feature: string; n: number; paid: number }>(env.ACCOUNTS!, "SELECT feature, n, paid FROM feature_uses WHERE user_id = ? AND day = ?", c.person.id, dayOf(now)),
   ]);
-  const trial = c.pro ? null : c.trial ?? null, past = rules.on && pastTrial(c), pay = !!trial && (await trialSaid(env, rules.on)).pay;
+  const trial = c.pro ? null : c.trial ?? null, past = rules.on && pastTrial(c);
   const of = (id: Feature) => rows.find((r) => r.feature === id), paid = (id: Feature) => of(id)?.paid ?? 0;
-  const features = FEATURES.map((id) => ({ id, used: of(id)?.n ?? 0, ...(paid(id) && { paid: paid(id) }), limit: setFor(rules, id, past ? "visitor" : asPro(c) ? "pro" : "member"), most: capSet(rules, id), ...(trial && !pay && { after: setFor(rules, id, "member") }) }));
-  return { features, inForce: rules.on, admin: unlimited(c), pro: !!c.pro, trial, ...(past && { past }), ...(pay && { pay }), resets: nextDay(now), credits };
+  const features = FEATURES.map((id) => ({ id, used: of(id)?.n ?? 0, ...(paid(id) && { paid: paid(id) }), limit: setFor(rules, id, asPro(c) || unlimited(c) ? "pro" : "visitor"), most: capSet(rules, id) }));
+  return { features, inForce: rules.on, admin: unlimited(c), pro: !!c.pro, trial, ...(past && { past }), resets: nextDay(now), credits };
 }
 
-/** The last day since `from` on which somebody used a feature more often than a free account may, or null. What credits paid for is not Pro's and does not count, nor do the days of their free trial, which gave them as much. The number is the one a free account has now. */
+/** The last day since `from` on which somebody used a feature so often that the money for Pro no longer goes back, or null. What credits paid for is not Pro's and does not count, nor do the days of their free trial, which gave them as much. The number is Limits.member as it is now, which the pricing page shows beside those of Pro; nothing else goes by it. */
 export async function pastFree(env: AuthEnv, c: Caller, from: number, now = Date.now()): Promise<string | null> {
   const [{ rules }, [u], rows] = await Promise.all([
     rulesOf(env, now),
@@ -296,9 +292,9 @@ export async function pastFree(env: AuthEnv, c: Caller, from: number, now = Date
       FROM feature_uses f WHERE user_id = ? AND day >= ? AND n > 0 ORDER BY day DESC`, c.person.id, dayOf(from)),
   ]);
   // of a feature stopped since then the numbers that wait still count; one left to nobody has none to go by
-  const free: Caller = { ...c, pro: null, trial: null, past: null }, set: Rules = { ...rules, off: [] };
-  const tried = (day: string) => !!u?.trial && day >= dayOf(u.trial_from!) && day <= dayOf(u.trial);
-  return rows.find((r) => !tried(r.day) && FEATURES.includes(r.feature) && !isOff(set, r.feature) && more(r.n, limitOf(set, r.feature, free)))?.day ?? null;
+  const set: Rules = { ...rules, off: [] }, back = (f: Feature): Limit => (!rules.on || unlimited(c) ? null : setFor(set, f, "member"));
+  const tried = (day: string) => !!u?.trial && u.trial > u.trial_from! && day >= dayOf(u.trial_from!) && day <= dayOf(u.trial);
+  return rows.find((r) => !tried(r.day) && FEATURES.includes(r.feature) && !isOff(set, r.feature) && more(r.n, back(r.feature)))?.day ?? null;
 }
 
 /**

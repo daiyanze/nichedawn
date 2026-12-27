@@ -25,12 +25,12 @@ async function show(db: AccountsDb, secret: string, who: string, day: string, te
 }
 
 /**
- * Counts the terms of an answer that is ready to go out. Gives what is used up already, or null: it may go. Free accounts count together by their
+ * Counts the terms of an answer that is ready to go out. Gives what is used up already, or null: it may go. Accounts nobody pays for count together by their
  * connection too, unless it is not the person's own (`shared`) or credits were taken for it (`paid`): then what Pro gives holds. A count that cannot be written stops nobody.
  */
 export async function takeTerms(req: Request, env: AuthEnv, rules: Rules, c: Caller | null, terms: string[], shared: boolean, now = Date.now(), paid = false): Promise<RowsOver | null> {
   if (!terms.length || !rules.on || unlimited(c)) return null;
-  const db = env.ACCOUNTS!, secret = env.AUTH_SECRET!, caps = capsOf(rules).terms, pro = asPro(c) || paid, own = caps[!c ? "visitor" : pro ? "pro" : "member"], day = dayOf(now), net = `net:${network(visitor(req))}`;
+  const db = env.ACCOUNTS!, secret = env.AUTH_SECRET!, caps = capsOf(rules).terms, pro = asPro(c) || paid, own = caps[pro ? "pro" : "visitor"], day = dayOf(now), net = `net:${network(visitor(req))}`;
   try {
     if (!(await show(db, secret, c ? c.person.id : net, day, terms, own))) return { limit: own, resets: nextDay(now), terms: true };
     if (c && !c.pro && !paid && !shared && !(await show(db, secret, `free:${net}`, day, terms, caps.network))) return { limit: caps.network, resets: nextDay(now), terms: true };

@@ -1,6 +1,6 @@
 /**
  * Credits: bought once, in packs, and spent on their own when somebody has used up a day's uses of a feature (index.ts). They work
- * for every feature alike, with a free account and with Pro, and what one use takes is set at /app/admin/pro.
+ * for every feature alike, with Pro and without it, and what one use takes is set at /app/admin/pro.
  *
  * What is left of an order is not stored: it is its credits less what was taken from it (credit_spends). A use is one
  * statement that takes all it costs or nothing, so many requests at once cannot take more than there is. The order that ends

@@ -91,7 +91,9 @@ test("AI apps get the same pages, whatever size they ask for", async () => {
 });
 
 test("in every list a page, an order and a filter are a use; after the day's each takes credits, and without any it says so", async () => {
-  const { s, ann, used } = await start();
+  const { s, boss, ann, used } = await start(), few = (f: "signals" | "publisher") => ({ ...LIMITS.first[f], visitor: LIMITS.first[f].member });
+  await boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, signals: few("signals"), publisher: few("publisher") } } });
+  await boss.ask("/api/admin/user-trial", { body: { id: s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'ann@x.test'")[0].id, days: 0 } });
   s.rows("INSERT INTO credit_orders (id, user_id, at, credits, price, currency, state, paid, ends) SELECT 'a', id, 0, 2, 500, 'usd', 'paid', 1, 9999999999999 FROM user WHERE email = 'ann@x.test'");
   const spent = async (f: string) => { await s.settle(); return s.rows(`SELECT 1 FROM credit_spends WHERE feature = '${f}'`).length; };
   for (const [f, at] of [["signals", "/api/signals?kind=stale"], ["publisher", "/api/devs?"]] as const) {

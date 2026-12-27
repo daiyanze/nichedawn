@@ -106,7 +106,7 @@ export function dawnSvg(): string {
       // the place the orange tile has left
       if (!ring && !i) { slot = `<g class="lpslot" ${at}><rect ${box} fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="5 7"/><g class="lpslotic">${glyph("plus", S * 0.3, "currentColor", 0.6)}</g></g>`; continue; }
       // day comes over the edge from the middle of the picture: tiles are lighter in tone below and to the sides, and a few are dark
-      const dark = roll < 0.17, depth = [1, 0.62, 0.38][ring]!, side = 0.55 + 0.45 * Math.exp(-((x - cx) ** 2) / (2 * 520 ** 2)), fade = Math.max(0, Math.min(1, (H - 20 - y) / 140));
+      const dark = roll < 0.17, depth = [1, 0.62, 0.38][ring]!, side = 0.55 + 0.45 * Math.exp(-((x - cx) ** 2) / (2 * 520 ** 2)), fade = Math.max(0, Math.min(1, (H - 60 - y) / 90));
       const op = r1((dark ? 0.95 : 0.1 + 0.16 * tone) * depth * side * fade * 100) / 100;
       if (op < 0.02) continue;
       // the light drifts: a band of it crosses the world from the left, and about one tile in four keeps a pace of its own

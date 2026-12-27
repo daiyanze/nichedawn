@@ -334,8 +334,11 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 .lphero h1{max-width:20em;font-size:clamp(36px,min(5vw,9vh),72px)}
 html[lang="zh-CN"] .lphero h1{font-size:clamp(34px,min(4.8vw,8.6vh),68px)}
 .lplede{margin-top:20px}.lpact{margin-top:28px}
-.lpdusk .lpdawn svg{height:clamp(260px,calc(100svh - 350px),500px)}
+.lpdusk .lpdawn svg{height:clamp(250px,calc(100svh - 430px),500px)}
 @media (max-width:1000px){.lpdusk .lpdawn svg{height:clamp(240px,calc(100svh - 400px),400px)}}
 @media (max-width:600px){html[lang="zh-CN"] .lphero h1{font-size:7vw;white-space:nowrap}}
 /* the lit tile is named beside the large one; this says it to a screen reader only */
 .lpsaid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* the day's four numbers and their labels end the first screen, whole, on a window with a keyboard's proportions */
+.lplede{max-width:840px}
+@media (min-width:1001px){.lpdusk .lpstats{padding-top:16px}.lpstats b{font-size:clamp(34px,min(5vw,7vh),72px)}.lpstats>div{gap:8px}}

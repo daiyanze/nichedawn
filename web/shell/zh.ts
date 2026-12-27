@@ -60,7 +60,7 @@ const PHRASES: Record<string, string> = {
   "Nichedawn: see what is taking off in the Chrome Web Store": "Nichedawn：看清 Chrome 应用商店里什么正在起量",
   "Open Nichedawn": "打开 Nichedawn", "See today's store": "看今天的商店", "Site": "站点",
   "See what is taking off, then build": "先看什么在起量，再做插件",
-  "Nichedawn checks the whole store for changes every day. It shows which new extensions are gaining users, which keywords just appeared, and which old needs were left open": "Nichedawn 每天查看整个商店有什么变化，告诉你哪些新插件在涨用户、哪些关键词刚出现、哪些老需求没人管了",
+  "Nichedawn reads the whole store every day and shows the new extensions gaining users, the new keywords, and the needs left open": "每天读一遍整个商店，告诉你哪些新插件在涨用户、哪些词刚出现、哪些老需求没人管",
   "Free": "免费", "No account": "不用注册", "Open source": "开源",
   "Publisher has": "发布者有",
   "What you get every morning": "每天早上能看到什么",

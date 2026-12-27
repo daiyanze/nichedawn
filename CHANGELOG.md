@@ -2,6 +2,33 @@
 
 What changed on [nichedawn.com](https://nichedawn.com) for the people who use it, newest first. How a version is made and numbered is in the [operations guide](docs/operations.md#releases).
 
+## 1.2.0 (2026-12-27)
+
+### Accounts and prices
+
+- A new account has the daily limits of Pro for its first 7 days. No card is needed and it ends by itself. Accounts from before got the same 7 days, counted from 26 December
+- After those 7 days most features need Pro. What is open without a login stays open, among it the track record and one instant check a day, and so do your account and your lists. The [pricing page](https://nichedawn.com/pricing) has the details
+- Pro by the month and by the year are one card with a switch, which shows what a year saves
+- The pricing page lists how much you can use of a subscription and still get all of your money back
+- The [privacy policy](https://nichedawn.com/legal/privacy) and the [terms](https://nichedawn.com/legal/terms) cover the trial
+
+### The front page
+
+- A new picture: the store as a planet, by day in the light theme and by night in the dark one
+- It answers: point at a tile to see what it stands for, use the sun or the moon to change the theme, and check an idea of your own in the empty place
+
+### Blog
+
+- [How many Chrome extensions share a name?](https://nichedawn.com/blog/names-already-taken)
+- [How many ratings does a Chrome extension get?](https://nichedawn.com/blog/how-many-ratings)
+- [Before you submit a Chrome extension, check these things](https://nichedawn.com/blog/before-you-submit)
+- Earlier posts are edited, with two facts corrected
+
+### Also
+
+- When a morning's numbers can't be saved at once, the day is filled in later by itself
+- The Chrome extension says when your trial is over and links to the prices. Its own number is still 1.2.0
+
 ## 1.1.0 (2026-12-25)
 
 ### Before you build

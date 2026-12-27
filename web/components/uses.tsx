@@ -60,11 +60,11 @@ const Rows = ({ u }: { u: UsesToday }) => {
 };
 
 /** Beside the numbers: when they come back, and what to know when they do not stop this person. */
-const About = ({ u }: { u: UsesToday }) => u.past ? <p>Your free trial is over</p> : !byLeft(u.features).limited.length ? null : u.admin ? <p>Administrators have no limits and spend no credits: you can always go on. To try what other people get, turn on <a href="/app/admin/pro">real charges</a></p> : (
+const About = ({ u }: { u: UsesToday }) => u.past ? <p>{me.peek().user?.past?.at ? "Your free trial is over" : "You have no Pro"}</p> : !byLeft(u.features).limited.length ? null : u.admin ? <p>Administrators have no limits and spend no credits: you can always go on. To try what other people get, turn on <a href="/app/admin/pro">real charges</a></p> : (
   <>
     <p>{`All of it comes back at ${hour(u.resets)}, your time`}</p>
     {!u.inForce && <p>These are the planned limits. Uses are only counted for now, and nobody is stopped</p>}
-    {u.trial ? <p>{`The limits of Pro until ${clockDay(u.trial)}. ${u.pay ? "After that you need Pro" : "Then those of a free account"}`}</p> : null}
+    {u.trial ? <p>{`The limits of Pro until ${clockDay(u.trial)}. After that you need Pro`}</p> : null}
     {u.pro ? <p>These are the limits of Pro</p> : me.peek().sold && <p><a href="/pricing">See what Pro gives</a></p>}
   </>
 );
@@ -133,11 +133,11 @@ export function Welcome() {
         <h2 id="hello">You are logged in. This is what you can do</h2>
         <div class="hellocols">
           {free.length > 0 && <div><h3>As often as you like</h3><ul>{free.map((id) => <li><Name id={id} /></li>)}</ul></div>}
-          <div><h3>{u.trial ? `The limits of Pro until ${clockDay(u.trial)}` : "A number of times a day"}</h3><ul class="counted">{limited.map((l) => <li><Name id={l.id} /><b>{`${fmt(l.limit)} a day`}{u.trial && l.after !== undefined && l.after !== l.limit && <small>{l.after === 0 ? "then closed" : `then ${fmt(l.after!)}`}</small>}</b></li>)}</ul></div>
+          <div><h3>{u.trial ? `The limits of Pro until ${clockDay(u.trial)}` : "A number of times a day"}</h3><ul class="counted">{limited.map((l) => <li><Name id={l.id} /><b>{`${fmt(l.limit)} a day`}</b></li>)}</ul></div>
         </div>
         <p class="meta">{`The counts start again every day at ${hour(u.resets)}, your time. What is left always shows in the ring beside your name in the sidebar`}</p>
-        {u.pay && <p class="meta">After the trial you need Pro to go on. Nothing is charged by itself</p>}
-        {u.admin && <p class="meta">Administrators have no limits. This is what other people with a login see</p>}
+        {u.trial && <p class="meta">After the trial you need Pro to go on. Nothing is charged by itself</p>}
+        {u.admin && <p class="meta">Administrators have no limits. This is what other people get with Pro, and during the free trial</p>}
         <button type="button" class="primary" onClick={close}>Got it</button>
       </section>
     );

@@ -71,7 +71,7 @@ test("a check counts, leaves out itself and the removed, and goes by what an adm
     return m ? new Response(files[Number(m[1])]) : p === "/data/names/index.json" ? Response.json({ day: "2026-12-25", full: 2 }) : new Response("<html>shell</html>", { headers: { "Content-Type": "text/html" } });
   } } as unknown as Fetcher;
   const s = site({ LOGIN: "try", DB, ASSETS }), boss = s.browser(), ann = s.browser();
-  s.rows("INSERT INTO settings (key, value, at) VALUES ('rules', ?, 1)", JSON.stringify({ on: true, features: LIMITS.first }));
+  s.rows("INSERT INTO settings (key, value, at) VALUES ('rules', ?, 1)", JSON.stringify({ on: true, features: { ...LIMITS.first, names: { visitor: 0, member: 3, pro: 3 } } }));
   await boss.byCode("boss@x.test"); await ann.byCode("ann@x.test");
   const ask = (name: string, more: object = {}) => ann.ask("/api/name", { body: { name, ...more } }), got = async (r: Response | Promise<Response>) => (await (await r).json()) as NameAnswer;
   expect((await s.browser().ask("/api/name", { body: { name: "Zorb" } })).status).toBe(401);

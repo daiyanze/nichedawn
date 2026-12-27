@@ -1,15 +1,15 @@
 /** What somebody has left of each feature today, in the order it is shown. No DOM. */
 import { pageFeatures } from "../../src/features";
-import type { Feature, Limit, OverCredits, UsesToday } from "../../src/me";
+import type { Feature, OverCredits, UsesToday } from "../../src/me";
 
-export interface Left { id: Feature; limit: number; left: number; /** what it is after the free trial */ after?: Limit }
+export interface Left { id: Feature; limit: number; left: number; }
 
 /** Limited features, the one with the smallest share left first (untouched ones keep the usual order), then those without a limit. A closed one is left out. */
 export function byLeft(features: UsesToday["features"]) {
   const limited: Left[] = [], free: Feature[] = [];
-  for (const { id, used, paid = 0, limit, after } of features) {
+  for (const { id, used, paid = 0, limit } of features) {
     if (limit === null) free.push(id);
-    else if (limit > 0) limited.push({ id, limit, left: Math.max(0, limit - used + paid), ...(after !== undefined && { after }) });
+    else if (limit > 0) limited.push({ id, limit, left: Math.max(0, limit - used + paid) });
   }
   return { limited: limited.sort((a, b) => a.left / a.limit - b.left / b.limit), free };
 }
@@ -18,7 +18,7 @@ export function byLeft(features: UsesToday["features"]) {
 export function leftAt(path: string, u: UsesToday): Left[] {
   if (!u.inForce || u.admin) return [];
   const { limited } = byLeft(u.features);
-  // after the trial what is closed still goes for credits, and says what it takes
+  // without a trial what is closed still goes for credits, and says what it takes
   const paid = (f: Feature): Left[] => { const c = u.past && u.features.some((x) => x.id === f && x.limit === 0) ? creditsAt(u, f) : null; return c && c.left >= c.cost ? [{ id: f, limit: 0, left: 0 }] : []; };
   return pageFeatures(path).flatMap((f) => limited.find((l) => l.id === f) ?? paid(f));
 }

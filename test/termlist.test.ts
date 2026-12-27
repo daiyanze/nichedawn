@@ -61,26 +61,26 @@ function start(terms: Partial<Caps["terms"]>) {
   const files: Record<string, unknown> = { "/data/index/days.json": { [OLD]: {}, [DAY]: {} }, "/data/index/terms.json": idx, "/data/index/latest.csv": NOW, [`/data/runs/${DAY}/judged.csv`]: NOW, [`/data/runs/${OLD}/judged.csv`]: WAS, "/data/index/history.json": {} };
   const ASSETS = { fetch: async (r: Request) => { const f = files[new URL(r.url).pathname]; return f === undefined ? new Response("<html>", { headers: { "Content-Type": "text/html" } }) : typeof f === "string" ? new Response(f) : Response.json(f); } } as unknown as Fetcher;
   const s = site({ LOGIN: "try", ASSETS });
-  const set = (boss: ReturnType<typeof s.browser>) => boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, terms: { ...LIMITS.first.terms, member: PAGES }, today: { visitor: 3, member: null, pro: null } }, caps: { ...LIMITS.caps, terms: { ...LIMITS.caps.terms, ...terms } } } });
+  const set = (boss: ReturnType<typeof s.browser>) => boss.ask("/api/admin/limits", { body: { on: true, features: { ...LIMITS.first, terms: { ...LIMITS.first.terms, pro: PAGES }, today: { visitor: 3, member: null, pro: null } }, caps: { ...LIMITS.caps, terms: { ...LIMITS.caps.terms, ...terms } } } });
   return { s, set };
 }
 
 test("different terms a day: one seen again is free, past the end nothing new comes, and other accounts of the connection count too", async () => {
-  const { s, set } = start({ visitor: 20, member: 60, network: 100 }), boss = s.browser(), ann = s.browser(), bob = s.browser(), out = s.browser();
+  const { s, set } = start({ visitor: 20, pro: 60, network: 100 }), boss = s.browser(), ann = s.browser(), bob = s.browser(), out = s.browser();
   await boss.byCode("boss@x.test"); await ann.byCode("ann@x.test"); await bob.byCode("bob@x.test");
   expect((await set(boss)).status).toBe(200);
   const page = (n: number) => `/api/terms?day=${DAY}&page=${n}`;
   // the page that crosses the line still goes
   for (const n of [0, 1, 0, 2, 1]) expect((await ann.ask(page(n))).status).toBe(200);
   const no = await ann.ask(page(3)), b = (await no.json()) as DayOver;
-  expect([no.status, b.terms, b.rows, b.limit, b.pro]).toEqual([429, true, undefined, 60, { limit: 400 }]);
+  expect([no.status, b.terms, b.rows, b.limit, b.pro]).toEqual([429, true, undefined, 60, null]);
   expect((await ann.ask(page(2))).status).toBe(200);
   // the same terms by another way are no new ones; another term's page is
   const seen = (await ann.json<TermsAnswer>(page(0))).rows[0].term;
   expect([(await ann.ask(`/api/term?t=${encodeURIComponent(seen)}`)).status, (await ann.ask(`/api/term?t=${name(1)}`)).status]).toEqual([200, 429]);
   expect(await ann.json<unknown[]>("/api/suggest?q=word00")).toEqual([]);
   expect((await ann.json<string[]>("/api/names")).length).toBe(N);
-  // the free accounts of one connection together: 75 by ann, 25 more by bob, and no more
+  // the accounts in their trial of one connection together: 75 by ann, 25 more by bob, and no more
   expect((await bob.ask(page(0))).status).toBe(200);
   for (const n of [3, 4]) expect([n, (await bob.ask(page(n))).status]).toEqual([n, n === 3 ? 200 : 429]);
   expect((await boss.ask(page(6))).status).toBe(200);
@@ -94,7 +94,7 @@ test("different terms a day: one seen again is free, past the end nothing new co
   expect(s.rows<{ n: number }>("SELECT count(DISTINCT who) AS n FROM seen_terms")[0].n).toBe(3);
   // nothing in the table says who or what
   expect(JSON.stringify(s.rows("SELECT * FROM seen_terms"))).not.toMatch(new RegExp(`word|${id}`));
-  expect((await boss.json<AdminLimits>("/api/admin/limits")).caps.terms.member).toBe(60);
+  expect((await boss.json<AdminLimits>("/api/admin/limits")).caps.terms.pro).toBe(60);
 });
 
 test("every page, order and filter of a list is a use; one term's answer has all its page needs", async () => {

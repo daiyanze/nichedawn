@@ -56,7 +56,7 @@ describe("the list", () => {
     expect((await t.add(LINK)).status).toBe(401);
     await t.ann.byCode("ann@x.test");
     expect((await t.add(LINK, " Tab  Sorter ")).status).toBe(200);
-    expect(await t.mine()).toMatchObject({ most: MINE.free, pro: MINE.pro, list: [{ id: A, name: "Tab Sorter", term: "tab sorter", over: false, win: null, facts: { latest: { users: 50 }, cohort: { n: 0, below: null } } }] });
+    expect(await t.mine()).toMatchObject({ most: MINE.pro, list: [{ id: A, name: "Tab Sorter", term: "tab sorter", over: false, win: null, facts: { latest: { users: 50 }, cohort: { n: 0, below: null } } }] });
     const bob = t.s.browser();
     await bob.byCode("bob@x.test");
     expect((await bob.json<MinePage>("/api/mine")).list).toEqual([]);
@@ -67,13 +67,14 @@ describe("the list", () => {
   });
   test("holds as many as the admin page says", async () => {
     const t = start();
-    t.s.rows("INSERT INTO settings (key, value, at) VALUES ('rules', ?, 1)", JSON.stringify({ on: true, features: LIMITS.first, holds: { member: 2, pro: 9 } }));
+    // saved while a login without Pro had a number of its own
+    t.s.rows("INSERT INTO settings (key, value, at) VALUES ('rules', ?, 1)", JSON.stringify({ on: true, features: LIMITS.first, holds: { member: 1, pro: 2 } }));
     await t.ann.byCode("ann@x.test");
     t.put(B, "The second", 1, 20);
     expect([(await t.add(A)).status, (await t.add(B)).status]).toEqual([200, 200]);
     t.put(id("c"), "One more", 1, 20);
     const no = await t.add(id("c"));
-    expect([no.status, await no.json()]).toEqual([409, { error: "Your list holds 2. With Pro it holds 9." }]);
+    expect([no.status, await no.json()]).toEqual([409, { error: "Your list holds 2 at most." }]);
   });
   test("compares with launches within three days, without the ones that left", async () => {
     const t = start();
@@ -85,15 +86,16 @@ describe("the list", () => {
     await t.add(A);
     expect((await t.mine()).list[0].facts!.cohort).toEqual({ from: day(23), to: day(17), n: 100, uncounted: 0, below: 49, median: 50, top: 90, category: null });
   });
-  test("a free account holds only so many; the same one again changes its term", async () => {
+  test("it holds only so many; the same one again changes its term", async () => {
     const t = start();
+    t.s.rows("INSERT INTO settings (key, value, at) VALUES ('rules', ?, 1)", JSON.stringify({ on: true, features: LIMITS.first, holds: { pro: 1 } }));
     t.put(B, "Second", 1);
     await t.ann.byCode("ann@x.test");
     await t.add(A);
     expect((await t.add(B)).status).toBe(409);
     expect((await t.add(A, "tabs")).status).toBe(200);
     expect((await t.mine()).list.map((x) => x.term)).toEqual(["tabs"]);
-    // kept from a time with Pro: still on the list, but nothing is read for it
+    // kept from a time when it held more: still on the list, but nothing is read for it
     t.s.rows(`INSERT INTO mine SELECT user_id, '${B}', '', 'Second', at + 1 FROM mine`);
     expect((await t.mine()).list.map((x) => [x.over, x.facts === null])).toEqual([[false, false], [true, true]]);
   });

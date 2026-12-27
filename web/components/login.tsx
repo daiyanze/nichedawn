@@ -81,7 +81,7 @@ export function LoginForm({ heading, lede, next }: { heading: string; lede: stri
         </form>
       )}
       {!ways.length && <p class="meta">Login is not set up yet</p>}
-      {() => { const { trialDays: d, pay } = me.value; return d ? <p class="lgsmall">{d === 1 ? "A new account has the limits of Pro on its first day" : `A new account has the limits of Pro for its first ${d} days`}{pay && <span>, free. After that you need Pro</span>}</p> : pay && <p class="lgsmall">Most of the site needs Pro</p>; }}
+      {() => { const { trialDays: d, login } = me.value; return d ? <p class="lgsmall">{d === 1 ? "A new account has the limits of Pro on its first day" : `A new account has the limits of Pro for its first ${d} days`}<span>, free. After that you need Pro</span></p> : login === "on" && <p class="lgsmall">Most of the site needs Pro</p>; }}
       <p class="lgsmall">The first login makes your account. By going on you agree to the <a href="/legal/terms">terms</a> and the <a href="/legal/privacy">privacy policy</a></p>
     </>
   );
@@ -155,7 +155,7 @@ export function loginInstead(ctx: PageCtx) {
 /** Where a page would be that is closed to everybody for now. */
 export const closedNote = () => { title("Closed"); show(<h1>This page is closed at the moment</h1>, <p class="meta">It may open again later</p>); };
 
-/** In place of a page that takes Pro now that somebody's trial is over: why, how to go on, and what is still theirs. */
+/** In place of a page that takes Pro, for somebody with a login and no trial (any more): why, how to go on, and what is still theirs. */
 export function endedNote(feature: Feature, credits: OverCredits | null = null) {
   const { user, sold } = me.peek(), at = user?.past?.at;
   title("Needs Pro");
@@ -203,7 +203,7 @@ export function overNote() {
       {/* nothing higher to buy: whoever needs more says how much, which tells whether a larger plan is worth making */}
       {me.peek().user?.pro && <p class="lgmore"><span>Not enough?</span> <a href={`mailto:${CONTACT}?subject=${encodeURIComponent(`Nichedawn Pro: ${o.terms ? "Terms a day" : o.rows ? "Extensions a day" : FEATURE[o.feature]}`)}`}>Tell us how many you need</a> <span class="meta" translate="no">{CONTACT}</span></p>}
       {me.peek().user && !o.rows && !o.terms && <p class="lgsmall"><a href={`${BASE}/account#uses`}>See what you have left today</a></p>}
-      {more && <LoginForm heading={o.member!.days ? (o.member!.limit === null ? `No limit for ${o.member!.days} days with a new account` : `${fmt(o.member!.limit)} a day for ${o.member!.days} days with a new account`) : o.member!.limit === null ? "Log in to go on without a limit" : `Log in for ${fmt(o.member!.limit)} a day`} lede="You stay on this page" />}
+      {more && <LoginForm heading={o.member!.limit === null ? `No limit for ${o.member!.days} days with a new account` : `${fmt(o.member!.limit)} a day for ${o.member!.days} days with a new account`} lede="You stay on this page" />}
     </div>
   );
   const first = app.querySelector<HTMLElement>(".summary");

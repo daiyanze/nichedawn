@@ -75,7 +75,7 @@ describe("through the Worker", () => {
     await boss.byCode("boss@x.test");
     await ann.byCode("ann@x.test");
     const features = Object.fromEntries(FEATURES.map((f) => [f, { visitor: null, member: null, pro: null } as Limits])) as Rules["features"];
-    features.compare = { visitor: 0, member: 2, pro: 5 };
+    features.compare = { visitor: 0, member: 1, pro: 2 };
     expect((await boss.ask("/api/admin/limits", { body: { on: true, features, off: [], ...over } })).status).toBe(200);
     return { s, ann, out: s.browser() };
   }

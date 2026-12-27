@@ -1,6 +1,6 @@
 /**
  * One mailbox, one account: many addresses can lead to the same mailbox (me+1@gmail.com, m.e@gmail.com), and each would
- * otherwise start with its own free uses. The key is only compared with other keys. Mail always goes to the address as it was typed.
+ * otherwise start with its own free trial. The key is only compared with other keys. Mail always goes to the address as it was typed.
  */
 
 /** Gmail reads no dots in a name, and has two domains. For anyone else m.e and me can be two people. */

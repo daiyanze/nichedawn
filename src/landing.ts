@@ -132,7 +132,7 @@ export function dawnSvg(): string {
     for (let dy = -rad; dy <= rad; dy += 5) for (let dx = -rad; dx <= rad; dx += 5) if (Math.hypot(dx, dy) <= rad && keep(dx, dy)) out += `<rect x="${ox + dx - 2}" y="${oy + dy - 2}" width="4" height="4" rx="1"/>`;
     return out;
   };
-  const lx = cx + 178, ly = 50;
+  const lx = cx + 178, ly = 62;
   const rays = Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5; return `<rect x="-2.4" y="-5" width="4.8" height="10" rx="1.3" transform="translate(${r1(lx + 41 * Math.sin(a))} ${r1(ly - 41 * Math.cos(a))}) rotate(${i * 36})"/>`; }).join("");
   const press = `<circle cx="${lx}" cy="${ly}" r="52" fill="transparent"/>`;
   const sun = `<g class="lpday lpsw" role="button" tabindex="0" aria-label="Switch to the dark theme" fill="#f0a81e">${press}${disc(lx, ly, 25, () => true)}${rays}</g>`;

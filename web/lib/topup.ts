@@ -1,4 +1,4 @@
-/** The slider that chooses how many credits to buy, on the plain pages (src/pricing.ts wrote the form): it says the number and the price as it moves. No imports: two scripts load it. */
+/** The slider that chooses how many credits to buy, on the plain pages (src/pricing.ts wrote the form): it says the number and the price as it moves. */
 export function startTopUp() {
   for (const form of document.querySelectorAll<HTMLFormElement>(".prtop form")) {
     const slider = form.querySelector<HTMLInputElement>("input[type=range]")!, price = form.querySelector("output b")!, count = form.querySelector("output span")!;

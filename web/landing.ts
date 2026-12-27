@@ -6,7 +6,6 @@ import { themeButton, watchExternal } from "../lean";
 import type { Me } from "../src/me";
 import { EXTERNAL_REL } from "./lib/links";
 import { bindBarMenu } from "./shell/barmenu";
-import { startTopUp } from "./lib/topup";
 import { bindLangButton, lang, startI18n } from "./shell/i18n";
 
 const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
@@ -33,7 +32,6 @@ if (login) void fetch("/api/me").then((r) => r.json() as Promise<Me>).then((m) =
 // each language has its own address
 bindLangButton(document.getElementById("lang")!, lang, (l) => location.assign(l === "zh" ? "/zh" : "/"));
 startI18n();
-startTopUp();
 
 // ---- the examples to try (src/landing.ts wrote them, with made-up keywords): what is shown follows the clicks
 // one of several: a keyword's reading, an answer to a question

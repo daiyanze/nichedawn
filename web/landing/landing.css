@@ -204,6 +204,8 @@ html[lang="zh-CN"] .lpprices>[lang="en"],html:not([lang="zh-CN"]) .lpprices>[lan
 /* one below the other a list is not said again */
 @media (max-width:640px){.prcols{grid-template-columns:minmax(0,1fr)}.prcols .prcol:not(:last-child){margin-bottom:12px}.prcol:has(.prabove) ul{display:none}.prcol .prabove{display:block;margin-top:16px;font-size:14px;color:var(--text-secondary)}.prdiff{display:flex;justify-content:space-between;gap:12px;margin-top:8px}.prdiff b{font-weight:400;color:var(--text-primary)}.prpick label{min-height:44px}}
 @media (min-width:641px) and (max-width:900px){.prcols[style*="3"]{grid-template-columns:minmax(0,1fr)}.prcols[style*="3"] .prcol:not(:last-child){margin-bottom:12px}}
+/* four side by side leave no room for the switch of the lengths */
+@media (min-width:641px) and (max-width:1240px){.prcols[style*="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}.prcols[style*="4"] .prcol:nth-child(-n+2){margin-bottom:12px}}
 @media (max-width:760px){.lpprices{scroll-margin-top:12px}}
 
 @media (prefers-reduced-motion:reduce){.lpsun,.lpsun .tw,.lplead,.footart .peek{animation:none}}

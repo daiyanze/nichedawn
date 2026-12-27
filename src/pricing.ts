@@ -174,14 +174,14 @@ function columns(lang: BlogLang, offer: ProOffer, rules: Rules, way: Pay, onPage
 <div class="prcol${main ? " prmain" : ""}">${head}${each(of, cost)}${each(of, note)}${each(of, (x) => html`<a class="btn${main ? " cta" : ""} big" href="${APP}/account?pay=${way}&amp;plan=${x}#pro">${w.get[way][x]}</a>`)}${gives("pro", of)}${i ? html`<p class="prabove">${w.above}${differs ? html`<span class="prdiff"><span>${w.ads}</span>${adsIn(of)}</span>` : null}</p>` : null}</div>`;
   };
   const first = !pay || !!trial, credits = sellsCredits(sale), tileOfCredits = credits && !onPage;
-  // on the landing page credits are a tile like the others, last, since they go on where those end: the price of one pack, and what each use named beside takes. How many is chosen on the account page
+  // on the landing page credits are a tile like the others, between the free one and Pro (Grant's order): the price of one pack, and what each use named beside takes. How many is chosen on the account page
   const Credits = () => {
     const c = w.credits, { size, days, costs } = offer.pack;
     return html`
 <div class="prcol"><${H}>${c.title}</${H}><p class="prcost"><b>${sign}${sale.credits}</b><span>${c.per(size.toLocaleString("en-US"))}</span></p><p class="prnote">${c.then(days)}</p><a class="btn big" href="${APP}/account?pay=${way}#credits">${c.buy}</a><ul>${named.map((f) => html`<li><span>${nameOf(f, lang)}</span><b>${costs[f] ? c.use(costs[f]) : c.not}</b></li>`)}</ul></div>`;
   };
   return html`<div class="prcols" style="--n:${tiles.length + (first ? 1 : 0) + (tileOfCredits ? 1 : 0)}">
-${!first ? null : pay ? html`<div class="prcol"><${H}>${w.pay.name}</${H}><p class="prcost"><b>${sign}0</b></p><p class="prnote">${orCredits(w.pay.note(trial!), credits)}</p><a class="btn big" href="${APP}/login">${w.pay.start}</a>${gives("pro", ["trial"])}</div>` : html`<div class="prcol"><${H}>${w.names.free}</${H}><p class="prcost"><b>${sign}0</b></p><p class="prnote">${trial ? w.first(trial) : w.trying}</p><a class="btn big" href="${APP}/login">${w.start}</a>${gives("member", ["free"])}</div>`}${tiles.map(tile)}${tileOfCredits ? Credits() : null}
+${!first ? null : pay ? html`<div class="prcol"><${H}>${w.pay.name}</${H}><p class="prcost"><b>${sign}0</b></p><p class="prnote">${orCredits(w.pay.note(trial!), credits)}</p><a class="btn big" href="${APP}/login">${w.pay.start}</a>${gives("pro", ["trial"])}</div>` : html`<div class="prcol"><${H}>${w.names.free}</${H}><p class="prcost"><b>${sign}0</b></p><p class="prnote">${trial ? w.first(trial) : w.trying}</p><a class="btn big" href="${APP}/login">${w.start}</a>${gives("member", ["free"])}</div>`}${tileOfCredits ? Credits() : null}${tiles.map(tile)}
 </div>
 ${credits && onPage ? topUp(lang, offer, rules, way, pay) : null}
 ${offer.once && offer.sub || !onPage ? html`<p class="prways">${offer.once && offer.sub ? html`<a href="${onPage ? "" : pricingPath(lang)}?pay=${other}">${w.swap[other]}</a>` : null}${onPage ? null : html`<a href="${pricingPath(lang)}">${w.all}</a>`}</p>` : null}`;

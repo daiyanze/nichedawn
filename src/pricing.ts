@@ -34,7 +34,7 @@ const WORDS = {
     was: "12 single months:", now: "Yearly price:", less: "less than 12 single months", each: (price: string, saved: string) => `${price} a month, ${saved} saved a year`, times: (n: string) => `${n} a day`,
     what: "What you get", feature: "Uses a day", free: "Free account", pro: "Pro", none: "No limit", closed: "–",
     same: "Without a limit in both", termsShown: "Different terms the lists and pages show", rows: "Extensions the lists and pages show, all together", month: `The same in ${LIMITS.monthDays} days`, holds: "Extensions on My extensions", ads: "Sponsors on the site", shown: "Shown", hidden: "Hidden", some: (plans: string[]) => `Hidden with ${plans.join(" and ")}`, trialAds: { shown: "Sponsors stay on the site. ", hidden: "Sponsors are hidden during it. " },
-    credits: { title: CREDITS_EN, fact: CREDITS_EN, back: `. Credits can be sent back within ${CREDITS.refundDays} days as long as none of that purchase was spent`, most: (checks: string | null, files: string | null) => (checks || files ? `. A day ends at ${[checks && `${checks} instant checks`, files && `${files} files`].filter(Boolean).join(" and ")}, credits or not` : ""), lede: "For days when the daily uses run out, with Pro or without it", unit: (n: string) => `${n} credits`, each: (price: string, n: string) => `${price} for ${n} credits`, choose: "How many credits", buy: "Buy credits", good: (days: number) => `Good for ${days} days, paid once`, takes: "One use takes", rest: "Everything else with a daily number", not: "Not covered" },
+    credits: { title: CREDITS_EN, fact: CREDITS_EN, back: `. Credits can be sent back within ${CREDITS.refundDays} days as long as none of that purchase was spent`, most: (checks: string | null, files: string | null) => (checks || files ? `. A day ends at ${[checks && `${checks} instant checks`, files && `${files} files`].filter(Boolean).join(" and ")}, credits or not` : ""), lede: "For days when the daily uses run out, with Pro or without it", unit: (n: string) => `${n} credits`, each: (price: string, n: string) => `${price} for ${n} credits`, choose: "How many credits", buy: "Buy credits", good: (days: number) => `Good for ${days} days, paid once`, per: (n: string) => `for ${n} credits`, then: (days: number) => `Used once a day's uses run out, good for ${days} days`, use: (n: number) => `${n} credit${n === 1 ? "" : "s"} a use`, takes: "One use takes", rest: "Everything else with a daily number", not: "Not covered" },
     single: { fact: "A single day", back: ". A single day can be sent back until you start it" }, money: "Money back",
     how: "Good to know",
     card: [
@@ -69,7 +69,7 @@ const WORDS = {
     was: "按月买 12 次：", now: "按年的价格：", less: "比按月买 12 次便宜", each: (price: string, saved: string) => `相当于每月 ${price}，一年省 ${saved}`, times: (n: string) => `每天 ${n} 次`,
     what: "包含什么", feature: "每天次数", free: "免费账号", pro: "Pro", none: "不限", closed: "–",
     same: "两种都不限次数", termsShown: "列表和页面里看到的不同关键词", rows: "列表和页面里看到的插件，合计", month: `同上，${LIMITS.monthDays} 天合计`, holds: "“我的插件”能放几个", ads: "网站上的赞助", shown: "显示", hidden: "不显示", some: (plans: string[]) => `${plans.join("、")}不显示`, trialAds: { shown: "试用期间网站上仍会显示赞助。", hidden: "试用期间网站上不显示赞助。" },
-    credits: { title: "点数充值", fact: CREDITS_ZH, back: `。点数在付款后 ${CREDITS.refundDays} 天内、这一笔一点都没用过时可以全额退款`, most: (checks: string | null, files: string | null) => (checks || files ? `。用点数也算在内，每天最多${[checks && `查词 ${checks} 次`, files && `下载 ${files} 次`].filter(Boolean).join("、")}` : ""), lede: "当天的次数用完后自动扣点，有没有 Pro 都能买", unit: (n: string) => `${n} 点`, each: (price: string, n: string) => `${n} 点 ${price}`, choose: "买多少点", buy: "购买点数", good: (days: number) => `一次性付款，${days} 天内有效`, takes: "每次扣几点", rest: "其他有每天次数的功能", not: "不能用点数" },
+    credits: { title: "点数充值", fact: CREDITS_ZH, back: `。点数在付款后 ${CREDITS.refundDays} 天内、这一笔一点都没用过时可以全额退款`, most: (checks: string | null, files: string | null) => (checks || files ? `。用点数也算在内，每天最多${[checks && `查词 ${checks} 次`, files && `下载 ${files} 次`].filter(Boolean).join("、")}` : ""), lede: "当天的次数用完后自动扣点，有没有 Pro 都能买", unit: (n: string) => `${n} 点`, each: (price: string, n: string) => `${n} 点 ${price}`, choose: "买多少点", buy: "购买点数", good: (days: number) => `一次性付款，${days} 天内有效`, per: (n: string) => `每 ${n} 点`, then: (days: number) => `当天次数用完后再扣，${days} 天内有效`, use: (n: number) => `每次 ${n} 点`, takes: "每次扣几点", rest: "其他有每天次数的功能", not: "不能用点数" },
     single: { fact: "买 1 天", back: "。1 天的启用后不能退" }, money: "退款",
     how: "购买前请看",
     card: [
@@ -123,16 +123,19 @@ const nameOf = (f: Feature, lang: BlogLang) => (lang === "zh" ? zh(FEATURE[f]) :
 /** Whether there is a number to say: not when both have it without a limit, nor when it is closed for both. */
 const limits = (x: { member: Limit; pro: Limit }) => !(x.member === null && x.pro === null) && x.pro !== 0;
 const count = (l: Limit, lang: BlogLang) => (l === null ? WORDS[lang].none : l === 0 ? WORDS[lang].closed : l.toLocaleString("en-US"));
+/** While credits are sold too, Pro is not the only way on after the trial. */
+const orCredits = (text: string, credits: boolean) => (credits ? text.replace(/needs? Pro/, "$& or credits").replace("需要 Pro", "$& 或点数") : text);
+
 /** The way to pay that is shown: the one asked for, or the language's own, when it is sold. */
 const wayOf = (offer: ProOffer, lang: BlogLang, pay: string | null): Pay => (offer.sub && (!offer.once || (pay ? pay === "usd" : lang === "en")) ? "usd" : "yuan");
 
-/** Credits, bought with a slider (web/lib/topup.ts makes it say what is chosen). A plain form: without a script it still leads to the account page. */
-function topUp(lang: BlogLang, offer: ProOffer, rules: Rules, way: Pay, H: Raw, onPage: boolean, pay: boolean) {
+/** Credits on the pricing page, bought with a slider (web/lib/topup.ts makes it say what is chosen). A plain form: without a script it still leads to the account page. */
+function topUp(lang: BlogLang, offer: ProOffer, rules: Rules, way: Pay, pay: boolean) {
   const w = WORDS[lang].credits, { size, most, costs } = offer.pack, sign = way === "usd" ? "$" : "¥", price = (way === "usd" ? offer.sub! : offer.once!).credits, first = Math.min(most, 3 * size), n = (x: number) => x.toLocaleString("en-US");
   const of = FEATURES.filter((f) => limits(real(rules, f, pay)) && !(pay && setFor(rules, f, "member") === null)), paid = of.filter((f) => costs[f]), times = (c: number) => paid.filter((f) => costs[f] === c).length;
   // what most features take is said once, at the end
   const usual = paid.length ? paid.map((f) => costs[f]).reduce((a, b) => (times(b) > times(a) ? b : a)) : 0, not = of.filter((f) => !costs[f]);
-  return html`<div class="prtop"${onPage ? raw(` id="credits"`) : null}><div class="prtopby"><${H}>${w.title}</${H}><p>${w.lede}</p>
+  return html`<div class="prtop" id="credits"><div class="prtopby"><h2>${w.title}</h2><p>${w.lede}</p>
 <form action="${APP}/account#credits" data-price="${price}" data-sign="${sign}"><input type="hidden" name="pay" value="${way}">
 <p class="prcost"><output><b>${sign}${(first / size) * price}</b><span>${w.unit(n(first))}</span></output></p>
 <input type="range" name="credits" min="${size}" max="${most}" step="${size}" value="${first}" aria-label="${w.choose}" data-unit="${w.unit("#")}">
@@ -170,11 +173,17 @@ function columns(lang: BlogLang, offer: ProOffer, rules: Rules, way: Pay, onPage
     return html`
 <div class="prcol${main ? " prmain" : ""}">${head}${each(of, cost)}${each(of, note)}${each(of, (x) => html`<a class="btn${main ? " cta" : ""} big" href="${APP}/account?pay=${way}&amp;plan=${x}#pro">${w.get[way][x]}</a>`)}${gives("pro", of)}${i ? html`<p class="prabove">${w.above}${differs ? html`<span class="prdiff"><span>${w.ads}</span>${adsIn(of)}</span>` : null}</p>` : null}</div>`;
   };
-  const first = !pay || !!trial;
-  return html`<div class="prcols" style="--n:${tiles.length + (first ? 1 : 0)}">
-${!first ? null : pay ? html`<div class="prcol"><${H}>${w.pay.name}</${H}><p class="prcost"><b>${sign}0</b></p><p class="prnote">${w.pay.note(trial!)}</p><a class="btn big" href="${APP}/login">${w.pay.start}</a>${gives("pro", ["trial"])}</div>` : html`<div class="prcol"><${H}>${w.names.free}</${H}><p class="prcost"><b>${sign}0</b></p><p class="prnote">${trial ? w.first(trial) : w.trying}</p><a class="btn big" href="${APP}/login">${w.start}</a>${gives("member", ["free"])}</div>`}${tiles.map(tile)}
+  const first = !pay || !!trial, credits = sellsCredits(sale), tileOfCredits = credits && !onPage;
+  // on the landing page credits are a tile like the others, between the free one and Pro (Grant's order): the price of one pack, and what each use named beside takes. How many is chosen on the account page
+  const Credits = () => {
+    const c = w.credits, { size, days, costs } = offer.pack;
+    return html`
+<div class="prcol"><${H}>${c.title}</${H}><p class="prcost"><b>${sign}${sale.credits}</b><span>${c.per(size.toLocaleString("en-US"))}</span></p><p class="prnote">${c.then(days)}</p><a class="btn big" href="${APP}/account?pay=${way}#credits">${c.buy}</a><ul>${named.map((f) => html`<li><span>${nameOf(f, lang)}</span><b>${costs[f] ? c.use(costs[f]) : c.not}</b></li>`)}</ul></div>`;
+  };
+  return html`<div class="prcols" style="--n:${tiles.length + (first ? 1 : 0) + (tileOfCredits ? 1 : 0)}">
+${!first ? null : pay ? html`<div class="prcol"><${H}>${w.pay.name}</${H}><p class="prcost"><b>${sign}0</b></p><p class="prnote">${orCredits(w.pay.note(trial!), credits)}</p><a class="btn big" href="${APP}/login">${w.pay.start}</a>${gives("pro", ["trial"])}</div>` : html`<div class="prcol"><${H}>${w.names.free}</${H}><p class="prcost"><b>${sign}0</b></p><p class="prnote">${trial ? w.first(trial) : w.trying}</p><a class="btn big" href="${APP}/login">${w.start}</a>${gives("member", ["free"])}</div>`}${tileOfCredits ? Credits() : null}${tiles.map(tile)}
 </div>
-${sellsCredits(sale) ? topUp(lang, offer, rules, way, H, onPage, pay) : null}
+${credits && onPage ? topUp(lang, offer, rules, way, pay) : null}
 ${offer.once && offer.sub || !onPage ? html`<p class="prways">${offer.once && offer.sub ? html`<a href="${onPage ? "" : pricingPath(lang)}?pay=${other}">${w.swap[other]}</a>` : null}${onPage ? null : html`<a href="${pricingPath(lang)}">${w.all}</a>`}</p>` : null}`;
 }
 
@@ -184,9 +193,9 @@ ${offer.once && offer.sub || !onPage ? html`<p class="prways">${offer.once && of
  */
 export function landingPrices(text: string, lang: BlogLang, offer: ProOffer | null, rules: Rules | null, trial: TrialSaid = NONE, hides: SponsorPlan[] | null = null): string {
   const part = (l: BlogLang) => {
-    const w = WORDS[l];
-    return html`<div lang="${TAG[l]}" translate="no"><h2>${w.title}</h2><p class="lpseclede">${trial.pay ? w.pay.lede(trial.days) : w.lede}</p>
-${columns(l, offer!, rules!, wayOf(offer!, l, null), false, trial, hides)}</div>`;
+    const w = WORDS[l], way = wayOf(offer!, l, null), credits = sellsCredits(way === "usd" ? offer!.sub! : offer!.once!);
+    return html`<div lang="${TAG[l]}" translate="no"><h2>${w.title}</h2><p class="lpseclede">${trial.pay ? orCredits(w.pay.lede(trial.days), credits) : w.lede}</p>
+${columns(l, offer!, rules!, way, false, trial, hides)}</div>`;
   };
   const main = offer && rules ? html`<section class="lpsec lpprices" id="pricing">
 ${(lang === "zh" ? (["zh"] as const) : (["en", "zh"] as const)).map(part)}
@@ -206,7 +215,7 @@ export function pricingPage(frame: string, lang: BlogLang, offer: ProOffer, rule
   // what is not sold is not spoken of
   const facts = [...(days ? [[w.trial[0], (pay ? w.pay.trial(days) : w.trial[1](days)).replace("ADS", () => (ads ? w.trialAds[ads.includes("trial") ? "hidden" : "shown"] : ""))]] : []), ...(pay ? [[w.pay.after, w.pay.left(open)]] : []), ...(way === "usd" ? w.card : w.facts), ...w.both].filter(([k]) => (k !== w.single.fact || day) && (k !== w.credits.fact || credits)).map(([k, v]) => [k, v!.replace("NUMBERS", w.numbers[pay ? "pay" : "free"])]).map(([k, v]) => [k, (k === w.credits.fact ? v!.replace("DAYS", String(offer.pack.days)) : v)
     + (k === w.credits.fact ? w.credits.most(limited.some((x) => x.f === "check") ? count(caps.check, lang) : null, limited.some((x) => x.f === "download") ? count(caps.download, lang) : null) : k === w.money ? (day ? w.single.back : "") + (credits ? w.credits.back : "") : k === w.both[1]![0] && !isOff(rules, "check") && !isOff(rules, "mcp") ? w.alike : "")]);
-  const main = html`<header class="bghead"><h1>${w.title}</h1><p>${pay ? w.pay.lede(days) : w.lede}</p></header>
+  const main = html`<header class="bghead"><h1>${w.title}</h1><p>${pay ? orCredits(w.pay.lede(days), credits) : w.lede}</p></header>
 ${columns(lang, offer, rules, way, true, trial, hides)}
 <div class="prmore"><section class="md"><h2>${w.what}</h2>
 <table class="prtable${pay ? " prwide" : ""}"><thead><tr><th>${w.feature}</th><th>${pay ? w.pay.none : w.free}</th>${pay ? html`<th>${w.pay.back}</th>` : null}<th>${w.pro}</th></tr></thead>

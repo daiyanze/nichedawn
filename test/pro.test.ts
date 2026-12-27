@@ -579,6 +579,13 @@ describe("a subscription", () => {
     // a column for each length that is sold; a year is not held against single months nobody can buy
     const some = (off: ("day" | "month" | "year")[]) => landingPrices(at, "zh", { once: { ...offer.once, off: [...off, "credits"] }, sub: null, pack }, rules);
     expect([some(["day"]), some(["month"]), some(["month", "year"])].map((t) => [t.match(/class="prcol\b/g)!.length, t.includes("prpick"), t.includes("<s>"), t.match(/plan=\w+/g)])).toEqual([[2, true, true, ["plan=month", "plan=year"]], [3, false, false, ["plan=day", "plan=year"]], [2, false, false, ["plan=day"]]]);
+    // credits are a tile of their own, second, while they are sold: one pack, and what a use of the features named beside takes
+    const sells = { ...offer, once: { ...offer.once, off: [] }, sub: { ...offer.sub, off: [] } }, tile = landingPrices(at, "zh", sells, rules).split(/class="prcol\b/)[2]!;
+    expect(landingPrices(at, "zh", sells, rules).match(/class="prcol\b/g)).toHaveLength(4);
+    expect([tile.includes("¥33</b><span>每 200 点"), tile.includes("180 天内有效"), tile.includes('href="/app/account?pay=yuan#credits"'), tile.includes("<span>即时查词</span><b>每次 3 点</b>"), tile.includes("prtop")]).toEqual([true, true, true, true, false]);
+    // then Pro is not the only way on after the trial, and only then
+    const after = (o: typeof offer) => landingPrices(at, "zh", o, rules, { days: 7, pay: true }).match(/之后需要 Pro( 或点数)?/g);
+    expect([after(sells), after({ ...sells, once: { ...sells.once, off: ["credits"] }, sub: { ...sells.sub, off: ["credits"] } })]).toEqual([["之后需要 Pro 或点数", "之后需要 Pro 或点数"], ["之后需要 Pro", "之后需要 Pro"]]);
     // a year that saves too little for a whole percent has nothing struck through
     const dear = landingPrices(at, "zh", { once: { ...offer.once, year: 720 }, sub: null, pack }, rules);
     expect([dear.includes("<s>"), dear.includes("%"), dear.includes("?pay=usd")]).toEqual([false, false, false]);

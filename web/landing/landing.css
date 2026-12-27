@@ -36,8 +36,6 @@ html[lang="zh-CN"]:not(.i18n) body.lp{visibility:hidden}
 .lpdawn svg{display:block;width:100%;height:max(190px,29.17vw)}
 .lpsun rect{fill:currentColor}.lpsun .gl{fill:var(--surface-1);opacity:.55}
 :root:not([data-theme="dark"]) .lpsun{opacity:.82}
-.lpdawn figcaption{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin-top:16px;font-size:13px;line-height:1.4;color:var(--text-secondary)}
-.lpdawn figcaption a{color:var(--text-primary);text-decoration:none;white-space:nowrap}.lpdawn figcaption a:hover{text-decoration:underline}
 .lpsun{animation:lp-rise .7s cubic-bezier(.2,.8,.2,1) both}
 .lpsun .tw{animation:lp-tw var(--d) ease-in-out var(--o) infinite alternate}
 @keyframes lp-rise{from{translate:0 48px;opacity:0}}
@@ -204,6 +202,8 @@ html[lang="zh-CN"] .lpprices>[lang="en"],html:not([lang="zh-CN"]) .lpprices>[lan
 /* one below the other a list is not said again */
 @media (max-width:640px){.prcols{grid-template-columns:minmax(0,1fr)}.prcols .prcol:not(:last-child){margin-bottom:12px}.prcol:has(.prabove) ul{display:none}.prcol .prabove{display:block;margin-top:16px;font-size:14px;color:var(--text-secondary)}.prdiff{display:flex;justify-content:space-between;gap:12px;margin-top:8px}.prdiff b{font-weight:400;color:var(--text-primary)}.prpick label{min-height:44px}}
 @media (min-width:641px) and (max-width:900px){.prcols[style*="3"]{grid-template-columns:minmax(0,1fr)}.prcols[style*="3"] .prcol:not(:last-child){margin-bottom:12px}}
+/* four side by side leave no room for the switch of the lengths */
+@media (min-width:641px) and (max-width:1240px){.prcols[style*="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}.prcols[style*="4"] .prcol:nth-child(-n+2){margin-bottom:12px}}
 @media (max-width:760px){.lpprices{scroll-margin-top:12px}}
 
 @media (prefers-reduced-motion:reduce){.lpsun,.lpsun .tw,.lplead,.footart .peek{animation:none}}
@@ -284,7 +284,6 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 .lpdusk .lpdawn{margin-top:0;pointer-events:none}
 .lpdusk .lpdawn svg{height:max(300px,44.45vw)}
 .lpdusk .lpsun{animation:none}
-.lpdusk .lpdawn figcaption{position:relative;z-index:1;margin-top:clamp(-150px,-9vw,-40px);justify-content:center;gap:4px 24px}
 .lpdusk .lpstats{position:relative;z-index:1;padding-top:clamp(32px,4vw,56px)}
 .lphero{position:relative;z-index:1}
 /* day and night: the light theme is the day side, with the sun and clouds; the dark one the night side, with the moon and stars */
@@ -305,7 +304,6 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 @keyframes lp-wave{0%,55%,100%{opacity:.6}78%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.lpdusk .lpsun rect,.lpdusk .lpsun rect.tw{animation:none}}
 /* the caption sits under the picture now that the world is drawn in large tiles, and it no longer lies over the tiles */
-.lpdusk .lpdawn figcaption{margin-top:12px;pointer-events:auto}
 /* the orange tile bobs slowly over the place it left */
 .lplead{animation:lp-bob 4s ease-in-out infinite alternate}
 /* the picture answers: a tile lights when pointed at, tapped or reached with the keys; the sun and the moon change
@@ -330,3 +328,17 @@ html[lang="zh-CN"] .prtopby :is(h2,h3){font-weight:600;letter-spacing:0}
 .lpdusk .lpname{font-size:26px;font-weight:600;fill:currentColor}
 .lpdusk .lpname.ln{display:none;font-size:32px}
 @media (max-width:1000px){.lpdusk .lpname.lw{display:none}.lpdusk .lpname.ln{display:block}}
+/* the first screen holds the whole picture: a shorter headline in smaller type, less room above it, and a picture
+   whose height is what the window has left (it is drawn wide, so a low window only cuts its far sides) */
+.lphero{padding-top:clamp(20px,4vh,64px)}
+.lphero h1{max-width:20em;font-size:clamp(36px,min(5vw,9vh),72px)}
+html[lang="zh-CN"] .lphero h1{font-size:clamp(34px,min(4.8vw,8.6vh),68px)}
+.lplede{margin-top:20px}.lpact{margin-top:28px}
+.lpdusk .lpdawn svg{height:clamp(250px,calc(100svh - 430px),500px)}
+@media (max-width:1000px){.lpdusk .lpdawn svg{height:clamp(240px,calc(100svh - 400px),400px)}}
+@media (max-width:600px){html[lang="zh-CN"] .lphero h1{font-size:7vw;white-space:nowrap}}
+/* the lit tile is named beside the large one; this says it to a screen reader only */
+.lpsaid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* the day's four numbers and their labels end the first screen, whole, on a window with a keyboard's proportions */
+.lplede{max-width:840px}
+@media (min-width:1001px){.lpdusk .lpstats{padding-top:16px}.lpstats b{font-size:clamp(34px,min(5vw,7vh),72px)}.lpstats>div{gap:8px}}

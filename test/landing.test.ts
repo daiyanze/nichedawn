@@ -13,7 +13,7 @@ test("the latest scan's numbers and extensions are written into the page", () =>
   const html = landingHtml(tpl, t, { "2026-12-20": { new: 509 }, "2026-12-21": { ids: 416750, new: 1018, gone: 143, top: "a <b>", checked: 424 } });
   // the hero's picture names no extension: one orange tile stands for what is taking off
   expect(html).toContain('<g class="lplead">');
-  expect(html.slice(html.indexOf("<svg viewBox=\"0 0 1440 640\""), html.indexOf("</svg>", html.indexOf("lplead")))).not.toContain("/app/item");
+  expect(html.slice(html.indexOf("<svg viewBox=\"0 0 2400 500\""), html.indexOf("</svg>", html.indexOf("lplead")))).not.toContain("/app/item");
   expect(html).toContain('<a href="/app/day/2026-12-21">Scan of 2026-12-21</a>');
   expect(html).toContain("<b data-count>416,750</b>");
   expect(html).toContain("<b data-count>382</b><span>of 74,890 launches in 90 days reached 1,000 users</span>");

@@ -574,7 +574,7 @@ async function orLostPage(req: Request, env: Env, res: Response): Promise<Respon
 }
 
 /** Stopped requests by connection, since the last time one of them was looked up. */
-const stoppedBy = new Map<string, { at: number; n: number }>();
+const stoppedBy = new WeakMap<object, Map<string, { at: number; n: number }>>();
 const LOOK_MS = 10_000;
 /**
  * Counts a request the limit per minute stopped, when it says who sent it. Asking that takes the accounts database, which the limit is there to
@@ -582,11 +582,11 @@ const LOOK_MS = 10_000;
  */
 async function whoWasLimited(req: Request, url: URL, env: Env, now = Date.now()) {
   const need = needs(url.pathname);
-  if (need !== "login" && need !== "feed") return;
-  const key = network(visitor(req)), had = stoppedBy.get(key);
+  if (!env.ACCOUNTS || (need !== "login" && need !== "feed")) return;
+  const seen = stoppedBy.get(env.ACCOUNTS) ?? new Map<string, { at: number; n: number }>(), key = network(visitor(req)), had = seen.get(key);
   if (had && now - had.at < LOOK_MS) { had.n++; return; }
-  if (stoppedBy.size >= 1000) stoppedBy.clear();
-  stoppedBy.set(key, { at: now, n: 0 });
+  if (seen.size >= 1000) seen.clear();
+  stoppedBy.set(env.ACCOUNTS, seen.set(key, { at: now, n: 0 }));
   const c = await identify(req, url, env, need);
   if (c) await countLimited(env, c, now, 1 + (had?.n ?? 0));
 }

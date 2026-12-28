@@ -10,9 +10,9 @@ export type { Me };
 const OFF: Me = { login: "off", ways: [], user: null };
 export const me = signal<Me>(OFF);
 
-/** Asks again who this is (after logging in or out, a new name). A site that does not answer is taken as open: each page then says what it could not read. */
+/** Asks again who this is (after logging in or out, a new name). A site that does not answer is taken as open: each page then says what it could not read. Asked too often, it is who it was. */
 export const readMe = async (): Promise<Me> => {
-  me.value = await fetch("/api/me").then((r) => (r.ok ? (r.json() as Promise<Me>) : OFF)).catch(() => OFF);
+  me.value = await fetch("/api/me").then((r) => (r.ok ? (r.json() as Promise<Me>) : r.status === 429 ? me.peek() : OFF)).catch(() => OFF);
   return me.value;
 };
 /** Settles once the first answer is in. */

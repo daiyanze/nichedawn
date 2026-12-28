@@ -92,6 +92,7 @@ jobs:
           REPOSITORY: ${{ needs.repository.outputs.names }}
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
           ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
           LOGIN_GOOGLE_ID: ${{ secrets.LOGIN_GOOGLE_ID }}
           LOGIN_GOOGLE_SECRET: ${{ secrets.LOGIN_GOOGLE_SECRET }}
           LOGIN_GITHUB_ID: ${{ secrets.LOGIN_GITHUB_ID }}
@@ -100,7 +101,7 @@ jobs:
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           ANALYTICS_TOKEN: ${{ secrets.ANALYTICS_TOKEN }}
         run: |
-          for name in ADMIN_EMAILS ALERT_EMAIL_TO CLOUDFLARE_ACCOUNT_ID LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET ANALYTICS_TOKEN; do
+          for name in ADMIN_EMAILS ALERT_EMAIL_TO TURNSTILE_SECRET CLOUDFLARE_ACCOUNT_ID LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET ANALYTICS_TOKEN; do
             value="${!name}"
             [ -n "$value" ] || continue
             if [[ " $REPOSITORY " == *" $name "* ]]; then
@@ -111,6 +112,15 @@ jobs:
           done
           have=$(bunx wrangler secret list -c staging.jsonc)
           grep -q '"AUTH_SECRET"' <<< "$have" || openssl rand -hex 32 | tr -d '\n' | bunx wrangler secret put AUTH_SECRET -c staging.jsonc
+      - name: Does Turnstile know its key?
+        # a wrong one stops nobody from logging in (src/human.ts), so it would go unseen
+        env:
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+        run: |
+          [ -n "$TURNSTILE_SECRET" ] || { echo "::warning::TURNSTILE_SECRET is not set: login codes go out without the check for robots."; exit 0; }
+          said=$(printf '%s' "$TURNSTILE_SECRET" | curl -s -m 20 --data-urlencode secret@- -d response=x https://challenges.cloudflare.com/turnstile/v0/siteverify)
+          echo "$said"
+          if grep -q 'input-secret' <<< "$said"; then echo "::error::Turnstile does not know TURNSTILE_SECRET: login codes go out without the check for robots."; exit 1; fi
       - name: Check that it is up, and closed to whoever does not come through Cloudflare Access
         # at its workers.dev address: Access does not stand in front of it, so this is the Worker's own check (src/staging.ts)
         run: |

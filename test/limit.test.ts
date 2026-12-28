@@ -12,6 +12,7 @@ const limiter = (n: number): Limiter & { seen: Map<string, number> } => {
 describe("limits", () => {
   test("the check has its own limit, the other API paths and MCP share one, pages and data have none", () => {
     expect(limitFor("/api/check")).toBe("LIMIT_CHECK");
+    expect([limitFor("/api/me"), limitFor("/api/health")]).toEqual(["LIMIT_ME", null]);
     for (const p of ["/api/items", "/api/item", "/api/board", "/mcp"]) expect(limitFor(p)).toBe("LIMIT_API");
     for (const p of ["/", "/terms", "/data/index/days.json", "/feed.xml", "/app.js"]) expect(limitFor(p)).toBeNull();
   });
@@ -26,6 +27,10 @@ describe("limits", () => {
     expect(await limited(req("1.1.1.1"), "/api/check", env)).toBeNull(); // its own count
     expect((await limited(req("1.1.1.1"), "/api/check", env))?.status).toBe(429);
     expect(await limited(req("1.1.1.1"), "/terms", env)).toBeNull();
+  });
+  test("one IPv6 connection is one visitor, whichever of its addresses it uses", async () => {
+    const env = { LIMIT_API: limiter(2) }, ask = async (ip: string) => (await limited(req(ip), "/api/items", env))?.status ?? 200;
+    expect([await ask("2001:db8:1:2::1"), await ask("2001:db8:1:2:aaaa::2"), await ask("2001:db8:1:2::3"), await ask("2001:db8:1:3::1")]).toEqual([200, 200, 429, 200]);
   });
   test("no binding, or a limiter that fails, lets the request through", async () => {
     expect(await limited(req("1.1.1.1"), "/api/items", {})).toBeNull();

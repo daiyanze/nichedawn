@@ -14,7 +14,8 @@ import { resolve } from "node:path";
 import { d1, databaseId, sh, STAGING } from "./d1";
 import { settingsSql, type Setting } from "./staging";
 
-const REAL = "nichedawn-accounts", DB = STAGING ? "nichedawn-accounts-staging" : REAL;
+// SITE_ENV=load: the empty one of a load test (scripts/load.ts)
+const REAL = "nichedawn-accounts", DB = STAGING ? "nichedawn-accounts-staging" : process.env.SITE_ENV === "load" ? "nichedawn-accounts-load" : REAL;
 const local = process.argv.includes("--local");
 await mkdir(".wrangler", { recursive: true });
 const cfg = resolve(".wrangler/accounts.jsonc");

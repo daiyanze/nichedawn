@@ -501,7 +501,7 @@ const PHRASES: Record<string, string> = {
   "Same publisher": "同一发布者", "no ratings": "没有评分", "no user count shown": "商店没有显示用户数", "Search extensions": "搜索插件", "Users at each reading": "每次读到的用户数",
   "The store shows no user count for this extension yet.": "商店还没有显示这个插件的用户数。",
   "The scan has not read this extension.": "扫描还没有读过这个插件。", "Not an extension id.": "这不是插件 id。",
-  "The extension database is not connected.": "插件数据库没有接上。", "Too many requests. Try again in a minute.": "请求太频繁，请一分钟后再试。", "That is too long to search for.": "搜索内容太长。",
+  "The extension database is not connected.": "插件数据库没有接上。", "Too many requests. Try again in a minute.": "请求太频繁，请一分钟后再试。", "This cannot be shown right now. Try again in a minute.": "现在暂时显示不了，请一分钟后再试。", "That is too long to search for.": "搜索内容太长。",
   "Type at least two characters of a name, or paste an id or a store address.": "请至少输入名称里的两个字符，或粘贴 id 或商店地址。",
 
   // ---- store activity
@@ -838,6 +838,8 @@ const PHRASES: Record<string, string> = {
   "That is not an e-mail address.": "这不是有效的邮箱地址。",
   "Too many codes to this address. Try again in an hour.": "这个邮箱收的验证码太多了，请一小时后再试。",
   "Too many codes today. Log in another way, or try tomorrow.": "今天的验证码次数用完了，请换一种方式登录，或明天再试。",
+  "The check for robots did not work. Try again, or log in another way.": "人机验证没有成功。请再试一次，或换一种方式登录。",
+  "We could not check that you are a person. Try again, or log in another way.": "没能通过人机验证。请再试一次，或换一种方式登录。",
   "The mail could not be sent. Try again, or log in another way.": "邮件没有发出去。请再试一次，或换一种方式登录。",
   "Give a name.": "请填写名字。",
   "Give the token a name.": "请给令牌起个名字。",

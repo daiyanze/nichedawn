@@ -6,8 +6,8 @@
 import type { Caller } from "./account";
 import type { AccountsDb, AuthEnv } from "./auth";
 import type { Rules } from "./me";
-import { visitor } from "./limit";
-import { asPro, capsOf, dayOf, network, nextDay, unlimited, type RowsOver } from "./rules";
+import { network, visitor } from "./limit";
+import { asPro, capsOf, dayOf, nextDay, unlimited, type RowsOver } from "./rules";
 import { sha256 } from "./tokens";
 
 const all = async <T>(db: AccountsDb, sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;

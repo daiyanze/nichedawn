@@ -3,6 +3,7 @@
  * `now` has a row for each part, `days` how many checks a day had and how many of them were bad, and `incidents` one row
  * for each time a part was down or late.
  */
+import { TOLD } from "./tell";
 import { PARTS, step, STATUS, utcDay, type Now, type Part, type Reading, type State } from "./checks";
 
 export interface Bound { all<T>(): Promise<{ results: T[] }> }
@@ -12,6 +13,7 @@ export const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS now (part TEXT PRIMARY KEY, state TEXT NOT NULL, since INTEGER NOT NULL, at INTEGER NOT NULL, first INTEGER)",
   "CREATE TABLE IF NOT EXISTS days (day TEXT, part TEXT, checks INTEGER NOT NULL, down INTEGER NOT NULL, late INTEGER NOT NULL, PRIMARY KEY (day, part))",
   "CREATE TABLE IF NOT EXISTS incidents (part TEXT, start INTEGER, end INTEGER, state TEXT NOT NULL, PRIMARY KEY (part, start))",
+  TOLD,
 ];
 
 export interface Day { day: string; part: Part; checks: number; down: number; late: number }

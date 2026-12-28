@@ -8,7 +8,7 @@ import { auth, isAdmin, loginMode, makeAdmin, ways, type AccountsDb, type AuthEn
 import { LOGIN } from "./config";
 import { changeList, cleanList, listOf } from "./follows";
 import type { Need } from "./gate";
-import { visitor } from "./limit";
+import { network, visitor } from "./limit";
 import { loginCode, sendMail } from "./mail";
 import { mailboxOf } from "./mailbox";
 import { setMails } from "./mailing";
@@ -23,7 +23,8 @@ import { passAlike } from "./alike";
 import { addMine, dropMine } from "./mine";
 import { storeReader } from "./storepage";
 import { myWins, sendWin, WinError, withdrawWin } from "./wins";
-import { pricesOf } from "./sponsors";
+import { humanKey, isHuman } from "./human";
+import { isSponsoring } from "./sponsors";
 import { trialOf, trialSaid } from "./trial";
 import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
 
@@ -103,9 +104,9 @@ export async function count(db: AccountsDb, c: Caller, now = Date.now()) {
     .bind(c.person.id, new Date(now).toISOString().slice(0, 10), web, 1 - web, now).all();
 }
 
-/** Counts a request that a limit stopped, the one per minute (limit.ts) or the one per day (rules.ts). */
-export async function countLimited(env: AuthEnv, c: Caller, now = Date.now()) {
-  await env.ACCOUNTS!.prepare("INSERT INTO uses (user_id, day, limited) VALUES (?, ?, 1) ON CONFLICT (user_id, day) DO UPDATE SET limited = limited + 1").bind(c.person.id, new Date(now).toISOString().slice(0, 10)).all();
+/** Counts a request that a limit stopped, the one per minute (limit.ts) or the one per day (rules.ts). n: how many at once. */
+export async function countLimited(env: AuthEnv, c: Caller, now = Date.now(), n = 1) {
+  await env.ACCOUNTS!.prepare("INSERT INTO uses (user_id, day, limited) VALUES (?, ?, ?) ON CONFLICT (user_id, day) DO UPDATE SET limited = limited + excluded.limited").bind(c.person.id, new Date(now).toISOString().slice(0, 10), n).all();
 }
 
 /** A change must come from a page of this site: the browser says where from, and a page elsewhere cannot lie about it. */
@@ -139,9 +140,9 @@ export async function sweep(db: AccountsDb, now = Date.now()) {
 
 export async function me(req: Request, url: URL, env: ProEnv): Promise<Response> {
   if (loginMode(env) === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
-  const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]), [offer, { on }, reread, { days }, left] = await Promise.all([offerFor(env, c), pricesOf(env.ACCOUNTS!), rereadSetOf(env), trialSaid(env, rules.on), c && pastTrial(c) ? creditsFor(env, c) : null]);
+  const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]), [offer, on, reread, { days }, left] = await Promise.all([offerFor(env, c, true), isSponsoring(env), rereadSetOf(env), trialSaid(env, rules.on), c && pastTrial(c) ? creditsFor(env, c) : null]);
   const db = env.ACCOUNTS!, [follows, [u]] = c ? await Promise.all([listOf(db, c.person.id), all<{ lang: Tongue | null }>(db, "SELECT lang FROM user WHERE id = ?", c.person.id)]) : [{} as never, []];
-  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), off: FEATURES.filter((f) => isOff(rules, f)), reread: reread.set, mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", ...(c.held && { held: true as const }), follows, lang: u?.lang ?? null, pro: c.pro, trial: c.trial ?? null, ...(rules.on && pastTrial(c) && { past: { at: c.past?.at ?? null, ended: FEATURES.filter((f) => takesPro(rules, f, c) && !(left && left.left >= left.costs[f] && left.costs[f])) } }) }, ...(days && { trialDays: days }), sold: !!offer, selling: !!(offer?.once?.open || offer?.sub?.open), sponsoring: on || c?.person.role === "admin" };
+  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), off: FEATURES.filter((f) => isOff(rules, f)), reread: reread.set, mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), ...(humanKey(env) && { human: humanKey(env)! }), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", ...(c.held && { held: true as const }), follows, lang: u?.lang ?? null, pro: c.pro, trial: c.trial ?? null, ...(rules.on && pastTrial(c) && { past: { at: c.past?.at ?? null, ended: FEATURES.filter((f) => takesPro(rules, f, c) && !(left && left.left >= left.costs[f] && left.costs[f])) } }) }, ...(days && { trialDays: days }), sold: !!offer, selling: !!(offer?.once?.open || offer?.sub?.open), sponsoring: on || c?.person.role === "admin" };
   return done(out, c?.cookies);
 }
 
@@ -155,20 +156,26 @@ export async function authApi(req: Request, url: URL, env: AuthEnv): Promise<Res
 
 const ADDRESS = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/;
 
-/** POST /api/auth/code { email, lang }: makes a code and mails it. How many go out is limited by mailbox, by visitor and in all. */
+/** POST /api/auth/code { email, lang, human }: makes a code and mails it. How many go out is limited by mailbox, by visitor and in all. */
 async function sendCode(req: Request, url: URL, env: AuthEnv, now = Date.now()): Promise<Response> {
   if (!ways(env).includes("email")) return fail(404, "Codes by mail are not set up.");
   const b = await body(req), email = str(b.email).toLowerCase(), lang = b.lang === "zh" ? "zh" : "en";
   if (email.length > 254 || !ADDRESS.test(email)) return fail(400, "That is not an e-mail address.");
-  const db = env.ACCOUNTS!, address = await sha256(`${env.AUTH_SECRET}:${mailboxOf(email)}`), from = await sha256(`${env.AUTH_SECRET}:${visitor(req)}`);
-  const [n] = (await db.prepare("SELECT count(*) AS day, coalesce(sum(address = ? AND at > ?), 0) AS address, coalesce(sum(visitor = ?), 0) AS visitor FROM codes WHERE at > ?")
-    .bind(address, now - 3600_000, from, now - 86400_000).all<{ day: number; address: number; visitor: number }>()).results;
-  if (n.address >= LOGIN.codesPerHour) return fail(429, "Too many codes to this address. Try again in an hour.");
-  if (n.visitor >= LOGIN.codesPerDayPerVisitor || n.day >= capsOf((await rulesOf(env, now)).rules).codes) return fail(429, "Too many codes today. Log in another way, or try tomorrow.");
+  if (!(await isHuman(env, str(b.human)))) return fail(403, "We could not check that you are a person. Try again, or log in another way.");
+  const db = env.ACCOUNTS!, address = await sha256(`${env.AUTH_SECRET}:${mailboxOf(email)}`), from = await sha256(`${env.AUTH_SECRET}:${network(visitor(req))}`);
+  const most = capsOf((await rulesOf(env, now)).rules).codes, hour = now - 3600_000, day = now - 86400_000;
+  // written down before it is mailed, in the one statement that also counts: many asked for at once cannot pass a limit
+  const [mine] = await all<{ id: number }>(db, `INSERT INTO codes (at, address, visitor, ok) SELECT ?1, ?2, ?3, 1 FROM (
+    SELECT count(*) AS day, coalesce(sum(address = ?2 AND at > ?4), 0) AS address, coalesce(sum(visitor = ?3), 0) AS visitor FROM codes WHERE at > ?5)
+    WHERE address < ?6 AND visitor < ?7 AND day < ?8 RETURNING rowid AS id`, now, address, from, hour, day, LOGIN.codesPerHour, LOGIN.codesPerDayPerVisitor, most);
+  if (!mine) {
+    const [n] = await all<{ n: number }>(db, "SELECT count(*) AS n FROM codes WHERE address = ? AND at > ?", address, hour);
+    return fail(429, n.n >= LOGIN.codesPerHour ? "Too many codes to this address. Try again in an hour." : "Too many codes today. Log in another way, or try tomorrow.");
+  }
   const code = await auth(env, url.origin).api.createVerificationOTP({ body: { email, type: "sign-in" } });
   const error = await sendMail(env.EMAIL!, [email], loginCode(lang, code, url.host));
-  await db.prepare("INSERT INTO codes (at, address, visitor, ok, error) VALUES (?, ?, ?, ?, ?)").bind(now, address, from, error ? 0 : 1, error).all();
   if (!error) return done();
+  await all(db, "UPDATE codes SET ok = 0, error = ? WHERE rowid = ?", error, mine.id);
   console.error("login code not sent:", error);
   return fail(502, "The mail could not be sent. Try again, or log in another way.");
 }

@@ -43,6 +43,7 @@ jobs:
       RESEND_KEY: ${{ secrets.RESEND_KEY }}
       # reads the visitor counts for the admin pages (src/visits.ts), together with the account id above
       ANALYTICS_TOKEN: ${{ secrets.ANALYTICS_TOKEN }}
+      TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
     steps:
       - name: Skip when Cloudflare secrets are missing
         id: gate
@@ -105,7 +106,7 @@ jobs:
         # the watchdog's alert channels (src/watch.ts: without them it can only write to the Worker's log) and the ways to log in (src/auth.ts)
         if: steps.gate.outputs.go == 'true'
         run: |
-          for name in SLACK_WEBHOOK_URL ALERT_EMAIL_TO LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET ADMIN_EMAILS RUN_JOBS_TOKEN STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET RESEND_KEY ANALYTICS_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+          for name in SLACK_WEBHOOK_URL ALERT_EMAIL_TO TURNSTILE_SECRET LOGIN_GOOGLE_ID LOGIN_GOOGLE_SECRET LOGIN_GITHUB_ID LOGIN_GITHUB_SECRET ADMIN_EMAILS RUN_JOBS_TOKEN STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET RESEND_KEY ANALYTICS_TOKEN CLOUDFLARE_ACCOUNT_ID; do
             value="${!name}"
             [ -n "$value" ] && printf '%s' "$value" | bunx wrangler secret put "$name"
           done
@@ -117,6 +118,14 @@ jobs:
         # the daily run only: no results for today by now means the scan did not run or failed, and a failed run here is the alarm
         if: steps.gate.outputs.go == 'true' && env.DATA_REPO_TOKEN != '' && github.event_name == 'schedule'
         run: bun run health data --day "$(TZ=Asia/Tokyo date +%F)"
+      - name: Does Turnstile know its key?
+        # a wrong one stops nobody from logging in (src/human.ts), so it would go unseen
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          [ -n "$TURNSTILE_SECRET" ] || { echo "::warning::TURNSTILE_SECRET is not set: login codes go out without the check for robots."; exit 0; }
+          said=$(printf '%s' "$TURNSTILE_SECRET" | curl -s -m 20 --data-urlencode secret@- -d response=x https://challenges.cloudflare.com/turnstile/v0/siteverify)
+          echo "$said"
+          if grep -q 'input-secret' <<< "$said"; then echo "::error::Turnstile does not know TURNSTILE_SECRET: login codes go out without the check for robots."; exit 1; fi
       - name: Write down this run
         # for the admin pages (scripts/ran.ts); a problem here is not a problem of the run
         if: always() && steps.gate.outputs.go == 'true'

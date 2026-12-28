@@ -16,4 +16,5 @@ jobs:
       - run: bun lean/test/chrome.ts
       - run: bun run build
       - run: bun run status
+      - run: bun run load build
       - run: bun run ext:build

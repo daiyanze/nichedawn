@@ -32,6 +32,14 @@ A failed run is the alarm: GitHub e-mails the repository owner. Two more checks 
 
 Every Sunday at 04:00 JST, [`backup.yml`](../.github/workflows/backup.yml) exports the whole D1 database as SQL (`wrangler d1 export`) and packs the data repository's `runs/`, `catalog/` and `index/`, and puts both, gzipped, in the R2 bucket `nichedawn-backup` (`d1/<day>.sql.gz`, `data/<day>.tar.gz`). The first run makes the bucket and a rule that deletes objects after 180 days. It needs R2 enabled on the account and `CLOUDFLARE_API_TOKEN` with **Workers R2 Storage: Edit**. D1's own Time Travel covers the last 30 days on top of that. To restore: `wrangler d1 execute nichedawn --remote --file d1.sql` into an empty database.
 
+The accounts database is copied apart from it, every day at 04:30 JST ([`accounts-backup.yml`](../.github/workflows/accounts-backup.yml), [`scripts/accounts-backup.ts`](../scripts/accounts-backup.ts)), to `accounts/<day>.sql.gz` in the same bucket. A copy is loaded into SQLite first and only uploaded when it is whole. On Sundays, and with `drill` by hand, the newest one is put into a new D1 database, every table is counted, and that database is deleted. The bucket deletes a copy after 29 days: the privacy policy promises that nothing of a deleted account is left after 30.
+
+When something went wrong with the accounts:
+
+1. The database is there and its data is wrong: `wrangler d1 time-travel restore nichedawn-accounts --timestamp <before it>`. That is exact to the minute, and takes back everything written since, orders too.
+2. The database is gone: get the newest copy (`wrangler r2 object get nichedawn-backup/accounts/<day>.sql.gz --file a.sql.gz --remote`, then `gunzip`), `wrangler d1 create nichedawn-accounts`, `wrangler d1 execute nichedawn-accounts --remote --file a.sql`, and run the deploy.
+3. Either way compare the orders since that moment with Stripe: what was paid in between is known only there. Accounts deleted since then are back and have to be deleted again.
+
 ## Configuration
 
 Everything tunable lives in [`src/config.ts`](../src/config.ts).
@@ -49,7 +57,7 @@ Everything tunable lives in [`src/config.ts`](../src/config.ts).
 | `LIMITS`, `PRO`, `SPONSOR` | the first daily limits of each feature, and the first prices; an administrator changes them on the site |
 | `OFF_LIMITS`, `NEEDS_DEVICE` | categories that are always skipped, or capped at Watch |
 
-Besides the uses a day (see [Accounts](#accounts)), requests are limited per visitor by the `ratelimits` bindings in [`wrangler.jsonc`](../wrangler.jsonc): 10 instant checks a minute, 60 requests a minute for the extension lookups, the boards and MCP together, 120 term and extension pages, and 20 tries at logging in ([`src/limit.ts`](../src/limit.ts)). Over the limit the Worker answers 429. The counts are per Cloudflare location, so they are approximate.
+Besides the uses a day (see [Accounts](#accounts)), requests are limited per visitor by the `ratelimits` bindings in [`wrangler.jsonc`](../wrangler.jsonc): 10 instant checks a minute, 60 requests a minute for the extension lookups, the boards and MCP together, 120 term and extension pages, 120 times asking who is logged in, and 20 tries at logging in ([`src/limit.ts`](../src/limit.ts)). With IPv6 a connection (/64) is one visitor. Over the limit the Worker answers 429. A Worker that cannot read the settings of the admin pages, because the accounts database does not answer, gives out no data (503) until it can. The counts are per Cloudflare location, so they are approximate.
 
 ## Secrets
 
@@ -81,6 +89,7 @@ Never set one of these for the whole repository as well: a name the environment 
 | `DATA_REPO_TOKEN` | fine-grained token with Contents read/write on the data repository only; the scan fails without it |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Workers Scripts Edit and D1 Edit (plus Workers R2 Storage Edit for the weekly backup); without them D1 and deploy are skipped |
 | `ADMIN_EMAILS` (optional) | who becomes an administrator, separated by commas |
+| `TURNSTILE_SECRET` (optional) | the check for robots before a login code is mailed (see [Accounts](#accounts)): the secret key of a Cloudflare Turnstile widget (Managed) whose hostnames are both sites'. Its sitekey is no secret and is `TURNSTILE_KEY` in `wrangler.jsonc` and `staging.jsonc` |
 | `ALERT_EMAIL_TO` (optional) | daily alerts by e-mail (see [Alerts](#alerts)) |
 | `CWS_KEY`, variables `CWS_ITEM` and `CWS_PUBLISHER` (optional) | sending new versions of the extension to the Chrome Web Store ([how](../extension/README.md#publish-a-new-version)) |
 | `DATA_REPO` (variable, optional) | the data repository as `owner/name` (default `daiyanze/nichedawn-data`) |
@@ -104,6 +113,17 @@ What it shares with the real site is the code and the data repository, which it 
 
 It has no scan of its own, so between uploads its newest day stands still. MCP clients, feed readers and the extension cannot pass Access: try those with `bun run dev`.
 
+## Load test
+
+[`load.yml`](../.github/workflows/load.yml) says how much the databases take. It uploads the site's code as a Worker of its own (`nichedawn-load`, [`load.jsonc`](../load.jsonc), [`src/load`](../src/load)) with an empty accounts database, makes 600 people, and asks for more and more at once: from 1 request up to 256, 15 seconds each, until too much goes wrong. The Worker and its database are deleted at the end, whatever happens. Nothing answers without the run's key.
+
+- **To run it:** Actions, load, Run workflow. Until the file is on `main` there is no such button: push the commit to the branch `load-test` instead. A run takes about 20 minutes. Run it again when the way uses are counted changes, or after a big query is added.
+- **What it asks** ([`scripts/load.ts`](../scripts/load.ts)): a use alone, a use paid with credits, the extension list, the term list, an extension's page, a search, and a mix of them. `only` picks some.
+- **What it says**, in the run's summary: up to how many requests a second 95 of 100 answers come in time (a second, or twice what one alone takes) and nothing goes wrong, the most a second at all, and "Counted wrong": the uses the database counted less those that were answered. Below 0, some were given for free; above 0, some were counted twice. It should be 0. `load-result.json` has the same numbers.
+- **Where D1 stops.** Past a point it answers "D1 DB is overloaded. Too many resources consumed within a 10 second window", although the queries themselves run for well under a millisecond: each one costs something beside its own time. Steps shorter than 12 seconds do not show it. Fewer queries for a request (one `batch()` in place of several) move that point up. On 28 December 2026 the accounts database stopped at about 400 queries a second, with 9 for a usual page: about 26 pages a second went well, 58 did not.
+- **What it is not.** It never touches the real site or its databases; it refuses any other address. It reads staging's copy of the store, so staging is slow meanwhile, and a search there is faster than on the real site while that copy has fewer extensions. Answers the site keeps for an hour are kept here too, and a run asks for few different extensions, so an extension's page mostly shows what the accounts database takes. The limits per minute are off. All requests come from one place, so the times include the way from GitHub to Cloudflare.
+- **To delete by hand** what a run that was cut off left behind: `bun run load clean`.
+
 ## Releases
 
 Every merge to `main` goes live by itself (day to day, changes gather on `develop` first, see [Staging](#staging)); a version marks what has gathered since the last one, on the [Releases page](https://github.com/daiyanze/nichedawn/releases). [`CHANGELOG.md`](../CHANGELOG.md) has the same text.
@@ -122,7 +142,7 @@ The Chrome extension has its own number in [`extension/manifest.json`](../extens
 
 ## Accounts
 
-People log in with Google, GitHub or a six-digit code by e-mail ([`src/auth.ts`](../src/auth.ts), on [Better Auth](https://www.better-auth.com)); there are no passwords. Accounts live in their own D1 database, `nichedawn-accounts`; `bun run accounts` makes it and runs the files of `migrations/accounts` it has not run yet, and the deploy does that first. The weekly backup leaves it out: D1's Time Travel can put back any minute of the last 30 days.
+People log in with Google, GitHub or a six-digit code by e-mail ([`src/auth.ts`](../src/auth.ts), on [Better Auth](https://www.better-auth.com)); there are no passwords. Accounts live in their own D1 database, `nichedawn-accounts`; `bun run accounts` makes it and runs the files of `migrations/accounts` it has not run yet, and the deploy does that first. It has a backup of its own, every day (see [Backups](#backups)), and D1's Time Travel can put back any minute of the last 30 days.
 
 The variable `LOGIN` in `wrangler.jsonc` turns accounts on: `off` (none, the site is open), `try` or `on`. Which features run at all is set on `/app/admin/features` ([`src/switches.ts`](../src/switches.ts)). Who may use what is then set by an administrator on `/app/admin/limits` ([`src/rules.ts`](../src/rules.ts)), without a deploy: for each feature ([`src/features.ts`](../src/features.ts)) no limit, a number of uses a day, or closed, once for everybody without Pro, with a login or without one, and once for those with it. A third number, "Money back up to", stops nobody: it is the limit for money back ("Free trial" below). The settings are only counted against until they are put in force there. Before anything is saved, `try` stops nobody and `on` asks for a login for all data. [`src/gate.ts`](../src/gate.ts) lists what stays open to everyone whatever is set; an address that neither file knows needs a login. A day is a UTC day, and people without a login are counted by a fingerprint of their network address that changes every day.
 
@@ -132,7 +152,7 @@ What a person follows is kept with their account ([`src/follows.ts`](../src/foll
 
 The addresses in the secret `ADMIN_EMAILS` are administrators once they log in; a change to the list counts from the next deploy. They get the admin pages at `/app/admin` ([`src/admin.ts`](../src/admin.ts)); the right is read from the database on every request, and each change they make is written to the table `admin_log`. The data pipeline page reads the table `runs` of the scan's database: the last step of the scan, Firefox, deploy and backup workflows writes down when it ran, how long each step took and what it found ([`scripts/ran.ts`](../scripts/ran.ts)). The monitoring page reads the Worker's own counts of requests, errors, limited requests, database queries and mails, by the hour and without who asked ([`src/traffic.ts`](../src/traffic.ts)); once a day the same counts can raise an alarm over the channels below ([`src/alarm.ts`](../src/alarm.ts)). The usage page shows how often each feature and MCP tool was used, from Workers Analytics Engine ([`src/usage.ts`](../src/usage.ts)); for people who are logged in the accounts database also keeps how often a day they used each feature, never what they looked up, and the page of a person shows it. Turn Analytics Engine on once in the Cloudflare dashboard before the first deploy, or take its two bindings out of `wrangler.jsonc`: the site works without them.
 
-- A way to log in is offered once its keys are there. Codes by e-mail need no key, only the sender domain set up in Cloudflare (see [Alerts](#alerts)). Callback addresses for the OAuth apps: `<site>/api/auth/callback/google` and `<site>/api/auth/callback/github`.
+- A way to log in is offered once its keys are there. Codes by e-mail need no key, only the sender domain set up in Cloudflare (see [Alerts](#alerts)). Before a code is mailed, Cloudflare Turnstile checks that a person asks ([`src/human.ts`](../src/human.ts)), once the Worker has `TURNSTILE_SECRET`; without it, or when Turnstile does not answer the Worker, only the limits on codes hold. The deploy says when Turnstile does not know the key. Callback addresses for the OAuth apps: `<site>/api/auth/callback/google` and `<site>/api/auth/callback/github`.
 - The extension and MCP clients send a personal token (`Authorization: Bearer nd_…`), feed readers use an address with a read-only key (`/feed.xml?k=ndf_…`). Both are made on the account page.
 
 ## Pro
@@ -168,6 +188,11 @@ An alert is a term that became Build now or Watch (or went from Watch to Build n
 - **E-mail**: set `ALERT_EMAIL_TO` (comma-separated); mail goes through [Cloudflare Email Service](https://developers.cloudflare.com/email-service/). Set up the sender domain once in the Cloudflare dashboard (Email Sending, Onboard Domain). The sender is `FROM` in [`src/mail.ts`](../src/mail.ts). The templates are there too; `bun run mails` writes each one to a folder to look at.
 
 The Worker sends both once a day at 09:30 JST ([`src/digest.ts`](../src/digest.ts)). A button on the admin's monitoring page sends a test mail and says what is missing when it cannot.
+
+Trouble with the site itself is told as it happens, over the same channels:
+
+- **A part is down.** The status page's Worker checks every minute; two failed checks in a row are an outage, and it says so then and once more when the part is back ([`src/status/tell.ts`](../src/status/tell.ts)). It has its own mail binding and settings, given to it by [`status.yml`](../.github/workflows/status.yml), so it does not need the site. At most 20 messages in 24 hours.
+- **Many requests fail.** At each full hour the site looks at the hour that ended, and tells of the first one in which more than 1 in 100 requests failed, from 20 on. The 09:30 check still sums up the whole day.
 
 ## Scheduled mail
 

@@ -36,7 +36,7 @@ import { devItems, ensureTables, iconUrl, itemBrief, ItemError, itemPage, missin
 import { authorized, needs, OPEN_FILE, PANEL_PAGE, refusal } from "./gate";
 import { checkTerm, CheckError, cleanTerm, type CheckDeps, type CheckResult } from "./live";
 import { termsFromCsv, type Term, type TermAnswer, type TermHistory } from "../web/lib/model";
-import { limited, SUMMARY_PAGE, type LimitEnv } from "./limit";
+import { limited, network, SUMMARY_PAGE, visitor, type LimitEnv } from "./limit";
 import { itemSummary, ORIGIN, termSummary, withSummary, type Summary } from "./summary";
 import { agentMarkdown, TOKEN } from "./agent";
 import { blogFile } from "./blog";
@@ -98,7 +98,7 @@ import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { alarm } from "./alarm";
 import { sweepTrials, trialSaid } from "./trial";
-import { counted, monitor, sweepTraffic, tally } from "./traffic";
+import { counted, monitor, sweepTraffic, tally, hourAlarm } from "./traffic";
 import { mark, unmarked } from "./mark";
 import { staged, stopped, type StageEnv } from "./staging";
 import { announce, live, type UpdatesEnv } from "./updates";
@@ -371,7 +371,10 @@ async function summaryPage(req: Request, url: URL, env: Env, ctx: ExecutionConte
     if (s && !hit) ctx.waitUntil(caches.default.put(key, Response.json(s, { headers: { "Cache-Control": "max-age=3600" } })));
     // the small extensions search engines are told to leave are nine in ten of the store: read one by one they would be a way
     // around every login, so a connection gets a day's rows of them. The pages meant to be found are never counted
-    if (s && !s.index && !isTerm && loginMode(env) !== "off" && (await takeRows(req, env, (await rulesOf(env)).rules, null, 1, false)) !== null) s = null;
+    if (s && !s.index && !isTerm && loginMode(env) !== "off") {
+      const { rules, unread } = await rulesOf(env);
+      if (unread || (await takeRows(req, env, rules, null, 1, false)) !== null) s = null;
+    }
     return answer(withoutLinks(withSummary(shell, s, url.origin), off, url.origin));
   } catch (e) {
     console.error("summary:", e);
@@ -547,7 +550,13 @@ export default {
   async scheduled(event: ScheduledController, given: Env, ctx: ExecutionContext): Promise<void> {
     const env = staged(given);
     // each hour: the mail whose hour the administrator sets
-    if (event.cron === HOURLY) { if (env.ACCOUNTS) ctx.waitUntil(sendWeekly(env, (path, fallback) => json(env, HOME, path, fallback), event.scheduledTime)); return; }
+    if (event.cron === HOURLY) {
+      if (!env.ACCOUNTS) return;
+      ctx.waitUntil(sendWeekly(env, (path, fallback) => json(env, HOME, path, fallback), event.scheduledTime));
+      // and did many requests fail in the hour that just ended?
+      ctx.waitUntil(hourAlarm(env.ACCOUNTS, event.scheduledTime).then((note) => note && send(env, note)));
+      return;
+    }
     ctx.waitUntil(watch(env));
     ctx.waitUntil(digest(env, (path, fallback) => json(env, HOME, path, fallback)));
     if (!env.ACCOUNTS) return;
@@ -570,10 +579,22 @@ async function orLostPage(req: Request, env: Env, res: Response): Promise<Respon
   return new Response(await dress(env, await page.text(), origin, await offNow(env)), { status: 404, headers });
 }
 
-/** Counts a request the limit per minute stopped, when it says who sent it. */
-async function whoWasLimited(req: Request, url: URL, env: Env) {
-  const need = needs(url.pathname), c = need === "login" || need === "feed" ? await identify(req, url, env, need) : null;
-  if (c) await countLimited(env, c);
+/** Stopped requests by connection, since the last time one of them was looked up. */
+const stoppedBy = new WeakMap<object, Map<string, { at: number; n: number }>>();
+const LOOK_MS = 10_000;
+/**
+ * Counts a request the limit per minute stopped, when it says who sent it. Asking that takes the accounts database, which the limit is there to
+ * spare: so once in ten seconds for a connection, and the ones between are added to whoever is found next.
+ */
+async function whoWasLimited(req: Request, url: URL, env: Env, now = Date.now()) {
+  const need = needs(url.pathname);
+  if (!env.ACCOUNTS || (need !== "login" && need !== "feed")) return;
+  const seen = stoppedBy.get(env.ACCOUNTS) ?? new Map<string, { at: number; n: number }>(), key = network(visitor(req)), had = seen.get(key);
+  if (had && now - had.at < LOOK_MS) { had.n++; return; }
+  if (seen.size >= 1000) seen.clear();
+  stoppedBy.set(env.ACCOUNTS, seen.set(key, { at: now, n: 0 }));
+  const c = await identify(req, url, env, need);
+  if (c) await countLimited(env, c, now, 1 + (had?.n ?? 0));
 }
 
 /** Who may ask, how often, and then the answer. */
@@ -610,7 +631,10 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     caller = await identify(req, url, env, need);
     if (!allowed(need, caller)) return refusal(need, url.pathname, url.origin, !!caller);
   } else if (data && loginMode(env) !== "off") {
-    rules = (await rulesOf(env, now)).rules;
+    const k = await rulesOf(env, now);
+    // nobody knows what is closed, or to whom: then it all is, for as long as the accounts database does not answer
+    if (k.unread) return Response.json({ error: "This cannot be shown right now. Try again in a minute." }, { status: 503, headers: { "Retry-After": "60", "Cache-Control": "no-store" } });
+    rules = k.rules;
     // while the rules are off anybody may read; who is logged in is only counted, so no trouble with an account may stop the answer
     caller = await identify(req, url, env, need).catch((e) => { if (rules!.on) throw e; console.error("identify:", e); return null; });
     if (rules.on) {

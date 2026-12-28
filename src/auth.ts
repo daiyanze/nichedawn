@@ -8,6 +8,7 @@
  *   try   people can log in, and nothing asks them to: for trying the login on the real site
  *   on    the data needs a login or a token (gate.ts says which addresses)
  */
+import type { HumanEnv } from "./human";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { admin, emailOTP } from "better-auth/plugins";
@@ -25,7 +26,7 @@ import { leaveTrial, startTrial } from "./trial";
 /** The part of D1 used for accounts. */
 export type AccountsDb = Db & Pick<D1Database, "batch">;
 
-export interface AuthEnv {
+export interface AuthEnv extends HumanEnv {
   LOGIN?: string;
   ACCOUNTS?: AccountsDb;
   /** signs the session cookies; deploy.yml makes it once and nobody ever sees it */

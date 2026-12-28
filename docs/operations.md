@@ -49,7 +49,7 @@ Everything tunable lives in [`src/config.ts`](../src/config.ts).
 | `LIMITS`, `PRO`, `SPONSOR` | the first daily limits of each feature, and the first prices; an administrator changes them on the site |
 | `OFF_LIMITS`, `NEEDS_DEVICE` | categories that are always skipped, or capped at Watch |
 
-Besides the uses a day (see [Accounts](#accounts)), requests are limited per visitor by the `ratelimits` bindings in [`wrangler.jsonc`](../wrangler.jsonc): 10 instant checks a minute, 60 requests a minute for the extension lookups, the boards and MCP together, 120 term and extension pages, and 20 tries at logging in ([`src/limit.ts`](../src/limit.ts)). Over the limit the Worker answers 429. The counts are per Cloudflare location, so they are approximate.
+Besides the uses a day (see [Accounts](#accounts)), requests are limited per visitor by the `ratelimits` bindings in [`wrangler.jsonc`](../wrangler.jsonc): 10 instant checks a minute, 60 requests a minute for the extension lookups, the boards and MCP together, 120 term and extension pages, 120 times asking who is logged in, and 20 tries at logging in ([`src/limit.ts`](../src/limit.ts)). With IPv6 a connection (/64) is one visitor. Over the limit the Worker answers 429. A Worker that cannot read the settings of the admin pages, because the accounts database does not answer, gives out no data (503) until it can. The counts are per Cloudflare location, so they are approximate.
 
 ## Secrets
 

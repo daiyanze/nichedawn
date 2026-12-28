@@ -35,7 +35,8 @@
     { "name": "LIMIT_CHECK", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
     { "name": "LIMIT_API", "namespace_id": "2002", "simple": { "limit": 60, "period": 60 } },
     { "name": "LIMIT_PAGE", "namespace_id": "2003", "simple": { "limit": 120, "period": 60 } },
-    { "name": "LIMIT_LOGIN", "namespace_id": "2004", "simple": { "limit": 20, "period": 60 } }
+    { "name": "LIMIT_LOGIN", "namespace_id": "2004", "simple": { "limit": 20, "period": 60 } },
+    { "name": "LIMIT_ME", "namespace_id": "2005", "simple": { "limit": 120, "period": 60 } }
   ],
   // src/usage.ts reads the dataset of the site it runs on
   "analytics_engine_datasets": [{ "binding": "USAGE", "dataset": "nichedawn_usage_staging" }],

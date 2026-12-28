@@ -143,10 +143,10 @@ export async function soldNow(env: ProEnv, now = Date.now()): Promise<{ day: boo
 export const withDays = async (env: ProEnv, text: string) => (text.includes(DAYS_LEFT_OPEN) ? text.replaceAll(DAYS_LEFT_OPEN, String((env.ACCOUNTS ? await saleNow(env) : PRO.first).pack.days)) : text);
 /** Whether anybody can buy it now, for the links to the prices. */
 export const isSelling = async (env: ProEnv, now = Date.now()) => !!(await openOffer(env, now));
-/** What somebody can buy: each way anybody once it is open, before that an administrator. null: nothing. */
-export async function offerFor(env: ProEnv, c: Caller | null): Promise<ProOffer | null> {
+/** What somebody can buy: each way anybody once it is open, before that an administrator. null: nothing. cached: as it was a few seconds ago, for what only shows it. */
+export async function offerFor(env: ProEnv, c: Caller | null, cached = false): Promise<ProOffer | null> {
   if (loginMode(env) === "off" || !env.STRIPE_SECRET_KEY) return null;
-  return asOffer(await saleOf(env), isAdmin(c));
+  return asOffer(await (cached ? saleNow(env) : saleOf(env)), isAdmin(c));
 }
 /** What somebody has in credits, and what uses take of them. */
 export async function creditsFor(env: ProEnv, c: Caller, now = Date.now()): Promise<CreditsLeft> {

@@ -1,0 +1,40 @@
+name: accounts-backup
+# The accounts database (people, orders, subscriptions) into the R2 bucket nichedawn-backup, every day at 04:30 JST (scripts/accounts-backup.ts;
+# docs/operations.md, "Backups"). A copy is put back into SQLite here before it is uploaded. On Sundays, and by hand with `drill`, the newest copy
+# is also put back into a new D1 database, counted and deleted again. A failed run is the alarm: GitHub e-mails the owner.
+# Pushing to the branch backup-test does all of it with the staging site's accounts, before this file is on main.
+on:
+  schedule:
+    - cron: "30 19 * * *"
+  push:
+    branches: [backup-test]
+  workflow_dispatch:
+    inputs:
+      drill:
+        description: Also put the newest copy back into a new database, and delete that again
+        type: boolean
+        default: true
+concurrency: accounts-backup
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SITE_ENV: ${{ github.event_name == 'push' && 'staging' || '' }}
+      BUCKET: ${{ vars.BACKUP_BUCKET || 'nichedawn-backup' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Copy the accounts
+        run: bun run accounts:backup
+      - name: Is it Sunday in Tokyo?
+        id: day
+        run: echo "sunday=$([ "$(TZ=Asia/Tokyo date +%u)" = 7 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Put a copy back
+        if: github.event_name == 'push' || inputs.drill || (github.event_name == 'schedule' && steps.day.outputs.sunday == 'true')
+        run: bun run accounts:backup --drill

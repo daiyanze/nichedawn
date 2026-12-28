@@ -22,6 +22,7 @@
     "d1": "bun run scripts/d1.ts",
     "fill": "bun run scripts/fill.ts",
     "accounts": "bun run scripts/accounts.ts",
+    "accounts:backup": "bun run scripts/accounts-backup.ts",
     "removed": "bun run scripts/removed.ts",
     "followed": "bun run scripts/followed.ts",
     "ran": "bun run scripts/ran.ts",

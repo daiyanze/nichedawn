@@ -12,10 +12,15 @@ import { sh } from "./d1";
 
 export const WORKER = "nichedawn-load", ACCOUNTS = "nichedawn-accounts-load";
 /** How many ask at once, each the next thing as soon as it has its answer. */
-const STEPS = [1, 4, 16, 32, 64, 128, 256];
+const STEPS = [1, 2, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 256];
 const PEOPLE = 300, TIMEOUT = 30_000;
-/** What still counts as working: this many of a hundred requests wait no longer than `ms`, and at most this share fails or goes uncounted. */
-export const FINE = { ms: 1000, share: 0.001 };
+/**
+ * What still counts as working: 95 of 100 answers within `ms`, or within `times` what they took one at a time where that is longer (the way from
+ * the runner to the database is part of it, and is not load), and at most this share failed or counted wrong.
+ */
+export const FINE = { ms: 1000, times: 2, share: 0.001 };
+/** D1 stops a database that took too much within 10 seconds: a scenario does not begin inside the last one's, and a step has to be longer than that to show it. */
+const REST = 15, LEAST = 12;
 /** Where a scenario stops going up. */
 const STOP = { ms: 5000, share: 0.05 };
 /** A person who uses the site asks for something counted about this often, and the busiest hour has this share of a day. Both are guesses, for scale. */
@@ -67,14 +72,16 @@ export const share = (sorted: number[], p: number) => sorted[Math.min(sorted.len
 export const rate = (s: Step) => s.ok / s.seconds;
 const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
 const bad = (s: Step) => { const failed = sum(s.failed); return failed / Math.max(1, failed + s.ok); };
-export const fine = (s: Step) => s.ok > 0 && s.p95 <= FINE.ms && bad(s) <= FINE.share && Math.abs(s.drift) <= FINE.share * s.ok;
+export const fine = (s: Step, alone: Step = s) => s.ok > 0 && s.p95 <= Math.max(FINE.ms, FINE.times * alone.p95) && bad(s) <= FINE.share && Math.abs(s.drift) <= FINE.share * s.ok;
 export const enough = (s: Step) => s.p95 > STOP.ms || bad(s) > STOP.share || !s.ok;
+/** The steps before the first at which something was wrong: one that went well after that was luck. */
+const upTo = (r: Result) => { const i = r.steps.findIndex((s) => !fine(s, r.steps[0])); return i < 0 ? r.steps : r.steps.slice(0, i); };
 /** The most a second at which everything still was fine, and the most a second at all. */
-export const capacity = (r: Result) => ({ fine: Math.max(0, ...r.steps.filter(fine).map(rate)), most: Math.max(0, ...r.steps.map(rate)) });
+export const capacity = (r: Result) => ({ fine: Math.max(0, ...upTo(r).map(rate)), most: Math.max(0, ...r.steps.map(rate)) });
 
 export function report(all: Result[], items: number, when: string): string {
   const n = (x: number) => (x >= 10 ? Math.round(x).toLocaleString("en") : x.toFixed(1));
-  const out = [`# Load test, ${when}`, "", `The scan's database had ${items.toLocaleString("en")} extensions. Fine: 95 of 100 answers within ${FINE.ms} ms, and at most ${FINE.share * 100}% failed or counted wrong.`, "",
+  const out = [`# Load test, ${when}`, "", `The scan's database had ${items.toLocaleString("en")} extensions. Fine: 95 of 100 answers within ${FINE.ms} ms (or ${FINE.times} times what they take one at a time, where that is longer), and at most ${FINE.share * 100}% failed or counted wrong.`, "",
     `| What | Fine up to, a second | Most a second | People at once | A day |`, "| --- | ---: | ---: | ---: | ---: |",
     ...all.map((r) => { const c = capacity(r); return `| ${r.says} | ${n(c.fine)} | ${n(c.most)} | ${n(c.fine * USE.seconds)} | ${n((c.fine * 3600) / USE.hour)} |`; }), "",
     `People at once: when each asks for something every ${USE.seconds} seconds. A day: requests, when the busiest hour has ${USE.hour * 100}% of them. Both are guesses, for scale.`];
@@ -113,6 +120,7 @@ export async function run(address: string, key: string, o: { seconds?: number; o
   const all: Result[] = [];
   for (const name of only) {
     const { says, next } = SCENARIOS[name], r: Result = { name, says, steps: [] };
+    if (all.length) await Bun.sleep(REST * pause);
     all.push(r);
     for (const clients of steps) {
       const before = await settled(), times: number[] = [], failed: Record<string, number> = {}, errors: Record<string, number> = {}, used = new Set<Counted>();
@@ -155,7 +163,7 @@ if (import.meta.main) {
     if (!r.success) { for (const l of r.logs) console.error(l); process.exit(1); }
   } else if (what === "run" && address) {
     const seconds = Number(flag("--seconds") || 15), only = flag("--only").split(/[\s,]+/).filter(Boolean);
-    if (!(seconds >= 1 && seconds <= 60)) throw new Error("--seconds is from 1 to 60.");
+    if (!(seconds >= LEAST && seconds <= 60)) throw new Error(`--seconds is from ${LEAST} to 60.`);
     const when = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC", { items, results } = await run(address, process.env.LOAD_KEY ?? "", { seconds, ...(only.length && { only }) });
     const text = report(results, items, when);
     await Bun.write("load-result.json", JSON.stringify({ when, items, results }, null, 1));

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       seconds:
-        description: Seconds for each number of requests at once
+        description: Seconds for each number of requests at once (12 or more)
         default: "15"
       only:
         description: "Some of: record, credits, lists, terms, extension, search, mix (empty: all)"

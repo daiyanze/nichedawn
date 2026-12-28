@@ -68,9 +68,10 @@ test("uses the database could not count show as counted wrong", async () => {
 }, 60_000);
 test("where it is fine, where it stops, and the report", () => {
   const part = { n: 1, ran: 1, waited: 2, failed: 0 }, step = (o: Partial<Step>): Step => ({ clients: 1, seconds: 10, ok: 1000, failed: {}, p50: 5, p95: 50, drift: 0, accounts: part, scan: part, errors: {}, ...o });
-  expect([step({}), step({ p95: 1001 }), step({ failed: { 503: 2 } }), step({ drift: -2 }), step({ ok: 0 })].map(fine)).toEqual([true, false, false, false, false]);
+  expect([step({}), step({ p95: 1001 }), step({ failed: { 503: 2 } }), step({ drift: -2 }), step({ ok: 0 })].map((s) => fine(s, step({})))).toEqual([true, false, false, false, false]);
+  expect([fine(step({ p95: 1500 }), step({ p95: 800 })), fine(step({ p95: 1700 }), step({ p95: 800 }))]).toEqual([true, false]);
   expect([step({ p95: 4000 }), step({ p95: 5001 }), step({ failed: { 0: 60 } })].map(enough)).toEqual([false, true, true]);
-  const r = { name: "lists", says: "Lists", steps: [step({}), step({ clients: 4, ok: 3000 }), step({ clients: 16, ok: 5000, p95: 2000 })] };
+  const r = { name: "lists", says: "Lists", steps: [step({}), step({ clients: 4, ok: 3000 }), step({ clients: 16, ok: 5000, p95: 2000 }), step({ clients: 32, ok: 4000 })] };
   expect(capacity(r)).toEqual({ fine: 300, most: 500 });
   expect(report([r], 9, "now")).toContain("| Lists | 300 | 500 | 3,000 | 10,800,000 |");
   expect([share([1, 2, 3, 4], 0.5), share([1, 2, 3, 4], 0.95), share([], 0.5)]).toEqual([2, 4, 0]);

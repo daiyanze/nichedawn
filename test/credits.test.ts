@@ -1,7 +1,7 @@
 // Credits from the payment to the last one, through the Worker. Stripe is answered here: no network.
 import { describe, expect, test } from "bun:test";
 import { CREDITS, DAYS_LEFT_OPEN, LIMITS, PRO } from "../src/config";
-import { creditsLeft, giveBack, takeCredits } from "../src/credits";
+import { creditsLeft, giveBack, takeCredits, type PaidUse } from "../src/credits";
 import { FEATURES, TOOL_OF } from "../src/features";
 import type { AdminHome, AdminPro, AdminUserPage, DayOver, Feature, Me, ProPage, ProSale, UsesToday } from "../src/me";
 import { offerFor, openOffer, soldNow, sweepPro, withDays } from "../src/pro";
@@ -185,12 +185,42 @@ describe("spending them", () => {
   test("the ones that end first go first, a use can take from two orders, and giving back restores both", async () => {
     const o = await open(), db = o.s.env.ACCOUNTS!, now = Date.now();
     o.lot("late", 10, now + 9 * DAY); o.lot("soon", 2, now + DAY); o.lot("gone", 50, now - 1);
-    const use = (await takeCredits(db, o.id, "check", 3))!;
+    const { use } = (await takeCredits(db, o.id, "check", 3)) as PaidUse;
     expect(o.s.rows("SELECT lot, credits FROM credit_spends ORDER BY credits")).toEqual([{ lot: "late", credits: 1 }, { lot: "soon", credits: 2 }]);
     expect(await creditsLeft(db, o.id)).toEqual({ left: 9, next: 9, ends: now + 9 * DAY });
     expect(await takeCredits(db, o.id, "download", 10)).toBeNull();
     await giveBack(db, use);
     expect((await creditsLeft(db, o.id)).left).toBe(12);
+  });
+  test("an answer of the database that is lost takes no credits without a page", async () => {
+    // each case: what the database still says after it has taken them, and what is left once all is quiet
+    const waits = CREDITS.backMs;
+    CREDITS.backMs = [1, 1, 1];
+    try {
+      for (const [says, left, n] of [["that they are taken", 4, 2], ["nothing for a while", 5, 1], ["nothing, and took none", 5, 1]] as const) {
+        const o = await open(), real = o.s.env.ACCOUNTS!;
+        o.lot("a", 5, Date.now() + DAY);
+        await o.read();
+        let down = 0;
+        const lost = () => { throw new Error("Network connection lost."); };
+        o.s.env.ACCOUNTS = { ...real,
+          prepare: (q: string) => { const s = real.prepare(q), wrap = (b: ReturnType<typeof s.bind>) => ({ q, all: () => (down && q.includes("credit_spends WHERE use") && down-- ? lost() : b.all()) }); return { ...s, q, bind: (...v: unknown[]) => wrap(s.bind(...v)) }; },
+          batch: async (list: { q: string }[]) => {
+            if (list.some((x) => x.q.startsWith("INSERT INTO credit_spends"))) {
+              if (!says.endsWith("none")) await real.batch(list as never);
+              down = says.startsWith("that") ? 0 : 3;
+              lost();
+            }
+            return real.batch(list as never);
+          } } as never;
+        // Mei's one use of the day is gone, so this takes a credit
+        expect([says, (await o.read()).status]).toEqual([says, 200]);
+        await new Promise((r) => setTimeout(r, 30));
+        await o.s.settle();
+        o.s.env.ACCOUNTS = real;
+        expect([says, await o.left(), o.s.rows("SELECT n, paid FROM feature_uses WHERE feature = 'today'")]).toEqual([says, left, [{ n, paid: n - 1 }]]);
+      }
+    } finally { CREDITS.backMs = waits; }
   });
   test("a request that fails gives them back, over HTTP and in an AI app", async () => {
     const o = await open();

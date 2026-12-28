@@ -171,6 +171,12 @@ export const closedTo = (rules: Rules, c: Caller | null): Feature[] => FEATURES.
 /** The MCP server is closed to whoever brings no token. */
 export const mcpNeedsToken = async (env: AuthEnv) => loginMode(env) !== "off" && limitOf((await rulesOf(env)).rules, "mcp", null) === 0;
 
+/** A statement that is ready to run. */
+export type Counting = ReturnType<ReturnType<AccountsDb["prepare"]>["bind"]>;
+/** Several at once: one trip to the database, and one after the other with nothing in between. Gives the rows of each. */
+export const together = async (db: AccountsDb, list: Counting[]): Promise<unknown[][]> =>
+  (list.length > 1 ? await db.batch(list as unknown as D1PreparedStatement[]) : [await list[0]!.all()]).map((r) => r.results as unknown[]);
+
 /** One use by one caller, counted before the answer is made, so that many requests at once cannot pass the limit. */
 export class Use {
   private constructor(private db: AccountsDb, private table: "feature_uses" | "visitor_uses", private who: string, private day: string, private feature: Feature | "rows" | "network") {}
@@ -182,18 +188,16 @@ export class Use {
   }
   private get key() { return this.table === "feature_uses" ? "user_id" : "visitor"; }
 
-  /** Counts it, or `by` at once; false when `limit` are counted already. Those that credits paid for are not among them. */
-  async take(limit: Limit, by = 1): Promise<boolean> {
+  /** Counts it, or `by` at once; false when `limit` are counted already. Those that credits paid for are not among them. also: what else is counted in the same trip. */
+  async take(limit: Limit, by = 1, also: Counting[] = []): Promise<boolean> {
     if (limit === 0) return false;
-    const given = this.table === "feature_uses" ? "n - paid" : "n";
-    const rows = await all(this.db, `INSERT INTO ${this.table} (${this.key}, day, feature, n) VALUES (?1, ?2, ?3, ?5)
-      ON CONFLICT (${this.key}, day, feature) DO UPDATE SET n = n + excluded.n WHERE ?4 IS NULL OR ${given} < ?4 RETURNING n`, this.who, this.day, this.feature, limit, by);
-    return rows.length > 0;
+    return (await together(this.db, [this.taking(limit, by), ...also]))[0]!.length > 0;
   }
-  /** Counts one that credits pay for; false when `most` are counted already, those included. */
-  async takePaid(most: Limit): Promise<boolean> {
-    return (await all(this.db, `INSERT INTO feature_uses (user_id, day, feature, n, paid) VALUES (?1, ?2, ?3, 1, 1)
-      ON CONFLICT (user_id, day, feature) DO UPDATE SET n = n + 1, paid = paid + 1 WHERE ?4 IS NULL OR n < ?4 RETURNING n`, this.who, this.day, this.feature, most)).length > 0;
+  /** The statement of take: it gives a row when it was counted. when: what else has to hold, in SQL, with its values from ?6 on. */
+  taking(limit: number | null, by: number, when = "1", ...v: unknown[]): Counting {
+    const given = this.table === "feature_uses" ? "n - paid" : "n";
+    return this.db.prepare(`INSERT INTO ${this.table} (${this.key}, day, feature, n) SELECT ?1, ?2, ?3, ?5 WHERE ${when}
+      ON CONFLICT (${this.key}, day, feature) DO UPDATE SET n = n + excluded.n WHERE ?4 IS NULL OR ${given} < ?4 RETURNING n`).bind(this.who, this.day, this.feature, limit, by, ...v);
   }
   async undoPaid() { await all(this.db, "UPDATE feature_uses SET n = n - 1, paid = paid - 1 WHERE user_id = ? AND day = ? AND feature = ? AND paid > 0", this.who, this.day, this.feature); }
   /** Takes the count back: there was no answer. */
@@ -212,21 +216,29 @@ async function monthOver(db: AccountsDb, user: string, limit: number, now: numbe
   return { limit, resets: nextDay(now), month: true };
 }
 
+/** In SQL: the rows of somebody (?6) since a day (?7) are fewer than ?8, and those of today (?9) fewer than ?10. */
+const MONTH_LEFT = "(SELECT coalesce(sum(n), 0) FROM feature_uses WHERE user_id = ?6 AND day >= ?7 AND feature = 'rows') < ?8";
+const OWN_LEFT = "coalesce((SELECT n - paid FROM feature_uses WHERE user_id = ?6 AND day = ?9 AND feature = 'rows'), 0) < ?10";
+
 /**
  * Counts the rows of an answer that is ready to go out. Gives what is used up already, or null: it may go.
  * The answer that crosses the line still goes, so nobody loses half a page. Accounts nobody pays for also count together by their connection, those in their trial too, so
  * that ten of them do not get ten times as much; not where the connection is not the person's own (`shared`: AI apps, feed readers).
  * `paid`: credits were taken for it, so what Pro gives holds, and the connection does not count.
- * A count that cannot be written stops nobody.
+ * A count that cannot be written stops nobody. All of it is one trip: what is used up is only looked for when a count was refused.
  */
 export async function takeRows(req: Request, env: AuthEnv, rules: Rules, c: Caller | null, n: number, shared: boolean, now = Date.now(), paid = false): Promise<RowsOver | null> {
   if (n <= 0) return null;
   const free = !rules.on || unlimited(c), caps = capsOf(rules), pro = asPro(c) || paid, own = caps.rows[pro ? "pro" : "visitor"];
   try {
-    const over = c && !free ? await monthOver(env.ACCOUNTS!, c.person.id, caps.month.pro, now) : null;
-    if (over) return over;
-    if (!(await (await Use.of(req, env, c, "rows", now)).take(free ? null : own, n))) return { limit: own, resets: nextDay(now) };
-    if (c && !c.pro && !paid && !shared && !free && !(await (await Use.of(req, env, null, "network", now)).take(caps.network, n))) return { limit: caps.network, resets: nextDay(now) };
+    const db = env.ACCOUNTS!, use = await Use.of(req, env, c, "rows", now);
+    if (!c || free) return (await use.take(free ? null : own, n)) ? null : { limit: own, resets: nextDay(now) };
+    const month = [c.person.id, dayOf(now - (LIMITS.monthDays - 1) * DAY), caps.month.pro], mine = use.taking(own, n, MONTH_LEFT, ...month);
+    // the connection's goes first, while the person's own count is still what it was: it counts only what theirs will
+    const net = !c.pro && !paid && !shared && (await Use.of(req, env, null, "network", now)).taking(caps.network, n, `${MONTH_LEFT} AND ${OWN_LEFT}`, ...month, dayOf(now), own);
+    const [took, by] = (await together(db, net ? [net, mine] : [mine])).reverse();
+    if (!took!.length) return (await monthOver(db, c.person.id, caps.month.pro, now)) ?? { limit: own, resets: nextDay(now) };
+    if (by && !by.length) return { limit: caps.network, resets: nextDay(now) };
   } catch (e) {
     console.error("count:", e);
   }

@@ -50,25 +50,39 @@ export function readTrialSet(v: unknown): TrialSet | string {
 // ---------------------------------------------------------------- until when
 
 /** What a Worker remembers for a few seconds, so that not every request for data asks again. */
-const CACHE_SIZE = 2000, ends = new WeakMap<AccountsDb, Map<string, { from: number; until: number; read: number }>>();
+const CACHE_SIZE = 2000, ends = new WeakMap<AccountsDb, Map<string, Ends>>();
 
 /** trial: until when somebody has it, or null. past: it does not go, so it takes Pro to go on; at: when it ended, null: they never had a day of it. */
 export interface TrialNow { trial: number | null; past: { at: number | null } | null }
 
 /** How it stands with somebody's trial. Trouble with it must not lock anybody out: until it can be read again theirs counts as going. */
 export async function trialOf(env: Partial<AuthEnv>, user: string, now = Date.now(), cached = false): Promise<TrialNow> {
-  const db = env.ACCOUNTS!, known = ends.get(db) ?? new Map<string, { from: number; until: number; read: number }>();
-  let k = known.get(user);
-  if (!k || !cached || now - k.read >= LIMITS.cacheMs) {
-    try {
-      const [u] = await all<{ trial_from: number | null; trial: number | null }>(db, "SELECT trial_from, trial FROM user WHERE id = ?", user);
-      if (known.size >= CACHE_SIZE) known.clear();
-      ends.set(db, known.set(user, (k = { from: u?.trial_from ?? 0, until: u?.trial ?? 0, read: now })));
-    } catch (e) { console.error("trial:", e); }
+  const db = env.ACCOUNTS!, had = trialKept(db, user, now, cached ? LIMITS.cacheMs : 0);
+  if (had) return had;
+  try {
+    return keepTrial(db, user, (await all<TrialRow>(db, "SELECT trial_from, trial FROM user WHERE id = ?", user))[0], now);
+  } catch (e) {
+    console.error("trial:", e);
+    return trialUnread(db, user, now);
   }
-  if (!k) return { trial: now + LIMITS.cacheMs, past: null };
-  return k.until > now ? { trial: k.until, past: null } : { trial: null, past: { at: k.until > k.from ? k.until : null } };
 }
+export interface TrialRow { trial_from: number | null; trial: number | null }
+interface Ends { from: number; until: number; read: number }
+const sayTrial = (k: Ends, now: number): TrialNow => (k.until > now ? { trial: k.until, past: null } : { trial: null, past: { at: k.until > k.from ? k.until : null } });
+/** The same as it was read less than `most` ms ago, or null. */
+export function trialKept(db: AccountsDb, user: string, now: number, most: number = LIMITS.cacheMs): TrialNow | null {
+  const k = ends.get(db)?.get(user);
+  return k && now - k.read < most ? sayTrial(k, now) : null;
+}
+/** Remembers what a query gave, and says what it comes to. */
+export function keepTrial(db: AccountsDb, user: string, u: TrialRow | undefined, now: number): TrialNow {
+  const known = ends.get(db) ?? new Map<string, Ends>(), k: Ends = { from: u?.trial_from ?? 0, until: u?.trial ?? 0, read: now };
+  if (known.size >= CACHE_SIZE) known.clear();
+  ends.set(db, known.set(user, k));
+  return sayTrial(k, now);
+}
+/** It could not be read: as it was the last time, else it counts as going. */
+export const trialUnread = (db: AccountsDb, user: string, now: number): TrialNow => trialKept(db, user, now, Infinity) ?? { trial: now + LIMITS.cacheMs, past: null };
 
 // ---------------------------------------------------------------- an account begins and ends
 

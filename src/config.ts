@@ -303,10 +303,11 @@ export const LISTING = {
 /**
  * The name check (naming.ts). shards: files of Chrome's names, perPart: Firefox's in one row of D1, most: letters that can be typed. letters: a name
  * this long can be a slip of the finger away from another. inside: a brand this long is found inside a longer word too ("YouTubeSaver").
+ * atOnce: files read at the same time, so that a Worker holds a few and not all. slots: of the search (search.ts), eight bytes each in names/grams.bin.
  * first: until an administrator saves others (nameset.ts, /app/admin/names). words: a near name differs by so many words at most, and has this many users.
  */
 export const NAMING = {
-  shards: 8, perPart: 600, most: 150, letters: 6, inside: 7,
+  shards: 60, atOnce: 6, slots: 1 << 17, perPart: 600, most: 150, letters: 6, inside: 7,
   first: {
     words: 2, users: 100,
     // written as their owners write them, as the better name takes them from here. Everyday words (Zoom, Teams, Word) are left out
@@ -437,6 +438,7 @@ export const CREDITS = {
   mostPacks: 100, // in one order, whatever is set
   mostCost: 1000, // the most one use can be set to take
   keepDays: 30, // what they were spent on is deleted this long after they are gone
+  backMs: [1000, 3000, 8000], // waits before giving some back is tried again; the Worker has about 30 seconds after its answer
 };
 
 /** What the build writes where the terms say how many days credits last: an administrator sets it, so the Worker fills it in (pro.ts, withDays). */

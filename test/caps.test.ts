@@ -9,6 +9,7 @@ import { checkTerm } from "../src/live";
 import type { AdminLimits, AdminUserPage, Caps, DayOver, Limits, Rules } from "../src/me";
 import { capOf, limitOf, liveSpent, readRules } from "../src/rules";
 import { STORES_SCHEMA } from "../src/stores";
+import { makeToken } from "../src/tokens";
 import type { Item } from "../src/types";
 import { noTrial, site } from "./help/site";
 
@@ -65,6 +66,23 @@ describe("rows a day", () => {
     // set back to 0 by an administrator, it goes on
     await boss.ask("/api/admin/user-uses", { body: { id: who, feature: "all", n: 0 } });
     expect((await ann.ask(all(1))).status).toBe(200);
+  });
+  test("a page of a list is three trips to the accounts database, and rows that were refused count for nobody", async () => {
+    const { s } = await start({ rows: { visitor: 20, pro: 200 }, network: 1000 }), real = s.env.ACCOUNTS!;
+    const { token } = await makeToken(real, s.rows<{ id: string }>("SELECT id FROM user WHERE email = 'ann@x.test'")[0]!.id, "x"), as = { headers: { Authorization: `Bearer ${token}`, "CF-Connecting-IP": "9.9.9.9" } };
+    const trips: string[] = [], wrap = (q: string, b: object): object => ({ q, ...b, bind: (...v: unknown[]) => wrap(q, (b as { bind(...v: unknown[]): object }).bind(...v)), all: () => { trips.push(q); return (b as { all(): unknown }).all(); } });
+    s.env.ACCOUNTS = { prepare: (q: string) => wrap(q, real.prepare(q)), batch: async (l: { all(): Promise<unknown> }[]) => { const n = trips.length; try { return await real.batch(l as never); } finally { trips.length = n; trips.push("batch"); } } } as never;
+    await s.browser().ask(all(0), as); // the settings are fresh from here on
+    await s.settle();
+    s.rows("DELETE FROM feature_uses"); s.rows("DELETE FROM visitor_uses");
+    trips.length = 0;
+    expect((await s.browser().ask(all(0), as)).status).toBe(200);
+    await s.settle();
+    expect(trips.filter((q) => !q.includes("INTO traffic")).map((q) => q.slice(0, 6))).toEqual(["SELECT", "batch", "batch"]);
+    const rows = () => [s.rows("SELECT n FROM feature_uses WHERE feature = 'rows'"), s.rows("SELECT n FROM visitor_uses WHERE feature = 'network'")], one = [[{ n: 25 }], [{ n: 25 }]];
+    expect(rows()).toEqual(one);
+    expect((await s.browser().ask(all(1), as)).status).toBe(429);
+    expect(rows()).toEqual(one);
   });
   test("an answer kept for others counts for whoever gets it, and many at once pass by one answer each at most", async () => {
     const { ann, bob } = await start({ rows: { visitor: 50, pro: 200 }, network: 1000 });

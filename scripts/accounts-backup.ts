@@ -5,7 +5,7 @@
  *   bun run accounts:backup --drill    the newest copy in the bucket into a D1 database of its own, counted and deleted again
  *
  * SITE_ENV=staging takes the staging site's accounts instead, into another folder. The log of a run is public: nothing from the
- * database is printed but how many rows a table has, and no address of a file.
+ * database is printed, not even how many people or orders there are, and no address of a file.
  *
  * The bucket deletes a copy before it is 30 days old. The privacy policy says that nothing of a deleted account is left in a copy
  * after 30 days, so nothing is uploaded until that rule is there.
@@ -62,7 +62,6 @@ async function rule() {
   if (!(await has())) throw new Error(`the bucket has no rule that deletes ${FOLDER}/ after ${KEEP_DAYS} days`);
 }
 
-const said = (c: Counts) => NEEDED.map((n) => `${n} ${c[n]}`).join(", ");
 const object = (day: string) => `${BUCKET}/${FOLDER}/${day}.sql.gz`;
 
 async function backup() {
@@ -75,7 +74,7 @@ async function backup() {
     const packed = Bun.gzipSync(new TextEncoder().encode(sql));
     await Bun.write(zip, packed);
     await wrangler("r2", "object", "put", object(day), "--file", zip, "--remote");
-    console.log(`Put back here without a fault, then uploaded: ${FOLDER}/${day}.sql.gz, ${packed.byteLength} bytes (${said(counts)})`);
+    console.log(`Put back here without a fault, then uploaded: ${FOLDER}/${day}.sql.gz, ${Object.keys(counts).length} tables`);
   } finally {
     await rm(file, { force: true });
     await rm(zip, { force: true });
@@ -103,7 +102,7 @@ async function drill() {
     const rows = JSON.parse(await wrangler("d1", "execute", DRILL, "--remote", "-c", cfg, "--json", "--command", Object.keys(want).map((n) => `SELECT count(*) AS n FROM "${n}"`).join("; "))) as { results: { n: number }[] }[];
     const wrong = Object.keys(want).filter((n, i) => rows[i]?.results[0]?.n !== want[n]);
     if (wrong.length) throw new Error(`these tables came back with another number of rows: ${wrong.join(", ")}`);
-    console.log(`The copy of ${day} is whole again in a new D1 database after ${Math.round((Date.now() - began) / 1000)} seconds: ${Object.keys(want).length} tables, every row (${said(want)})`);
+    console.log(`The copy of ${day} is whole again in a new D1 database after ${Math.round((Date.now() - began) / 1000)} seconds: ${Object.keys(want).length} tables, every row`);
   } finally {
     await rm(file, { force: true });
     await rm(zip, { force: true });

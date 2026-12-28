@@ -661,6 +661,8 @@ ul.changes .mono{margin-right:.5rem}
 .lgcard{display:flex;flex-direction:column;gap:16px;width:100%;max-width:360px}
 .lghead h1{font-size:20px;font-weight:600;margin:0 0 6px}.lghead p{margin:0;font-size:14px;line-height:1.6;color:var(--text-secondary)}.lghead b{font-weight:500;color:var(--text-primary)}
 .lgways,.lgcard form{display:flex;flex-direction:column;gap:8px}
+/* takes no room, nor the gap before it, until the check has something to ask */
+.lgcheck:not(.on){height:0;margin-top:-8px;overflow:hidden}.lgcard>.lgcheck:not(.on){margin-top:-16px}
 .lgor{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text-secondary)}.lgor::before,.lgor::after{content:"";flex:1;height:1px;background:var(--grid)}
 :is(.lgcard,.setpage) input{font:inherit;box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;border:1px solid var(--axis);border-radius:var(--r-ctl);background:var(--surface-1);color:var(--text-primary)}
 :is(.lgcard,.setpage) input[aria-invalid=true]{border-color:var(--spam)}:is(.lgcard,.setpage) .lean-error:empty{display:none}:is(.lgcard,.setpage) .lean-error{color:var(--spam)}

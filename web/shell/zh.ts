@@ -838,6 +838,8 @@ const PHRASES: Record<string, string> = {
   "That is not an e-mail address.": "这不是有效的邮箱地址。",
   "Too many codes to this address. Try again in an hour.": "这个邮箱收的验证码太多了，请一小时后再试。",
   "Too many codes today. Log in another way, or try tomorrow.": "今天的验证码次数用完了，请换一种方式登录，或明天再试。",
+  "The check for robots did not work. Try again, or log in another way.": "人机验证没有成功。请再试一次，或换一种方式登录。",
+  "We could not check that you are a person. Try again, or log in another way.": "没能通过人机验证。请再试一次，或换一种方式登录。",
   "The mail could not be sent. Try again, or log in another way.": "邮件没有发出去。请再试一次，或换一种方式登录。",
   "Give a name.": "请填写名字。",
   "Give the token a name.": "请给令牌起个名字。",

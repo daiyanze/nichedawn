@@ -23,6 +23,7 @@ import { passAlike } from "./alike";
 import { addMine, dropMine } from "./mine";
 import { storeReader } from "./storepage";
 import { myWins, sendWin, WinError, withdrawWin } from "./wins";
+import { humanKey, isHuman } from "./human";
 import { isSponsoring } from "./sponsors";
 import { keepTrial, trialKept, trialSaid, trialUnread, type TrialRow } from "./trial";
 import { dropToken, feedOf, listTokens, makeToken, ownerWith, sha256, TokenError } from "./tokens";
@@ -155,7 +156,7 @@ export async function me(req: Request, url: URL, env: ProEnv): Promise<Response>
   if (loginMode(env) === "off") return done({ login: "off", ways: [], user: null } satisfies Me);
   const [c, { rules }] = await Promise.all([identify(req, url, env, "open"), rulesOf(env)]), [offer, on, reread, { days }, left] = await Promise.all([offerFor(env, c, true), isSponsoring(env), rereadSetOf(env), trialSaid(env, rules.on), c && pastTrial(c) ? creditsFor(env, c) : null]);
   const db = env.ACCOUNTS!, [follows, [u]] = c ? await Promise.all([listOf(db, c.person.id), all<{ lang: Tongue | null }>(db, "SELECT lang FROM user WHERE id = ?", c.person.id)]) : [{} as never, []];
-  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), off: FEATURES.filter((f) => isOff(rules, f)), reread: reread.set, mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", ...(c.held && { held: true as const }), follows, lang: u?.lang ?? null, pro: c.pro, trial: c.trial ?? null, ...(rules.on && pastTrial(c) && { past: { at: c.past?.at ?? null, ended: FEATURES.filter((f) => takesPro(rules, f, c) && !(left && left.left >= left.costs[f] && left.costs[f])) } }) }, ...(days && { trialDays: days }), sold: !!offer, selling: !!(offer?.once?.open || offer?.sub?.open), sponsoring: on || c?.person.role === "admin" };
+  const out: Me = { login: rules.on ? "on" : "try", closed: closedTo(rules, c), off: FEATURES.filter((f) => isOff(rules, f)), reread: reread.set, mcpToken: limitOf(rules, "mcp", null) === 0, ways: ways(env), ...(humanKey(env) && { human: humanKey(env)! }), user: c && { name: c.person.name, email: c.person.email, admin: c.person.role === "admin", ...(c.held && { held: true as const }), follows, lang: u?.lang ?? null, pro: c.pro, trial: c.trial ?? null, ...(rules.on && pastTrial(c) && { past: { at: c.past?.at ?? null, ended: FEATURES.filter((f) => takesPro(rules, f, c) && !(left && left.left >= left.costs[f] && left.costs[f])) } }) }, ...(days && { trialDays: days }), sold: !!offer, selling: !!(offer?.once?.open || offer?.sub?.open), sponsoring: on || c?.person.role === "admin" };
   return done(out, c?.cookies);
 }
 
@@ -169,11 +170,12 @@ export async function authApi(req: Request, url: URL, env: AuthEnv): Promise<Res
 
 const ADDRESS = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/;
 
-/** POST /api/auth/code { email, lang }: makes a code and mails it. How many go out is limited by mailbox, by visitor and in all. */
+/** POST /api/auth/code { email, lang, human }: makes a code and mails it. How many go out is limited by mailbox, by visitor and in all. */
 async function sendCode(req: Request, url: URL, env: AuthEnv, now = Date.now()): Promise<Response> {
   if (!ways(env).includes("email")) return fail(404, "Codes by mail are not set up.");
   const b = await body(req), email = str(b.email).toLowerCase(), lang = b.lang === "zh" ? "zh" : "en";
   if (email.length > 254 || !ADDRESS.test(email)) return fail(400, "That is not an e-mail address.");
+  if (!(await isHuman(env, str(b.human)))) return fail(403, "We could not check that you are a person. Try again, or log in another way.");
   const db = env.ACCOUNTS!, address = await sha256(`${env.AUTH_SECRET}:${mailboxOf(email)}`), from = await sha256(`${env.AUTH_SECRET}:${network(visitor(req))}`);
   const most = capsOf((await rulesOf(env, now)).rules).codes, hour = now - 3600_000, day = now - 86400_000;
   // written down before it is mailed, in the one statement that also counts: many asked for at once cannot pass a limit

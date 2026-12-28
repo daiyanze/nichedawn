@@ -1,7 +1,7 @@
 ---
 title: Privacy policy
 description: What Nichedawn keeps about you, why, and for how long
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 You can read this site without giving your name or e-mail address. It does not follow you to other sites, and nothing about you is sold. No ad network has a place here: a few places can hold a sponsor we have chosen ourselves, always marked as one, and it is the same for everybody.
 
@@ -13,6 +13,7 @@ You can read this site without giving your name or e-mail address. It does not f
 - **Counts without names.** The site counts its requests, errors and database queries by the hour, without who asked. It also counts how often each feature is used, such as checking a term or opening an extension's page, without what was looked up. What is counted for each account is listed below. The counts without names are kept for about {{trafficDays}} days.
 - **Visitor counts.** Cloudflare Web Analytics adds a small script to the pages. It reports the page opened, the page you came from, your kind of browser and device, your country and how fast the page loaded, so that we can see how many people come and what they read. It sets no cookies, stores nothing in your browser and, as Cloudflare states, does not recognise people by IP address or browser. We can look back six months. The site works the same when you block it.
 - **Sponsors.** While a place holds a sponsor, we count how often it was seen and clicked each day, not by whom. Its picture comes from this site. The sponsor gets those counts and nothing about you; once you follow its link, its own site applies.
+- **The check for robots.** When you ask for a login code by e-mail, Cloudflare Turnstile checks that a person asks, so that programs cannot use up the codes. It starts when you go to the e-mail field, and works from your IP address, how your browser connects and what it says about itself. We only learn whether the check was passed. Cloudflare also uses these signals to make Turnstile better, as its [Turnstile privacy addendum](https://www.cloudflare.com/turnstile-privacy-policy/) says. Logging in with Google or GitHub does not use it.
 - **Extension icons.** They come from Google's image server, so your browser asks Google for them, and Google sees your IP address as it does for any picture it serves.
 
 ## What stays in your browser
@@ -48,7 +49,7 @@ Whoever runs the site can see your account details, your list and these counts i
 
 ## Who else handles it
 
-- **Cloudflare** runs the site, stores its database, counts its visitors and delivers our e-mails, such as login codes, news about the service and answers to requests, so it also receives your address and the mail.
+- **Cloudflare** runs the site, stores its database, counts its visitors, checks for robots when you ask for a login code, and delivers our e-mails, such as login codes, news about the service and answers to requests, so it also receives your address and the mail.
 - **Resend** delivers the scheduled mail, when you turned it on, so it receives your address and that mail, with the changes for what you follow and the new extensions that look like yours.
 - **Google** or **GitHub**, when you log in with one of them, learns that you logged in here.
 <!--no-credits-->- **Stripe** takes the payment when you sponsor the site or buy Pro. A subscription to Pro is sold by its company Link, which also sends you the receipts and answers questions about the payment. It gets your e-mail address and what you order. Your card details, or your Alipay or WeChat Pay account, go to Stripe and not to us.

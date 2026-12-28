@@ -85,11 +85,11 @@ describe("its keys", () => {
     const { repository, staging } = await read("staging"), { deploy } = await read("deploy");
     expect([repository!.environment, staging!.environment!.name, deploy!.environment!.name]).toEqual([undefined, "staging", "production"]);
     const give = staging!.steps.find((s) => s.name === "Give the Worker its keys")!, look = repository!.steps.find((s) => s.id === "set")!;
-    const { REPOSITORY, ADMIN_EMAILS, ALERT_EMAIL_TO, ...own } = give.env!; // the two addresses are the same on both sites
+    const { REPOSITORY, ADMIN_EMAILS, ALERT_EMAIL_TO, TURNSTILE_SECRET, ...own } = give.env!; // the two addresses and the check for robots are the same on both sites
     expect(Object.keys(look.env!)).toEqual(Object.keys(own));
     // the step itself, with a wrangler that only says what it is given
     const run = async (names: string) => {
-      const env = { ...process.env, ...Object.fromEntries(Object.keys(own).map((k) => [k, "v"])), ADMIN_EMAILS: "a", ALERT_EMAIL_TO: "", CLOUDFLARE_ACCOUNT_ID: "c", REPOSITORY: names };
+      const env = { ...process.env, ...Object.fromEntries(Object.keys(own).map((k) => [k, "v"])), ADMIN_EMAILS: "a", ALERT_EMAIL_TO: "", TURNSTILE_SECRET: "", CLOUDFLARE_ACCOUNT_ID: "c", REPOSITORY: names };
       const p = Bun.spawn(["bash", "-e", "-c", `bunx() { [ "$3" = list ] && echo '"AUTH_SECRET"' || { cat > /dev/null; echo "put $4"; }; }\n${give.run}`], { env, stdout: "pipe" });
       const out = await new Response(p.stdout).text();
       expect(await p.exited).toBe(0);

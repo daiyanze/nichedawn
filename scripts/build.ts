@@ -17,6 +17,7 @@ import { slugName } from "../src/cws";
 import { lateFiles } from "../src/alike";
 import { rawSummaries } from "../src/full";
 import { fullNames } from "../src/naming";
+import { gramsOf } from "../src/search";
 import { record } from "../src/record";
 import { weekly } from "../src/weekly";
 import { itemListed, sitemap, termIndexed } from "../src/summary";
@@ -174,7 +175,14 @@ if (existsSync(join(data, "index"))) {
   await Bun.write("public/data/names/gone.txt", snap.size ? goneNames(snap, known.values()) : "");
   for (const [k, text] of shards.entries()) await Bun.write(`public/data/names/${k}.txt`, text);
   // the names as they are written, for the name check: the words above are for the terms
-  for (const [k, text] of fullNames([...snap].map(([id, slug]) => ({ id, users: known.get(id)?.users ?? null, name: known.get(id)?.name || slugName(slug) }))).entries()) await Bun.write(`public/data/names/full-${k}.txt`, text);
+  const full = fullNames([...snap].map(([id, slug]) => ({ id, users: known.get(id)?.users ?? null, name: known.get(id)?.name || slugName(slug) })));
+  for (const [k, text] of full.entries()) await Bun.write(`public/data/names/full-${k}.txt`, text);
+  // and for the search, with what left the store and what says which file has a word (src/search.ts)
+  if (snap.size) {
+    const [left] = fullNames([...known.values()].filter((x) => !snap.has(x.id)), 1);
+    await Bun.write("public/data/names/left.txt", left!);
+    await Bun.write("public/data/names/grams.bin", gramsOf([...full, left!]));
+  }
   // the new ones with their descriptions, for those that look like one on somebody's list (src/alike.ts)
   if (snap.size) {
     const since = Date.parse(snapDay) / 1000 - (ALIKE.top.days + 1) * 86400, here = [...snap].map(([id, slug]) => known.get(id) ?? { id, name: slugName(slug), users: null, created: null });

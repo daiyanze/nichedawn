@@ -24,12 +24,12 @@
  * The staging copy runs this code too, under the rules of staging.ts.
  * The API paths are limited per visitor (limit.ts). Once a day a cron trigger checks that the scan arrived (watch.ts).
  */
-import { accountApi, allowed, authApi, count, countLimited, givenToken, identify, me, sweep, withCookies, type Caller } from "./account";
+import { accountApi, allowed, authApi, counting, countLimited, givenToken, identify, me, sweep, withCookies, type Caller } from "./account";
 import { adminApi, type AdminEnv } from "./admin";
 import { atom, type Alert } from "./alerts";
 import { loginMode, type AuthEnv } from "./auth";
 import { prototypePrompt, type Brief } from "./brief";
-import { APP, CHECK, CONTACT, DEVS, LIST } from "./config";
+import { APP, CHECK, CONTACT, CREDITS, DEVS, LIST, NAMING } from "./config";
 import { allBoard, board, boardQuery } from "./boards";
 import { compare, COMPARE_MAX } from "./compare";
 import { devItems, ensureTables, iconUrl, itemBrief, ItemError, itemPage, missingTable, searchItems, type Db } from "./items";
@@ -64,8 +64,8 @@ import { overdue, requestApi, sweepRequests } from "./requests";
 import { followAtom, followItems, itemEntries, parseFollow, sortEntries, termDays, termEntries } from "./follow";
 import { featuresOf, givesRows, internal, isDay, PAGED, ROW_TOOLS, ROWS_HEADER, rowsIn, TERM_TOOLS, TOOL_OF, useAt } from "./features";
 import type { Feature, OverCredits, Rules } from "./me";
-import { giveBack, takeCredits } from "./credits";
-import { asPro, capOf, capOver, dayOver, endedText, limitOf, liveSpent, mcpNeedsToken, offNow, overText, rowsOver, rowsText, rulesOf, sweepVisitors, takeRows, takesPro, Use, type RowsOver } from "./rules";
+import { giveBack, takeBack, takeCredits } from "./credits";
+import { asPro, capOf, capOver, dayOver, endedText, limitOf, liveSpent, mcpNeedsToken, offNow, overText, rowsOver, rowsText, rulesOf, sweepVisitors, takeRows, takesPro, Use, type Counting, type RowsOver } from "./rules";
 import { sweepSeen, takeTerms } from "./seen";
 import { handed, marksPage, offers, SHOWN, termsPage } from "./termlist";
 import { alertsPage, devPage, devRow, devsPage, portInsPage, portsPage, replayPage, signalsPage, weekPage, type PortsAnswer } from "./lists";
@@ -102,6 +102,7 @@ import { counted, monitor, sweepTraffic, tally, hourAlarm } from "./traffic";
 import { mark, unmarked } from "./mark";
 import { staged, stopped, type StageEnv } from "./staging";
 import { announce, live, type UpdatesEnv } from "./updates";
+import type { NameFiles } from "./search";
 import { featureOf, used } from "./usage";
 import { send, watch, type WatchEnv } from "./watch";
 
@@ -139,7 +140,7 @@ async function items(req: Request, url: URL, env: Env, ctx?: ExecutionContext): 
   if (!db) return Response.json({ error: "The extension database is not connected." }, { status: 503 });
   return fromDb(db, url.pathname, async () => {
     if (url.pathname === "/api/board") return await cached(req, ctx, () => board(db, url.searchParams.get("kind") ?? "", url.searchParams.get("days") ?? "", url.searchParams.get("sort") ?? "", boardQuery(url.searchParams)));
-    if (url.pathname === "/api/items") return await cached(req, ctx, async () => ({ items: await searchItems(db, url.searchParams.get("q") ?? "") }));
+    if (url.pathname === "/api/items") return await cached(req, ctx, async () => ({ items: await searchItems(db, url.searchParams.get("q") ?? "", () => nameFiles(env, url.origin)) }));
     if (url.pathname === "/api/stores") {
       // kept under the conditions it was made with, so that others make a new answer
       const { set, at } = await portSetOf(env), key = new URL(url);
@@ -396,6 +397,19 @@ async function file(env: Env, origin: string, path: string): Promise<Response | 
 }
 const json = async <T>(env: Env, origin: string, path: string, fallback: T): Promise<T> => ((await (await file(env, origin, path))?.json()) as T) ?? fallback;
 
+/** Which file has a word, kept for as long as this Worker runs: a new build is a new Worker. */
+const grams = new WeakMap<Fetcher, Uint8Array>();
+/** The names for a search (search.ts), or null where the build wrote none. */
+async function nameFiles(env: Env, origin: string): Promise<NameFiles | null> {
+  let g = grams.get(env.ASSETS);
+  if (!g) {
+    g = new Uint8Array((await (await file(env, origin, "/data/names/grams.bin"))?.arrayBuffer()) ?? []);
+    if (g.length !== NAMING.slots * 8) return null;
+    grams.set(env.ASSETS, g);
+  }
+  return { full: NAMING.shards + 1, grams: g, text: async (k) => (await file(env, origin, `/data/names/${k < NAMING.shards ? `full-${k}` : "left"}.txt`))?.text() ?? null };
+}
+
 /** /follow.xml?t=&i=: the Atom feed of one visitor's list (follow.ts), kept an hour per address like the API answers. */
 async function followFeed(req: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
   const key = new Request(url.toString());
@@ -499,7 +513,7 @@ function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext,
     ...(env.DB ? ([
       { name: "find_extension", description: "Extensions by name: the biggest ones with every given word in their name (id, name, users, rating, category, launch and update dates). Also takes an extension id or a store address.",
         inputSchema: { type: "object", properties: { query: { type: "string", description: "Words of a name, an id, or a store address" } }, required: ["query"] },
-        run: (a: Record<string, unknown>) => searchItems(env.DB!, str(a.query)) },
+        run: (a: Record<string, unknown>) => searchItems(env.DB!, str(a.query), () => nameFiles(env, origin)) },
       { name: "get_store_activity", description: `The whole store's movements: extensions that joined the store's list (kind new), ones missing from it (kind gone), each over 1, 7 or 30 scan days, biggest first; or extensions whose latest user count is above the one before (kind rising), by users gained or by growth rate. ${LIST.rows} a page.`,
         inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["new", "gone", "rising"] }, days: { type: "number", description: "1, 7 or 30 (new and gone)" }, sort: { type: "string", enum: ["gain", "rate"], description: "rising only" }, page: nth }, required: ["kind"] },
         run: (a: Record<string, unknown>) => board(env.DB!, str(a.kind), a.days === undefined ? "" : String(a.days), str(a.sort), { page: Number(a.page) || 0 }) },
@@ -651,7 +665,8 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     }
   }
   if (data && internal(url.pathname) && caller?.person.role !== "admin") return Response.json({ error: "Not found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
-  if (caller && data) ctx.waitUntil(count(env.ACCOUNTS!, caller).catch((e) => console.error("count:", e)));
+  // goes along with the count of the use, or by itself when there is none
+  let counts: Counting[] = caller && data ? [counting(env.ACCOUNTS!, caller)] : [];
 
   /** Counts one use for whoever asks. Once the day's uses are used up it takes credits (credits.ts), up to the most of a day. ok false: neither is left. A count that cannot be written stops nobody. */
   const spend = async (feature: Feature): Promise<Spent> => {
@@ -659,22 +674,24 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     if (!rules) return free;
     const limit = limitOf(rules, feature, caller), use = await Use.of(req, env, caller, feature, now);
     const failed = (e: unknown) => { console.error("count:", e); return true; };
-    if (limit === null) { const took = use.take(null).catch(failed); ctx.waitUntil(took); return { ...free, undo: () => ctx.waitUntil(took.then(() => use.undo()).catch(failed)) }; }
+    const also = limit === 0 ? [] : counts;
+    if (also.length) counts = [];
+    if (limit === null) { const took = use.take(null, 1, also).catch(failed); ctx.waitUntil(took); return { ...free, undo: () => ctx.waitUntil(took.then(() => use.undo()).catch(failed)) }; }
     const undo = () => ctx.waitUntil(use.undo().catch(failed));
-    if (await use.take(limit).catch(failed)) return { ...free, undo };
+    if (await use.take(limit, 1, also).catch(failed)) return { ...free, undo };
     const most = capOf(rules, feature, caller), more = !!caller && (most === null || limit < most);
     if (more) {
       const db = env.ACCOUNTS!, cost = (await saleNow(env, now)).pack.costs[feature];
       if (cost) {
-        // counted first, so nobody is asked for credits where the most of a day is reached
-        if (!(await use.takePaid(most).catch(failed))) { ctx.waitUntil(countLimited(env, caller!, now).catch(failed)); return { ...free, ok: false, cap: most! }; }
-        const paid = await takeCredits(db, caller!.person.id, feature, cost, now).catch((e) => { failed(e); return null; });
+        const who = caller!.person.id, paid = await takeCredits(db, who, feature, cost, most, now);
+        if (paid === "most") { ctx.waitUntil(countLimited(env, caller!, now).catch(failed)); return { ...free, ok: false, cap: most! }; }
         if (paid) {
-          let back = false;
-          const unpay = () => { if (!back) ctx.waitUntil(giveBack(db, paid).catch(failed)); back = true; };
-          return { ok: true, paid: true, undo: () => { ctx.waitUntil(use.undoPaid().catch(failed)); unpay(); }, unpay };
+          const { use: id, sure } = paid, all = () => ctx.waitUntil(takeBack(db, id, who, feature, now).catch(failed));
+          // nobody knows whether they were taken: this one is free. What was sent may still arrive, so it is taken back in a moment
+          if (!sure) { ctx.waitUntil(new Promise((r) => setTimeout(r, CREDITS.backMs[0])).then(() => takeBack(db, id, who, feature, now)).catch(failed)); return free; }
+          let back: Promise<unknown> | null = null;
+          return { ok: true, paid: true, undo: () => (back ? ctx.waitUntil(back.then(() => use.undoPaid()).catch(failed)) : all()), unpay: () => { if (!back) ctx.waitUntil((back = giveBack(db, id).catch(failed))); } };
         }
-        await use.undoPaid().catch(failed);
       }
     }
     if (caller) ctx.waitUntil(countLimited(env, caller, now).catch(failed));
@@ -712,6 +729,8 @@ async function respond(req: Request, env: Env, ctx: ExecutionContext): Promise<R
 
   // a robot is held to the limits like anybody, but its reading is not somebody using the site
   const feature = data ? as : null, seen = featureOf(req, url), spent = feature && (rules?.on || seen) ? await spend(feature) : null;
+  if (counts.length) ctx.waitUntil(counts[0]!.all().catch((e: unknown) => console.error("count:", e)));
+  counts = [];
   // a file opened from a link has no page to say it on: back to the page of the files, which does
   if (spent && !spent.ok && feature === "download") return withCookies(new Response(null, { status: 303, headers: { Location: `${APP}/export?over=1`, "Cache-Control": "no-store" } }), caller?.cookies ?? []);
   if (spent && !spent.ok) return withCookies(spent.cap ? capOver(rules!, feature!, caller, spent.cap, now) : dayOver(rules!, feature!, caller, now, spent.credits ?? null, await trialSaid(env, rules!.on)), caller?.cookies ?? []);

@@ -60,14 +60,16 @@ export async function feedOf(db: AccountsDb, secret: string, userId: string, fre
 }
 
 /** Whose token this is; null when it is no token, revoked, of the wrong kind, or its owner is banned. */
-export async function ownerOf(db: AccountsDb, token: string, feedToo: boolean, now = Date.now()): Promise<Owner | null> {
+export const ownerOf = (db: AccountsDb, token: string, feedToo: boolean, now = Date.now()): Promise<Owner | null> => ownerWith<object>(db, token, feedToo, "", now).then((r) => r && { id: r.id, name: r.name, email: r.email, role: r.role });
+/** The same with more about them, read in the same query. more: columns in SQL, each after a comma, where `u` is the row of the person. */
+export async function ownerWith<T extends object>(db: AccountsDb, token: string, feedToo: boolean, more: string, now = Date.now()): Promise<(Owner & T) | null> {
   if (!FULL.test(token) && !(feedToo && FEED.test(token))) return null;
-  const r = (await rows<Owner & { tid: string; used: number | null; banned: number | null; banExpires: string | null }>(db,
-    'SELECT t.id AS tid, t.used, u.id, u.name, u.email, u.role, u.banned, u."banExpires" FROM token t JOIN user u ON u.id = t.user_id WHERE t.hash = ?', await sha256(token)))[0];
+  const r = (await rows<Owner & T & { tid: string; used: number | null; banned: number | null; banExpires: string | null }>(db,
+    'SELECT t.id AS tid, t.used, u.id, u.name, u.email, u.role, u.banned, u."banExpires"' + more + " FROM token t JOIN user u ON u.id = t.user_id WHERE t.hash = ?", await sha256(token)))[0];
   if (!r || isBanned(r, now)) return null;
   // "last used" is written once an hour at most: a client asks many times a minute
   if (!r.used || now - r.used > 3600_000) await rows(db, "UPDATE token SET used = ? WHERE id = ?", now, r.tid);
-  return { id: r.id, name: r.name, email: r.email, role: r.role };
+  return r;
 }
 
 export const isBanned = (u: { banned: number | boolean | null; banExpires: string | null }, now: number) => !!u.banned && !(u.banExpires && Date.parse(u.banExpires) < now);

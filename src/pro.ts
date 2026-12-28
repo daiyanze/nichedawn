@@ -19,7 +19,7 @@ import { adminCredits, askBack, countCreditsBack, creditOrders, creditsLeft, cre
 import { FEATURES } from "./features";
 import { HOME } from "./home";
 import type { AdminPro, AdminProOrder, CreditPack, CreditsLeft, Feature, OverCredits, ProCurrency, ProOffer, ProOrder, ProPage, ProPlan, ProPrices, ProSale, ProSold, ProState, ProSubPlan } from "./me";
-import { adminSubs, cancelSub, countSubsBack, forgetSubs, notSubscribed, subBack, subCheck, subDone, subHeard, subRefunded, subscribe, subscribers, subsOf, subEnds, sweepSubs, USED } from "./prosub";
+import { adminSubs, cancelSub, countSubsBack, forgetSubs, notSubscribed, subBack, subCheck, subDone, subHeard, subRefunded, subscribe, subscribers, subsColumn, subsOf, subEnds, sweepSubs, USED, type SubRow } from "./prosub";
 import { dayOf, pastFree } from "./rules";
 import { ProError, signedByStripe, stripe, type ProEnv } from "./stripe";
 import { hiddenFor } from "./sponsors";
@@ -58,27 +58,40 @@ type Ends = { plan: ProPlan; ends: number }[];
 const kept = new WeakMap<AccountsDb, Map<string, { ends: Ends; read: number }>>();
 const forgetKept = (db: AccountsDb, user: string | null) => { if (user) kept.get(db)?.delete(user); };
 
+type Order = Paid & { plan: ProPlan };
 /** Until when each paid order reaches. */
-async function paidEnds(db: AccountsDb, user: string): Promise<Ends> {
-  const orders = await all<Paid & { plan: ProPlan }>(db, `SELECT id, plan, days, ${FROM} FROM pro_orders WHERE user_id = ? AND ${BEGUN}`, user), days = daysOf(orders);
-  return orders.map((o) => ({ plan: o.plan, ends: days.get(o.id)!.ends }));
-}
+const orderEnds = (orders: Order[]): Ends => { const days = daysOf(orders); return orders.map((o) => ({ plan: o.plan, ends: days.get(o.id)!.ends })); };
+const paidEnds = async (db: AccountsDb, user: string) => orderEnds(await all<Order>(db, `SELECT id, plan, days, ${FROM} FROM pro_orders WHERE user_id = ? AND ${BEGUN}`, user));
+/** What somebody paid for, as columns of a query about `user`, an expression in SQL: one query then says all there is to know of them. */
+export const PAID = (user: string) => `(SELECT json_group_array(json_object('id', id, 'plan', plan, 'days', days, 'paid', coalesce(started, paid))) FROM pro_orders WHERE user_id = ${user} AND ${BEGUN}) AS orders, ${subsColumn(user)} AS subs`;
+export interface PaidRow { orders: string; subs: string }
 const lastOf = (ends: Ends) => Math.max(0, ...ends.map((e) => e.ends));
 const paidUntil = async (db: AccountsDb, user: string) => lastOf(await paidEnds(db, user));
 
+export interface ProNow { pro: number | null; plans: ProPlan[] }
+const sayPro = (all: Ends, now: number): ProNow => { const ends = all.filter((e) => e.ends > now); return { pro: ends.length ? lastOf(ends) : null, plans: [...new Set(ends.map((e) => e.plan))] }; };
+/** The same as it was read less than `most` ms ago, or null. */
+export function proKept(db: AccountsDb, user: string, now: number, most = CACHE_MS): ProNow | null {
+  const had = kept.get(db)?.get(user);
+  return had && now - had.read < most ? sayPro(had.ends, now) : null;
+}
+/** Remembers what a query with PAID gave, and says what it comes to. */
+export function keepPro(db: AccountsDb, user: string, row: PaidRow, now: number): ProNow {
+  const ends = [...orderEnds(JSON.parse(row.orders) as Order[]), ...subEnds(JSON.parse(row.subs) as SubRow[])], known = kept.get(db) ?? new Map<string, { ends: Ends; read: number }>();
+  if (known.size >= CACHE_SIZE) known.clear();
+  kept.set(db, known.set(user, { ends, read: now }));
+  return sayPro(ends, now);
+}
+
 /** Until when somebody has Pro, or null, and which lengths of it. Trouble with it must not stop an answer: they are then treated like anybody with a login. */
-export async function proOf(db: AccountsDb, user: string, now = Date.now(), cached = false): Promise<{ pro: number | null; plans: ProPlan[] }> {
-  const known = kept.get(db) ?? new Map<string, { ends: Ends; read: number }>(), had = known.get(user);
-  const say = (all: Ends) => { const ends = all.filter((e) => e.ends > now); return { pro: ends.length ? lastOf(ends) : null, plans: [...new Set(ends.map((e) => e.plan))] }; };
-  if (cached && had && now - had.read < CACHE_MS) return say(had.ends);
+export async function proOf(db: AccountsDb, user: string, now = Date.now(), cached = false): Promise<ProNow> {
+  const had = proKept(db, user, now, cached ? CACHE_MS : 0);
+  if (had) return had;
   try {
-    const ends = (await Promise.all([paidEnds(db, user), subEnds(db, user)])).flat();
-    if (known.size >= CACHE_SIZE) known.clear();
-    kept.set(db, known.set(user, { ends, read: now }));
-    return say(ends);
+    return keepPro(db, user, (await all<PaidRow>(db, `SELECT ${PAID("?1")}`, user))[0]!, now);
   } catch (e) {
     console.error("pro:", e);
-    return say(had?.ends ?? []);
+    return proKept(db, user, now, Infinity) ?? { pro: null, plans: [] };
   }
 }
 export const proUntil = async (db: AccountsDb, user: string, now = Date.now()) => (await proOf(db, user, now)).pro;

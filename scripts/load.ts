@@ -98,7 +98,7 @@ export async function run(address: string, key: string, o: { seconds?: number; o
   for (let p = 0; p < 8; p++) ids.push(...(await own<{ rows: { id: string }[] }>(`/api/board?kind=all&page=${p * 40}`, as(people.trial[0]))).rows.map((r) => r.id));
   if (!ids.length) throw new Error("The scan's database has no extensions.");
   // the one use a day that is free goes first, so that each one after it takes credits
-  if (only.includes("credits")) for (let i = 0; i < people.credits.length; i += 20) await Promise.all(people.credits.slice(i, i + 20).map(async (t) => { const r = await ask(ONE.record([]), as(t)); if (!r.ok) throw new Error(`credits: ${r.status}`); await r.arrayBuffer(); }));
+  if (only.includes("credits")) for (let i = 0; i < people.credits.length; i += 20) await Promise.all(people.credits.slice(i, i + 20).map(async (t) => { const r = await ask(ONE.record([]), as(t)); if (!r.ok) throw new Error(`credits: ${r.status} ${await r.text()}`); await r.arrayBuffer(); }));
 
   /** Some counts are written after the answer: read until nothing more comes. */
   const settled = async () => {

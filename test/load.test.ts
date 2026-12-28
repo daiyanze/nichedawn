@@ -38,9 +38,9 @@ test("a run asks nobody else", async () => {
 });
 test("nothing answers without the key", async () => {
   const s = start();
-  for (const h of [{}, { "X-Load-Key": "x" }] as Record<string, string>[]) expect((await s.ask(new Request(`${AT}/load/counts`, { headers: h }))).status).toBe(404);
+  for (const h of [{}, { "X-Load-Key": "x" }] as Record<string, string>[]) expect((await s.ask(new Request(`${AT}/load/counts`, { headers: h }))).status).toBe(403);
   s.env.LOAD_KEY = undefined;
-  expect((await s.ask(new Request(`${AT}/load/counts`, { headers: { "X-Load-Key": "" } }))).status).toBe(404);
+  expect((await s.ask(new Request(`${AT}/load/counts`, { headers: { "X-Load-Key": "" } }))).status).toBe(403);
 });
 test("a database with real people in it is left alone, and the scan's is only read", async () => {
   const s = start();

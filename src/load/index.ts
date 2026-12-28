@@ -106,7 +106,7 @@ function around(env: LoadEnv): LoadEnv {
 export default {
   async fetch(req: Request, env: LoadEnv, ctx: ExecutionContext): Promise<Response> {
     // compared as hashes, so how long it takes says nothing about the key
-    if (!env.LOAD_KEY || (await sha256(req.headers.get("X-Load-Key") ?? "")) !== (await sha256(env.LOAD_KEY))) return new Response("Not found", { status: 404 });
+    if (!env.LOAD_KEY || (await sha256(req.headers.get("X-Load-Key") ?? "")) !== (await sha256(env.LOAD_KEY))) return new Response("This takes the key of the run.", { status: 403 });
     const url = new URL(req.url);
     try {
       if (url.pathname === "/load/seed" && req.method === "POST") return Response.json(await seed(env.ACCOUNTS!, Math.min(1000, Number(url.searchParams.get("n")) || 1)));

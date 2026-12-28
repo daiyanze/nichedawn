@@ -43,17 +43,19 @@ jobs:
       - name: Upload the Worker
         run: |
           set -o pipefail
-          bunx wrangler deploy -c load.jsonc | tee deploy.log
           key=$(openssl rand -hex 32)
           echo "::add-mask::$key"
           echo "LOAD_KEY=$key" >> "$GITHUB_ENV"
-          openssl rand -hex 32 | tr -d '\n' | bunx wrangler secret put AUTH_SECRET -c load.jsonc # without it nobody can log in
-          printf '%s' "$key" | bunx wrangler secret put LOAD_KEY -c load.jsonc
+          # with the code, not after it: put one by one, some machines would still run the version without them when the run begins. Without AUTH_SECRET nobody can log in
+          (umask 077; printf '{"LOAD_KEY":"%s","AUTH_SECRET":"%s"}' "$key" "$(openssl rand -hex 32)" > "$RUNNER_TEMP/keys.json")
+          bunx wrangler deploy -c load.jsonc --secrets-file "$RUNNER_TEMP/keys.json" | tee deploy.log
+          rm "$RUNNER_TEMP/keys.json"
           site=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
           echo "SITE=$site" >> "$GITHUB_ENV"
-          for try in $(seq 1 24); do # a new address takes a moment to be there
-            [ "$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "X-Load-Key: $key" "$site/load/counts")" = 200 ] && { sleep 10; exit 0; }
-            sleep 5
+          good=0
+          for try in $(seq 1 120); do # a new address takes a moment to be everywhere: 20 answers in a row
+            if [ "$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "X-Load-Key: $key" "$site/load/counts")" = 200 ]; then good=$((good + 1)); else good=0; sleep 2; fi
+            [ "$good" = 20 ] && exit 0
           done
           echo "::error::The load test's Worker does not answer."; exit 1
       - name: Ask it for more and more

@@ -4,7 +4,8 @@ import { PRO, LIMITS } from "../src/config";
 import { FEATURES, featuresOf, pageFeatures } from "../src/features";
 import type { AdminLimits, AdminUserPage, DayOver, Feature, Limit, Limits, Me, Rules, UsesToday } from "../src/me";
 import { byLeft, isLow, leftAt, shareLeft } from "../web/lib/uses";
-import { network, nextDay, readRules, sweepVisitors } from "../src/rules";
+import { network } from "../src/limit";
+import { nextDay, readRules, sweepVisitors } from "../src/rules";
 import { site } from "./help/site";
 
 const LIST = "/api/admin/limits";

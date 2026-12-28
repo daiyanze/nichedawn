@@ -13,7 +13,7 @@ import { loginMode, type AccountsDb, type AuthEnv } from "./auth";
 import { LIMITS, MINE } from "./config";
 import { FEATURES } from "./features";
 import { HOME } from "./home";
-import { visitor } from "./limit";
+import { network, visitor } from "./limit";
 import type { AdminLimits, Caps, CreditsLeft, DayOver, Feature, Holds, Limit, Limits, OverCredits, Rules, TrialSaid, UsesToday } from "./me";
 import { sha256 } from "./tokens";
 import { liveToday } from "./traffic";
@@ -73,7 +73,8 @@ const whole = (f: Feature, saved?: Partial<Limits>): Limits => {
   return saved?.pro === undefined && more(x.member, x.pro) ? { ...x, pro: x.member } : x;
 };
 
-interface Kept { rules: Rules; at: number | null; read: number }
+/** unread: the settings could not be read, now or before, so nobody knows what is closed: index.ts then gives out no data. */
+interface Kept { rules: Rules; at: number | null; read: number; unread?: true }
 /** Kept in memory for a few seconds, so that a request does not wait for the settings. */
 const kept = new WeakMap<AccountsDb, Kept>();
 
@@ -91,7 +92,7 @@ export async function rulesOf(env: AuthEnv, now = Date.now(), fresh = false): Pr
     return k;
   } catch (e) {
     console.error("rules:", e);
-    return had ?? { rules: unsaved(env), at: null, read: 0 };
+    return had ?? { rules: unsaved(env), at: null, read: 0, unread: true };
   }
 }
 
@@ -169,14 +170,6 @@ export const closedTo = (rules: Rules, c: Caller | null): Feature[] => FEATURES.
 
 /** The MCP server is closed to whoever brings no token. */
 export const mcpNeedsToken = async (env: AuthEnv) => loginMode(env) !== "off" && limitOf((await rulesOf(env)).rules, "mcp", null) === 0;
-
-/** An address as one visitor: with IPv6 one connection has a whole /64 to choose from. */
-export function network(ip: string): string {
-  if (!ip.includes(":")) return ip;
-  const [head, tail] = ip.toLowerCase().split("::"), a = head ? head.split(":") : [], b = tail ? tail.split(":") : [];
-  const full = tail === undefined ? a : [...a, ...Array<string>(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
-  return full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":");
-}
 
 /** One use by one caller, counted before the answer is made, so that many requests at once cannot pass the limit. */
 export class Use {

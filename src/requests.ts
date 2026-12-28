@@ -10,7 +10,7 @@ import { row, upsertSql } from "./backfill";
 import { APP, REQUESTS } from "./config";
 import { HOME } from "./home";
 import { idIn, missingTable, type Db } from "./items";
-import { visitor } from "./limit";
+import { network, visitor } from "./limit";
 import { StoreBusy } from "./live";
 import { requestAnswer, requestReceived, sendMail } from "./mail";
 import type { AdminRequest, AdminRequestDone, AdminRequests, RequestForm, RequestKind, RequestSent, RequestState } from "./me";
@@ -56,13 +56,15 @@ async function submit(req: Request, url: URL, env: RequestEnv, b: Record<string,
   if (email.length > 254 || !ADDRESS.test(email)) throw new RequestError(400, "That is not an e-mail address.");
   if (kind === "correct" && !words) throw new RequestError(400, "Say what is wrong and what it should be.");
   if (words.length > REQUESTS.words) throw new RequestError(400, "That is too long.");
-  const db = env.ACCOUNTS!, from = await sha256(`${env.AUTH_SECRET}:${visitor(req)}`);
-  const [n] = await all<{ day: number; address: number; visitor: number }>(db, "SELECT count(*) AS day, coalesce(sum(email = ?), 0) AS address, coalesce(sum(visitor = ?), 0) AS visitor FROM requests WHERE at > ?", email, from, now - DAY);
-  if (n.address >= REQUESTS.perDayPerAddress || n.visitor >= REQUESTS.perDayPerVisitor || n.day >= REQUESTS.perDay) throw new RequestError(429, "Too many requests today. Try again tomorrow.");
+  const db = env.ACCOUNTS!, from = await sha256(`${env.AUTH_SECRET}:${network(visitor(req))}`);
   const name = await nameOf(env.DB, item);
   if (name === null) throw new RequestError(404, "Nichedawn has no entry for that extension.");
   const key = random(32);
-  await all(db, "INSERT INTO requests (id, at, kind, item, name, email, lang, words, key, visitor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", random(16), now, kind, item, name, email, lang, words, await sha256(key), from);
+  // counted and written down in one statement: many sent at once cannot pass a limit
+  const [mine] = await all(db, `INSERT INTO requests (id, at, kind, item, name, email, lang, words, key, visitor) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 FROM (
+    SELECT count(*) AS day, coalesce(sum(email = ?6), 0) AS address, coalesce(sum(visitor = ?10), 0) AS visitor FROM requests WHERE at > ?11)
+    WHERE address < ?12 AND visitor < ?13 AND day < ?14 RETURNING id`, random(16), now, kind, item, name, email, lang, words, await sha256(key), from, now - DAY, REQUESTS.perDayPerAddress, REQUESTS.perDayPerVisitor, REQUESTS.perDay);
+  if (!mine) throw new RequestError(429, "Too many requests today. Try again tomorrow.");
   // it is written down by now: a mail that does not go out must not lose it
   const error = env.EMAIL ? await sendMail(env.EMAIL, [email], requestReceived(lang, { kind, name, days: REQUESTS.days, href: `${url.origin}${APP}/removal?confirm=${key}` })) : "no mail binding";
   if (error) console.error("request mail not sent:", error);

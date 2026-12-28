@@ -17,6 +17,7 @@ export interface LimitEnv {
   LIMIT_API?: Limiter;
   LIMIT_PAGE?: Limiter;
   LIMIT_LOGIN?: Limiter;
+  LIMIT_ME?: Limiter;
 }
 
 /**
@@ -28,8 +29,10 @@ export function limitFor(path: string): keyof LimitEnv | null {
   // the first two can read pages of the store, the third goes through every name in it
   if (path === "/api/check" || path === "/api/listing" || path === "/api/name") return "LIMIT_CHECK";
   if (path.startsWith("/api/auth/") || path.startsWith("/api/request")) return "LIMIT_LOGIN";
-  // read once by every page that is opened, or every minute by the status page, and cheap
-  if (path === "/api/me" || path === "/api/health") return null;
+  // read once by every page that is opened: a count of its own, so that it takes nothing from what the page asks next
+  if (path === "/api/me") return "LIMIT_ME";
+  // the status page asks every minute, and one answer is kept for everybody (healthz.ts)
+  if (path === "/api/health") return null;
   // every open page keeps one connection, and one that is cut is made again
   if (path === "/api/live") return "LIMIT_PAGE";
   // Stripe sends these from a few addresses, and one that is turned away is a payment we hear of late
@@ -46,6 +49,14 @@ export function limitFor(path: string): keyof LimitEnv | null {
 /** The visitor, as Cloudflare saw the connection. */
 export const visitor = (req: Request) => req.headers.get("CF-Connecting-IP") ?? "unknown";
 
+/** An address as one visitor: with IPv6 one connection has a whole /64 to choose from. */
+export function network(ip: string): string {
+  if (!ip.includes(":")) return ip;
+  const [head, tail] = ip.toLowerCase().split("::"), a = head ? head.split(":") : [], b = tail ? tail.split(":") : [];
+  const full = tail === undefined ? a : [...a, ...Array<string>(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  return full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":");
+}
+
 /** A 429 when this visitor is over the limit of the path, otherwise null. A limiter that fails lets the request through. */
 export async function limited(req: Request, path: string, env: LimitEnv): Promise<Response | null> {
   const name = limitFor(path);
@@ -53,7 +64,7 @@ export async function limited(req: Request, path: string, env: LimitEnv): Promis
   if (!limiter) return null;
   let ok = true;
   try {
-    ok = (await limiter.limit({ key: visitor(req) })).success;
+    ok = (await limiter.limit({ key: network(visitor(req)) })).success;
   } catch (e) {
     console.error("rate limit:", e);
   }

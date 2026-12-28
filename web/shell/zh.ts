@@ -501,7 +501,7 @@ const PHRASES: Record<string, string> = {
   "Same publisher": "同一发布者", "no ratings": "没有评分", "no user count shown": "商店没有显示用户数", "Search extensions": "搜索插件", "Users at each reading": "每次读到的用户数",
   "The store shows no user count for this extension yet.": "商店还没有显示这个插件的用户数。",
   "The scan has not read this extension.": "扫描还没有读过这个插件。", "Not an extension id.": "这不是插件 id。",
-  "The extension database is not connected.": "插件数据库没有接上。", "Too many requests. Try again in a minute.": "请求太频繁，请一分钟后再试。", "That is too long to search for.": "搜索内容太长。",
+  "The extension database is not connected.": "插件数据库没有接上。", "Too many requests. Try again in a minute.": "请求太频繁，请一分钟后再试。", "This cannot be shown right now. Try again in a minute.": "现在暂时显示不了，请一分钟后再试。", "That is too long to search for.": "搜索内容太长。",
   "Type at least two characters of a name, or paste an id or a store address.": "请至少输入名称里的两个字符，或粘贴 id 或商店地址。",
 
   // ---- store activity

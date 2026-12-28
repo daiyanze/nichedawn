@@ -1,4 +1,4 @@
-/** When the site's own counts (traffic.ts) are a reason to worry. Pure: the monitoring page and the daily mail use the same rules. */
+/** When the site's own counts (traffic.ts) are a reason to worry. Pure: the monitoring page, the daily mail and the one after a bad hour use the same rules. */
 import { TRAFFIC } from "./config";
 import { HOME } from "./home";
 import type { AdminMonitor } from "./me";

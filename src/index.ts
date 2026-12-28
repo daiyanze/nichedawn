@@ -98,7 +98,7 @@ import { firefoxOf } from "./twin";
 import type { DayData, DayMeta, Item, TermIndex } from "./types";
 import { alarm } from "./alarm";
 import { sweepTrials, trialSaid } from "./trial";
-import { counted, monitor, sweepTraffic, tally } from "./traffic";
+import { counted, monitor, sweepTraffic, tally, hourAlarm } from "./traffic";
 import { mark, unmarked } from "./mark";
 import { staged, stopped, type StageEnv } from "./staging";
 import { announce, live, type UpdatesEnv } from "./updates";
@@ -550,7 +550,13 @@ export default {
   async scheduled(event: ScheduledController, given: Env, ctx: ExecutionContext): Promise<void> {
     const env = staged(given);
     // each hour: the mail whose hour the administrator sets
-    if (event.cron === HOURLY) { if (env.ACCOUNTS) ctx.waitUntil(sendWeekly(env, (path, fallback) => json(env, HOME, path, fallback), event.scheduledTime)); return; }
+    if (event.cron === HOURLY) {
+      if (!env.ACCOUNTS) return;
+      ctx.waitUntil(sendWeekly(env, (path, fallback) => json(env, HOME, path, fallback), event.scheduledTime));
+      // and did many requests fail in the hour that just ended?
+      ctx.waitUntil(hourAlarm(env.ACCOUNTS, event.scheduledTime).then((note) => note && send(env, note)));
+      return;
+    }
     ctx.waitUntil(watch(env));
     ctx.waitUntil(digest(env, (path, fallback) => json(env, HOME, path, fallback)));
     if (!env.ACCOUNTS) return;

@@ -4,8 +4,10 @@
  * The monitoring page and the daily alarm read them back here. Nothing in this file may break an answer: a count that
  * cannot be written is lost, and the site goes on.
  */
+import { alarm, tooManyErrors } from "./alarm";
 import type { AccountsDb } from "./auth";
 import { TRAFFIC } from "./config";
+import { HOME } from "./home";
 import type { Db } from "./items";
 import type { AdminMonitor, MonitorRange } from "./me";
 
@@ -175,4 +177,14 @@ export async function monitor(env: Env, range: MonitorRange, now = Date.now()): 
     store: all.filter((r) => r.what === "store" && r.hour >= last - 1).reduce((s, r) => s + r.n, 0),
     faults: faults.results, quotas: quota,
   };
+}
+
+/** The hour that just ended, when it is the first one with many errors: the daily mail is up to a day away. What goes on after that is not told each hour. */
+export async function hourAlarm(db: AccountsDb, now = Date.now()): Promise<ReturnType<typeof alarm>> {
+  const ended = Math.floor(now / HOUR) - 1, rows = (await db.prepare("SELECT hour, what, n FROM traffic WHERE hour IN (?, ?) AND what IN ('all', 'error')").bind(ended, ended - 1).all<{ hour: number; what: string; n: number }>()).results;
+  const of = (hour: number) => { const n = (what: string) => rows.find((r) => r.hour === hour && r.what === what)?.n ?? 0; return { requests: n("all"), errors: n("error") }; };
+  const it = of(ended);
+  if (!tooManyErrors(it) || tooManyErrors(of(ended - 1))) return null;
+  const [last] = (await db.prepare("SELECT path, message FROM errors WHERE last >= ? ORDER BY last DESC LIMIT 1").bind(ended * HOUR).all<{ path: string; message: string }>()).results;
+  return { title: "Many requests fail", text: `${it.errors} of ${it.requests} requests failed in the last hour, most recently: ${last?.message ?? "unknown"} (${last?.path ?? "?"}).`, action: { label: "Open monitoring", href: `${HOME}/app/admin/monitor` } };
 }

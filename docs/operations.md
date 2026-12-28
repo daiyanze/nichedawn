@@ -180,6 +180,11 @@ An alert is a term that became Build now or Watch (or went from Watch to Build n
 
 The Worker sends both once a day at 09:30 JST ([`src/digest.ts`](../src/digest.ts)). A button on the admin's monitoring page sends a test mail and says what is missing when it cannot.
 
+Trouble with the site itself is told as it happens, over the same channels:
+
+- **A part is down.** The status page's Worker checks every minute; two failed checks in a row are an outage, and it says so then and once more when the part is back ([`src/status/tell.ts`](../src/status/tell.ts)). It has its own mail binding and settings, given to it by [`status.yml`](../.github/workflows/status.yml), so it does not need the site. At most 20 messages in 24 hours.
+- **Many requests fail.** At each full hour the site looks at the hour that ended, and tells of the first one in which more than 1 in 100 requests failed, from 20 on. The 09:30 check still sums up the whole day.
+
 ## Scheduled mail
 
 Somebody with an account can turn on a mail that tells every few days what changed since the last one for the terms and extensions they follow ([`src/weeklymail.ts`](../src/weeklymail.ts)). Without a change there is none. Every how many days (7 until changed), on which day and at what hour is set at `/app/admin/mail?tab=weekly`; each person is told from where their last mail ended, so a change of plan leaves no day out, and who turned it on at a longer interval keeps that. It is the feature `weekly` of the main switches and begins stopped. Three things have to be there before any goes out, and the same page says which are missing:

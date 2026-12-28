@@ -3,7 +3,7 @@ import worker from "../src/index";
 import { alarm } from "../src/alarm";
 import type { Db } from "../src/items";
 import type { AdminMonitor } from "../src/me";
-import { monitor, plain, slowest, sweepTraffic } from "../src/traffic";
+import { monitor, plain, slowest, sweepTraffic, hourAlarm } from "../src/traffic";
 import { accountsDb } from "./help/accounts";
 import { site } from "./help/site";
 
@@ -102,6 +102,14 @@ describe("reading it back", () => {
     await worker.scheduled({} as ScheduledController, s.env, { waitUntil: (p: Promise<unknown>) => { waits.push(p); } } as unknown as ExecutionContext);
     await Promise.all(waits);
     expect(s.mails.map((m) => m.subject).join()).toContain("Many requests fail");
+  });
+  test("a bad hour is told as it ends, and not again while it goes on", async () => {
+    const { env, raw } = filled([[1, "all", 100], [1, "error", 50], [2, "all", 100], [2, "error", 1]]);
+    raw.query("INSERT INTO errors VALUES ('2026-12-22', '/api/x', 'down', 50, ?)").run(NOW - 3600_000);
+    expect(await hourAlarm(env.ACCOUNTS, NOW)).toMatchObject({ text: "50 of 100 requests failed in the last hour, most recently: down (/api/x)." });
+    expect(await hourAlarm(env.ACCOUNTS, NOW + 3600_000)).toBeNull();
+    raw.query("INSERT INTO traffic VALUES (?, 'all', 90), (?, 'error', 60)").run(H, H);
+    expect(await hourAlarm(env.ACCOUNTS, NOW + 3600_000)).toBeNull();
   });
   test("only an administrator reads it", async () => {
     const s = site(), boss = s.browser(), ann = s.browser();

@@ -60,13 +60,14 @@ test("a run counts each use and each credit once", async () => {
 test("uses the database could not count show as counted wrong", async () => {
   const s = start(), db = s.env.ACCOUNTS as unknown as { prepare(q: string): { bind(...v: unknown[]): unknown } }, was = db.prepare;
   let n = 0;
-  db.prepare = (q) => { if (/INSERT INTO feature_uses[\s\S]*n = n \+ excluded/.test(q) && ++n > 20) throw new Error("D1 DB is overloaded."); return was(q); };
+  db.prepare = (q) => { if (/INSERT INTO feature_uses[\s\S]*n = n \+ excluded/.test(q) && ++n > 20) return { bind: () => ({ all: async () => { throw new Error("D1 DB is overloaded."); } }) }; return was(q); };
   const { results: [r] } = await run(AT, KEY, { ...quiet, fetch: s.ask, only: ["record"] });
   expect(r.steps[0].drift).toBeLessThan(0);
+  expect(Object.keys(r.steps[0].errors)).toEqual(["accounts: D1 DB is overloaded."]);
   expect(r.steps[0].drift + r.steps[0].ok).toBeLessThanOrEqual(20);
 }, 60_000);
 test("where it is fine, where it stops, and the report", () => {
-  const part = { n: 1, ran: 1, waited: 2, failed: 0 }, step = (o: Partial<Step>): Step => ({ clients: 1, seconds: 10, ok: 1000, failed: {}, p50: 5, p95: 50, drift: 0, accounts: part, scan: part, ...o });
+  const part = { n: 1, ran: 1, waited: 2, failed: 0 }, step = (o: Partial<Step>): Step => ({ clients: 1, seconds: 10, ok: 1000, failed: {}, p50: 5, p95: 50, drift: 0, accounts: part, scan: part, errors: {}, ...o });
   expect([step({}), step({ p95: 1001 }), step({ failed: { 503: 2 } }), step({ drift: -2 }), step({ ok: 0 })].map(fine)).toEqual([true, false, false, false, false]);
   expect([step({ p95: 4000 }), step({ p95: 5001 }), step({ failed: { 0: 60 } })].map(enough)).toEqual([false, true, true]);
   const r = { name: "lists", says: "Lists", steps: [step({}), step({ clients: 4, ok: 3000 }), step({ clients: 16, ok: 5000, p95: 2000 })] };

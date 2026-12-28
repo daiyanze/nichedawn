@@ -11,11 +11,12 @@ import type { Db } from "../items";
 import type { Limits, Rules } from "../me";
 import { dayOf } from "../rules";
 import { random, sha256 } from "../tokens";
+import { plain } from "../traffic";
 
 export interface LoadEnv extends Env { LOAD_KEY?: string }
 /** A database's part of one request: queries, ms they ran, ms they were waited for (the time in its queue too), and how many failed. */
 export interface Spent { n: number; ran: number; waited: number; failed: number }
-export type Took = Record<"accounts" | "scan", Spent>;
+export type Took = Record<"accounts" | "scan", Spent> & { /** what went wrong, in the words of the database or of the site */ errors: string[] };
 /** What the accounts database has counted. cost: what one use of `record` takes of the credits. */
 export interface Counts { lists: number; terms: number; extension: number; search: number; record: number; credits: number }
 /** The people of a run: on a trial, with uses that do not run out; and past it, with one use a day and then credits. */
@@ -26,18 +27,21 @@ const DAY = 86400_000;
 export const took = new AsyncLocalStorage<Took>();
 const nothing = (): Spent => ({ n: 0, ran: 0, waited: 0, failed: 0 });
 
+const wrong = (e: unknown) => plain(String((e as Error)?.message ?? e));
+
 interface Statement { bind(...v: unknown[]): Statement; all<T>(): Promise<{ results: T[]; meta?: { duration?: number } }> }
 /** A database that notes what each request asks of it. */
-export function metered(db: Db | AccountsDb, which: keyof Took, readOnly = false): Db & AccountsDb {
+export function metered(db: Db | AccountsDb, which: "accounts" | "scan", readOnly = false): Db & AccountsDb {
   const inner = db as unknown as { prepare(sql: string): Statement; batch(s: unknown[]): Promise<unknown> }, real = new WeakMap<object, Statement>();
   const timed = async <T>(run: () => Promise<T>): Promise<T> => {
-    const mine = took.getStore()?.[which], from = Date.now();
+    const all = took.getStore(), mine = all?.[which], from = Date.now();
     try {
       const out = await run();
       if (mine) mine.ran += (Array.isArray(out) ? out : [out]).reduce((ms, r) => ms + ((r as { meta?: { duration?: number } }).meta?.duration ?? 0), 0);
       return out;
     } catch (e) {
       if (mine) mine.failed++;
+      all?.errors.push(`${which}: ${wrong(e)}`);
       throw e;
     } finally {
       if (mine) { mine.n++; mine.waited += Date.now() - from; }
@@ -115,9 +119,12 @@ export default {
     } catch (e) {
       return Response.json({ error: String((e as Error).message ?? e) }, { status: 500 });
     }
-    const mine: Took = { accounts: nothing(), scan: nothing() };
-    const res = await took.run(mine, () => site.fetch(req, around(env), ctx)), out = new Response(res.body, res);
-    out.headers.set("X-Load", JSON.stringify(mine));
+    const mine: Took = { accounts: nothing(), scan: nothing(), errors: [] };
+    // what the site throws would be Cloudflare's own page, which does not say why
+    const res = await took.run(mine, () => site.fetch(req, around(env), ctx)).catch((e) => { mine.errors.push(`site: ${wrong(e)}`); return new Response("", { status: 500 }); });
+    const out = new Response(res.body, res);
+    // a header is plain letters
+    out.headers.set("X-Load", JSON.stringify({ ...mine, errors: [...new Set(mine.errors)].map((x) => x.replace(/[^\x20-\x7e]/g, "?")) }));
     return out;
   },
 };

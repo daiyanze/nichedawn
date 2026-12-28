@@ -57,6 +57,8 @@ export interface Step {
   drift: number;
   /** for one request: queries before the answer, ms they ran and ms they were waited for */
   accounts: Part; scan: Part;
+  /** what went wrong, in how many requests */
+  errors: Record<string, number>;
 }
 interface Part { n: number; ran: number; waited: number; failed: number }
 export interface Result { name: string; says: string; steps: Step[] }
@@ -78,6 +80,8 @@ export function report(all: Result[], items: number, when: string): string {
     `People at once: when each asks for something every ${USE.seconds} seconds. A day: requests, when the busiest hour has ${USE.hour * 100}% of them. Both are guesses, for scale.`];
   for (const r of all) out.push("", `## ${r.says}`, "", "| At once | A second | Half within, ms | 95% within, ms | Failed | Counted wrong | Accounts: queries, ran, waited (ms) | Scan: queries, ran, waited (ms) |", "| ---: | ---: | ---: | ---: | --- | ---: | --- | --- |",
     ...r.steps.map((s) => `| ${s.clients} | ${n(rate(s))} | ${n(s.p50)} | ${n(s.p95)} | ${Object.entries(s.failed).map(([k, v]) => `${v} (${k === "0" ? "no answer" : k})`).join(", ") || "0"} | ${s.drift > 0 ? "+" : ""}${s.drift} | ${[s.accounts, s.scan].map((p) => `${p.n.toFixed(1)}, ${p.ran.toFixed(1)}, ${p.waited.toFixed(1)}${p.failed ? `, ${p.failed.toFixed(3)} failed` : ""}`).join(" | ")} |`));
+  const wrong = all.flatMap((r) => r.steps.flatMap((s) => Object.entries(s.errors).map(([e, k]) => `- ${r.name}, ${s.clients} at once: ${k} × ${e}`)));
+  if (wrong.length) out.push("", "## What went wrong", "", ...wrong);
   return out.join("\n") + "\n";
 }
 
@@ -111,7 +115,7 @@ export async function run(address: string, key: string, o: { seconds?: number; o
     const { says, next } = SCENARIOS[name], r: Result = { name, says, steps: [] };
     all.push(r);
     for (const clients of steps) {
-      const before = await settled(), times: number[] = [], failed: Record<string, number> = {}, used = new Set<Counted>();
+      const before = await settled(), times: number[] = [], failed: Record<string, number> = {}, errors: Record<string, number> = {}, used = new Set<Counted>();
       const spent = { accounts: { n: 0, ran: 0, waited: 0, failed: 0 }, scan: { n: 0, ran: 0, waited: 0, failed: 0 } };
       const from = performance.now(), end = from + seconds * 1000;
       await Promise.all(Array.from({ length: clients }, async () => {
@@ -124,8 +128,9 @@ export async function run(address: string, key: string, o: { seconds?: number; o
             await res.arrayBuffer();
             status = res.status;
             const took = JSON.parse(res.headers.get("X-Load") ?? "null") as Took | null;
+            for (const e of took?.errors ?? []) errors[e] = (errors[e] ?? 0) + 1;
             if (took) for (const db of ["accounts", "scan"] as const) for (const k of ["n", "ran", "waited", "failed"] as const) spent[db][k] += took[db][k];
-          } catch { status = 0; }
+          } catch (e) { status = 0; const said = `runner: ${(e as Error).message}`; errors[said] = (errors[said] ?? 0) + 1; }
           if (status === 200) times.push(performance.now() - t);
           else failed[status] = (failed[status] ?? 0) + 1;
         }
@@ -133,9 +138,9 @@ export async function run(address: string, key: string, o: { seconds?: number; o
       const took = (performance.now() - from) / 1000, after = await settled(), ok = times.length, asked = ok + sum(failed);
       times.sort((a, b) => a - b);
       const per = (p: Part): Part => ({ n: p.n / asked, ran: p.ran / asked, waited: p.waited / asked, failed: p.failed / asked });
-      const s: Step = { clients, seconds: took, ok, failed, p50: share(times, 0.5), p95: share(times, 0.95), drift: [...used].reduce((d, k) => d + after[k] - before[k], 0) - ok, accounts: per(spent.accounts), scan: per(spent.scan) };
+      const s: Step = { clients, seconds: took, ok, failed, p50: share(times, 0.5), p95: share(times, 0.95), drift: [...used].reduce((d, k) => d + after[k] - before[k], 0) - ok, accounts: per(spent.accounts), scan: per(spent.scan), errors };
       r.steps.push(s);
-      say(`${name}, ${clients} at once: ${rate(s).toFixed(1)} a second, 95% within ${Math.round(s.p95)} ms, failed ${JSON.stringify(failed)}, counted wrong ${s.drift}`);
+      say(`${name}, ${clients} at once: ${rate(s).toFixed(1)} a second, 95% within ${Math.round(s.p95)} ms, failed ${JSON.stringify(failed)}, counted wrong ${s.drift}${Object.keys(errors).length ? `, errors ${JSON.stringify(errors)}` : ""}`);
       if (enough(s)) break;
     }
   }

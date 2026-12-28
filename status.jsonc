@@ -10,6 +10,8 @@
   "compatibility_flags": ["global_fetch_strictly_public"],
   "workers_dev": true,
   "d1_databases": [{ "binding": "DB", "database_name": "nichedawn-status" }],
+  // tells whoever runs the site about an outage (src/status/tell.ts), to ALERT_EMAIL_TO
+  "send_email": [{ "name": "EMAIL" }],
   "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true }
 }

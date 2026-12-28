@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { health } from "../src/healthz";
 import { check, dueDay, look, step, type Now, type Reading } from "../src/status/checks";
 import { outages, overall, share, statusFeed, statusPage } from "../src/status/page";
+import { TELL, tell } from "../src/status/tell";
 import { prepare, read, record, type Bound, type StatusDb } from "../src/status/store";
 
 const T = Date.parse("2026-12-23T06:00:00Z"), MIN = 60_000;
@@ -109,5 +110,39 @@ describe("/api/health", () => {
     expect(await r.json()).toEqual({ ok: false, data: false, accounts: true, day: "2026-12-23" });
     expect((await health({ DB: ok }, async () => "2026-12-23", T + 5_000)).status).toBe(503);
     expect(await (await health({ DB: ok }, async () => "2026-12-23", T + 10_000)).json()).toEqual({ ok: true, data: true, day: "2026-12-23" });
+  });
+});
+
+describe("telling whoever runs the site", () => {
+  const on = async () => {
+    const d = db(), mails: { subject: string; text: string }[] = [], env = { ALERT_EMAIL_TO: "me@x.test", EMAIL: { send: async (m: { subject: string; text: string }) => { if (off.mail) throw new Error("later"); mails.push(m); } } }, off = { mail: false };
+    await prepare(d);
+    const at = async (min: number, seen: Reading) => { await record(d, seen, T + min * MIN); await tell(d, env as never, T + min * MIN); return mails.map((m) => m.subject); };
+    return { at, mails, off };
+  };
+  test("once when it is sure, all parts in one mail, and once when it is back", async () => {
+    const { at, mails } = await on();
+    await at(0, good);
+    expect(await at(1, dead)).toEqual([]);
+    expect(await at(2, dead)).toEqual(["Nichedawn is down: the website, the extension database, the accounts database, the MCP server"]);
+    expect(await at(3, dead)).toHaveLength(1);
+    expect(mails[0].text).toContain("since 15:01 in Tokyo");
+    expect((await at(12, good))[1]).toStartWith("Nichedawn is back: the website");
+    expect(mails[1].text).toContain("the website (down for 11 min)");
+    expect(await at(13, good)).toHaveLength(2);
+  });
+  test("a mail that did not go out is sent with the next check; late data is not an outage", async () => {
+    const { at, off } = await on();
+    await at(0, { ...good, scan: "late" });
+    off.mail = true;
+    await at(1, dead);
+    expect(await at(2, dead)).toEqual([]);
+    off.mail = false;
+    expect(await at(3, dead)).toHaveLength(1);
+  });
+  test("a site that comes and goes does not fill the mailbox", async () => {
+    const { at, mails } = await on();
+    for (let i = 0; i < 40; i++) { await at(i * 4, dead); await at(i * 4 + 1, dead); await at(i * 4 + 2, good); }
+    expect(mails).toHaveLength(TELL.perDay);
   });
 });

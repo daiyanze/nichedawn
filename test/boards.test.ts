@@ -2,7 +2,7 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { ITEMS_SCHEMA, upsertSql } from "../src/backfill";
-import { allBoard, board, boardQuery, goneBoard, newBoard, risingBoard, shift, type BoardQuery, type GoneRow, type RisingRow } from "../src/boards";
+import { allBoard, board, boardQuery, goneBoard, newBoard, risingBoard, RISING_SQL, shift, type BoardQuery, type GoneRow, type RisingRow } from "../src/boards";
 import { ItemError, type Db } from "../src/items";
 import { SCHEMA } from "../scripts/d1";
 import { zh } from "../web/shell/zh";
@@ -170,10 +170,29 @@ test("all: every extension read, biggest first, with the day it went missing; fi
   expect((await board(seeded(), "all", "", "")).kind).toBe("all");
 });
 
+test("rising as the scan works it out: the same rows, orders, filters and counts, also after a later day", async () => {
+  const { TALLY_SQL } = await import("../src/backfill");
+  const plain = seeded(), kept = seeded(), work = () => kept.exec(TALLY_SQL + RISING_SQL);
+  const asks: [Parameters<typeof risingBoard>[1], BoardQuery][] = [["gain", {}], ["rate", {}], ["gain", { page: 1, size: 1 }], ["gain", { order: "name", dir: "asc" }], ["rate", { filter: { users: "600.." } }], ["gain", { filter: { name: "riser" } }], ["gain", { order: "pace", filter: { gain: "..700" } }]];
+  const all = (d: ReturnType<typeof seeded>) => Promise.all(asks.map(([s, q]) => risingBoard(d, s, q)));
+  work();
+  expect((await all(kept))[0]!.rows).toHaveLength(2);
+  expect(await all(kept)).toEqual(await all(plain));
+  // b falls, a rises again, e rises for the first time
+  for (const d of [plain, kept]) d.exec(`INSERT INTO days (day) VALUES ('2026-12-20'); INSERT INTO users (id, day, users) VALUES ('${id("b")}','2026-12-20',800),('${id("a")}','2026-12-20',50900),('${id("e")}','2026-12-20',45)`);
+  work();
+  expect((await all(kept))[0]!.rows.map((r) => r.gain)).toEqual([900, 5]);
+  expect(await all(kept)).toEqual(await all(plain));
+  // and days later nobody has a new reading
+  for (const d of [plain, kept]) d.exec("INSERT INTO days (day) VALUES ('2026-12-31')");
+  work();
+  expect(await all(kept)).toEqual(await all(plain));
+});
+
 test("with the store counted by the scan, the same answers for fewer rows read", async () => {
   const { TALLY_SQL } = await import("../src/backfill");
   const { itemPage } = await import("../src/items");
-  const asks: BoardQuery[] = [{}, { page: 1, size: 2 }, { filter: { users: "1000.." } }, { filter: { gone: "2026" } }, { filter: { iap: "unknown" } }, { filter: { category: "lifestyle/fun" } }, { filter: { name: "nothing has this" } }];
+  const asks: BoardQuery[] = [{}, { page: 1, size: 2 }, { filter: { users: "1000.." } }, { filter: { gone: "2026" } }, { filter: { iap: "unknown" } }, { filter: { category: "lifestyle/fun" } }, { filter: { name: "nothing has this" } }, { order: "rating", dir: "asc" }, { order: "gone" }, { order: "name", page: 1, size: 3, filter: { users: "10.." } }];
   const all = (d: ReturnType<typeof seeded>) => Promise.all(asks.map((q) => allBoard(d, q)));
   const ranks = async (d: ReturnType<typeof seeded>) => Promise.all((await allBoard(d)).rows.map(async (r) => (await itemPage(d, r.id))!.rank));
   const plain = seeded(), counted = seeded();

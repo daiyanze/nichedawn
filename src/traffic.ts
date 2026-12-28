@@ -8,7 +8,7 @@ import { alarm, tooManyErrors } from "./alarm";
 import type { AccountsDb } from "./auth";
 import { TRAFFIC } from "./config";
 import { HOME } from "./home";
-import type { Db } from "./items";
+import { missingTable, type Db } from "./items";
 import type { AdminMonitor, MonitorRange } from "./me";
 
 const HOUR = 3600_000, DAY = 86400_000;
@@ -61,10 +61,35 @@ export function tally(env: Env): Tally | null {
   return t;
 }
 
+type Bound = ReturnType<ReturnType<Db["prepare"]>["bind"]>;
+type Answer = { results: unknown[] };
+/**
+ * Queries asked for at the same moment go to D1 together (batch): it answers them one after the other anyway, and each trip takes some of what it can do in a
+ * second. Only what reads: where a table is not there yet, the others are asked again by themselves.
+ */
+export function gathered(db: Db): (sql: string, b: Bound) => Promise<Answer> {
+  const batch = (db as Partial<Pick<D1Database, "batch">>).batch?.bind(db);
+  let waiting: { b: Bound; yes: (a: Answer) => void; no: (e: unknown) => void }[] = [];
+  const send = async () => {
+    const list = waiting;
+    waiting = [];
+    if (list.length === 1) return void list[0]!.b.all<unknown>().then(list[0]!.yes, list[0]!.no);
+    try {
+      const out = await batch!(list.map((x) => x.b) as unknown as D1PreparedStatement[]);
+      list.forEach((x, i) => x.yes(out[i]!));
+    } catch (e) {
+      if (missingTable(e)) for (const x of list) x.b.all<unknown>().then(x.yes, x.no);
+      else for (const x of list) x.no(e);
+    }
+  };
+  return (sql, b) => (!batch || !/^\s*(SELECT|WITH)\b/i.test(sql) ? b.all<unknown>() : new Promise((yes, no) => { if (waiting.push({ b, yes, no }) === 1) queueMicrotask(send); }));
+}
+
 /** The scan's database, with the time and the rows of every query counted. */
 function metered(db: Db, t: Tally): Db {
+  const ask = gathered(db);
   return { prepare: (sql) => { const s = db.prepare(sql); return { bind: (...v) => { const b = s.bind(...v); return { async all<T>() {
-    const out = await b.all<T>(), m = (out as { meta?: { duration?: number; rows_read?: number } }).meta, ms = m?.duration;
+    const out = (await ask(sql, b)) as { results: T[] }, m = (out as { meta?: { duration?: number; rows_read?: number } }).meta, ms = m?.duration;
     if (typeof ms === "number") { t.add("db"); t.add("dbms", Math.max(1, Math.round(ms))); t.add(`db<${TRAFFIC.steps.find((x) => ms <= x) ?? "more"}`); }
     if (m?.rows_read) t.add("rows", m.rows_read);
     return out;

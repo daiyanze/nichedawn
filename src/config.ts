@@ -120,6 +120,9 @@ export const RECORD = {
  * launching in bulk, and how many of each one's extensions the list carries. */
 export const DEVS = { days: 30, bulkLaunches: 5, bulkMedianUsers: 20, listItems: 3 };
 
+/** The rising board by growth leaves out extensions with fewer users than this before (boards.ts), and so does its index (backfill.ts). */
+export const RISING_FLOOR = 100;
+
 /** Every list goes out this many rows at a time, on the site and to AI apps, and no address can ask for more: a page of a list is one use, so its size is part of the limits. */
 export const LIST = { rows: 25 };
 

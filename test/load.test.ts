@@ -14,7 +14,7 @@ function scanDb(): Db {
   const add = sql.query("INSERT INTO items (id, name, users, category, created, updated, read) VALUES (?,?,?,'tools','2026-01-02','2026-11-03','2026-12-20')");
   for (let i = 0; i < 60; i++) add.run([...String(i).padStart(32, "0")].map((c) => "abcdefghij"[Number(c)]).join(""), `Word${i}`, 10);
   sql.exec("CREATE TABLE days (day TEXT); INSERT INTO days (day) VALUES ('2026-12-23')");
-  return { prepare: (q) => ({ bind: (...v) => ({ all: async <T>() => ({ results: sql.query(q).all(...(v as string[])) as T[] }) }) }) };
+  return { prepare: (q) => ({ bind: (...v) => ({ all: async <T>() => ({ results: sql.query(q).all(...(v as string[])) as T[] }) }) }), batch: (l: { all(): unknown }[]) => Promise.all(l.map((s) => s.all())) } as Db;
 }
 function start() {
   const a = accountsDb(), waits: Promise<unknown>[] = [];

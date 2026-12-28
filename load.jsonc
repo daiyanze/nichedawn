@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The site as the load test asks it (src/load, docs/operations.md, "Load test"). .github/workflows/load.yml uploads it for one run and
+  // deletes it afterwards, with its accounts database. No bindings for mail, payments, counts or limits per minute: a run needs none.
+  // test/load.test.ts keeps the real site's databases out of this file.
+  "name": "nichedawn-load",
+  "main": "dist-load/index.js",
+  "no_bundle": true,
+  "rules": [{ "type": "ESModule", "globs": ["**/*.js"] }],
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    // staging's copy of the store, which src/load only reads
+    { "binding": "DB", "database_name": "nichedawn-staging" },
+    { "binding": "ACCOUNTS", "database_name": "nichedawn-accounts-load" }
+  ],
+  "vars": { "LOGIN": "try" }
+}

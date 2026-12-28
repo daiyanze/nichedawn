@@ -104,6 +104,16 @@ What it shares with the real site is the code and the data repository, which it 
 
 It has no scan of its own, so between uploads its newest day stands still. MCP clients, feed readers and the extension cannot pass Access: try those with `bun run dev`.
 
+## Load test
+
+[`load.yml`](../.github/workflows/load.yml) says how much the databases take. It uploads the site's code as a Worker of its own (`nichedawn-load`, [`load.jsonc`](../load.jsonc), [`src/load`](../src/load)) with an empty accounts database, makes 600 people, and asks for more and more at once: 1, 4, 16 and so on up to 256 requests, 15 seconds each. The Worker and its database are deleted at the end, whatever happens. Nothing answers without the run's key.
+
+- **To run it:** Actions, load, Run workflow. Until the file is on `main` there is no such button: push the commit to the branch `load-test` instead. A run takes about 20 minutes. Run it again when the way uses are counted changes, or after a big query is added.
+- **What it asks** ([`scripts/load.ts`](../scripts/load.ts)): a use alone, a use paid with credits, the extension list, the term list, an extension's page, a search, and a mix of them. `only` picks some.
+- **What it says**, in the run's summary: up to how many requests a second 95 of 100 answers come within a second and nothing goes wrong, the most a second at all, and "Counted wrong": the uses the database counted less those that were answered. Below 0, some were given for free; above 0, some were counted twice. It should be 0. `load-result.json` has the same numbers.
+- **What it is not.** It never touches the real site or its databases; it refuses any other address. It reads staging's copy of the store, so staging is slow meanwhile, and a search there is faster than on the real site while that copy has fewer extensions. The answers the site keeps for an hour may not be kept on a `workers.dev` address, so the lists do at least as well for real. The limits per minute are off. All requests come from one place, so the times include the way from GitHub to Cloudflare.
+- **To delete by hand** what a run that was cut off left behind: `bun run load clean`.
+
 ## Releases
 
 Every merge to `main` goes live by itself (day to day, changes gather on `develop` first, see [Staging](#staging)); a version marks what has gathered since the last one, on the [Releases page](https://github.com/daiyanze/nichedawn/releases). [`CHANGELOG.md`](../CHANGELOG.md) has the same text.

@@ -1,0 +1,73 @@
+name: load
+# How much the databases take (scripts/load.ts; docs/operations.md, "Load test"). By hand, or by pushing to the branch load-test: GitHub offers the
+# button only once this file is on main. It uploads a Worker and an accounts database for one run and deletes both, whatever happens.
+# It reads staging's copy of the store, which is slow meanwhile, and never touches the real site.
+on:
+  push:
+    branches: [load-test]
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: Seconds for each number of requests at once
+        default: "15"
+      only:
+        description: "Some of: record, credits, lists, terms, extension, search, mix (empty: all)"
+        default: ""
+concurrency: load
+permissions:
+  contents: read
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATA_REPO: ${{ vars.DATA_REPO || 'daiyanze/nichedawn-data' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DATA_REPO }}
+          token: ${{ secrets.DATA_REPO_TOKEN }}
+          path: data
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run removed data
+      - run: bun run build && bun run load build
+      - name: Make the accounts database
+        env:
+          SITE_ENV: load
+        run: bun run accounts
+      - name: Upload the Worker
+        run: |
+          set -o pipefail
+          bunx wrangler deploy -c load.jsonc | tee deploy.log
+          key=$(openssl rand -hex 32)
+          echo "::add-mask::$key"
+          echo "LOAD_KEY=$key" >> "$GITHUB_ENV"
+          openssl rand -hex 32 | tr -d '\n' | bunx wrangler secret put AUTH_SECRET -c load.jsonc # without it nobody can log in
+          printf '%s' "$key" | bunx wrangler secret put LOAD_KEY -c load.jsonc
+          site=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          echo "SITE=$site" >> "$GITHUB_ENV"
+          for try in $(seq 1 24); do # a new address takes a moment to be there
+            [ "$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "X-Load-Key: $key" "$site/load/counts")" = 200 ] && { sleep 10; exit 0; }
+            sleep 5
+          done
+          echo "::error::The load test's Worker does not answer."; exit 1
+      - name: Ask it for more and more
+        env:
+          SECONDS_EACH: ${{ inputs.seconds || '15' }}
+          ONLY: ${{ inputs.only }}
+          BUN_CONFIG_MAX_HTTP_REQUESTS: "1024"
+        run: bun run load run "$SITE" --seconds "$SECONDS_EACH" --only "$ONLY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: load-result
+          path: load-result.json
+          if-no-files-found: ignore
+      - name: Delete the Worker and its database
+        if: always()
+        run: bun run load clean

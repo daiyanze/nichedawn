@@ -32,6 +32,14 @@ A failed run is the alarm: GitHub e-mails the repository owner. Two more checks 
 
 Every Sunday at 04:00 JST, [`backup.yml`](../.github/workflows/backup.yml) exports the whole D1 database as SQL (`wrangler d1 export`) and packs the data repository's `runs/`, `catalog/` and `index/`, and puts both, gzipped, in the R2 bucket `nichedawn-backup` (`d1/<day>.sql.gz`, `data/<day>.tar.gz`). The first run makes the bucket and a rule that deletes objects after 180 days. It needs R2 enabled on the account and `CLOUDFLARE_API_TOKEN` with **Workers R2 Storage: Edit**. D1's own Time Travel covers the last 30 days on top of that. To restore: `wrangler d1 execute nichedawn --remote --file d1.sql` into an empty database.
 
+The accounts database is copied apart from it, every day at 04:30 JST ([`accounts-backup.yml`](../.github/workflows/accounts-backup.yml), [`scripts/accounts-backup.ts`](../scripts/accounts-backup.ts)), to `accounts/<day>.sql.gz` in the same bucket. A copy is loaded into SQLite first and only uploaded when it is whole. On Sundays, and with `drill` by hand, the newest one is put into a new D1 database, every table is counted, and that database is deleted. The bucket deletes a copy after 29 days: the privacy policy promises that nothing of a deleted account is left after 30.
+
+When something went wrong with the accounts:
+
+1. The database is there and its data is wrong: `wrangler d1 time-travel restore nichedawn-accounts --timestamp <before it>`. That is exact to the minute, and takes back everything written since, orders too.
+2. The database is gone: get the newest copy (`wrangler r2 object get nichedawn-backup/accounts/<day>.sql.gz --file a.sql.gz --remote`, then `gunzip`), `wrangler d1 create nichedawn-accounts`, `wrangler d1 execute nichedawn-accounts --remote --file a.sql`, and run the deploy.
+3. Either way compare the orders since that moment with Stripe: what was paid in between is known only there. Accounts deleted since then are back and have to be deleted again.
+
 ## Configuration
 
 Everything tunable lives in [`src/config.ts`](../src/config.ts).
@@ -133,7 +141,7 @@ The Chrome extension has its own number in [`extension/manifest.json`](../extens
 
 ## Accounts
 
-People log in with Google, GitHub or a six-digit code by e-mail ([`src/auth.ts`](../src/auth.ts), on [Better Auth](https://www.better-auth.com)); there are no passwords. Accounts live in their own D1 database, `nichedawn-accounts`; `bun run accounts` makes it and runs the files of `migrations/accounts` it has not run yet, and the deploy does that first. The weekly backup leaves it out: D1's Time Travel can put back any minute of the last 30 days.
+People log in with Google, GitHub or a six-digit code by e-mail ([`src/auth.ts`](../src/auth.ts), on [Better Auth](https://www.better-auth.com)); there are no passwords. Accounts live in their own D1 database, `nichedawn-accounts`; `bun run accounts` makes it and runs the files of `migrations/accounts` it has not run yet, and the deploy does that first. It has a backup of its own, every day (see [Backups](#backups)), and D1's Time Travel can put back any minute of the last 30 days.
 
 The variable `LOGIN` in `wrangler.jsonc` turns accounts on: `off` (none, the site is open), `try` or `on`. Which features run at all is set on `/app/admin/features` ([`src/switches.ts`](../src/switches.ts)). Who may use what is then set by an administrator on `/app/admin/limits` ([`src/rules.ts`](../src/rules.ts)), without a deploy: for each feature ([`src/features.ts`](../src/features.ts)) no limit, a number of uses a day, or closed, once for everybody without Pro, with a login or without one, and once for those with it. A third number, "Money back up to", stops nobody: it is the limit for money back ("Free trial" below). The settings are only counted against until they are put in force there. Before anything is saved, `try` stops nobody and `on` asks for a login for all data. [`src/gate.ts`](../src/gate.ts) lists what stays open to everyone whatever is set; an address that neither file knows needs a login. A day is a UTC day, and people without a login are counted by a fingerprint of their network address that changes every day.
 

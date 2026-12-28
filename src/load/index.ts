@@ -58,7 +58,6 @@ export function metered(db: Db | AccountsDb, which: "accounts" | "scan", readOnl
       return wrap(inner.prepare(sql));
     },
     batch(list: object[]) {
-      if (readOnly) throw new Error("The load test only reads this database.");
       return timed(() => inner.batch(list.map((s) => real.get(s) ?? s)));
     },
   } as unknown as Db & AccountsDb;

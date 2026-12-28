@@ -57,9 +57,9 @@ export function apart(mine: Named, theirs: Named, most: number): number | null {
 
 // ---------------------------------------------------------------- the lists
 
-/** Chrome's names for the check, one a line: id, users, name. One the scan has not read has the name in its address. */
+/** Chrome's names for the check and the search (search.ts), one a line, the biggest first: id, users, name. One the scan has not read has the name in its address. */
 export const fullNames = (list: Iterable<{ id: string; users: number | null; name: string }>, shards: number = NAMING.shards): string[] => {
-  const lines = [...list].map((x) => `${x.id}\t${x.users ?? ""}\t${x.name.replace(/\s+/g, " ").trim()}`), per = Math.ceil(lines.length / shards) || 1;
+  const lines = [...list].sort((a, b) => (b.users ?? -1) - (a.users ?? -1)).map((x) => `${x.id}\t${x.users ?? ""}\t${x.name.replace(/\s+/g, " ").trim()}`), per = Math.ceil(lines.length / shards) || 1;
   return Array.from({ length: shards }, (_, k) => lines.slice(k * per, (k + 1) * per).join("\n"));
 };
 
@@ -146,10 +146,11 @@ export async function checkName(b: Record<string, unknown>, lists: NameLists, se
   const [packs, removed] = lists.db ? await Promise.all([all<{ names: string }>(lists.db, "SELECT names FROM store_names WHERE store = 'firefox' ORDER BY part"), all<{ id: string }>(lists.db, "SELECT id FROM removed")]) : [[], []];
   // the files are from the last build: one taken off the site since is still in them
   const find = new Finder(name, set, new Set([...removed.map((r) => r.id), ...(typeof b.id === "string" ? [b.id] : [])]));
-  for (const read of lists.chrome) {
-    const text = await read();
-    if (text === null) throw new NamingError(503, "The list of names could not be read. Try again in a minute.");
-    find.read("chrome", text);
+  for (let i = 0; i < lists.chrome.length; i += NAMING.atOnce) {
+    for (const text of await Promise.all(lists.chrome.slice(i, i + NAMING.atOnce).map((read) => read()))) {
+      if (text === null) throw new NamingError(503, "The list of names could not be read. Try again in a minute.");
+      find.read("chrome", text);
+    }
   }
   for (const p of packs) find.read("firefox", p.names);
   return { name, letters, max: LISTING.nameMax, day: lists.day, firefox: packs.length > 0, ...find.found(), brands: brandsIn(name, set.brands), set: { words: set.words, users: set.users } };

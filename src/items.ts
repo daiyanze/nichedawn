@@ -12,6 +12,7 @@ import type { Few } from "./few";
 import { recentSince } from "./namecounts";
 import { grams } from "./terms";
 export { change };
+import { idsWith, type NameFiles } from "./search";
 import { ID, idIn } from "./storeid";
 export { idIn };
 
@@ -158,13 +159,16 @@ export function words(q: string): string[] {
 
 const all = async <T>(db: Db, sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
 
-/** Extensions for what was typed: the one with that id, else the biggest ones with every word in their name. */
-export async function searchItems(db: Db, q: string): Promise<ItemHit[]> {
+/** Extensions for what was typed: the one with that id, else the biggest ones with every word in their name. names: the files to look in (search.ts); without them D1 walks every name. */
+export async function searchItems(db: Db, q: string, names?: () => Promise<NameFiles | null>): Promise<ItemHit[]> {
   if ([...q].length > QUERY_MAX) throw new ItemError("That is too long to search for.");
   const id = idIn(q);
   if (id) return all<ItemHit>(db, `SELECT ${HIT} FROM items WHERE id = ?1`, id);
   const w = words(q);
   if (!w.length || [...w.join("")].length < 2) throw new ItemError("Type at least two characters of a name, or paste an id or a store address.");
+  // twice as many as are shown: D1 may have newer numbers than the files, or not have one of them yet
+  const files = await names?.(), ids = files && (await idsWith(files, w, SEARCH_MAX * 2));
+  if (ids) return ids.length ? all<ItemHit>(db, `SELECT ${HIT} FROM items WHERE id IN (SELECT value FROM json_each(?1)) ORDER BY users DESC LIMIT ${SEARCH_MAX}`, JSON.stringify(ids)) : [];
   // instr, not LIKE: D1 caps a LIKE pattern at 50 bytes, and nothing typed has to be escaped this way
   const where = w.map((_, i) => `instr(lower(name), ?${i + 1}) > 0`).join(" AND ");
   return all<ItemHit>(db, `SELECT ${HIT} FROM items WHERE ${where} ORDER BY users DESC LIMIT ${SEARCH_MAX}`, ...w);

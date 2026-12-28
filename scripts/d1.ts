@@ -12,6 +12,7 @@
  */
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { RISING_SQL } from "../src/boards";
 import { ITEMS_SCHEMA, MIN_COLS, TALLY_SQL, upsertSql } from "../src/backfill";
 import { parseCsv } from "../src/csv";
 import { REMOVED } from "../src/config";
@@ -133,7 +134,7 @@ export async function daySql(dataDir: string, day: string) {
     `DELETE FROM entrants WHERE name IN (SELECT substr(name, 1, 80) FROM removed WHERE name <> '');`,
     `UPDATE judged SET leader = '' WHERE EXISTS (SELECT 1 FROM removed r WHERE r.name <> '' AND instr(judged.leader, substr(r.name, 1, 50) || ' (') = 1);`,
     // last: the store counted as it now is
-    TALLY_SQL);
+    TALLY_SQL, RISING_SQL);
   return sql.join("\n");
 }
 

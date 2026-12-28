@@ -13,9 +13,9 @@ import { loginCode, sendMail } from "./mail";
 import { mailboxOf } from "./mailbox";
 import { setMails } from "./mailing";
 import { setWeekly, weeklyFor } from "./weeklymail";
-import { creditsFor, proApi, ProError, proOf, offerFor, type ProEnv } from "./pro";
+import { creditsFor, proApi, keepPro, PAID, ProError, proKept, offerFor, type PaidRow, type ProEnv } from "./pro";
 import { FEATURES } from "./features";
-import { capsOf, closedTo, forgetRows, hold, isOff, limitOf, pastTrial, rulesOf, setUses, takesPro, usesToday } from "./rules";
+import { capsOf, closedTo, forgetRows, hold, isOff, limitOf, pastTrial, rulesOf, setUses, takesPro, usesToday, type Counting } from "./rules";
 import { clearSeen } from "./seen";
 import type { AccountPage, Me, ProPlan, Tongue } from "./me";
 import { ListingError } from "./listing";
@@ -25,8 +25,8 @@ import { storeReader } from "./storepage";
 import { myWins, sendWin, WinError, withdrawWin } from "./wins";
 import { humanKey, isHuman } from "./human";
 import { isSponsoring } from "./sponsors";
-import { trialOf, trialSaid } from "./trial";
-import { dropToken, feedOf, listTokens, makeToken, ownerOf, sha256, TokenError } from "./tokens";
+import { keepTrial, trialKept, trialSaid, trialUnread, type TrialRow } from "./trial";
+import { dropToken, feedOf, listTokens, makeToken, ownerWith, sha256, TokenError } from "./tokens";
 
 export interface Person { id: string; name: string; email: string; role?: string | null }
 export interface Caller {
@@ -70,7 +70,21 @@ export const givenToken = (req: Request, url: URL, need: Need): string | null =>
 /** Asked for administrators only. When it cannot be read they go on without limits. */
 const heldNow = async (db: AccountsDb, u: { id: string; role?: string | null }) => u.role === "admin" && (await all<{ held: number | null }>(db, "SELECT held FROM user WHERE id = ?", u.id).catch((e) => { console.error("held:", e); return []; }))[0]?.held === 1;
 
-const until = async (env: AuthEnv, id: string, now: number, cached: boolean) => { const [pro, trial] = await Promise.all([proOf(env.ACCOUNTS!, id, now, cached), trialOf(env, id, now, cached)]); return { ...pro, ...trial }; };
+/** What else a request asks about a person, in the one query that says who they are: each query less is room for another reader (docs/operations.md, "Load test"). */
+const stand = () => `u.trial_from, u.trial, ${PAID("u.id")}`;
+type Stand = TrialRow & PaidRow;
+const stood = (db: AccountsDb, id: string, row: Stand | undefined, now: number) => ({ ...keepPro(db, id, row ?? { orders: "[]", subs: "[]" }, now), ...keepTrial(db, id, row, now) });
+/** Until when they have Pro or a trial. Trouble with it must not lock anybody out: it is then as it was, or they are treated like anybody on a trial. */
+async function until(db: AccountsDb, id: string, now: number, cached: boolean) {
+  const pro = cached && proKept(db, id, now), trial = cached && trialKept(db, id, now);
+  if (pro && trial) return { ...pro, ...trial };
+  try {
+    return stood(db, id, (await all<Stand>(db, `SELECT ${stand()} FROM user u WHERE u.id = ?`, id))[0], now);
+  } catch (e) {
+    console.error("until:", e);
+    return { ...(proKept(db, id, now, Infinity) ?? { pro: null, plans: [] }), ...trialUnread(db, id, now) };
+  }
+}
 
 /** Who sent this request, when it says so in a way `need` takes: a token in the header, a feed key in the address, or the login cookie. */
 export async function identify(req: Request, url: URL, env: AuthEnv, need: Need, now = Date.now()): Promise<Caller | null> {
@@ -80,8 +94,8 @@ export async function identify(req: Request, url: URL, env: AuthEnv, need: Need,
     const given = givenToken(req, url, need);
     // a token that is no good is not made up for by a cookie: the caller should hear that it stopped working
     if (given) {
-      const person = await ownerOf(db, given, need === "feed", now);
-      return person && { person, via: "token", ...(await until(env, person.id, now, true)), held: await heldNow(db, person), cookies: [] };
+      const r = await ownerWith<Stand & { held: number | null }>(db, given, need === "feed", `, u.held, ${stand()}`, now);
+      return r && { person: { id: r.id, name: r.name, email: r.email, role: r.role }, via: "token", ...stood(db, r.id, r, now), held: r.role === "admin" && r.held === 1, cookies: [] };
     }
   }
   if (!(req.headers.get("Cookie") ?? "").includes("session_token=")) return null;
@@ -92,16 +106,16 @@ export async function identify(req: Request, url: URL, env: AuthEnv, need: Need,
   const u = response.user as Person;
   // put on the list while logged in: it counts at once, not from the next login
   if (u.role !== "admin" && isAdmin(env, u.email)) { await makeAdmin(db, u.id); u.role = "admin"; }
-  return { person: { id: u.id, name: u.name, email: u.email, role: u.role ?? null }, via: "session", ...(await until(env, u.id, now, need === "login" || need === "feed")), held: await heldNow(db, u), session: response.session.id, cookies: headers.getSetCookie() };
+  return { person: { id: u.id, name: u.name, email: u.email, role: u.role ?? null }, via: "session", ...(await until(db, u.id, now, need === "login" || need === "feed")), held: await heldNow(db, u), session: response.session.id, cookies: headers.getSetCookie() };
 }
 
 export const allowed = (need: Need, c: Caller | null) => need === "open" || (!!c && (need === "login" || need === "feed" || (c.via === "session" && (need === "account" || c.person.role === "admin"))));
 
-/** Counts one request for data (uses): how much each person reads a day, which the admin pages show. */
-export async function count(db: AccountsDb, c: Caller, now = Date.now()) {
+/** The statement that counts one request for data (uses): how much each person reads a day, which the admin pages show. It goes along with the count of the use where there is one. */
+export function counting(db: AccountsDb, c: Caller, now = Date.now()): Counting {
   const web = c.via === "session" ? 1 : 0;
-  await db.prepare("INSERT INTO uses (user_id, day, web, token, last) VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id, day) DO UPDATE SET web = web + excluded.web, token = token + excluded.token, last = excluded.last")
-    .bind(c.person.id, new Date(now).toISOString().slice(0, 10), web, 1 - web, now).all();
+  return db.prepare("INSERT INTO uses (user_id, day, web, token, last) VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id, day) DO UPDATE SET web = web + excluded.web, token = token + excluded.token, last = excluded.last")
+    .bind(c.person.id, new Date(now).toISOString().slice(0, 10), web, 1 - web, now);
 }
 
 /** Counts a request that a limit stopped, the one per minute (limit.ts) or the one per day (rules.ts). n: how many at once. */

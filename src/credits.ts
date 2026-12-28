@@ -9,24 +9,54 @@
 import type { AccountsDb } from "./auth";
 import { CREDITS } from "./config";
 import type { AdminCreditOrder, CreditOrder, Feature, ProCurrency, ProState } from "./me";
+import { dayOf, together } from "./rules";
 import { random } from "./tokens";
 
 const DAY = 86400_000;
 const all = async <T>(db: AccountsDb, sql: string, ...v: unknown[]) => (await db.prepare(sql).bind(...v).all<T>()).results;
 const REST = "o.credits - coalesce((SELECT sum(s.credits) FROM credit_spends s WHERE s.lot = o.id), 0)";
 
-/** Takes `cost` credits for one use: its number, to give them back by, or null when there are not enough. */
-export async function takeCredits(db: AccountsDb, user: string, feature: Feature, cost: number, now = Date.now()): Promise<string | null> {
-  const use = random(20);
-  const rows = await all(db, `INSERT INTO credit_spends (use, lot, user_id, at, feature, credits)
+/** A use that credits may have paid for. use: its number, to take it back by. sure false: the database did not say whether they were taken. */
+export interface PaidUse { use: string; sure: boolean }
+/**
+ * Counts one use for somebody (feature_uses, `most` a day at most, null: no end) and takes `cost` credits for it: both or neither. null: there are not enough. "most": that many are counted already.
+ * When the answer of the database is lost they may be taken all the same, so it is asked. If it does not say that either, the caller takes the use back (takeBack).
+ */
+export async function takeCredits(db: AccountsDb, user: string, feature: Feature, cost: number, most: number | null = null, now = Date.now()): Promise<PaidUse | "most" | null> {
+  const use = random(20), day = dayOf(now);
+  const take = db.prepare(`INSERT INTO credit_spends (use, lot, user_id, at, feature, credits)
     SELECT ?1, id, ?2, ?3, ?4, min(rest, ?5 - (upto - rest)) FROM (
       SELECT id, rest, sum(rest) OVER (ORDER BY ends, id) AS upto, sum(rest) OVER () AS total FROM (
         SELECT o.id, o.ends, ${REST} AS rest FROM credit_orders o WHERE o.user_id = ?2 AND o.state = 'paid' AND o.ends > ?3) WHERE rest > 0)
-    WHERE total >= ?5 AND upto - rest < ?5 RETURNING use`, use, user, now, feature, cost);
-  return rows.length ? use : null;
+    WHERE total >= ?5 AND upto - rest < ?5 AND (?7 IS NULL OR coalesce((SELECT n FROM feature_uses WHERE user_id = ?2 AND day = ?6 AND feature = ?4), 0) < ?7) RETURNING use`).bind(use, user, now, feature, cost, day, most);
+  const count = db.prepare(`INSERT INTO feature_uses (user_id, day, feature, n, paid) SELECT ?1, ?2, ?3, 1, 1 WHERE EXISTS (SELECT 1 FROM credit_spends WHERE use = ?4)
+    ON CONFLICT (user_id, day, feature) DO UPDATE SET n = n + 1, paid = paid + 1`).bind(user, day, feature, use);
+  try {
+    if ((await together(db, [take, count]))[0]!.length) return { use, sure: true };
+  } catch (e) {
+    console.error("credits:", e);
+    const [had] = await all(db, "SELECT 1 FROM credit_spends WHERE use = ? LIMIT 1", use).catch(() => []);
+    return { use, sure: !!had };
+  }
+  if (most === null) return null;
+  const [r] = await all<{ n: number }>(db, "SELECT n FROM feature_uses WHERE user_id = ? AND day = ? AND feature = ?", user, day, feature);
+  return r && r.n >= most ? "most" : null;
 }
-/** There was no answer, or none that is worth them. */
-export const giveBack = (db: AccountsDb, use: string) => all(db, "DELETE FROM credit_spends WHERE use = ?", use);
+/** There was an answer, but none that is worth them: they come back and the use stays counted. */
+export const giveBack = (db: AccountsDb, use: string) => again(() => all(db, "DELETE FROM credit_spends WHERE use = ?", use));
+/** There was no answer: neither the use nor its credits count. As often as it is run it comes to the same, also when nothing was taken. at: when it was taken. */
+export const takeBack = (db: AccountsDb, use: string, user: string, feature: Feature, at: number) => again(() => together(db, [
+  db.prepare("UPDATE feature_uses SET n = n - 1, paid = paid - 1 WHERE user_id = ? AND day = ? AND feature = ? AND paid > 0 AND EXISTS (SELECT 1 FROM credit_spends WHERE use = ?)").bind(user, dayOf(at), feature, use),
+  db.prepare("DELETE FROM credit_spends WHERE use = ?").bind(use),
+]));
+/** Credits somebody paid for must not stay taken because the database was busy: it is tried a few times. */
+async function again<T>(run: () => Promise<T>): Promise<T> {
+  for (const wait of CREDITS.backMs) {
+    try { return await run(); } catch (e) { console.error("credits back:", e); }
+    await new Promise((r) => setTimeout(r, wait));
+  }
+  return run();
+}
 
 /** How many somebody has, and how many of them are gone first and when. */
 export async function creditsLeft(db: AccountsDb, user: string, now = Date.now()): Promise<{ left: number; next: number; ends: number | null }> {

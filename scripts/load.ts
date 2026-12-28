@@ -46,6 +46,7 @@ export const SCENARIOS: Record<string, { says: string; next: (ids: string[]) => 
   record: { says: "A page that only counts a use (accounts database)", next: plain("record") },
   credits: { says: "A use paid with credits (accounts database)", next: () => ({ path: ONE.record([]), counts: "credits", who: "credits" }) },
   lists: { says: "A page of the extension list", next: plain("lists") },
+  rising: { says: "A page of what is rising", next: () => ({ path: `/api/board?kind=rising&page=${page(400)}`, counts: "lists", who: "trial" }) },
   terms: { says: "A page of the term list", next: plain("terms") },
   extension: { says: "An extension's page", next: plain("extension") },
   search: { says: "A search by name, one in four without a hit", next: plain("search") },

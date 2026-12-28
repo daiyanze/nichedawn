@@ -11,7 +11,7 @@ on:
         description: Seconds for each number of requests at once (12 or more)
         default: "15"
       only:
-        description: "Some of: record, credits, lists, terms, extension, search, mix (empty: all)"
+        description: "Some of: record, credits, lists, rising, terms, extension, search, mix (empty: all)"
         default: ""
 concurrency: load
 permissions:

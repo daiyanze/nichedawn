@@ -7,6 +7,7 @@ import type { Feature, OverCredits, Way } from "../../src/me";
 import { action, handleSubmit, Html, HttpError, onCleanup, onMount, signal, stripBase, type Child, type PageCtx } from "../../lean";
 import { me, over } from "../lib/me";
 import { FEATURE } from "../lib/features";
+import { human, warmUp } from "../lib/human";
 import { hour, uses } from "../lib/left";
 import { byLeft, inCredits } from "../lib/uses";
 import { Name } from "./uses";
@@ -47,7 +48,10 @@ export function LoginForm({ heading, lede, next }: { heading: string; lede: stri
     // the button stays busy until the browser has left
     await new Promise((r) => setTimeout(r, 8000));
   });
-  const mail = action((email: string) => send("/api/auth/code", { email, lang }), { done: (_, email) => { mailed.value = email; wait.value = RESEND_SECONDS; } });
+  // where the check for robots shows itself, in the step that is on
+  let check: HTMLElement;
+  const Check = () => <div class="lgcheck" ref={(el: HTMLElement) => { check = el; }} />;
+  const mail = action(async (email: string) => send("/api/auth/code", { email, lang, human: await human(check) }), { done: (_, email) => { mailed.value = email; wait.value = RESEND_SECONDS; } });
   const enter = action(async (otp: string) => {
     await send("/api/auth/sign-in/email-otp", { email: mailed.peek(), otp });
     // a new page load, not a redraw: what the browser fetched ahead for this page was refused, and would be used again
@@ -75,7 +79,8 @@ export function LoginForm({ heading, lede, next }: { heading: string; lede: stri
       {ways.includes("email") && (
         <form ref={(f: HTMLFormElement) => handleSubmit(f, (v) => mail.run(String(v.email).trim()))}>
           <label for="lgmail">E-mail</label>
-          <input id="lgmail" name="email" type="email" required autocomplete="email" placeholder="you@example.com" />
+          <input id="lgmail" name="email" type="email" required autocomplete="email" placeholder="you@example.com" onFocus={warmUp} />
+          <Check />
           <button type="submit" class="lgbtn primary" disabled={() => mail.busy.value}>Send a code</button>
           <Problem text={() => mail.error.value} />
         </form>
@@ -100,9 +105,10 @@ export function LoginForm({ heading, lede, next }: { heading: string; lede: stri
           <button type="submit" class="lgbtn primary" disabled={() => enter.busy.value}>Log in</button>
         </form>
         <div class="lgagain">
-          <button type="button" class="linkbtn" onClick={() => { mailed.value = null; enter.clear(); mail.clear(); }}>Use another address</button>
+          <button type="button" class="linkbtn" disabled={() => mail.busy.value} onClick={() => { mailed.value = null; enter.clear(); mail.clear(); }}>Use another address</button>
           {() => (wait.value > 0 ? <span class="meta">{`Send again in ${wait.value} s`}</span> : <button type="button" class="linkbtn" disabled={() => mail.busy.value} onClick={() => mail.run(mailed.peek()!)}>Send again</button>)}
         </div>
+        <Check />
         <Problem text={() => mail.error.value} />
         <p class="lgsmall">Nothing there? Look in the spam folder. The code works for 10 minutes</p>
       </>

@@ -34,7 +34,8 @@
   // sends the login codes and the alerts (src/mail.ts). The domain in mail.ts has to be set up once: Cloudflare dashboard, Email Sending, Onboard Domain
   "send_email": [{ "name": "EMAIL" }],
   // "off": no accounts, the site is open. "try": people can log in, nothing asks them to. "on": the data needs a login or a token (src/gate.ts)
-  "vars": { "LOGIN": "try" },
+  // TURNSTILE_KEY: the sitekey of the check before a login code is mailed (src/human.ts); no secret, every page may show it
+  "vars": { "LOGIN": "try", "TURNSTILE_KEY": "0x4AAAAAAHFjZdGaLuKOWnj_" },
   // Per-visitor limits on the answers that cost something (src/limit.ts). Counted per Cloudflare location, so they
   // are approximate: enough to stop one client from hammering the database or the store through us.
   "ratelimits": [

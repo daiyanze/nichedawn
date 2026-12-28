@@ -52,12 +52,6 @@ jobs:
           rm "$RUNNER_TEMP/keys.json"
           site=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
           echo "SITE=$site" >> "$GITHUB_ENV"
-          good=0
-          for try in $(seq 1 120); do # a new address takes a moment to be everywhere: 20 answers in a row
-            if [ "$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "X-Load-Key: $key" "$site/load/counts")" = 200 ]; then good=$((good + 1)); else good=0; sleep 2; fi
-            [ "$good" = 20 ] && exit 0
-          done
-          echo "::error::The load test's Worker does not answer."; exit 1
       - name: Ask it for more and more
         env:
           SECONDS_EACH: ${{ inputs.seconds || '15' }}

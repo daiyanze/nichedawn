@@ -104,6 +104,12 @@ export async function run(address: string, key: string, o: { seconds?: number; o
   const own = async <T>(path: string, init?: RequestInit) => { const r = await ask(path, init); if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`); return (await r.json()) as T; };
   const as = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } });
 
+  // a new address is not everywhere at once, and some machines go on saying it is not there: many answers at a time, five times in a row
+  for (let good = 0, tries = 0; good < 5; await Bun.sleep(2 * pause)) {
+    const got = await Promise.all(Array.from({ length: 30 }, () => ask("/load/counts").then(async (r) => (await r.text(), r.status), () => 0)));
+    good = got.every((x) => x === 200) ? good + 1 : 0;
+    if (++tries > 90) throw new Error(`The load test's Worker does not answer everywhere: ${got.join(" ")}`);
+  }
   const people = await own<People>(`/load/seed?n=${n}`, { method: "POST" }), items = (await own<{ n: number }>("/load/items")).n;
   const ids: string[] = [];
   for (let p = 0; p < 8; p++) ids.push(...(await own<{ rows: { id: string }[] }>(`/api/board?kind=all&page=${p * 40}`, as(people.trial[0]))).rows.map((r) => r.id));

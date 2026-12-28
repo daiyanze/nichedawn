@@ -6,6 +6,7 @@
  * copies the result into the data repository (backfill/items-<a..p>.csv) and into D1 (items, users).
  * This file holds the parts of both that need no network.
  */
+import { RISING_FLOOR } from "./config";
 import { csv, parseCsv } from "./csv";
 import { ICON } from "./cws";
 import type { Item } from "./types";
@@ -64,13 +65,18 @@ export function shardFiles(reads: Iterable<Read>, old: Record<string, string> = 
   return out;
 }
 
+// The two indexes by users hold the order of the lists and the name too, so a page far down a list and a search for a word in the names walk the
+// index alone, not the wide rows of the table. They are written when an extension's users or name change. One for each other order would be written
+// for every extension read again, 70,000 a day, and a written row costs a thousand times a read one
 export const ITEMS_SCHEMA = `
 CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, name TEXT, users INTEGER, rating REAL, ratings INTEGER, category TEXT,
   created TEXT, updated TEXT, site TEXT, publisher TEXT, summary TEXT, read TEXT);
 CREATE INDEX IF NOT EXISTS items_created ON items (created);
-CREATE INDEX IF NOT EXISTS items_users ON items (users);
+CREATE INDEX IF NOT EXISTS items_users_name ON items (users DESC, id, name);
+DROP INDEX IF EXISTS items_users;
 CREATE INDEX IF NOT EXISTS items_publisher ON items (publisher);
-CREATE INDEX IF NOT EXISTS items_category_users ON items (category, users);
+CREATE INDEX IF NOT EXISTS items_category_users_name ON items (category, users DESC, id, name);
+DROP INDEX IF EXISTS items_category_users;
 DROP INDEX IF EXISTS items_category;
 CREATE TABLE IF NOT EXISTS users (id TEXT, day TEXT, users INTEGER, PRIMARY KEY (id, day));
 CREATE TABLE IF NOT EXISTS items_gone (id TEXT PRIMARY KEY, day TEXT);
@@ -84,6 +90,9 @@ CREATE TABLE IF NOT EXISTS ratings (id TEXT, day TEXT, rating REAL, ratings INTE
 CREATE TABLE IF NOT EXISTS iap (id TEXT PRIMARY KEY, iap INTEGER, read TEXT);
 CREATE TABLE IF NOT EXISTS tallies (what TEXT, value TEXT, n INTEGER, PRIMARY KEY (what, value)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS places (category TEXT, users INTEGER, n INTEGER, PRIMARY KEY (category, users)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS rising (id TEXT PRIMARY KEY, users INTEGER, day TEXT, before INTEGER, before_day TEXT, gain INTEGER, growth REAL, pace REAL) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS rising_gain ON rising (gain DESC, id);
+CREATE INDEX IF NOT EXISTS rising_growth ON rising (growth DESC, id) WHERE before >= ${RISING_FLOOR};
 `;
 
 /**

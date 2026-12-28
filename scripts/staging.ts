@@ -10,6 +10,7 @@
  */
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { RISING_SQL } from "../src/boards";
 import { ITEMS_SCHEMA, TALLY_SQL } from "../src/backfill";
 import { STORE_NAMES_SQL } from "../src/naming";
 import { today } from "../src/pipeline";
@@ -68,6 +69,8 @@ if (import.meta.main) {
     console.log(`${day} added`);
     added++;
   }
+  // a day's SQL brings new tables and indexes; without a new day the code just merged gets its own here
+  if (!added) await d1(false, { command: ITEMS_SCHEMA });
   // a day's SQL counts the store itself; without a new day, a copy from before there were counts gets them here
   const now = await tables();
   if (!added && !now.includes("tallies")) {
@@ -75,6 +78,7 @@ if (import.meta.main) {
     await Bun.write(file, ITEMS_SCHEMA + TALLY_SQL);
     await d1(false, { file });
   }
+  if (!added) await d1(false, { command: RISING_SQL });
   if (added || !now.includes("name_terms")) await countTerms(false);
   // Firefox's names for the name check: a backup from before there was one has only the table they are packed from
   if (now.includes("store_items") && (added || !now.includes("store_names"))) await d1(false, { command: STORE_NAMES_SQL });

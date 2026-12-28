@@ -7,7 +7,7 @@
  * last 90 days about weekly and any other about monthly, so the two readings are days or weeks apart
  * and the board gives the gain a day next to the gain, to compare extensions read at different gaps.
  */
-import { LIST } from "./config";
+import { LIST, RISING_FLOOR } from "./config";
 import { ensureTables, ItemError, missingTable, talliesOf, type Db } from "./items";
 
 export const BOARD = {
@@ -20,7 +20,7 @@ export const BOARD = {
   risingDays: 8,
   risingGap: 35,
   /** Rising by rate: only extensions that had this many users at the earlier reading (a jump from 3 to 30 says little) */
-  rateFloor: 100,
+  rateFloor: RISING_FLOOR,
 };
 
 export type BoardKind = "new" | "gone" | "rising" | "all";
@@ -122,28 +122,33 @@ function condition(col: string, type: ColType, raw: string, at: number): { sql: 
 /**
  * One page of a board's rows. `base` selects every row of the window, with the columns named as in
  * BOARD_COLS, and takes its own values as ?1..; the filters and the order are put around it. `counted` and
- * `total` are what is already known of the facets and of the number of rows in the window.
+ * `total` are what is already known of the facets and of the number of rows in the window. `own`: the table `base` is made of
+ * (as `t`, with others beside it) and the columns that table has. Ordered and filtered by those alone, the page is found in it first, and only its rows get the
+ * rest; `base` then ends with its WHERE, and `only` says the same of the table by itself.
  */
-async function page<R>(db: Db, kind: BoardKind, base: string, baseValues: unknown[], q: BoardQuery, order: string, tie: string, counted: Record<string, [string, number][]> = {}, total?: number) {
+async function page<R>(db: Db, kind: BoardKind, base: string, baseValues: unknown[], q: BoardQuery, order: string, tie: string, counted: Record<string, [string, number][]> = {}, total?: number, own?: { table: string; only?: string; cols: ReadonlySet<string> }) {
   const cols = BOARD_COLS[kind];
   const size = Math.max(1, Math.min(BOARD.rows, Math.floor(q.size ?? BOARD.rows)));
   const key = q.order && q.order in cols ? q.order : order;
   const dir = q.dir ?? (cols[key] === "text" ? "asc" : "desc");
   const where: string[] = [], values = [...baseValues];
+  let alone = !!own?.cols.has(key);
   for (const [k, raw] of Object.entries(q.filter ?? {})) {
     const c = cols[k] && condition(k, cols[k], raw, values.length + 1);
-    if (c) { where.push(c.sql); values.push(...c.v); }
+    if (c) { where.push(c.sql); values.push(...c.v); alone &&= own!.cols.has(k); }
   }
   const cond = where.length ? where.join(" AND ") : "1";
+  const only = alone && own!.only ? `${own!.only} AND ` : "";
   // with the total known, only the rows that pass the filters are counted, and none without a filter
   const [n] = total !== undefined
-    ? where.length ? await all<{ total: number; matched: number }>(db, `SELECT ${total} AS total, COUNT(*) AS matched FROM (${base}) WHERE ${cond}`, ...values) : [{ total, matched: total }]
+    ? where.length ? await all<{ total: number; matched: number }>(db, `SELECT ${total} AS total, COUNT(*) AS matched FROM ${alone ? own!.table : `(${base})`} WHERE ${only}${cond}`, ...values) : [{ total, matched: total }]
     : await all<{ total: number; matched: number | null }>(db, `SELECT COUNT(*) AS total, SUM(CASE WHEN ${cond} THEN 1 ELSE 0 END) AS matched FROM (${base})`, ...values);
   const matched = n?.matched ?? 0;
   const pages = Math.max(1, Math.ceil(matched / size));
   const at = Math.max(0, Math.min(Math.floor(q.page ?? 0), pages - 1));
   // a row with no value goes last, whichever way the column is sorted (written so that SQLite can still walk an index)
-  const rows = await all<R>(db, `SELECT * FROM (${base}) WHERE ${cond} ORDER BY ${key} ${dir === "asc" ? "ASC" : "DESC"} NULLS LAST, ${tie} LIMIT ${size} OFFSET ${at * size}`, ...values);
+  const by = `ORDER BY ${key} ${dir === "asc" ? "ASC" : "DESC"} NULLS LAST, ${tie}`, part = `WHERE ${only}${cond} ${by} LIMIT ${size} OFFSET ${at * size}`;
+  const rows = await all<R>(db, alone ? `SELECT * FROM (${base} AND t.id IN (SELECT id FROM ${own!.table} ${part})) ${by}` : `SELECT * FROM (${base}) ${part}`, ...values);
   const facets: Record<string, [string, number][]> = {};
   for (const [k, t] of Object.entries(cols))
     if (t === "cat") facets[k] = counted[k] ?? (await all<{ v: string; n: number }>(db, `SELECT ${k} AS v, COUNT(*) AS n FROM (${base}) WHERE ${k} IS NOT NULL AND ${k} != '' GROUP BY ${k} ORDER BY n DESC, v LIMIT 200`, ...baseValues)).map((x) => [x.v, x.n]);
@@ -189,29 +194,45 @@ export async function goneBoard(db: Db, days: number, q: BoardQuery = {}): Promi
   return { kind: "gone", latest, from, total: n?.n ?? 0, ...rest };
 }
 
+/** The columns of `rising` in both ways of making it: `a` is the latest reading and `b` the one before it. */
+const ROSE = `a.users - b.users AS gain, ROUND(100.0 * (a.users - b.users) / b.users, 1) AS growth, ROUND((a.users - b.users) / (julianday(a.day) - julianday(b.day)), 1) AS pace`;
+const RISING = (from: string) => `FROM users a JOIN users b ON b.id = a.id AND b.day = (SELECT MAX(day) FROM users WHERE id = a.id AND day < a.day)
+    WHERE a.day >= ${from} AND a.day = (SELECT MAX(day) FROM users WHERE id = a.id) AND a.users > b.users AND julianday(a.day) - julianday(b.day) <= ${BOARD.risingGap}`;
+/**
+ * SQL that works out risingBoard once a day, after the readings and TALLY_SQL: comparing the two latest readings of every extension took D1 almost two seconds,
+ * for every page. Only what changed is written. How many there are goes to tallies, which also says that the table is there to be read.
+ */
+export const RISING_SQL = `
+INSERT INTO rising (id, users, day, before, before_day, gain, growth, pace) SELECT a.id, a.users, a.day, b.users, b.day, ${ROSE} ${RISING(`date((SELECT MAX(day) FROM days), '${1 - BOARD.risingDays} days')`)}
+  ON CONFLICT (id) DO UPDATE SET users = excluded.users, day = excluded.day, before = excluded.before, before_day = excluded.before_day, gain = excluded.gain, growth = excluded.growth, pace = excluded.pace
+  WHERE users <> excluded.users OR day <> excluded.day OR before <> excluded.before OR before_day <> excluded.before_day;
+DELETE FROM rising WHERE day < date((SELECT MAX(day) FROM days), '${1 - BOARD.risingDays} days') OR NOT EXISTS (SELECT 1 FROM users u WHERE u.id = rising.id AND u.day = rising.day AND u.users = rising.users)
+  OR EXISTS (SELECT 1 FROM users u WHERE u.id = rising.id AND u.day > rising.day);
+INSERT OR REPLACE INTO tallies (what, value, n) SELECT 'rising', 'gain', count(*) FROM rising UNION ALL SELECT 'rising', 'rate', count(*) FROM rising WHERE before >= ${BOARD.rateFloor};
+`;
+const ROSE_OWN = ["users", "gain", "growth", "pace", "before_day", "day"];
+
 /** Extensions whose latest reading is above the one before it: by users gained, or by how many times over (from BOARD.rateFloor users up). */
 export async function risingBoard(db: Db, sort: RisingSort, q: BoardQuery = {}): Promise<Board<RisingRow>> {
-  const latest = await latestDay(db);
+  const [latest, known] = await Promise.all([latestDay(db), talliesOf(db)]);
   if (!latest) return none("rising", latest);
-  const from = shift(latest, 1 - BOARD.risingDays);
-  const base = `SELECT a.id, COALESCE(i.name, a.id) AS name, i.created, a.users, a.day, b.users AS before, b.day AS before_day, a.users - b.users AS gain,
-      ROUND(100.0 * (a.users - b.users) / b.users, 1) AS growth,
-      ROUND((a.users - b.users) / (julianday(a.day) - julianday(b.day)), 1) AS pace
-    FROM users a JOIN users b ON b.id = a.id AND b.day = (SELECT MAX(day) FROM users WHERE id = a.id AND day < a.day)
-    LEFT JOIN items i ON i.id = a.id
-    WHERE a.day >= ?1 AND a.day = (SELECT MAX(day) FROM users WHERE id = a.id) AND a.users > b.users
-      AND julianday(a.day) - julianday(b.day) <= ${BOARD.risingGap}${sort === "rate" ? ` AND b.users >= ${BOARD.rateFloor}` : ""}`;
-  const rest = await page<RisingRow>(db, "rising", base, [from], q, sort === "rate" ? "growth" : "gain", "id");
+  const from = shift(latest, 1 - BOARD.risingDays), order = sort === "rate" ? "growth" : "gain", total = known?.rising?.[sort];
+  const only = sort === "rate" ? `before >= ${BOARD.rateFloor}` : "1";
+  // before the first scan that works it out: from the readings themselves
+  const table = total !== undefined ? "rising" : `(SELECT a.id, a.users, a.day, b.users AS before, b.day AS before_day, ${ROSE} ${RISING("?1")})`;
+  const base = `SELECT t.id, COALESCE(i.name, t.id) AS name, i.created, t.users, t.day, t.before, t.before_day, t.gain, t.growth, t.pace
+    FROM ${table} t LEFT JOIN items i ON i.id = t.id WHERE ${only}`;
+  const rest = total !== undefined ? await page<RisingRow>(db, "rising", base, [], q, order, "id", {}, total, { table, only, cols: new Set(ROSE_OWN) }) : await page<RisingRow>(db, "rising", base, [from], q, order, "id");
   return { kind: "rising", latest, from, total: rest.all, ...rest };
 }
 
+const OWN = { table: "items", cols: new Set(["name", "users", "rating", "ratings", "category", "created", "updated", "read"]) };
 /**
  * Every extension the scan has read, biggest first: the whole list, to sort and filter. It is the `items` table,
  * with the day an extension went missing from the store next to it.
  */
 export async function allBoard(db: Db, q: BoardQuery = {}): Promise<Board<AllRow>> {
-  const latest = await latestDay(db);
-  const known = await talliesOf(db);
+  const [latest, known] = await Promise.all([latestDay(db), talliesOf(db)]);
   // without the scan's counts: counted from its own small table, since over the whole list it would be looked up once for every extension of the store
   const marks = () => all<{ yes: number | null; no: number | null; store: number }>(db, "SELECT SUM(iap = 1) AS yes, SUM(iap = 0) AS no, (SELECT COUNT(*) FROM items) AS store FROM iap");
   // deployed before the first scan that keeps it: made empty
@@ -219,11 +240,11 @@ export async function allBoard(db: Db, q: BoardQuery = {}): Promise<Board<AllRow
     : await marks().catch(async (e) => { if (!missingTable(e)) throw e; await ensureTables(db); return marks(); });
   const yes = m.yes ?? 0, no = m.no ?? 0, iap = ([["yes", yes], ["no", no], ["unknown", Math.max(0, m.store - yes - no)]] as [string, number][]).filter(([, n]) => n);
   const category = Object.entries(known?.category ?? {}).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
-  // g.day >= i.read: an extension the scan has read since it went missing is listed again
-  const base = `SELECT i.id, i.name, i.users, i.rating, i.ratings, i.category, i.created, i.updated, i.read, g.day AS gone,
+  // g.day >= t.read: an extension the scan has read since it went missing is listed again
+  const base = `SELECT t.id, t.name, t.users, t.rating, t.ratings, t.category, t.created, t.updated, t.read, g.day AS gone,
       CASE p.iap WHEN 1 THEN 'yes' WHEN 0 THEN 'no' ELSE 'unknown' END AS iap
-    FROM items i LEFT JOIN items_gone g ON g.id = i.id AND g.day >= i.read LEFT JOIN iap p ON p.id = i.id`;
-  const rest = await page<AllRow>(db, "all", base, [], q, "users", "id", known ? { iap, category } : { iap }, known ? m.store : undefined);
+    FROM items t LEFT JOIN items_gone g ON g.id = t.id AND g.day >= t.read LEFT JOIN iap p ON p.id = t.id WHERE 1`;
+  const rest = await page<AllRow>(db, "all", base, [], q, "users", "id", known ? { iap, category } : { iap }, known ? m.store : undefined, OWN);
   return { kind: "all", latest, from: null, total: rest.all, ...rest };
 }
 

@@ -3,7 +3,7 @@ import worker from "../src/index";
 import { alarm } from "../src/alarm";
 import type { Db } from "../src/items";
 import type { AdminMonitor } from "../src/me";
-import { monitor, plain, slowest, sweepTraffic, hourAlarm } from "../src/traffic";
+import { gathered, monitor, plain, slowest, sweepTraffic, hourAlarm } from "../src/traffic";
 import { accountsDb } from "./help/accounts";
 import { site } from "./help/site";
 
@@ -32,6 +32,20 @@ describe("counting", () => {
     await b.ask("/api/admin/pipeline");
     await settle(s);
     expect(counts(s)).toMatchObject({ db: 4, dbms: 28, "db<10": 4, rows: 480 });
+  });
+  test("queries asked for at the same moment are one trip; where a table is missing the others still answer", async () => {
+    const trips: string[][] = [], bound = (sql: string) => ({ sql, all: async () => { trips.push([sql]); if (sql.includes("nowhere")) throw new Error("D1_ERROR: no such table: nowhere"); return { results: [sql] }; } });
+    const db = { batch: async (l: { sql: string }[]) => { trips.push(l.map((x) => x.sql)); const bad = l.find((x) => x.sql.includes("nowhere")); if (bad) throw new Error("D1_ERROR: no such table: nowhere"); if (l.some((x) => x.sql.includes("busy"))) throw new Error("overloaded"); return l.map((x) => ({ results: [x.sql] })); } } as unknown as Db;
+    const ask = gathered(db), get = (sql: string) => ask(sql, bound(sql) as never).then((r) => r.results[0], (e: Error) => e.message);
+    expect(await Promise.all([get("SELECT 1"), get("SELECT 2"), get("DELETE 3")])).toEqual(["SELECT 1", "SELECT 2", "DELETE 3"]);
+    expect(trips.splice(0)).toEqual([["DELETE 3"], ["SELECT 1", "SELECT 2"]]);
+    expect(await get("SELECT 4")).toBe("SELECT 4");
+    expect(trips.splice(0)).toEqual([["SELECT 4"]]);
+    expect(await Promise.all([get("SELECT 5"), get("SELECT nowhere")])).toEqual(["SELECT 5", "D1_ERROR: no such table: nowhere"]);
+    trips.length = 0;
+    // a busy database is not asked once more for each of them
+    expect(await Promise.all([get("SELECT 6"), get("SELECT busy")])).toEqual(["overloaded", "overloaded"]);
+    expect(trips).toHaveLength(1);
   });
   test("an answer of 500 and up, or one that throws, is an error with its reason; the answer itself is untouched", async () => {
     const s = site({ LOGIN: "off" }), b = s.browser();

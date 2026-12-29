@@ -3,6 +3,7 @@ import type { DevRow, DevsAnswer } from "../../src/lists";
 import { setQuery } from "../../lean";
 import { askRows, dataTable, type Col } from "../components/datatable";
 import { Chip, Help } from "../components/ui";
+import { publisherName } from "../lib/names";
 import { fmt, q, show, title } from "../lib/site";
 
 const NOTE = "Publishers that launched something in the last 30 days, counted over the whole store.";
@@ -14,7 +15,7 @@ export default async function devsPage() {
   const shown = <span class="meta" id="dn"></span> as HTMLElement;
   const table = <div id="dt"></div> as HTMLElement;
   const cols: Col<DevRow>[] = [
-    { key: "name", label: "publisher", type: "text", cell: (d) => <a class="t" href={`/dev?id=${q(d.id)}`}>{d.name || d.id}</a> },
+    { key: "name", label: "publisher", type: "text", cell: (d) => <a class="t" href={`/dev?id=${q(d.id)}`} title={d.id}>{publisherName(d.name, d.id)}</a> },
     { key: "bulk", label: "", type: "cat", choice: (v) => (v === "yes" ? "Bulk launches" : "Not in bulk"), cell: (d) => (d.bulk ? <Chip cls="s-suspected-spam" label="Bulk launches" /> : "") },
     { key: "recent", label: "launched in 30 days", type: "num", num: true, cell: (d) => String(d.recent) },
     { key: "items", label: "in the store", type: "num", num: true, cell: (d) => fmt(d.n) },

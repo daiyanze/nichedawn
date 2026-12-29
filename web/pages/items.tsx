@@ -13,6 +13,7 @@ import type { ItemHit } from "../../src/items";
 import { onCleanup, setQuery, signal } from "../../lean";
 import { askRows, dataTable, type Col } from "../components/datatable";
 import { Help, Stars } from "../components/ui";
+import { categoryName } from "../lib/names";
 import { fmt, q, show, title } from "../lib/site";
 import { IAP, Iap, IAP_NOTE, type IapWord } from "../components/iap";
 import { HitTable, ItemName, Mono, ask } from "../components/extension";
@@ -33,7 +34,7 @@ const ALL_COLS: Col<AllRow>[] = [
   { key: "users", label: "users", type: "num", num: true, cell: (x) => (x.users === null ? "" : x.users.toLocaleString("en-US")) },
   { key: "rating", label: "rating", type: "num", num: true, cell: (x) => (x.rating && x.ratings ? <Stars v={x.rating} /> : "") },
   { key: "ratings", label: "ratings", type: "num", num: true, cell: (x) => (x.ratings ? fmt(x.ratings) : "") },
-  { key: "category", label: "category", type: "cat", cell: (x) => <span translate="no">{x.category ?? ""}</span> },
+  { key: "category", label: "category", type: "cat", choice: categoryName, cell: (x) => categoryName(x.category) },
   { key: "created", label: "launched", type: "date", cell: (x) => <Mono v={x.created} /> },
   { key: "updated", label: "updated", type: "date", cell: (x) => <Mono v={x.updated} /> },
   { key: "read", label: "read on", cell: (x) => <Mono v={x.read} /> },
@@ -187,7 +188,7 @@ async function board(kind: BoardKind, days: number, sort: string, out: HTMLEleme
   const C: Record<string, Col<Row>> = {
     name: { key: "name", label: "extension", type: "text", cell: (x) => <ItemName x={x} /> },
     users: { key: "users", label: "users", type: "num", num: true, cell: (x) => users(x.users) },
-    category: { key: "category", label: "category", type: "cat", cell: (x) => <span translate="no">{x.category ?? ""}</span> },
+    category: { key: "category", label: "category", type: "cat", choice: categoryName, cell: (x) => categoryName(x.category) },
     created: { key: "created", label: "launched", type: "date", cell: (x) => <Mono v={x.created} /> },
     // the less asked-for dates sort but have no filter, so the table keeps room for the names
     updated: { key: "updated", label: "updated", cell: (x) => <Mono v={x.updated} /> },
@@ -201,7 +202,7 @@ async function board(kind: BoardKind, days: number, sort: string, out: HTMLEleme
         { key: "gain", label: "gained", type: "num", num: true, cell: (x) => `+${users(x.gain)}` },
         { key: "growth", label: "growth", type: "num", num: true, cell: (x) => (x.growth === null ? "" : `+${fmt(Math.round(x.growth))}%`) },
         { key: "pace", label: "a day", type: "num", num: true, cell: (x) => `+${fmt(x.pace)}` },
-        { key: "day", label: "between", type: "date", cell: (x) => <Mono v={`${x.before_day} → ${x.day}`} /> }, C.created];
+        { key: "day", label: "between", type: "date", cell: (x) => <Mono v={`${x.before_day} – ${x.day}`} /> }, C.created];
   const base = `/api/board?kind=${kind}&${kind === "rising" ? `sort=${sort}` : `days=${days}`}`;
   let first: Board<Row> | null = null;
   const sponsor = sponsorRow();

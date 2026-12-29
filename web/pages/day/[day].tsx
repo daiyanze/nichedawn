@@ -109,7 +109,7 @@ export default async function dayPage({ params: { day } }: PageCtx) {
       </div>
       <div class="right">{picker}<a class="btn" href={`/terms?day=${day}`}>Explore terms</a></div>
     </div>,
-    <Tiles items={[["", fmt(m.new), "new extensions since the last snapshot"], ["", fmt(m.checked), "terms checked"], ["go", m.go, "terms to build now"], ["watch", m.watch, "terms to watch"]]} />,
+    <Tiles items={[[fmt(m.new), "new extensions since the last snapshot"], [fmt(m.checked), "terms checked"], [m.go, "terms to build now"], [m.watch, "terms to watch"]]} />,
     <h2>Build now and Watch</h2>,
     <div class="legend"><span><i style="--dot:var(--series-2)"></i>leader</span><span><i style="--dot:var(--series-1)"></i>other entrants</span></div>,
     <div class="grid2">

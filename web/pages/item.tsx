@@ -1,5 +1,6 @@
 /** /item?id=: one extension, with the user counts kept for it. Read from the Worker (src/items.ts). */
 import { On } from "../components/on";
+import { categoryName } from "../lib/names";
 import { stopped } from "../lib/stopped";
 import { COMPARE_MAX } from "../../src/compare";
 import { Complaints } from "../components/complaints";
@@ -114,7 +115,7 @@ export default async function itemPage() {
         {!stopped("search") && <a class="btn" href={`/items?q=${q(x.name.split(/\s+/).slice(0, 2).join(" "))}`}>Similar names</a>}
       </div>
     </div>,
-    <p class="sub"><Facts>{[x.summary && <span translate="no">{x.summary}</span>, x.category && <span translate="no">{x.category}</span>]}</Facts></p>,
+    <p class="sub"><Facts>{[x.summary && <span translate="no">{x.summary}</span>, x.category && categoryName(x.category)]}</Facts></p>,
     <div class="tiles">
       <Tile v={p.latest ? p.latest.users.toLocaleString("en-US") : "–"} l={p.latest ? `users on ${p.latest.day}` : "no user count shown"} href={p.latest ? "#users" : undefined} title="See the users over time" onClick={to("users")} />
       <Delta ch={p.week} label="in a week" />
@@ -140,7 +141,7 @@ export default async function itemPage() {
               {p.publisher && p.publisher.items > 1 ? <span class="meta">{` ${fmt(p.publisher.users)} users in all`}{p.publisher.first ? `, the first launched on ${p.publisher.first}` : ""}</span> : ""}
             </td></tr>
           ) : null}
-          {x.category ? <tr><th>Category</th><td translate="no">{x.category}</td></tr> : null}
+          {x.category ? <tr><th>Category</th><td>{categoryName(x.category)}</td></tr> : null}
           {x.created ? <tr><th>Launched</th><td><span class="mono">{x.created}</span> <span class="meta">{`${fmt(daysSince(x.created, now))} d ago`}</span></td></tr> : null}
           {x.updated ? <tr><th>Last updated</th><td><span class="mono">{x.updated}</span> <span class="meta">{`${fmt(daysSince(x.updated, now))} d ago`}</span></td></tr> : null}
           {p.found ? <tr><th>Spotted as new</th><td class="mono">{p.found}</td></tr> : null}

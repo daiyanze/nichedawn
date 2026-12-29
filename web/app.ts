@@ -155,6 +155,21 @@ document.addEventListener("keydown", (e) => {
   document.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "b") { e.preventDefault(); toggle(); }
   });
+  // a group's heading folds it away, all but the open page (app.css); what is folded is kept on this device
+  const heads = [...document.querySelectorAll<HTMLButtonElement>("#nav h2 button")];
+  const group = (b: HTMLButtonElement) => b.parentElement!.id.slice("nav-".length);
+  const shut = () => new Set((root.dataset.shut ?? "").split(" ").filter(Boolean));
+  const say = () => heads.forEach((b) => b.setAttribute("aria-expanded", String(!shut().has(group(b)))));
+  heads.forEach((b) => {
+    b.onclick = () => {
+      const s = shut(), g = group(b);
+      if (!s.delete(g)) s.add(g);
+      root.dataset.shut = [...s].join(" ");
+      kept.set("navshut", root.dataset.shut || null);
+      say();
+    };
+  });
+  say();
   // folded, a row shows only its icon: its name is the tooltip
   document.querySelectorAll<HTMLAnchorElement>(".nav a").forEach((a) => { a.title = a.dataset.name ?? ""; });
   label();

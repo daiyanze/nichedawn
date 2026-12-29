@@ -1,4 +1,5 @@
 /** The brief of a term (src/brief.ts) with its buttons: on /term and /check; its plan and prompt also on /. */
+import { categoryName } from "../lib/names";
 import { signal, toast, toHtml, type Child } from "../../lean";
 import { prototypePrompt, type Brief } from "../../src/brief";
 import type { CheckResult } from "../../src/live";
@@ -85,7 +86,7 @@ export function BriefView({ b, payoff, afterLead, fate, store, few }: { few?: Re
             onClick={() => { downloadKit(b); note.value = "Downloaded: unzip, Load unpacked, run PROMPT.md"; }}>Starter kit (.zip)</button>
           <span class="meta small copied" aria-live="polite">{note}</span>
         </p>
-        <p class="meta small"><Facts>{[...when, b.host && `about ${b.host}`, b.category && <span translate="no">{b.category}</span>]}</Facts></p>
+        <p class="meta small"><Facts>{[...when, b.host && `about ${b.host}`, b.category && categoryName(b.category)]}</Facts></p>
       </div>
       {afterLead}
       <FateView f={fate} store={store} />

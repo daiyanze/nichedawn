@@ -71,7 +71,7 @@ export default async function weekPage() {
     <h1>This week</h1>,
     <p class="sub"><Facts>{[`${w.from} to ${w.to}, from ${w.days} ${plural(w.days, "scan")}`, `${fmt(w.new_extensions)} new extensions`, `${fmt(w.delisted)} left the store`]}</Facts></p>,
     <section class="home">
-      <div class="seg hometabs" role="tablist" aria-label="Topic">{VIEWS.map((v) => <Tab v={v} />)}</div>
+      <div class="seg tabrow" role="tablist" aria-label="Topic">{VIEWS.map((v) => <Tab v={v} />)}</div>
       {() => {
         const v = view.value;
         if (!w.counts[v]) return <p class="meta note">{NONE[v]}</p>;

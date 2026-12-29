@@ -331,13 +331,13 @@ export default async function termsPage() {
       {/* the day picker sits left of the toggle and comes and goes with it, so the toggle stays put at the right edge */}
       <span class="right tscope">
         {dayHost}
-        <span class="seg" role="group" aria-label="Which terms">
+        <span class="seg tabrow" role="group" aria-label="Which terms">
           <button type="button" aria-pressed={String(!scopeAll)} onClick={() => scope("day")}>One scan</button>
           <button type="button" aria-pressed={String(scopeAll)} title="Every term checked in the last 30 days, as of the latest scan that checked it" onClick={() => scope("all")}>All terms</button>
         </span>
       </span>
     </div>,
-    <div class="seg tabs" role="group" aria-label="View">
+    <div class="seg tabrow" role="group" aria-label="View">
       {VIEWS.map(([k, n, tip]) => <button type="button" title={tip} aria-pressed={() => String(view.value === k)} onClick={() => (view.value = k)}>{n}</button>)}
     </div>,
     <div class="fbar rows">

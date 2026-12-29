@@ -54,7 +54,7 @@ export default function portsPage() {
   show(
     <h1>Port gaps<Help><p>Missing on Firefox: the other store's extensions are matched on the words of the term, in the name or the summary. Firefox is read whole once a day from Mozilla's add-ons API.</p><p>Missing on Chrome: left out are extensions that need what Chrome does not have (containers, themes, a program on the computer), downloaders, VPNs and other restricted categories, and names without Latin letters, which cannot be compared.</p><p>Rewrite blocking: it stops or changes requests as they happen. Chrome allows that only through rules set beforehand (declarativeNetRequest).</p></Help></h1>,
     <section class="home">
-      <div class="seg hometabs" role="tablist" aria-label="Store">{(["firefox", "chrome"] as const).map((v) => <Tab v={v} />)}</div>
+      <div class="seg tabrow" role="tablist" aria-label="Store">{(["firefox", "chrome"] as const).map((v) => <Tab v={v} />)}</div>
       {() => {
         const v = to.value, host = <div class="homeview"></div> as HTMLElement;
         const none = (day: string | null) => host.replaceChildren(<p class="meta note">{day ? "Nothing meets these conditions at the moment." : NONE[v]}</p>);

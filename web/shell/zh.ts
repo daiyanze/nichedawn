@@ -50,7 +50,9 @@ const PHRASES: Record<string, string> = {
   "One search box finds any page, keyword or extension, and every page has a shortcut. It installs as a desktop app": "一个搜索框能找到任何页面、关键词和插件，每个页面都有快捷键。还能安装成桌面应用",
   "Search and keyboard": "搜索和键盘",
   // ---- rail and shared parts
-  "Decide": "决策", "Evidence": "证据", "Data": "数据",
+  "Decide": "决策", "Build": "开发", "Evidence": "证据", "Data": "数据", "Lists": "列表",
+  // the store's categories (web/lib/names.ts); a kind of theme has its own pattern below
+  "Workflow": "工作流程", "Developer": "开发者", "Education": "教育", "Functionality": "功能", "Shopping": "购物", "Accessibility": "无障碍", "Communication": "沟通", "Fun": "趣味", "Social": "社交", "Entertainment": "娱乐", "Games": "游戏", "Privacy": "隐私", "Art": "艺术", "Well being": "健康", "News": "新闻", "Travel": "旅行", "Household": "家居",
   // footer
   "Corrections and removal": "更正和移除", "Atom feed": "Atom 订阅源", "Source on GitHub": "GitHub 源码", "Report a problem": "报告问题", "Project": "项目", "Daily terms (JSON)": "每日关键词（JSON）",
   "Finds new terms in the Chrome Web Store every day and says whether to build now, watch or skip": "每天找出 Chrome 应用商店里的新词，并判断现在做、观察还是跳过",
@@ -463,7 +465,7 @@ const PHRASES: Record<string, string> = {
   "Extensions": "插件", "Extension": "插件", "Name, id or store address": "名称、id 或商店地址", "Search": "搜索", "Searching…": "搜索中…",
   "No extension the scan has read has these words in its name.": "扫描读过的插件里，没有名字带这些词的。",
   "Every extension the scan has read.": "扫描读过的全部插件。",
-  "says when a number was read.": "一列写着数字是哪天读的。",
+  "An extension's own page says when its numbers were read.": "每个插件自己的页面写着数字是哪天读的。",
   "updated": "更新", "Store page": "商店页面", "No new extension uses this term yet": "还没有新插件用这个词", "The rest of this page could not be read just now.": "这一页的其余内容暂时读不到。", "Try again": "再试一次",
   "Details": "详情", "Category": "类别", "Launched": "上线", "Last updated": "上次更新", "Spotted as new": "被发现为新插件", "Last read": "最近读取",
   "Only this extension": "只有这一个插件", "seen as": "身份", "last seen": "最近一次", "Leader": "领头者", "Leader of an opening": "空位的领头者",
@@ -496,7 +498,6 @@ const PHRASES: Record<string, string> = {
   "Every term checked in the last 30 days, as of the latest scan that checked it": "近 30 天检查过的全部词，按每个词最近一次检查的结果",
   "Users of new entrants": "新插件的用户", "Early score": "早期分", "Trend": "走势", "Trend and status by day": "每天的走势和状态",
   "Each day the scan checked this term. The band under the chart is the status of that day; hover it for the early score.": "扫描检查这个词的每一天。图下面的色条是当天的状态，移上去可以看早期分。",
-  "Every extension the scan has read, the biggest first. Click a column to sort by it; the boxes under the column names filter: words of a name, a smallest and a largest number, or days (2026, 2026-12 or 2026-12-05). <b>read on</b> says when.": "扫描读过的全部插件，最大的排在前面。点列名可以按它排序；列名下面的框用来筛选：名称里的词、最小和最大的数字，或日期（2026、2026-12 或 2026-12-05）。<b>读取于</b>一列写着是哪天读的。",
   "Every extension, to sort and filter": "全部插件（可排序和筛选）", "The scan has not read any extension yet.": "扫描还没有读过任何插件。", "rating": "评分", "ratings": "评分数",
   "Same publisher": "同一发布者", "no ratings": "没有评分", "no user count shown": "商店没有显示用户数", "Search extensions": "搜索插件", "Users at each reading": "每次读到的用户数",
   "The store shows no user count for this extension yet.": "商店还没有显示这个插件的用户数。",
@@ -690,7 +691,7 @@ const PHRASES: Record<string, string> = {
     "这不是战绩。这里根据商店里现有插件的上线日期，只重跑了过去的“找新词”这一步，用户数是今天的。判定要用当时每天的用户数，所以没有重放。后来下架的插件不在里面，名字也是今天的名字，所以看起来比当时的实际情况整齐。",
   "What launching late costs": "晚上线的代价", "launched after the first entrant": "晚于首个插件", "extensions": "插件", "median users": "用户中位数",
   "median users per day": "每天用户中位数", "reached 1,000": "达到 1,000", "No term has been flagged yet.": "还没有词被标记。",
-  "terms flagged": "个词被标记", "first flag": "首次标记", "grew past 1,000 users since": "个之后涨过 1,000 用户", "now taken (10,000+)": "个现已被占（10,000+）",
+  "terms flagged": "被标记的词", "first flag": "首次标记", "grew past 1,000 users since": "之后涨过 1,000 用户的", "now taken (10,000+)": "现在已被占的（10,000+）",
   "After 7, 30 and 90 days": "7、30、90 天后", "flagged as": "标记为", "rules": "规则", "By version of the rules": "按规则版本统计", "after": "之后", "read again": "已回看", "leader at 1,000+": "领头者 1,000+",
   "leader at 10,000+": "领头者 10,000+", "median leader users": "领头者用户中位数", "Every flagged term": "所有被标记的词",
   "flagged": "标记日", "as": "判定", "leader users then": "当时领头者用户", "after 7 days": "7 天后", "latest": "最新",
@@ -726,13 +727,13 @@ const PHRASES: Record<string, string> = {
   "Past the early window: launches this late did about half as well over the past year.": "已经晚了：过去一年里，这么晚才上架的插件，做大的比例只有早些时候的一半左右。",
 
   // ---- scan log, one day, trends
-  "days scanned": "天已扫描", "terms to build now, all days": "个现在做的词（全部日期）", "terms to watch, all days": "个观察的词（全部日期）",
+  "days scanned": "已扫描的天数", "terms to build now, all days": "现在做的词（全部日期）", "terms to watch, all days": "观察的词（全部日期）",
   "Open a day": "打开某天", "Days to list": "列出的日期", "Previous scan": "上一次扫描", "Next scan": "下一次扫描",
   "Any date": "不限日期", "Last 7 days": "最近 7 天", "Last 30 days": "最近 30 天", "Last 90 days": "最近 90 天",
   "Last 7 scans": "最近 7 次扫描", "Last 7": "最近 7 次", "Last 30": "最近 30 次", "Last 90": "最近 90 次", "Custom": "自定义", "Last 30 scans": "最近 30 次扫描", "Last 90 scans": "最近 90 次扫描", "All scans": "全部扫描", "No scan": "没有扫描",
   "Show months": "按月份看", "Scan before": "上一次扫描", "Cancel": "取消", "Apply": "应用", "Show days": "按日期看", "Previous month": "上个月", "Next month": "下个月", "Previous year": "上一年", "Next year": "下一年", "to": "到", "New extensions per day": "每天新插件", "Every day": "每一天",
   "new": "新增", "delisted": "下架", "terms checked": "检查的词", "top term": "最高分的词", "No runs yet.": "还没有扫描。",
-  "Explore terms": "探索关键词", "new extensions since the last snapshot": "上次快照以来的新插件", "terms to build now": "个词可以现在做", "terms to watch": "个词值得观察",
+  "Explore terms": "探索关键词", "new extensions since the last snapshot": "上次快照以来的新插件", "terms to build now": "可以现在做的词", "terms to watch": "值得观察的词",
   "Build now and Watch": "现在做和观察", "leader": "领头者", "other entrants": "其他插件", "No entrants.": "没有插件。", "Entrants table": "插件表",
   "days": "天数", "Nothing passed on this day.": "这天没有词通过。", "New extensions by category": "新插件按类别", "category": "类别",
   "No new extensions with details on this day.": "这天没有带详情的新插件。", "Verdicts": "判定", "new ids": "新 id", "leader (users, days)": "领头者（用户，天数）",
@@ -1943,6 +1944,8 @@ const RULES: Rule[] = [
   [/^First appeared (\d+) days? ago\. ([\d,]+) extensions? so far; the biggest has ([\d,]+) users?(?: and gains about ([\d,]+) a day)?\.$/,
     (m) => `${m[1]} 天前首次出现。目前 ${m[2]} 个插件；最大的有 ${m[3]} 用户${m[4] ? `，每天约涨 ${m[4]}` : ""}。`],
   [/^About (\d+) days? left to be early\.$/, (m) => `大约还剩 ${m[1]} 天算早。`],
+  [/^Publisher ([0-9a-f]{8})$/, (m) => `发布者 ${m[1]}`],
+  [/^(Games|Other|Cars|Nature|Animals|Art|Artist|Colors|Dark|Entertainment|Space|Minimalist) theme$/, (m) => `${{ Games: "游戏", Cars: "汽车", Nature: "自然", Animals: "动物", Art: "艺术", Colors: "色彩", Dark: "深色", Entertainment: "娱乐", Space: "太空", Minimalist: "极简", Artist: "艺术家", Other: "其他" }[m[1]]}主题`],
   [/^new extensions on (\S+)$/, (m) => `${m[1]} 的新插件`],
   [/^([\d,.k]+) new$/, (m) => `新增 ${m[1]}`],
   [/^([\d,.k]+) users, (\d+)d old$/, (m) => `${m[1]} 用户，上线 ${m[2]} 天`],
@@ -1952,6 +1955,18 @@ const RULES: Rule[] = [
   [/^(\d+) of (\d+) done$/, (m) => `已完成 ${m[1]} / ${m[2]}`],
   [/^Read on (\d{4}-\d\d-\d\d)$/, (m) => `${m[1]} 核对`],
   [/^That is (\d\d:\d\d) where you are$/, (m) => `换算成你当地的时间是 ${m[1]}`],
+  // what happened to an opening's extension (gapText in src/alerts.ts); its name stays as it is
+  [/^(.+) \(([\d,]+) users\) (?:left the store|has had no update for ([\d,]+) days?|is rated ([\d.]+) from ([\d,]+) ratings?)$/, (m) =>
+    `${m[1]}（${m[2]} 用户）${m[3] ? `已 ${m[3]} 天没有更新` : m[4] ? `评分 ${m[4]}，共 ${m[5]} 个评分` : "已下架"}`],
+  // the same for Build now and Watch as one sentence (src/why.ts)
+  [/^(?:Only one publisher has a growing extension|([\d,]+) publishers have growing extensions)(?:, (?:and |but )?(.+); |: )the biggest new one has ([\d,]+) users \(\+([\d,]+) a day\)(?:, and the first came out (today|([\d,]+) days? ago))?\.$/, (m) => {
+    const who = m[1] ? `${m[1]} 个发布者的插件在涨` : "只有一个发布者的插件在涨", most = `用户最多的新插件有 ${m[3]} 用户（每天 +${m[4]}）`;
+    if (!m[2]) return `${who}：${most}，最早的一个${m[5] === "today" ? "今天" : `在 ${m[6]} 天前`}上线。`;
+    const but = m[2].split(/, | and /).map((p) => p.replace(/^the first came out ([\d,]+) days ago$/, "最早的一个 $1 天前就上线了").replace(/^one already has ([\d,]+)\+ users$/, "已有一个超过 $1 用户")
+      .replace(/^most of the others have almost no users$/, "其余大多几乎没有用户").replace(/^it needs a device to test$/, "要有设备才能测试"));
+    return `${who}，${m[1] ? "但" : "而且"}${but.join("，")}；${most}。`;
+  }],
+  [/^Missing since (\S+)$/, (m) => `${m[1]} 起消失`],
   [/^off-limits category: (.+)$/, (m) => `受限类别：${m[1]}`],
   [/^taken: (\d+) relevant extension\(s\) with (\d+)\+ users$/, (m) => `已被占：${m[1]} 个相关插件超过 ${m[2]} 用户`],
   [/^no new relevant entrants: no sign of a wave$/, () => "没有相关的新插件：看不出起势"],

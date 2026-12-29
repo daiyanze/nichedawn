@@ -37,7 +37,8 @@ body{margin:0;background-color:var(--chrome);color:var(--text-primary);font:13px
 /* a faint grain over the flat fills, so large plain areas do not read as plastic */
 body,.panel{background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");background-size:256px 256px}
 .shell{display:grid;grid-template-columns:var(--rail-w,236px) 0 minmax(0,1fr);height:100vh;height:100dvh;box-sizing:border-box}
-.rail{box-sizing:border-box;min-height:0;display:flex;flex-direction:column;gap:20px;padding:14px 8px 14px 12px;overflow-y:auto;user-select:none;-webkit-user-select:none}
+/* the brand sits on the line of the page's name and the search on the line of its tabs: 8px of margin, 16px, then rows of 28px 12px apart, on both sides */
+.rail{box-sizing:border-box;min-height:0;display:flex;flex-direction:column;gap:20px;padding:24px 8px 14px 12px;overflow-y:auto;user-select:none;-webkit-user-select:none}
 .panel{min-width:0;min-height:0;margin:8px 8px 8px 0;border-radius:12px;background-color:var(--surface-1);box-shadow:0 0 0 1px var(--line),0 1px 2px rgb(0 0 0/.05);overflow:hidden}
 /* the page keeps a readable width and sits in the middle of the panel, however wide the window */
 .pagescroll{box-sizing:border-box;height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:0 max(24px,calc((100% - 1400px)/2));display:flex;flex-direction:column}
@@ -46,7 +47,7 @@ body,.panel{background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256
 /* the space above the page is an element, not padding: a sticky table head then rests against the very top of the panel */
 .pagescroll::before{content:"";display:block;flex:none;height:16px}
 #app:focus{outline:none}
-.railtop{display:flex;align-items:center;gap:4px;min-height:28px;padding-left:8px}
+.railtop{display:flex;align-items:center;gap:4px;min-height:28px;padding-left:8px;margin-bottom:-8px}
 .brand{display:inline-flex;align-items:center;gap:7px;min-width:0;font-weight:600;font-size:15px;color:var(--text-primary);text-decoration:none;margin-right:auto}
 .brand:hover{text-decoration:none}
 .brand .mark{width:22px;height:22px;flex:none}
@@ -71,11 +72,24 @@ body,.panel{background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256
 /* 中文 chosen: the rail waits for its words instead of showing English for a moment */
 html[lang="zh-CN"]:not(.i18n) :is(.rail,.summary){visibility:hidden}
 html[lang="zh-CN"] .checks .cn::before{content:"需要 "}
-.nav h2{margin:18px 0 4px;padding-left:8px;font-size:12px;font-weight:400;color:var(--text-secondary)}.nav h2:first-child{margin-top:0}
+.nav h2{margin:14px 0 2px;padding-left:8px;font-size:12px;font-weight:400;color:var(--text-secondary)}.nav h2:first-child{margin-top:0}
 .nav ul{list-style:none;margin:0;padding:0;display:grid;gap:1px}
 /* a page in the rail is a whole row: it lights under the pointer, darkens while pressed, and the open one is raised */
-.nav a{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:var(--r-ctl);color:var(--text-secondary);text-decoration:none;cursor:default}
+.nav a{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:var(--r-ctl);color:var(--text-primary);text-decoration:none;cursor:default}
+/* the words are read, the icons only help to find them: the icons are the quiet part, but for the open page */
+.nav a .ic{color:var(--text-secondary)}.nav a[aria-current] .ic{color:inherit}
 .nav a:hover{background:var(--row-h);color:var(--text-primary);text-decoration:none}
+/* a group's heading folds it; the open page stays in sight */
+.nav h2:has(button){padding:0}
+.nav h2 button,.nav h2 button:hover{width:100%;gap:2px;padding:0 8px;min-height:24px;background:none;color:var(--text-secondary);font-size:12px}
+.nav h2 button:hover{color:var(--text-primary)}
+.nav h2 .ic{width:14px;height:14px;transition:rotate .15s}.nav h2 [aria-expanded=false] .ic{rotate:-90deg}
+:is([data-shut~=decide] #nl-decide,[data-shut~=build] #nl-build,[data-shut~=proof] #nl-proof,[data-shut~=data] #nl-data)>li:not(:has([aria-current])){display:none}
+/* a page that belongs to the one above it hangs from that one's icon; without it (switched off) it is a row like the others */
+.nav .par~.kid{position:relative}.nav .par~.kid a{padding-left:30px}
+.nav .par~.kid::before{content:"";position:absolute;z-index:1;left:15.5px;top:-15px;width:9px;height:29px;box-sizing:border-box;border:solid var(--axis);border-width:0 0 1px 1px;border-bottom-left-radius:6px;opacity:.7;pointer-events:none}
+.nav .par+.kid::before{top:-3px;height:17px}
+:is([data-shut~=build] #nl-build,[data-shut~=proof] #nl-proof) .kid::before{display:none}
 .nav a:active{background:var(--line)}
 .nav a[aria-current]{background:var(--row-on);color:var(--text-primary);font-weight:500;box-shadow:0 0 0 1px var(--line),0 1px 1px rgb(0 0 0/.04)}
 .navn{margin-left:auto;font-size:12px;font-weight:400;color:var(--text-secondary);font-variant-numeric:tabular-nums}.navn:empty{display:none}
@@ -93,10 +107,10 @@ html[lang="zh-CN"] .checks .cn::before{content:"需要 "}
  .railrow{display:none}
  html,body{height:auto}body{overflow:visible;overscroll-behavior:auto}
  .shell{display:block;height:auto}
- .rail{gap:0;padding:8px 12px;overflow:visible}
+ .rail{gap:0;padding:8px 12px;overflow:visible}.railtop{margin-bottom:0}
  #menu{display:inline-flex}.railad{display:none}
  .nav{display:none;padding:10px 0 4px}.rail.open .nav{display:block}
- .nav a{height:36px}
+ .nav a{height:36px}.nav h2 button{min-height:36px}.nav .par~.kid::before{top:-19px;height:37px}.nav .par+.kid::before{top:-7px;height:25px}
  .panel{margin:0;border-radius:12px 12px 0 0;min-height:100vh;overflow:visible}
  .pagescroll{height:auto;overflow:visible;padding:0 16px;min-height:100vh}.pagescroll::before{height:12px}
 }
@@ -152,14 +166,15 @@ tbody tr.kcur td{background:var(--surface-2)}tbody tr.kcur td:first-child{box-sh
 #fold{padding:0;width:28px;justify-content:center;flex:none;background:none;color:var(--text-secondary)}#fold:hover{background:var(--row-h);color:var(--text-primary)}
 @media (min-width:861px){
  :root[data-rail="icons"] .shell{grid-template-columns:52px 0 minmax(0,1fr)}
- :root[data-rail="icons"] .rail{padding:14px 8px 14px 12px;align-items:stretch}
+ :root[data-rail="icons"] .rail{padding:24px 8px 14px 12px;align-items:stretch}
  :root[data-rail="icons"] :is(.brand,#langbox,#theme,.nav h2,.navn,.railad,.palbtn kbd){display:none}
  /* the handle keeps its place in the grid (the panel is the third column) but cannot be taken hold of */
  :root[data-rail="icons"] .grip{visibility:hidden}
  :root[data-rail="icons"] .railtop{display:none}
  :root[data-rail="icons"] .railrow{flex-direction:column-reverse;gap:12px}
  :root[data-rail="icons"] .palbtn{font-size:0;gap:0;padding:0;justify-content:center}
- :root[data-rail="icons"] .nav a{font-size:0;gap:0;padding:0;justify-content:center}
+ :root[data-rail="icons"] .nav a,:root[data-rail="icons"] .nav .par~.kid a{font-size:0;gap:0;padding:0;justify-content:center}
+ :root[data-rail="icons"] .nav .kid::before{display:none}
  :root[data-rail="icons"] .nav ul:not(:first-of-type){margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 }
 @media (max-width:860px){#fold,.grip{display:none}}
@@ -212,18 +227,20 @@ a:hover{color:var(--accent);text-decoration-line:underline;text-decoration-color
 .right{margin-left:auto;display:inline-flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 
 /* ---- card, tile ---- */
-.card,.tile{background:var(--surface-2);border-radius:var(--r-card);--th:var(--surface-2)}
-.card.scroll{background:none;padding:0;border-radius:0;--th:var(--surface-1)}
+.card{background:var(--surface-2);border-radius:var(--r-card);--th:var(--surface-2)}
+/* a table's words start on the edge the page's name starts on; the wash under a row reaches a little past it */
+.card.scroll{background:none;padding:0;margin-inline:-.5rem;border-radius:0;--th:var(--surface-1)}.card.scroll>:not(table){margin-inline:.5rem}
 /* a wide window has room for every column: the table is not a scroller of its own, so its head can stick to the panel */
 @media (min-width:1100px){.card.scroll{overflow:visible}}
 .card{padding:.8rem 1rem;margin-top:.5rem}
-.tiles{margin-bottom:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--gap)}
-.tile{padding:.8rem 1rem}
-.tile .v{font-size:20px;font-weight:500;line-height:1.3;font-variant-numeric:tabular-nums}.tile .l{color:var(--text-secondary)}
-.tile.go .v{color:var(--go)}.tile.watch .v{color:var(--watch)}
+/* the figures of a page: one to read first, the others beside it, on the page itself and in no boxes */
+.tiles{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 40px;margin:0 0 20px}
+.tile .v{font-size:16px;font-weight:500;line-height:24px;font-variant-numeric:tabular-nums}.tile .l{color:var(--text-secondary)}
+.tile:first-child .v{font-size:32px;line-height:40px;letter-spacing:-.02em}
+@media (max-width:640px){.tiles{gap:12px 24px}.tile:first-child{flex-basis:100%}}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:var(--gap)}.grid2>.card{margin-top:0}
 .scroll{overflow-x:auto}
-.err{background:var(--raised);border:1px solid var(--grid);border-left:3px solid var(--spam);padding:.6rem .9rem;border-radius:var(--r-ctl)}
+.err{display:flex;align-items:baseline;gap:8px;background:var(--surface-2);padding:.6rem .9rem;border-radius:var(--r-ctl)}.err[hidden]{display:none}.err::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--spam)}
 .loading{color:var(--text-secondary);padding:2rem 0}
 
 /* ---- table ---- */
@@ -233,6 +250,7 @@ td,th{border-bottom:1px solid var(--grid);padding:.45rem .5rem;text-align:left;v
 th{white-space:nowrap;padding-top:.45rem;position:sticky;top:0;z-index:2;border-bottom:0;box-shadow:inset 0 -1px var(--grid);user-select:none;-webkit-user-select:none;background:var(--th,var(--surface-1))}tr:last-child>td{border-bottom:0}
 td.n,th.n{text-align:right}
 tbody tr:hover td{background:var(--surface-2)}tr.sel td{background:var(--accent-bg)}
+th::first-letter{text-transform:uppercase}
 th.sort{cursor:pointer}th.sort:hover{color:var(--text-primary)}
 th.sort[aria-sort=ascending]::after{content:" ↑"}th.sort[aria-sort=descending]::after{content:" ↓"}
 .tname{font-weight:500;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}.tname a,td a.t{font-weight:500;text-decoration:none}
@@ -241,6 +259,21 @@ th.sort[aria-sort=ascending]::after{content:" ↑"}th.sort[aria-sort=descending]
 .portin{max-width:44ch;white-space:normal}.portin p{margin:2px 0 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 /* An extension's icon next to its name: Google's picture on a grey tile, which stays when there is no picture. */
 .ico{display:inline-block;vertical-align:middle;flex:none;border-radius:5px;background:var(--pill);object-fit:contain;margin:-2px 8px 0 0}
+td a.mono{white-space:nowrap}.terms td:first-child{min-width:11rem}
+/* a term on a phone: its name, trend and score, and under them its status, age and gain a day; the head has the same two lines, so it still names and sorts them */
+@media (max-width:640px){
+.terms,.terms :is(thead,tbody){display:block}
+.terms tr{display:grid;grid-template-columns:minmax(0,1fr) 8rem 4.5rem;padding-block:6px;border-bottom:1px solid var(--grid)}.terms tbody tr:last-child{border-bottom:0}
+.terms :is(th,td){display:none;border:0;box-shadow:none;position:static;padding:3px .5rem;align-self:center;min-width:0}
+.terms [data-c=term]{display:block;grid-area:1/1;min-width:0}.terms td .meta.small{display:none}
+.terms [data-c=users]{display:block;grid-area:1/2}.terms [data-c=score]{display:block;grid-area:1/3}
+.terms [data-c=status],.terms [data-c=verdict]{display:block;grid-area:2/1}.terms [data-c=verdict]{justify-self:end;z-index:3}.terms td[data-c=verdict]>.meta{display:none}
+.terms:not(.dated) [data-c=age],.terms.dated [data-c=extra]{display:block;grid-area:2/2}.terms [data-c=pace]{display:block;grid-area:2/3}
+.terms .sparkn{display:grid;grid-template-columns:48px 1fr}.terms .sparkn svg{width:48px}
+}
+/* a name with its icon: a long one breaks beside the icon, not under it */
+.iname{display:flex;align-items:center;min-width:16rem}.iname .t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.iname .ico{margin-block:0}
+@media (max-width:640px){.iname{min-width:13rem}}
 h1 .ico{border-radius:8px;margin:-4px 10px 0 0}
 details{margin-top:.5rem}summary{cursor:pointer;color:var(--text-secondary)}
 
@@ -250,7 +283,7 @@ details{margin-top:.5rem}summary{cursor:pointer;color:var(--text-secondary)}
 .dtf>th{padding-top:0;padding-bottom:.45rem;font-weight:400;box-shadow:inset 0 -1px var(--grid)}
 .dtf input[type=search]{width:100%;min-width:6rem;min-height:24px;padding:0 8px;font-size:12px}
 .dtf .rng{display:flex;gap:4px}.dtf .rng input[type=search]{min-width:0;width:4.9rem}
-.dt td:first-child{min-width:12rem}
+.dt td:first-child:not(:has(>.mono)){min-width:12rem}.said{display:block;min-width:17rem}
 .dtf .rng input[inputmode=numeric]:not([maxlength]){width:4.2rem}
 .dtf th.n .rng{justify-content:flex-end}
 .dtf input[aria-invalid]:not([aria-invalid=false]){border-color:var(--spam)}
@@ -258,6 +291,20 @@ details{margin-top:.5rem}summary{cursor:pointer;color:var(--text-secondary)}
 th.sort:focus-visible{outline-offset:-2px}
 .dt tbody.busy{opacity:.5;transition:opacity .15s .15s}
 .dt-none{padding:1rem .5rem}
+/* This week on a phone: a row takes two lines, and so do its heads and filters. Term, verdict and day with the why (and the score) under them; a leader's gain with its counts under it */
+@media (max-width:640px){
+:is(.wkday,.wkheat) :is(table,thead,tbody){display:block}:is(.wkday,.wkheat) thead{position:static}
+:is(.wkday,.wkheat) tr{display:grid;grid-template-columns:minmax(0,1fr) 7rem 7rem;padding-block:6px;border-bottom:1px solid var(--grid)}
+:is(.wkday,.wkheat) :is(tbody tr:last-child,thead tr:first-child){border-bottom:0}:is(.wkday,.wkheat) thead tr{padding-block:4px 0}
+:is(.wkday,.wkheat) :is(th,td){display:block;z-index:auto;min-width:0!important;border:0;box-shadow:none;padding:3px .5rem;white-space:normal;align-self:start}
+:is(.wkday,.wkheat) [data-k=term]{grid-area:1/1}
+.wkday [data-k=kind]{grid-area:1/2}.wkday [data-k=day]{grid-area:1/3;text-align:right}.wkday [data-k=text]{grid-area:2/1/auto/3}.wkday [data-k=score]{grid-area:2/3}
+.wkheat [data-k=to]{grid-area:1/2}.wkheat [data-k=gain]{grid-area:1/3}.wkheat [data-k=days]{grid-area:2/3}.wkheat [data-k=from]{grid-area:2/2}
+/* the openings have no score, and longer names for their signs */
+.wkday tr:not(:has([data-k=score])){grid-template-columns:minmax(0,1fr) 9.5rem 7rem}.wkday tr:not(:has([data-k=score])) [data-k=text]{grid-column-end:4}
+.said{min-width:0}:is(.wkday,.wkheat) .dtf :is(input,.selwrap,.selbtn,.dp){min-width:0;max-width:100%}.wkday .dtf :is(.selwrap,.selbtn){width:100%;min-width:0!important}
+:is(.wkday,.wkheat) .dtf .rng .num{flex:1;min-width:0}:is(.wkday,.wkheat) .dtf .rng .num input[inputmode=numeric]:not([maxlength]){width:100%;padding:0 6px}:is(.wkday,.wkheat) .dtf .spin{display:none}
+}
 /* ---- paging: the bar under a table ---- */
 .pager{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;padding-top:.7rem}
 .pager[hidden]{display:none}.pager button:disabled{opacity:.4;cursor:default;border-color:var(--grid)}
@@ -297,12 +344,13 @@ input[type=checkbox]{accent-color:var(--accent);width:1rem;height:1rem;vertical-
 .seg{display:inline-flex;flex-wrap:wrap;gap:0 16px}
 .seg button,.seg button:hover{border:0;background:none;padding:0;border-radius:0;color:var(--text-secondary);white-space:nowrap}
 .seg button:hover,.seg button[aria-pressed=true]{color:var(--text-primary)}
-.pill{white-space:nowrap;color:var(--text-secondary)}
-.pill[aria-pressed=true],.pill[aria-pressed=true]:hover{background:var(--text-primary);color:var(--surface-1)}
+/* what is chosen lies on a grey tile, for views and for filters alike; black is kept for the one thing to press */
+.pill{white-space:nowrap;color:var(--text-secondary)}.pill:not(.st,.on,#xbrush,[aria-pressed=true],:hover){background:none}
+.pill[aria-pressed=true],.pill[aria-pressed=true]:hover{background:var(--pill-h);color:var(--text-primary)}
 .pill.st[aria-pressed=true]{background:var(--pill);color:var(--text-primary)}.pill.st[aria-pressed=true]:hover{background:var(--pill-h)}
 .pill.st[aria-pressed=false]{text-decoration:line-through;opacity:.75}
 .pill b{font-weight:400;font-size:12px;opacity:.7;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
-.pill.on{background:var(--text-primary);color:var(--surface-1)}
+.pill.on{background:var(--pill-h);color:var(--text-primary)}
 .pill .x{visibility:hidden}.pill.on .x{visibility:visible}
 /* The date picker (datepick.ts): a pill like any other, a white menu like recent.design's (8px corners,
    a hairline ring instead of a border, 28px rows) holding a month of scans. */
@@ -352,7 +400,7 @@ input[type=checkbox]{accent-color:var(--accent);width:1rem;height:1rem;vertical-
 @media (max-width:640px){.dp-body{flex-direction:column}.dp-side{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--grid)}.dp-foot{flex-wrap:wrap}.dp-span input{width:6.4rem}}
 @media (pointer:coarse){.dp-step{min-height:2.75rem;width:2.75rem}.dp-grid button{height:40px}}
 /* The Terms bars: two rows whose controls keep their place and width whatever is chosen. */
-.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;width:fit-content;max-width:100%;box-sizing:border-box;margin-bottom:10px;min-height:28px;align-items:center}
+
 .fbar.rows{display:block}
 .frow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.frow+.frow{margin-top:8px}
 .frow>.lab{width:3.4rem;flex:none}.frow>.lab~.lab{width:auto;margin-left:.9rem}
@@ -370,6 +418,8 @@ svg text{fill:var(--text-secondary);font-size:11px;font-family:var(--sans)}
 .gl{stroke:var(--grid);stroke-width:1}.ax,.xh{stroke:var(--axis);stroke-width:1}
 .bar{fill:var(--text-primary)}.dot{fill:var(--series-1);stroke:var(--surface-2);stroke-width:2}.dot.lead{fill:var(--series-2)}
 .hit{fill:transparent;cursor:default}.hit:hover+.bar,.hit:focus+.bar{opacity:.75}
+/* a day among others: only the latest is black */
+.days .bar{fill:var(--sh2)}.days .bar.on{fill:var(--text-primary)}
 .lbl{fill:var(--text-primary)!important;font-size:12px!important}
 .legend{display:flex;flex-wrap:wrap;gap:.3rem 1rem;align-items:center;color:var(--text-secondary);margin:.2rem 0 .5rem}
 .legend>span{display:inline-flex;align-items:center;gap:.35rem}
@@ -587,14 +637,18 @@ form.grow{flex:1 1 320px}
 
 /* ---- Today (/app): one sentence, the platform, then one list at a time */
 
-.home{margin-top:4px}
-.hometabs{gap:0 20px;padding-bottom:8px;border-bottom:1px solid var(--line);width:100%}
-.hometabs button{font-size:14px;padding:4px 0}.hometabs button .meta{font-size:12px;margin-left:2px}
-.hometabs button[aria-pressed=true]{font-weight:500;box-shadow:0 9px 0 -7px var(--text-primary)}
+/* the views of a page, the same on every page: words in a row, the open one on a grey tile */
+.tabrow{display:flex;flex-wrap:nowrap;gap:4px;width:fit-content;max-width:100%;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}
+.tabrow :is(button,a),.tabrow :is(button,a):hover{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:28px;padding:0 10px;border-radius:var(--r-ctl);color:var(--text-secondary);text-decoration:none;white-space:nowrap}
+.right .tabrow{margin:0}
+.tabrow :is(button,a) .meta{font-size:12px;font-variant-numeric:tabular-nums}
+.tabrow :is(button,a):hover{color:var(--text-primary);background:var(--pill)}
+.tabrow :is([aria-pressed=true],[aria-current=true]),.tabrow :is([aria-pressed=true],[aria-current=true]):hover{background:var(--pill-h);color:var(--text-primary)}
+@media (pointer:coarse){.tabrow :is(button,a){min-height:2.75rem}}
 .homeview .note{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0 4px}.homeview .note .more{margin-left:auto;color:var(--text-primary);text-decoration:none}
-.home table.rows{width:100%;border-collapse:collapse}
-.home .rows th{font-weight:400;font-size:12px;color:var(--text-secondary);text-align:left;padding:6px 12px 6px 0;border-bottom:1px solid var(--line);background:none;position:static;box-shadow:none}
-.home .rows td{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.home table.rows{width:calc(100% + 1rem);margin-inline:-.5rem;border-collapse:collapse}
+.home .rows th{font-weight:400;font-size:12px;color:var(--text-secondary);text-align:left;padding:6px .5rem;border-bottom:1px solid var(--line);background:none;position:static;box-shadow:none}
+.home .rows td{padding:8px .5rem;border-bottom:1px solid var(--line);vertical-align:middle}
 .home .rows .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .home .rows:not(.plat) td:first-child{max-width:0;width:100%}
 .home .nm{display:flex;align-items:center;gap:8px;min-width:0;color:var(--text-primary);text-decoration:none}
@@ -604,15 +658,15 @@ form.grow{flex:1 1 320px}
 .tlead{display:flex;flex-direction:column;gap:6px;padding:12px 14px;margin:8px 0;border-radius:8px;background:var(--surface-2)}
 .tlead h3{margin:0;font-size:16px;font-weight:500}.tlead h3 a{text-decoration:none;color:inherit}
 .plat .pickrow{cursor:default}.plat .pickrow:hover td{background:var(--row-h)}
-.plat .pickrow.on td{font-weight:500}.plat .pickrow.on td:first-child{box-shadow:inset 2px 0 0 var(--series-2);padding-left:8px}
+.plat .pickrow.on td{background:var(--pill)}
 .plat .rate{display:flex;align-items:center;gap:8px;min-width:14rem}.plat .rbar{flex:1;height:6px}
 .plat .rbar i{display:block;height:100%;border-radius:3px;background:var(--series-1)}.plat .rate .n{min-width:3.2em}
-@media (max-width:700px){.home .hide-s{display:none}.home .rows .chipst{white-space:normal}.plat .rate{min-width:8rem}.hometabs{overflow-x:auto;flex-wrap:nowrap}}
+@media (max-width:700px){.home .hide-s{display:none}.home .rows .chipst{white-space:normal}.plat .rate{min-width:8rem}}
 /* /item: a tile that leads somewhere (the chart, the reviews, its place in the list) */
-a.tile.link{display:block;color:inherit;text-decoration:none;transition:background .15s}
-a.tile.link:hover{background:var(--surface-3,var(--line))}a.tile.link:hover .l{color:var(--text-primary)}
+a.tile.link{display:block;color:inherit;text-decoration:none}a.tile.link .l{text-decoration:underline;text-decoration-color:var(--axis);text-underline-offset:3px}
+a.tile.link:hover .l{color:var(--text-primary);text-decoration-color:currentColor}
 /* /items?at=: the row a rank link came from */
-.dt tr.hit td{background:var(--surface-3,var(--line))}.dt tr.hit td:first-child{box-shadow:inset 3px 0 0 var(--series-1)}
+.dt tr.hit td{background:var(--line)}
 
 .homeview .platsel{min-height:28px;font-size:13px;max-width:12rem}
 
@@ -1009,6 +1063,6 @@ span.spologo:empty{background:var(--pill)}
 .sitenone{margin:24px 0}.itemsites{display:inline-flex;flex-wrap:wrap;gap:2px 12px}.itemsites a{color:inherit}
 @media (max-width:700px){.sitebox{flex:1 1 100%}.sitebox :is(input[type=search],button){min-height:44px}.siteglobe{height:44px}.sitefacts{grid-template-columns:minmax(0,1fr)}.siteparts .pill{min-height:44px}.sitetop{max-width:24ch}}
 .sitetop .ico{margin:0}.siteback a{color:var(--text-secondary);text-decoration:underline;text-underline-offset:2px}
-.sitehead{margin-bottom:20px}.sitehead .phead{justify-content:flex-start}.hometabs button:disabled{opacity:1}.sitesub{display:none}
+.sitehead{margin-bottom:20px}.sitehead .phead{justify-content:flex-start}.tabrow button:disabled{opacity:1}.sitesub{display:none}
 @media (max-width:700px){.sitesub{display:block}}
 @media (max-width:1360px){.homeview .sitetop{max-width:21ch}.siteshare .fewbar{width:36px}}

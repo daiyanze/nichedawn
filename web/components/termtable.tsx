@@ -2,7 +2,8 @@
  * The table of terms, shared by the Terms page and the home page: the term with its leading extension and tags,
  * the scan's call when asked for, status, early score, users trend, recent change, first entrant, entrants,
  * leader users and the leader's gain a day. It shows the page of rows it is given: sorting by a column and turning the page ask the
- * Worker for another (paged.ts).
+ * Worker for another (paged.ts). On a phone a term takes two lines and its head the same two (app.css, by data-c): what does not
+ * fit there is on the term's page.
  */
 import { Html, type Signal } from "../../lean";
 import { called, partsText, plain, tagLabel, type Status, type Term, type TermSort } from "../lib/model";
@@ -25,10 +26,10 @@ export const cls = (s: Status) => "s-" + s.toLowerCase().replace(/\s+/g, "-");
 export const TermLink = ({ t }: { t: Term }) => <a href={`/term?t=${encodeURIComponent(t.term)}`}>{t.term}</a>;
 export const StatusChip = ({ s }: { s: Status }) => <span class={`chipst ${cls(s)}`} title={LANE_RULE[s]}><i></i>{s}</span>;
 export const Meter = ({ v, wide = false }: { v: number; wide?: boolean }) => <span class={wide ? "meter wide dark" : "meter"}><i style={`width:${v}%`}></i></span>;
-export const DuCell = ({ t }: { t: Term }) => <td class={{ "n mono": true, up: (t.du ?? 0) > 0 }}>{t.du ? (t.du > 0 ? "+" : "") + fmt(t.du) : "–"}</td>;
+export const DuCell = ({ t }: { t: Term }) => <td data-c="du" class={{ "n mono": true, up: (t.du ?? 0) > 0 }}>{t.du ? (t.du > 0 ? "+" : "") + fmt(t.du) : "–"}</td>;
 export const Spark = ({ t }: { t: Term }) => <span class="sparkn"><Html html={sparkOf(t.trend ?? [])} /><span class="mono">{fmt(t.users)}</span></span>;
 /** The call, filled in only for a marked term so the eye finds those rows. */
-const CallCell = ({ t }: { t: Term }) => <td class="nw">{called(t) ? <span class={`call ${t.verdict === "GO" ? "c-go" : "c-watch"}`}>{VERDICT_LABEL[t.verdict]}</span> : <span class="meta">–</span>}</td>;
+const CallCell = ({ t }: { t: Term }) => <td data-c="verdict" class="nw">{called(t) ? <span class={`call ${t.verdict === "GO" ? "c-go" : "c-watch"}`}>{VERDICT_LABEL[t.verdict]}</span> : <span class="meta">–</span>}</td>;
 
 export interface TermTableOpts<T extends Term> {
   /** which page of how many rows this is, and what turns it */
@@ -55,26 +56,26 @@ export function termTable<T extends Term>(rows: T[], o: TermTableOpts<T>): HTMLE
   drawBar(bar, o.total, o.page, o.by.turn);
   return (
     <div class="card scroll">
-      <table class="terms">
+      <table class={{ terms: true, dated: !!o.extra }}>
         <thead><tr>
-          {cols.map(([k, n, numeric]) => <th class={{ sort: true, n: numeric }} aria-sort={key === k ? (dir > 0 ? "ascending" : "descending") : "none"} onClick={() => resort(k)}>{n}</th>)}
-          {o.extra ? <th class="n">{o.extra[0]}</th> : null}
+          {cols.map(([k, n, numeric]) => <th data-c={k} class={{ sort: true, n: numeric }} aria-sort={key === k ? (dir > 0 ? "ascending" : "descending") : "none"} onClick={() => resort(k)}>{n}</th>)}
+          {o.extra ? <th data-c="extra" class="n">{o.extra[0]}</th> : null}
         </tr></thead>
         <tbody>{rows.map((t) => (
           <tr class={{ marked: !!o.call && called(t) > 0 }} title={`${plain(t).now} ${plain(t).window}`}>
-            <td>
+            <td data-c="term">
               <div class="tname"><TermLink t={t} />{t.moved ? <span class="moved">{t.moved}</span> : ""}</div>
               <div class="meta small">{t.leader}</div>
               {t.tags.length ? <div class="meta small"><Facts>{t.tags.map(tagLabel)}</Facts></div> : ""}
             </td>
             {o.call ? <CallCell t={t} /> : null}
-            <td><StatusChip s={t.status} /></td>
-            <td class="n" title={partsText(t)}><Meter v={t.score} /><b class="mono">{t.score}</b></td>
-            <td class="n nw"><Spark t={t} /></td>
+            <td data-c="status"><StatusChip s={t.status} /></td>
+            <td data-c="score" class="n" title={partsText(t)}><b class="mono">{t.score}</b></td>
+            <td data-c="users" class="n nw"><Spark t={t} /></td>
             <DuCell t={t} />
-            <td class="n mono">{t.entrants ? t.age + " d" : "–"}</td><td class="n mono">{t.entrants}</td>
-            <td class="n mono">{fmt(t.leaderUsers)}</td><td class="n mono up">{t.pace ? "+" + fmt(t.pace) : "–"}</td>
-            {o.extra ? <td class="n mono nw">{o.extra[1](t)}</td> : null}
+            <td data-c="age" class="n mono">{t.entrants ? t.age + " d" : "–"}</td><td data-c="entrants" class="n mono">{t.entrants}</td>
+            <td data-c="leaderUsers" class="n mono">{fmt(t.leaderUsers)}</td><td data-c="pace" class="n mono up">{t.pace ? "+" + fmt(t.pace) : "–"}</td>
+            {o.extra ? <td data-c="extra" class="n mono nw">{o.extra[1](t)}</td> : null}
           </tr>
         ))}</tbody>
       </table>

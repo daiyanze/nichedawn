@@ -4,10 +4,11 @@
  * before a big extension is sold, pulled or left behind, which is when a place in the store opens up. The Worker gives a page of them (src/lists.ts).
  */
 import { lateSays } from "../../src/reread";
+import { categoryName } from "../lib/names";
 import { reread } from "../lib/reread";
 import type { SignalsAnswer } from "../../src/lists";
 import type { Signal, SignalKind } from "../../src/signals";
-import { categoryWords, SIGNAL } from "../../src/signals";
+import { SIGNAL } from "../../src/signals";
 import { effect, setQuery, signal, untrack } from "../../lean";
 import { askRows, dataTable, type Col } from "../components/datatable";
 import { Help, Icon } from "../components/ui";
@@ -47,7 +48,7 @@ export default function signalsPage() {
     { key: "users", label: "users", type: "num", num: true, cell: (s) => <>{fmt(s.users)}</> },
   ];
   const day = (label: string): Col<Signal> => ({ key: "day", label, type: "date", cell: (s) => <span class="mono nw">{s.day ?? ""}</span> });
-  const cat: Col<Signal> = { key: "category", label: "category", type: "text", cell: (s) => <span class="meta">{categoryWords(s.category)}</span> };
+  const cat: Col<Signal> = { key: "category", label: "category", type: "text", cell: (s) => <span class="meta">{categoryName(s.category)}</span> };
   const num = (v: unknown) => Number(v ?? 0);
   const COLS: Record<SignalKind, Col<Signal>[]> = {
     drop: [...base,
@@ -93,7 +94,7 @@ export default function signalsPage() {
   show(
     <h1>Warning signs<Help>Extensions with {fmt(SIGNAL.minUsers)}+ users that show a sign of trouble. These often come before an extension is sold, pulled or left behind, which is when its users look for another one. Counts are what the store shows. <span>{lateSays(reread())}</span></Help></h1>,
     <section class="home">
-      <div class="seg hometabs" role="tablist" aria-label="Sign">{VIEWS.map((v) => <Tab v={v} />)}</div>
+      <div class="seg tabrow" role="tablist" aria-label="Sign">{VIEWS.map((v) => <Tab v={v} />)}</div>
       {() => {
         const v = view.value;
         const note = <p class="meta note">{WHY[v]}</p>, none = () => <p class="meta note">{NONE[v]}</p>;

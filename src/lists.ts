@@ -15,6 +15,7 @@ import type { Replay, ReplayRow } from "./replay";
 import { categoryWords, SIGNAL_KINDS, type Signal, type SignalKind, type Signals } from "./signals";
 import { STORE_LABEL, type Ports, type TermStore } from "./stores";
 import type { Weekly } from "./weekly";
+import { saidAlert } from "./why";
 
 /** One page of a list: `matched` rows pass the filters, of `total`. */
 export interface ListAnswer<R> extends Page<R> { total: number }
@@ -98,7 +99,7 @@ const ALERT: Cols<Alert> = { day: ["date", (a) => a.day], kind: ["cat", (a) => a
 export interface AlertsAnswer extends ListAnswer<Alert> { from: string; to: string }
 export async function alertsPage(alerts: Alert[], p: URLSearchParams): Promise<AlertsAnswer> {
   const days = alerts.map((a) => a.day).sort();
-  return { ...(await listPage(alerts, ALERT, p, "day")), from: days[0] ?? "", to: days[days.length - 1] ?? "" };
+  return { ...(await listPage(alerts.map(saidAlert), ALERT, p, "day")), from: days[0] ?? "", to: days[days.length - 1] ?? "" };
 }
 
 export const TOPICS = ["terms", "heating", "openings"] as const;
@@ -108,5 +109,5 @@ export type WeekAnswer = Omit<Weekly, Topic> & ListAnswer<Alert | Heat> & { topi
 export async function weekPage({ terms, heating, openings, ...rest }: Weekly, p: URLSearchParams): Promise<WeekAnswer> {
   const topic = TOPICS.find((t) => t === p.get("topic")) ?? TOPICS[0], counts = { terms: terms.length, heating: heating.length, openings: openings.length };
   if (topic === "heating") return { ...rest, topic, counts, ...(await listPage<Heat>(heating, { term: ["text", (h) => h.term], from: ["num", (h) => h.from], to: ["num", (h) => h.to], gain: ["num", (h) => h.gain], days: ["num", (h) => h.days] }, p, "gain")) };
-  return { ...rest, topic, counts, ...(await listPage(topic === "terms" ? terms : openings, ALERT, p, "day")) };
+  return { ...rest, topic, counts, ...(await listPage(topic === "terms" ? terms.map(saidAlert) : openings, ALERT, p, "day")) };
 }

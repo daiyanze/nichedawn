@@ -1,4 +1,5 @@
 /** /dev?id=: the extensions of one publisher, a page at a time (src/lists.ts). */
+import { publisherName } from "../lib/names";
 import type { DevAnswer } from "../../src/lists";
 import type { ItemHit } from "../../src/items";
 import { askRows, dataTable, type Col } from "../components/datatable";
@@ -21,9 +22,9 @@ export default async function devPage() {
     return show(<h1>Publisher</h1>, <p class="err">{(e as Error).message}</p>);
   }
   if (!d.total) return show(<h1>Publisher</h1>, <p class="meta">No extension of this publisher is known. <a href="/devs">All publishers</a></p>);
-  if (d.name) title(d.name);
+  title(publisherName(d.name, id));
   show(
-    <h1>{d.name || id} {d.bulk ? <Chip cls="s-suspected-spam" label="Bulk launches" /> : ""}</h1>,
+    <h1 title={id}>{publisherName(d.name, id)} {d.bulk ? <Chip cls="s-suspected-spam" label="Bulk launches" /> : ""}</h1>,
     <p class="sub">
       {fmt(d.n)} {plural(d.n, "extension")} in the store, {d.recent} launched in the last 30 days.
       {d.total < d.n ? ` The newest ${fmt(d.total)} are listed.` : ""} <a href="/devs">All publishers</a>

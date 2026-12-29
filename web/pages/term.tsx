@@ -34,7 +34,7 @@ function Trend({ term, idx, hist, scanDays }: { term: string; idx: TermIndex; hi
   return (
     <div id="ttrend">
       <div class="fbar">
-        <div class="seg" role="group" aria-label="Measure">
+        <div class="seg tabrow" role="group" aria-label="Measure">
           {MEASURES.map(([k, n]) => <button type="button" aria-pressed={() => String(m.value === k)} onClick={() => pick(k)}>{n}</button>)}
         </div>
       </div>

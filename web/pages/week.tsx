@@ -25,7 +25,7 @@ export default async function weekPage() {
     { key: "kind", label: kindLabel, type: "cat", choice: (v) => ALERT_CHIP[v as Alert["kind"]]?.[1] ?? v, cell: (a) => <AlertChip kind={a.kind} /> },
     { key: "term", label: "term", type: "text", cell: (a) => (a.term ? <TermLink t={a.term} /> : "") },
     ...(kindLabel === "verdict" ? [{ key: "score", label: "score", type: "num", num: true, cell: (a: Alert) => <>{a.score ?? ""}</> } as Col<Alert>] : []),
-    { key: "text", label: textLabel, type: "text", sort: false, cell: (a) => <>{a.text}</> },
+    { key: "text", label: textLabel, type: "text", sort: false, cell: (a) => <span class="said">{a.text}</span> },
   ];
   const heatCols: Col<Heat>[] = [
     { key: "term", label: "term", type: "text", cell: (h) => <TermLink t={h.term} /> },
@@ -39,8 +39,8 @@ export default async function weekPage() {
   let w!: WeekAnswer;
   const table = (v: View) => {
     const host = <div class="homeview"></div> as HTMLElement, load = askRows<never, WeekAnswer & { rows: never[] }>(`/api/week?topic=${v}`, (a) => { w = a ?? w; });
-    const ready = v === "heating" ? dataTable<Heat>(host, { cols: heatCols, order: "gain", dir: "desc", empty: "No term passes these filters.", load }).ready
-      : dataTable<Alert>(host, { cols: v === "terms" ? alertCols("verdict", "why") : alertCols("signal", "what happened"), order: "day", dir: "desc", empty: v === "terms" ? "No term passes these filters." : "No opening passes these filters.", load }).ready;
+    const ready = v === "heating" ? dataTable<Heat>(host, { cls: "wkheat", cols: heatCols, order: "gain", dir: "desc", empty: "No term passes these filters.", load }).ready
+      : dataTable<Alert>(host, { cls: "wkday", cols: v === "terms" ? alertCols("verdict", "why") : alertCols("signal", "what happened"), order: "day", dir: "desc", empty: v === "terms" ? "No term passes these filters." : "No opening passes these filters.", load }).ready;
     return { host, ready };
   };
   const NONE: Record<View, string> = { terms: "No new term to build now or watch this week.", heating: "No leader gained users this week.", openings: "No opening this week." };
@@ -71,7 +71,7 @@ export default async function weekPage() {
     <h1>This week</h1>,
     <p class="sub"><Facts>{[`${w.from} to ${w.to}, from ${w.days} ${plural(w.days, "scan")}`, `${fmt(w.new_extensions)} new extensions`, `${fmt(w.delisted)} left the store`]}</Facts></p>,
     <section class="home">
-      <div class="seg hometabs" role="tablist" aria-label="Topic">{VIEWS.map((v) => <Tab v={v} />)}</div>
+      <div class="seg tabrow" role="tablist" aria-label="Topic">{VIEWS.map((v) => <Tab v={v} />)}</div>
       {() => {
         const v = view.value;
         if (!w.counts[v]) return <p class="meta note">{NONE[v]}</p>;

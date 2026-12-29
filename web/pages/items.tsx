@@ -13,6 +13,7 @@ import type { ItemHit } from "../../src/items";
 import { onCleanup, setQuery, signal } from "../../lean";
 import { askRows, dataTable, type Col } from "../components/datatable";
 import { Help, Stars } from "../components/ui";
+import { categoryName } from "../lib/names";
 import { fmt, q, show, title } from "../lib/site";
 import { IAP, Iap, IAP_NOTE, type IapWord } from "../components/iap";
 import { HitTable, ItemName, Mono, ask } from "../components/extension";
@@ -29,15 +30,13 @@ type Row = NewRow & GoneRow & RisingRow;
 
 /** The whole list as a table: every column sorts, and most filter (words, a range, a choice). */
 const ALL_COLS: Col<AllRow>[] = [
-  { key: "name", label: "extension", type: "text", cell: (x) => <ItemName x={x} /> },
+  { key: "name", label: "extension", type: "text", cell: (x) => <><ItemName x={x} />{x.gone && <div class="meta small">{`Missing since ${x.gone}`}</div>}</> },
   { key: "users", label: "users", type: "num", num: true, cell: (x) => (x.users === null ? "" : x.users.toLocaleString("en-US")) },
   { key: "rating", label: "rating", type: "num", num: true, cell: (x) => (x.rating && x.ratings ? <Stars v={x.rating} /> : "") },
   { key: "ratings", label: "ratings", type: "num", num: true, cell: (x) => (x.ratings ? fmt(x.ratings) : "") },
-  { key: "category", label: "category", type: "cat", cell: (x) => <span translate="no">{x.category ?? ""}</span> },
+  { key: "category", label: "category", type: "cat", choice: categoryName, cell: (x) => categoryName(x.category) },
   { key: "created", label: "launched", type: "date", cell: (x) => <Mono v={x.created} /> },
   { key: "updated", label: "updated", type: "date", cell: (x) => <Mono v={x.updated} /> },
-  { key: "read", label: "read on", cell: (x) => <Mono v={x.read} /> },
-  { key: "gone", label: "missing since", type: "date", cell: (x) => <Mono v={x.gone} /> },
   // an answer kept from before this column has none
   { key: "iap", label: "in-app purchases", type: "cat", choice: (v) => IAP[v as IapWord] ?? v, cell: (x) => <Iap v={x.iap} /> },
 ];
@@ -128,7 +127,7 @@ export default async function itemsPage() {
     <h1>
       Extensions
       {lists && search && <Help>
-        <b>All</b>: every extension the scan has read, the biggest first; the box finds one by the words of its name, its id or its store address. <span>{planSays(reread())}</span> <b>read on</b> says when a number was read.
+        <b>All</b>: every extension the scan has read, the biggest first; the box finds one by the words of its name, its id or its store address. <span>{planSays(reread())}</span>{" "}<span>An extension's own page says when its numbers were read.</span>
         {" "}<b>New listings</b>: extensions that joined the store's public list; some were made earlier and only now listed, so the launch date is shown. The 90-day window goes by launch date and leaves out ones that have left.
         {" "}<b>Left the store</b>: extensions missing from the list; only ones the scan had read have a name to show.
         {" "}<b>Rising</b>: the latest user count against the one before it, for extensions read in the last {BOARD.risingDays} days; compare the gain a day, not the gain. Fastest growth counts extensions that had {BOARD.rateFloor}+ users.
@@ -187,21 +186,20 @@ async function board(kind: BoardKind, days: number, sort: string, out: HTMLEleme
   const C: Record<string, Col<Row>> = {
     name: { key: "name", label: "extension", type: "text", cell: (x) => <ItemName x={x} /> },
     users: { key: "users", label: "users", type: "num", num: true, cell: (x) => users(x.users) },
-    category: { key: "category", label: "category", type: "cat", cell: (x) => <span translate="no">{x.category ?? ""}</span> },
+    category: { key: "category", label: "category", type: "cat", choice: categoryName, cell: (x) => categoryName(x.category) },
     created: { key: "created", label: "launched", type: "date", cell: (x) => <Mono v={x.created} /> },
     // the less asked-for dates sort but have no filter, so the table keeps room for the names
     updated: { key: "updated", label: "updated", cell: (x) => <Mono v={x.updated} /> },
-    read: { key: "read", label: "read on", cell: (x) => <Mono v={x.read} /> },
   };
   const cols: Col<Row>[] = kind === "new"
-    ? [C.name, C.users, C.category, C.created, { key: "day", label: "listed", type: "date", cell: (x) => <Mono v={x.day} /> }, C.read]
+    ? [C.name, C.users, C.category, C.created, { key: "day", label: "listed", type: "date", cell: (x) => <Mono v={x.day} /> }]
     : kind === "gone"
-      ? [C.name, C.users, C.category, C.created, C.updated, C.read, { key: "day", label: "missing since", type: "date", cell: (x) => <Mono v={x.day} /> }]
+      ? [C.name, C.users, C.category, C.created, C.updated, { key: "day", label: "missing since", type: "date", cell: (x) => <Mono v={x.day} /> }]
       : [C.name, C.users,
         { key: "gain", label: "gained", type: "num", num: true, cell: (x) => `+${users(x.gain)}` },
         { key: "growth", label: "growth", type: "num", num: true, cell: (x) => (x.growth === null ? "" : `+${fmt(Math.round(x.growth))}%`) },
         { key: "pace", label: "a day", type: "num", num: true, cell: (x) => `+${fmt(x.pace)}` },
-        { key: "day", label: "between", type: "date", cell: (x) => <Mono v={`${x.before_day} → ${x.day}`} /> }, C.created];
+        { key: "day", label: "between", type: "date", cell: (x) => <Mono v={`${x.before_day} – ${x.day}`} /> }, C.created];
   const base = `/api/board?kind=${kind}&${kind === "rising" ? `sort=${sort}` : `days=${days}`}`;
   let first: Board<Row> | null = null;
   const sponsor = sponsorRow();

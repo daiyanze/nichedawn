@@ -39,8 +39,8 @@ export default async function weekPage() {
   let w!: WeekAnswer;
   const table = (v: View) => {
     const host = <div class="homeview"></div> as HTMLElement, load = askRows<never, WeekAnswer & { rows: never[] }>(`/api/week?topic=${v}`, (a) => { w = a ?? w; });
-    const ready = v === "heating" ? dataTable<Heat>(host, { cols: heatCols, order: "gain", dir: "desc", empty: "No term passes these filters.", load }).ready
-      : dataTable<Alert>(host, { cols: v === "terms" ? alertCols("verdict", "why") : alertCols("signal", "what happened"), order: "day", dir: "desc", empty: v === "terms" ? "No term passes these filters." : "No opening passes these filters.", load }).ready;
+    const ready = v === "heating" ? dataTable<Heat>(host, { cls: "wkheat", cols: heatCols, order: "gain", dir: "desc", empty: "No term passes these filters.", load }).ready
+      : dataTable<Alert>(host, { cls: "wkday", cols: v === "terms" ? alertCols("verdict", "why") : alertCols("signal", "what happened"), order: "day", dir: "desc", empty: v === "terms" ? "No term passes these filters." : "No opening passes these filters.", load }).ready;
     return { host, ready };
   };
   const NONE: Record<View, string> = { terms: "No new term to build now or watch this week.", heating: "No leader gained users this week.", openings: "No opening this week." };

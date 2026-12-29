@@ -20,3 +20,7 @@ test("both have Chinese wording", () => {
   expect(zh("Well being")).toBe("健康");
   expect(zh("Publisher 24783e1a")).toBe("发布者 24783e1a");
 });
+
+test("an extension that left says since when under its name", () => {
+  expect(zh("Missing since 2026-12-18")).toBe("2026-12-18 起消失");
+});

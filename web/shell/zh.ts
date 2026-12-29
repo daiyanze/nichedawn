@@ -1963,6 +1963,7 @@ const RULES: Rule[] = [
       .replace(/^most of the others have almost no users$/, "其余大多几乎没有用户").replace(/^it needs a device to test$/, "要有设备才能测试"));
     return `${who}，${m[1] ? "但" : "而且"}${but.join("，")}；${most}。`;
   }],
+  [/^Missing since (\S+)$/, (m) => `${m[1]} 起消失`],
   [/^off-limits category: (.+)$/, (m) => `受限类别：${m[1]}`],
   [/^taken: (\d+) relevant extension\(s\) with (\d+)\+ users$/, (m) => `已被占：${m[1]} 个相关插件超过 ${m[2]} 用户`],
   [/^no new relevant entrants: no sign of a wave$/, () => "没有相关的新插件：看不出起势"],

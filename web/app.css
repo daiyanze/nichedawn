@@ -272,7 +272,7 @@ td a.mono{white-space:nowrap}.terms td:first-child{min-width:11rem}
 .terms .sparkn{display:grid;grid-template-columns:48px 1fr}.terms .sparkn svg{width:48px}
 }
 /* a name with its icon: a long one breaks beside the icon, not under it */
-.iname{display:flex;align-items:center;min-width:17rem}.iname .t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.iname .ico{margin-block:0}
+.iname{display:flex;align-items:center;min-width:16rem}.iname .t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.iname .ico{margin-block:0}
 @media (max-width:640px){.iname{min-width:13rem}}
 h1 .ico{border-radius:8px;margin:-4px 10px 0 0}
 details{margin-top:.5rem}summary{cursor:pointer;color:var(--text-secondary)}
@@ -291,6 +291,20 @@ details{margin-top:.5rem}summary{cursor:pointer;color:var(--text-secondary)}
 th.sort:focus-visible{outline-offset:-2px}
 .dt tbody.busy{opacity:.5;transition:opacity .15s .15s}
 .dt-none{padding:1rem .5rem}
+/* This week on a phone: a row takes two lines, and so do its heads and filters. Term, verdict and day with the why (and the score) under them; a leader's gain with its counts under it */
+@media (max-width:640px){
+:is(.wkday,.wkheat) :is(table,thead,tbody){display:block}:is(.wkday,.wkheat) thead{position:static}
+:is(.wkday,.wkheat) tr{display:grid;grid-template-columns:minmax(0,1fr) 7rem 7rem;padding-block:6px;border-bottom:1px solid var(--grid)}
+:is(.wkday,.wkheat) :is(tbody tr:last-child,thead tr:first-child){border-bottom:0}:is(.wkday,.wkheat) thead tr{padding-block:4px 0}
+:is(.wkday,.wkheat) :is(th,td){display:block;z-index:auto;min-width:0!important;border:0;box-shadow:none;padding:3px .5rem;white-space:normal;align-self:start}
+:is(.wkday,.wkheat) [data-k=term]{grid-area:1/1}
+.wkday [data-k=kind]{grid-area:1/2}.wkday [data-k=day]{grid-area:1/3;text-align:right}.wkday [data-k=text]{grid-area:2/1/auto/3}.wkday [data-k=score]{grid-area:2/3}
+.wkheat [data-k=to]{grid-area:1/2}.wkheat [data-k=gain]{grid-area:1/3}.wkheat [data-k=days]{grid-area:2/3}.wkheat [data-k=from]{grid-area:2/2}
+/* the openings have no score, and longer names for their signs */
+.wkday tr:not(:has([data-k=score])){grid-template-columns:minmax(0,1fr) 9.5rem 7rem}.wkday tr:not(:has([data-k=score])) [data-k=text]{grid-column-end:4}
+.said{min-width:0}:is(.wkday,.wkheat) .dtf :is(input,.selwrap,.selbtn,.dp){min-width:0;max-width:100%}.wkday .dtf :is(.selwrap,.selbtn){width:100%;min-width:0!important}
+:is(.wkday,.wkheat) .dtf .rng .num{flex:1;min-width:0}:is(.wkday,.wkheat) .dtf .rng .num input[inputmode=numeric]:not([maxlength]){width:100%;padding:0 6px}:is(.wkday,.wkheat) .dtf .spin{display:none}
+}
 /* ---- paging: the bar under a table ---- */
 .pager{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;padding-top:.7rem}
 .pager[hidden]{display:none}.pager button:disabled{opacity:.4;cursor:default;border-color:var(--grid)}

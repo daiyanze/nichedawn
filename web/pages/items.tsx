@@ -30,14 +30,13 @@ type Row = NewRow & GoneRow & RisingRow;
 
 /** The whole list as a table: every column sorts, and most filter (words, a range, a choice). */
 const ALL_COLS: Col<AllRow>[] = [
-  { key: "name", label: "extension", type: "text", cell: (x) => <ItemName x={x} /> },
+  { key: "name", label: "extension", type: "text", cell: (x) => <><ItemName x={x} />{x.gone && <div class="meta small">{`Missing since ${x.gone}`}</div>}</> },
   { key: "users", label: "users", type: "num", num: true, cell: (x) => (x.users === null ? "" : x.users.toLocaleString("en-US")) },
   { key: "rating", label: "rating", type: "num", num: true, cell: (x) => (x.rating && x.ratings ? <Stars v={x.rating} /> : "") },
   { key: "ratings", label: "ratings", type: "num", num: true, cell: (x) => (x.ratings ? fmt(x.ratings) : "") },
   { key: "category", label: "category", type: "cat", choice: categoryName, cell: (x) => categoryName(x.category) },
   { key: "created", label: "launched", type: "date", cell: (x) => <Mono v={x.created} /> },
   { key: "updated", label: "updated", type: "date", cell: (x) => <Mono v={x.updated} /> },
-  { key: "gone", label: "missing since", type: "date", cell: (x) => <Mono v={x.gone} /> },
   // an answer kept from before this column has none
   { key: "iap", label: "in-app purchases", type: "cat", choice: (v) => IAP[v as IapWord] ?? v, cell: (x) => <Iap v={x.iap} /> },
 ];

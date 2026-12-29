@@ -170,7 +170,7 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
     const label = col.label || col.key;
     const kinds: Record<string, typeof TextFilter> = { text: TextFilter, num: RangeFilter, cat: ChoiceFilter, date: DateFilter };
     const Kind = col.type ? kinds[col.type] : undefined;
-    return <th class={{ n: col.num }}>{Kind ? <Kind col={col} label={label} /> : null}</th>;
+    return <th data-k={col.key} class={{ n: col.num }}>{Kind ? <Kind col={col} label={label} /> : null}</th>;
   };
 
   const clearAll = () => {
@@ -183,7 +183,7 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
 
   let bar!: HTMLDivElement;
   host.replaceChildren(
-    <div class="card scroll dt">
+    <div class={`card scroll dt ${o.cls ?? ""}`}>
       <table>
         <thead>
           <tr>{o.cols.map((c) => <Head col={c} />)}</tr>
@@ -192,7 +192,7 @@ export function dataTable<R>(host: HTMLElement, o: TableOpts<R>) {
         <tbody class={() => ({ busy: busy.value })}>
           {() => { const top = o.top?.value; return top ? <tr class="dttop" data-skip><td colspan={o.cols.length}>{top as Node}</td></tr> : null; }}
           {() => page.value?.rows.map((r) => (
-            <tr class={{ hit: !!o.mark?.(r) }}>{o.cols.map((c) => <td class={{ n: c.num }}><Cell v={c.cell(r)} /></td>)}</tr>
+            <tr class={{ hit: !!o.mark?.(r) }}>{o.cols.map((c) => <td data-k={c.key} class={{ n: c.num }}><Cell v={c.cell(r)} /></td>)}</tr>
           ))}
         </tbody>
       </table>

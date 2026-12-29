@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { gapText } from "../src/alerts";
+import type { Gap } from "../src/types";
 import { saidAlert, whyText } from "../src/why";
 import { zh } from "../web/shell/zh";
 
@@ -29,4 +31,11 @@ test("reasons of another shape stay as they are: a Skip, the first rules, a part
 test("only a call's text is rewritten, not an opening's", () => {
   expect(saidAlert({ day: "2026-12-28", kind: "WATCH", term: "a", text: CASES[1][0] }).text).toBe(CASES[1][1]);
   expect(saidAlert({ day: "2026-12-28", kind: "stale", term: "a", text: "X left the store" }).text).toBe("X left the store");
+});
+
+test("what happened to an opening's extension has Chinese, its name kept", () => {
+  const said = (g: Partial<Gap>) => zh(gapText({ term: "a", id: "x", name: "Tab (Pro) Saver", users: 12000, ...g } as Gap));
+  expect(said({ kind: "delisted" })).toBe("Tab (Pro) Saver（12,000 用户）已下架");
+  expect(said({ kind: "stale", days: 535 })).toBe("Tab (Pro) Saver（12,000 用户）已 535 天没有更新");
+  expect(said({ kind: "low_rating", rating: 3.2, ratings: 125 })).toBe("Tab (Pro) Saver（12,000 用户）评分 3.2，共 125 个评分");
 });

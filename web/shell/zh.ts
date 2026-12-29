@@ -1955,6 +1955,9 @@ const RULES: Rule[] = [
   [/^(\d+) of (\d+) done$/, (m) => `已完成 ${m[1]} / ${m[2]}`],
   [/^Read on (\d{4}-\d\d-\d\d)$/, (m) => `${m[1]} 核对`],
   [/^That is (\d\d:\d\d) where you are$/, (m) => `换算成你当地的时间是 ${m[1]}`],
+  // what happened to an opening's extension (gapText in src/alerts.ts); its name stays as it is
+  [/^(.+) \(([\d,]+) users\) (?:left the store|has had no update for ([\d,]+) days?|is rated ([\d.]+) from ([\d,]+) ratings?)$/, (m) =>
+    `${m[1]}（${m[2]} 用户）${m[3] ? `已 ${m[3]} 天没有更新` : m[4] ? `评分 ${m[4]}，共 ${m[5]} 个评分` : "已下架"}`],
   // the same for Build now and Watch as one sentence (src/why.ts)
   [/^(?:Only one publisher has a growing extension|([\d,]+) publishers have growing extensions)(?:, (?:and |but )?(.+); |: )the biggest new one has ([\d,]+) users \(\+([\d,]+) a day\)(?:, and the first came out (today|([\d,]+) days? ago))?\.$/, (m) => {
     const who = m[1] ? `${m[1]} 个发布者的插件在涨` : "只有一个发布者的插件在涨", most = `用户最多的新插件有 ${m[3]} 用户（每天 +${m[4]}）`;

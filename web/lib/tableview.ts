@@ -45,6 +45,8 @@ export interface Page<R> {
 }
 
 export interface TableOpts<R> {
+  /** a class for the table's card: how its cells, named by data-k, are laid out on a phone (app.css) */
+  cls?: string;
   cols: Col<R>[];
   /** the order when the address gives none */
   order: string;

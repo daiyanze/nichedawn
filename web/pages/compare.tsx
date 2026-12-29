@@ -1,5 +1,6 @@
 /** /compare?ids=a,b: two to five extensions side by side (src/compare.ts). With one, or none, it is the place to pick the others. */
 import { compareIds, COMPARE_MAX, type Compared, type Comparison } from "../../src/compare";
+import { categoryName } from "../lib/names";
 import type { Change, ItemHit } from "../../src/items";
 import { Html, onCleanup, rewrite, signal, type Child } from "../../lean";
 import { ask, HitTable, t } from "../components/extension";
@@ -45,7 +46,7 @@ function groups(xs: Compared[], W: number): [string, Row[]][] {
       { label: "In-app purchases", cell: (x) => <Iap v={iapWord(x.iap)} /> },
       { label: "Launched", cell: (x) => <Day v={x.item.created} /> },
       { label: "Last updated", cell: (x) => <Day v={x.item.updated} /> },
-      { label: "Category", cell: (x) => <span translate="no">{x.item.category ?? ""}</span> },
+      { label: "Category", cell: (x) => categoryName(x.item.category) },
       { label: "Publisher", cell: (x) => (x.item.publisher ? <a href={`/dev?id=${q(x.item.publisher)}`} translate="no">{x.details?.pubName ?? x.item.publisher}</a> : null) },
       { label: "Version", cell: (x) => kept(x, (d) => <span class="mono" translate="no">{d.version ?? ""}</span>) },
       { label: "Languages", cell: (x) => kept(x, (d) => (d.langs ? fmt(d.langs) : "")) },

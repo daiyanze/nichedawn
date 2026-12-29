@@ -112,7 +112,7 @@ export default function sitesPage(ctx: PageCtx) {
     const open = (v: SiteView) => { if ((v === "few") === few.peek()) return; setQuery({ view: v === "few" ? "few" : null, page: null }); count.value = ""; few.value = v === "few"; };
     return (
       <section class="home">
-        <div class="seg hometabs" role="tablist" aria-label="Websites">{VIEWS.map(([v, name]) => (
+        <div class="seg tabrow" role="tablist" aria-label="Websites">{VIEWS.map(([v, name]) => (
           <button type="button" role="tab" aria-pressed={() => String(few.value === (v === "few"))} aria-selected={() => String(few.value === (v === "few"))} disabled={() => v === "few" && shut()} onClick={() => open(v)}>
             {name}{() => v === "few" && cover.value && !cover.value.ready && <span class="meta"> {`opens at ${cover.value.at}% read`}</span>}
           </button>

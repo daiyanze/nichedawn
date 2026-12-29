@@ -69,7 +69,7 @@ export function termTable<T extends Term>(rows: T[], o: TermTableOpts<T>): HTMLE
             </td>
             {o.call ? <CallCell t={t} /> : null}
             <td><StatusChip s={t.status} /></td>
-            <td class="n" title={partsText(t)}><Meter v={t.score} /><b class="mono">{t.score}</b></td>
+            <td class="n" title={partsText(t)}><b class="mono">{t.score}</b></td>
             <td class="n nw"><Spark t={t} /></td>
             <DuCell t={t} />
             <td class="n mono">{t.entrants ? t.age + " d" : "–"}</td><td class="n mono">{t.entrants}</td>

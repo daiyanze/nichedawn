@@ -3,6 +3,7 @@ import { On } from "../components/on";
 import { stopped } from "../lib/stopped";
 import type { Checkpoint, Payoff, RuleRecord, TrackRecord } from "../../src/record";
 import { Chip, Help, plural, VERDICT_LABEL } from "../components/ui";
+import { Tiles } from "../components/scanlog";
 import { fmt, load, q, show, title } from "../lib/site";
 import { band, pct } from "../components/payoff";
 import { PAYOFF, RECORD } from "../lib/files";
@@ -66,7 +67,7 @@ export default async function recordPage() {
   ];
   show(
     head,
-    <div class="tiles">{tiles.map(([v, l]) => <div class="tile"><div class="v">{v}</div><div class="l">{l}</div></div>)}</div>,
+    <Tiles items={tiles} />,
     see,
     r.rules.length > 1 && (
       <>

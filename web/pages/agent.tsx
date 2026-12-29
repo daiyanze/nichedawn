@@ -53,7 +53,7 @@ export default function agentPage() {
     </div>,
     <h2>Add it by hand</h2>,
     <div class="card">
-      <div class="seg" role="group" aria-label="App">
+      <div class="seg tabrow" role="group" aria-label="App">
         {list.map((c) => (
           <button type="button" aria-pressed={() => String(c.id === pick.value)} onClick={() => { pick.value = c.id; kept.set("agentapp", c.id); }}>{c.name}</button>
         ))}

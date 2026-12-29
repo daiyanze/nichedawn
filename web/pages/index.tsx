@@ -188,7 +188,7 @@ export default async function homePage() {
       <h1>Today in the store<Help><p>Everything here is read off public Chrome Web Store pages. A platform is the site or app an extension is built for, found by its name: an extension called “Notifier for WhatsApp” counts for WhatsApp.</p><p><b>Taking off</b>: launched in the last 90 days and already at 1,000+ users. <b>Left open</b>: 10,000 to 1,000,000 users, and no update for a year or a rating under 3.5, or gone from the store today. User counts are rounded by the store.</p></Help></h1>
     </div>,
     <section class="home">
-      <div class="seg hometabs" role="tablist" aria-label="View">{VIEWS.map((v) => <Tab v={v} />)}</div>
+      <div class="seg tabrow" role="tablist" aria-label="View">{VIEWS.map((v) => <Tab v={v} />)}</div>
       {() => {
         // the lists are called here, not drawn as components: a component runs once, so what it reads (the platform)
         // would not redraw it; called inside this function, the platform is read here and a change redraws the list

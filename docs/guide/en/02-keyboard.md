@@ -80,9 +80,10 @@ On any page with a table, <kbd>J</kbd> and <kbd>K</kbd> move down and up one row
 
 ## The sidebar
 
-- **EN / 中文** switches the language. Terms, extension names and store categories stay as the store writes them.
+- **EN / 中文** switches the language. Terms and extension names stay as the store writes them.
 - The moon or sun button switches between light and dark. Until you pick one, the site follows your system.
 - The button next to Search folds the sidebar down to icons. Drag its right edge to make it wider or narrower.
+- A click on a group's name, such as **Evidence**, folds the group. The open page stays in sight.
 - The download icon beside Search is **Install app** (when your browser offers it): it puts Nichedawn in its own window, like a desktop app.
 
 Every filter, view and selection lives in the address bar, so a copied link opens the same screen for someone else.

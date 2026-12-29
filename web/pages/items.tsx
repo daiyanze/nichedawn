@@ -37,7 +37,6 @@ const ALL_COLS: Col<AllRow>[] = [
   { key: "category", label: "category", type: "cat", choice: categoryName, cell: (x) => categoryName(x.category) },
   { key: "created", label: "launched", type: "date", cell: (x) => <Mono v={x.created} /> },
   { key: "updated", label: "updated", type: "date", cell: (x) => <Mono v={x.updated} /> },
-  { key: "read", label: "read on", cell: (x) => <Mono v={x.read} /> },
   { key: "gone", label: "missing since", type: "date", cell: (x) => <Mono v={x.gone} /> },
   // an answer kept from before this column has none
   { key: "iap", label: "in-app purchases", type: "cat", choice: (v) => IAP[v as IapWord] ?? v, cell: (x) => <Iap v={x.iap} /> },
@@ -129,7 +128,7 @@ export default async function itemsPage() {
     <h1>
       Extensions
       {lists && search && <Help>
-        <b>All</b>: every extension the scan has read, the biggest first; the box finds one by the words of its name, its id or its store address. <span>{planSays(reread())}</span> <b>read on</b> says when a number was read.
+        <b>All</b>: every extension the scan has read, the biggest first; the box finds one by the words of its name, its id or its store address. <span>{planSays(reread())}</span>{" "}<span>An extension's own page says when its numbers were read.</span>
         {" "}<b>New listings</b>: extensions that joined the store's public list; some were made earlier and only now listed, so the launch date is shown. The 90-day window goes by launch date and leaves out ones that have left.
         {" "}<b>Left the store</b>: extensions missing from the list; only ones the scan had read have a name to show.
         {" "}<b>Rising</b>: the latest user count against the one before it, for extensions read in the last {BOARD.risingDays} days; compare the gain a day, not the gain. Fastest growth counts extensions that had {BOARD.rateFloor}+ users.
@@ -192,12 +191,11 @@ async function board(kind: BoardKind, days: number, sort: string, out: HTMLEleme
     created: { key: "created", label: "launched", type: "date", cell: (x) => <Mono v={x.created} /> },
     // the less asked-for dates sort but have no filter, so the table keeps room for the names
     updated: { key: "updated", label: "updated", cell: (x) => <Mono v={x.updated} /> },
-    read: { key: "read", label: "read on", cell: (x) => <Mono v={x.read} /> },
   };
   const cols: Col<Row>[] = kind === "new"
-    ? [C.name, C.users, C.category, C.created, { key: "day", label: "listed", type: "date", cell: (x) => <Mono v={x.day} /> }, C.read]
+    ? [C.name, C.users, C.category, C.created, { key: "day", label: "listed", type: "date", cell: (x) => <Mono v={x.day} /> }]
     : kind === "gone"
-      ? [C.name, C.users, C.category, C.created, C.updated, C.read, { key: "day", label: "missing since", type: "date", cell: (x) => <Mono v={x.day} /> }]
+      ? [C.name, C.users, C.category, C.created, C.updated, { key: "day", label: "missing since", type: "date", cell: (x) => <Mono v={x.day} /> }]
       : [C.name, C.users,
         { key: "gain", label: "gained", type: "num", num: true, cell: (x) => `+${users(x.gain)}` },
         { key: "growth", label: "growth", type: "num", num: true, cell: (x) => (x.growth === null ? "" : `+${fmt(Math.round(x.growth))}%`) },

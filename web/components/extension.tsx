@@ -19,13 +19,13 @@ export const ItemName = ({ x }: { x: { id: string; name: string } }) => <span cl
 export const HitTable = ({ hits }: { hits: ItemHit[] }) => (
   <div class="card scroll">
     <table>
-      <thead><tr><th>extension</th><th class="n">users</th><th class="n">rating (count)</th><th>category</th><th>launched</th><th>updated</th><th>read on</th></tr></thead>
+      <thead><tr><th>extension</th><th class="n">users</th><th class="n">rating (count)</th><th>category</th><th>launched</th><th>updated</th></tr></thead>
       <tbody>
         {hits.map((x) => (
           <tr>
             <td><ItemName x={x} /></td>
             <td class="n">{x.users === null ? "" : fmt(x.users)}</td><td class="n">{x.rating && x.ratings ? <><Stars v={x.rating} /> <span class="meta">({fmt(x.ratings)})</span></> : ""}</td>
-            <td>{categoryName(x.category)}</td><td class="mono nw">{x.created ?? ""}</td><td class="mono nw">{x.updated ?? ""}</td><td class="mono nw">{x.read ?? ""}</td>
+            <td>{categoryName(x.category)}</td><td class="mono nw">{x.created ?? ""}</td><td class="mono nw">{x.updated ?? ""}</td>
           </tr>
         ))}
       </tbody>

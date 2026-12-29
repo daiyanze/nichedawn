@@ -1,6 +1,7 @@
 /** /day/<day>: one day of the scan. An address that is not a date is no page (notFound). */
 import { Html, notFound, type PageCtx, type ReadsCtx } from "../../../lean";
 import type { DayData } from "../../../src/types";
+import { whyText } from "../../../src/why";
 import { app, bindTips, esc, fmt, go, load, q, show, title } from "../../lib/site";
 import { Facts, Help, VerdictChip } from "../../components/ui";
 import { pager } from "../../components/pager";
@@ -84,7 +85,7 @@ function TermCard({ v, rows }: { v: DayData["verdicts"][number]; rows: DayData["
         <VerdictChip v={v.verdict} /><a href={`/term?t=${q(v.term)}`}>{v.term}</a>
         <span class="meta"><Facts>{[`score ${v.score}`, <a href={storeLink(v.term)}>store search</a>, <a href={`/terms?scope=all&view=compare&t=${q(v.term)}`}>compare</a>]}</Facts></span>
       </h3>
-      <p class="why">{v.reasons}</p>
+      <p class="why">{whyText(v.reasons)}</p>
       {rows.length ? <Html html={wave(rows)} /> : <p class="meta">No entrants.</p>}
       <Details summary="Entrants table" head={["extension", "users", "days"]} rows={rows.map((r) => [r.name, fmt(r.users), r.age])} numeric={[1, 2]} />
     </div>
@@ -141,7 +142,7 @@ export default async function dayPage({ params: { day } }: PageCtx) {
     </div>,
   );
   pager(body, bar).set(d.verdicts.map((v) => (
-    <tr><td><VerdictChip v={v.verdict} /></td><td class="n">{v.score}</td><td><a class="t" href={`/term?t=${q(v.term)}`}>{v.term}</a></td><td>{v.reasons}</td><td>{v.leader}</td></tr>
+    <tr><td><VerdictChip v={v.verdict} /></td><td class="n">{v.score}</td><td><a class="t" href={`/term?t=${q(v.term)}`}>{v.term}</a></td><td>{whyText(v.reasons)}</td><td>{v.leader}</td></tr>
   )));
   if (ds.includes(day)) dayPicker(picker, { days: ds, info: days, value: day, steps: true, align: "end", label: "Scan", onPick: (x) => go(`/day/${x}`) });
   bindTips(app);

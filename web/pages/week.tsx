@@ -25,7 +25,7 @@ export default async function weekPage() {
     { key: "kind", label: kindLabel, type: "cat", choice: (v) => ALERT_CHIP[v as Alert["kind"]]?.[1] ?? v, cell: (a) => <AlertChip kind={a.kind} /> },
     { key: "term", label: "term", type: "text", cell: (a) => (a.term ? <TermLink t={a.term} /> : "") },
     ...(kindLabel === "verdict" ? [{ key: "score", label: "score", type: "num", num: true, cell: (a: Alert) => <>{a.score ?? ""}</> } as Col<Alert>] : []),
-    { key: "text", label: textLabel, type: "text", sort: false, cell: (a) => <>{a.text}</> },
+    { key: "text", label: textLabel, type: "text", sort: false, cell: (a) => <span class="said">{a.text}</span> },
   ];
   const heatCols: Col<Heat>[] = [
     { key: "term", label: "term", type: "text", cell: (h) => <TermLink t={h.term} /> },

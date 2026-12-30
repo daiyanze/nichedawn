@@ -206,13 +206,22 @@ describe("weekly", () => {
   const { weekly } = require("../src/weekly") as typeof import("../src/weekly");
   const v = (term: string, verdict: Verdict["verdict"], score: number): Verdict => ({ verdict, score, term, reasons: "why", wave_days: 1, newest_days: 0, entrants: 1, leader: "", leader_pace: 0, best_follower_pace: 0, max_users_relevant: 0, n_10k_plus: 0, status: "New", early: 50, s_early: 30, s_growth: 0, s_followers: 20, tags: "", growing: 0, rule: 2 });
   const day = (d: string, verdicts: Verdict[], n: number): DayData => ({ day: d, meta: { ...base, new: n, gone: 2, checked: 0, go: 0, watch: 0, skip: 0, top: "" }, cats: [], verdicts, entrants: {}, gaps: [] });
+  const now = (term: string, verdict: string, score: number, seen = "2026-12-19") => ({ term, verdict, score, reasons: `${term} now`, seen });
   test("the last seven days, one line per term, leaders that grew", () => {
     const days = [day("2026-12-10", [v("old", "GO", 90)], 500), day("2026-12-18", [v("a", "WATCH", 40)], 100), day("2026-12-19", [v("a", "GO", 70), v("b", "WATCH", 35)], 200)];
     const idx = { a: { "2026-12-18": [1, 40, 40, 0, "W", 40], "2026-12-19": [2, 300, 260, 0, "G", 70] }, big: { "2026-12-18": [1, 9, 20000, 1, "S", 0], "2026-12-19": [1, 9, 30000, 1, "S", 0] } } as unknown as import("../src/types").TermIndex;
-    const w = weekly(days, idx)!;
+    const w = weekly(days, idx, [now("a", "GO", 72), now("b", "WATCH", 35), now("old", "GO", 90)])!;
     expect(w).toMatchObject({ from: "2026-12-13", to: "2026-12-19", days: 2, new_extensions: 300, delisted: 4 });
-    expect(w.terms.map((a) => [a.term, a.kind])).toEqual([["a", "GO"], ["b", "WATCH"]]);
+    expect(w.terms.map((a) => [a.term, a.kind, a.day, a.read])).toEqual([["a", "GO", "2026-12-18", "2026-12-19"], ["b", "WATCH", "2026-12-19", "2026-12-19"]]);
     expect(w.heating).toEqual([{ term: "a", from: 40, to: 260, gain: 220, days: 2 }]);
-    expect(weekly([], {})).toBeNull();
+    expect(weekly([], {}, [])).toBeNull();
+  });
+  test("a term's call, score and reasons are the latest scan's, and its day the first it was called", () => {
+    // a day's own file leaves most Skips out: "fell" is not in the last one
+    const days = [day("2026-12-17", [v("fell", "WATCH", 70), v("unread", "WATCH", 29)], 1), day("2026-12-18", [v("fell", "GO", 80)], 1), day("2026-12-19", [v("never", "SKIP", 0)], 1)];
+    expect(weekly(days, {}, [now("fell", "SKIP", 11), now("never", "SKIP", 60), now("unread", "WATCH", 9, "2026-12-17")])!.terms).toEqual([
+      { day: "2026-12-17", kind: "WATCH", term: "unread", score: 9, text: "unread now", read: "2026-12-17" },
+      { day: "2026-12-17", kind: "SKIP", term: "fell", score: 11, text: "fell now", read: "2026-12-19" },
+    ]);
   });
 });

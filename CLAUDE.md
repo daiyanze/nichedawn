@@ -29,6 +29,10 @@ Before writing or rewriting an article in English (a blog post, a launch post), 
 
 Before writing or rewriting an article in Chinese, read [docs/writing/chinese.md](docs/writing/chinese.md) and follow its steps. It is a separate process of Grant's, with its own skills. Putting a finished English article into Chinese uses its steps 3 to 5.
 
+## Grant's voice
+
+Any article in either language is written in the voice of the skill [grant-voice](.claude/skills/grant-voice/SKILL.md). The two processes above use it in their first step and again in the audit.
+
 ## Interface text
 
 - English in the code; Chinese in web/shell/zh.ts. A new phrase gets its Chinese there in the same change.

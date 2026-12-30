@@ -1,10 +1,10 @@
 ---
 title: How many users does a Chrome extension get?
-description: User counts of 325,443 extensions, by size, by year of launch and by category
+description: We counted the users of 325,443 extensions to see what counts as big, whether older ones do better and which categories are easier
 ---
-Half of the extensions in the Chrome Web Store have 13 users or fewer. About one in twelve has reached 1,000.
+If you lined up every extension in the Chrome Web Store from smallest to biggest, the one in the middle would have 13 users. Only about one in twelve has reached 1,000.
 
-These figures come from the user counts on the public pages of 325,443 extensions, as our scan had them on 23 December 2026. Themes are left out, and so are about 30,000 listings without a category, nearly all of them launched before 2023.
+We counted the users shown on the public pages of 325,443 extensions, as our scan had them on 23 December 2026. Themes are left out and so are about 30,000 listings without a category, nearly all of them relics from before 2023.
 
 ## The whole store
 
@@ -17,13 +17,13 @@ These figures come from the user counts on the public pages of 325,443 extension
 | 100,000 or more | 1,765 | 0.5% |
 | 1,000,000 or more | 296 | 0.1% |
 
-About 12% of the pages show no user count at all, and we counted those as zero.
+About 12% of the pages don't show a user count at all. We counted those as zero.
 
-Add up every count and the biggest 325 extensions, one in a thousand, hold 75% of the total. The biggest 1% hold 94%.
+The top is where it gets absurd. Add up every count and the biggest 325 extensions hold 75% of the total, and that's one in a thousand. The biggest 1% hold 94% and everybody else shares the crumbs.
 
-## By year of launch
+## Do you just have to wait?
 
-More than half of these extensions, 184,583 of them, were launched in 2026. They have had little time to grow, which pulls the figures above down. Split by year, it looks like this:
+More than half of these extensions, 184,583 of them, were only launched in 2026. They haven't had much time to grow and they pull the figures above down. So here it is split by year:
 
 | Launched in | Extensions | Middle one has | 1,000 or more | 10,000 or more |
 | --- | ---: | ---: | ---: | ---: |
@@ -33,13 +33,13 @@ More than half of these extensions, 184,583 of them, were launched in 2026. They
 | 2025 | 59,347 | 18 users | 6.1% | 1.0% |
 | 2026 | 184,583 | 7 users | 1.7% | 0.2% |
 
-It is tempting to read this as a growth curve: wait four years and one in five gets to 1,000. The table can't tell you that. Extensions that failed and were taken down are missing from the older years, so those years look better than they were. The store also received far fewer launches in 2022.
+It's tempting to look at this and think you only need to hang on for four years and one in five gets to 1,000. Sadly the table can't tell you that. Extensions that failed and were taken down are missing from the older years, so those years look better than they were. There were also far fewer launches in 2022.
 
-For a new launch, January 2026 is the more useful line. Of the 8,692 extensions launched that month and still listed, 4.2% have 1,000 users after eleven months. The middle one has 13.
+If you want to know what a new extension can expect, January 2026 is a better guide. There are 8,692 extensions launched that month and still listed. After eleven months 4.2% of them have 1,000 users and the one in the middle has, again, 13.
 
-## By category
+## Which categories are easier?
 
-To compare categories fairly, this table only counts extensions launched between 23 December 2025 and 23 November 2026. Across all of them, 2.0% have 1,000 users.
+To keep it fair, this table only counts extensions launched between 23 December 2025 and 23 November 2026. Across all of them 2.0% have 1,000 users.
 
 | Category | Launched | 1,000 or more |
 | --- | ---: | ---: |
@@ -56,12 +56,16 @@ To compare categories fairly, this table only counts extensions launched between
 | Communication | 4,976 | 1.2% |
 | Well-being | 1,878 | 0.3% |
 
-Extensions whose page lists a website reached 1,000 users twice as often as the rest, 3.0% against 1.5%. A website may help people find the extension. It may also just mark the publishers who put more work in, and these numbers can't separate the two.
+Games come first and well-being comes last, more than ten times lower. Think twice before you build that breathing timer.
+
+We also found that extensions whose page lists a website reached 1,000 users twice as often as the rest, 3.0% against 1.5%. So should you rush off and make a website? Hard to say. Maybe the site brings people in, or maybe the kind of person who makes one just puts more work into everything. These numbers can't separate the two.
 
 ## Before you use these numbers
 
-- The store rounds counts down, to 1,000 and then 2,000, so the thresholds are exact but the totals are too low.
-- A count is people who have the extension installed. It says nothing about how many use it or pay for it.
-- Most pages were read between 20 and 23 December 2026.
+The store rounds counts down to 1,000 and then 2,000. That makes the thresholds exact but the totals too low.
 
-If you have a keyword in mind, [Explore](/app/terms) shows how the extensions that already carry it are doing. [How the scan reads the store](./2026-12-22-reading-the-store.md) covers where the data comes from.
+A count also only tells you how many people have the extension installed. It doesn't tell you if they use it or pay for it. Just think of the ones gathering dust in your own browser.
+
+We read most of the pages between 20 and 23 December 2026.
+
+If you have a keyword in mind, [Explore](/app/terms) shows how the extensions that already carry it are doing. Where the data comes from is in [How Nichedawn reads the Chrome Web Store every day](./2026-12-22-reading-the-store.md).

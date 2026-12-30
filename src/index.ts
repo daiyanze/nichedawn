@@ -504,7 +504,7 @@ function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext,
         const now = kept?.[t] ? null : await judge(t), brief = kept?.[t] ?? now!.brief, fate = now ? now.fate : fateIn(tried, t);
         return { day: day ?? null, brief, earlier: fate ? { ...fate, says: fateSays(fate, tried?.store) } : null, prompt: prototypePrompt(brief) };
       } },
-    { name: "get_week", description: `The last 7 days in one answer: terms that became GO or WATCH, the terms whose leader gained most users, and the first openings${off.includes("feed") ? "" : " (get_alerts has the rest)"}.`,
+    { name: "get_week", description: `The last 7 days in one answer: terms that became GO or WATCH (day: when; verdict, score and reasons: from the latest scan that checked the term, on the day in read), the terms whose leader gained most users, and the first openings${off.includes("feed") ? "" : " (get_alerts has the rest)"}.`,
       inputSchema: { type: "object", properties: {} }, async run() { const w = await json<Weekly | null>(env, origin, "/data/weekly.json", null); return w?.openings ? { ...w, openings: w.openings.slice(0, LIST.rows), openings_total: w.openings.length } : w; } },
     { name: "get_record", description: "The track record: every term the scan flagged GO or WATCH with its leader's users 7, 30 and 90 days later, and what entrants got by how late they launched.",
       inputSchema: { type: "object", properties: {} }, run: async () => ({ record: await json<unknown>(env, origin, "/data/record.json", null), payoff: await json<unknown>(env, origin, "/data/index/payoff.json", null) }) },

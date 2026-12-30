@@ -14,7 +14,7 @@ import type { PortIn, PortIns } from "./portins";
 import type { Replay, ReplayRow } from "./replay";
 import { categoryWords, SIGNAL_KINDS, type Signal, type SignalKind, type Signals } from "./signals";
 import { STORE_LABEL, type Ports, type TermStore } from "./stores";
-import type { Weekly } from "./weekly";
+import type { Weekly, WeekTerm } from "./weekly";
 import { saidAlert } from "./why";
 
 /** One page of a list: `matched` rows pass the filters, of `total`. */
@@ -94,7 +94,7 @@ export async function replayPage({ rows, ...rest }: Replay, p: URLSearchParams):
   }, p, "day")) };
 }
 
-const ALERT: Cols<Alert> = { day: ["date", (a) => a.day], kind: ["cat", (a) => a.kind], term: ["text", (a) => a.term], score: ["num", (a) => a.score ?? null], text: ["text", (a) => a.text] };
+const ALERT: Cols<Omit<Alert, "kind"> & { kind: string }> = { day: ["date", (a) => a.day], kind: ["cat", (a) => a.kind], term: ["text", (a) => a.term], score: ["num", (a) => a.score ?? null], text: ["text", (a) => a.text] };
 /** The days the alerts are from. */
 export interface AlertsAnswer extends ListAnswer<Alert> { from: string; to: string }
 export async function alertsPage(alerts: Alert[], p: URLSearchParams): Promise<AlertsAnswer> {
@@ -105,9 +105,9 @@ export async function alertsPage(alerts: Alert[], p: URLSearchParams): Promise<A
 export const TOPICS = ["terms", "heating", "openings"] as const;
 export type Topic = (typeof TOPICS)[number];
 export type Heat = Weekly["heating"][number];
-export type WeekAnswer = Omit<Weekly, Topic> & ListAnswer<Alert | Heat> & { topic: Topic; counts: Record<Topic, number> };
+export type WeekAnswer = Omit<Weekly, Topic> & ListAnswer<Alert | WeekTerm | Heat> & { topic: Topic; counts: Record<Topic, number> };
 export async function weekPage({ terms, heating, openings, ...rest }: Weekly, p: URLSearchParams): Promise<WeekAnswer> {
   const topic = TOPICS.find((t) => t === p.get("topic")) ?? TOPICS[0], counts = { terms: terms.length, heating: heating.length, openings: openings.length };
   if (topic === "heating") return { ...rest, topic, counts, ...(await listPage<Heat>(heating, { term: ["text", (h) => h.term], from: ["num", (h) => h.from], to: ["num", (h) => h.to], gain: ["num", (h) => h.gain], days: ["num", (h) => h.days] }, p, "gain")) };
-  return { ...rest, topic, counts, ...(await listPage(topic === "terms" ? terms.map(saidAlert) : openings, ALERT, p, "day")) };
+  return { ...rest, topic, counts, ...(await listPage<Alert | WeekTerm>(topic === "terms" ? terms.map(saidAlert) : openings, ALERT, p, "day")) };
 }

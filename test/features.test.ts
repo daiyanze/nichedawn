@@ -219,9 +219,9 @@ describe("weekly", () => {
   test("a term's call, score and reasons are the latest scan's, and its day the first it was called", () => {
     // a day's own file leaves most Skips out: "fell" is not in the last one
     const days = [day("2026-12-17", [v("fell", "WATCH", 70), v("unread", "WATCH", 29)], 1), day("2026-12-18", [v("fell", "GO", 80)], 1), day("2026-12-19", [v("never", "SKIP", 0)], 1)];
-    expect(weekly(days, {}, [now("fell", "SKIP", 11), now("never", "SKIP", 60), now("unread", "WATCH", 9, "2026-12-17")])!.terms).toEqual([
-      { day: "2026-12-17", kind: "WATCH", term: "unread", score: 9, text: "unread now", read: "2026-12-17" },
-      { day: "2026-12-17", kind: "SKIP", term: "fell", score: 11, text: "fell now", read: "2026-12-19" },
+    expect(weekly(days, {}, [now("fell", "SKIP", 11), now("never", "SKIP", 60), now("unread", "WATCH", 9, "2026-12-17")], { unread: { "2026-12-17": ["New", 50], "2026-12-19": ["New", 60] }, fell: { "2026-12-17": ["New", 70], "2026-12-19": ["New", 11] } })!.terms).toEqual([
+      { day: "2026-12-17", kind: "WATCH", term: "unread", score: 9, text: "unread now", read: "2026-12-17", scores: [50] },
+      { day: "2026-12-17", kind: "SKIP", term: "fell", score: 11, text: "fell now", read: "2026-12-19", scores: [70, 11] },
     ]);
   });
 });

@@ -131,13 +131,14 @@ if (existsSync(join(data, "index"))) {
   const snap = snapDay && existsSync(join(data, `snap/${snapDay}.txt`)) ? parseSnapshot(await Bun.file(join(data, `snap/${snapDay}.txt`)).text()) : new Map<string, string>();
   const catalog = new Map(Object.entries(await read<Record<string, CatalogItem>>("catalog/items.json", {})));
   const termIndex = await read<TermIndex>("index/terms.json", {});
-  // each term's status and early score day by day, for the trend on its page (/term)
+  // each term's status and early score day by day, for the trend on its page (/term) and beside its score in the lists
   const judged = await Promise.all(days.filter((d) => existsSync(join(data, `runs/${d}/judged.csv`))).map(async (d) => ({ day: d, csv: await Bun.file(join(data, `runs/${d}/judged.csv`)).text() })));
-  await Bun.write("public/data/index/history.json", JSON.stringify(historyIndex(judged)));
+  const scored = historyIndex(judged);
+  await Bun.write("public/data/index/history.json", JSON.stringify(scored));
   // every term of those days once, from the latest scan that judged it: the "All terms" scope of Explore
   const latest = csv(latestRows(judged));
   await Bun.write("public/data/index/latest.csv", latest);
-  await Bun.write("public/data/weekly.json", JSON.stringify(weekly(dayData, termIndex, termsFromCsv(latest))));
+  await Bun.write("public/data/weekly.json", JSON.stringify(weekly(dayData, termIndex, termsFromCsv(latest), scored)));
   await Bun.write("public/data/record.json", JSON.stringify(record(termIndex, dayData[dayData.length - 1]?.day ?? "")));
   // publishers over the whole store (the backfill and the re-reads under the catalog), only what is still listed
   const known = await knownItems(new DirStore(data), catalog);

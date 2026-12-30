@@ -28,7 +28,7 @@ function Trend({ term, idx, hist, scanDays }: { term: string; idx: TermIndex; hi
   const plot = <div class="tplot"></div> as HTMLElement;
   // the chart is an SVG string: drawn again, with its tips, whenever the measure changes
   effect(() => {
-    plot.innerHTML = termChart(trendDays(term, idx, hist, scanDays, m.value), fmt, Math.max(320, Math.min(1160, app.clientWidth - 32)));
+    plot.innerHTML = termChart(trendDays(term, idx, hist, scanDays, m.value), fmt, Math.max(320, Math.min(1160, app.clientWidth - 32)), m.value === "e" ? 100 : undefined);
     bindTips(plot);
   });
   return (

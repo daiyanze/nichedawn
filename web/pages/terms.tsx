@@ -16,7 +16,7 @@ import { batch, effect, Html, setQuery, signal, type Child } from "../../lean";
 import { Facts, Help, plural } from "../components/ui";
 import { paged, pageQuery } from "../components/paged";
 import { drawBar } from "../components/pager";
-import { cls, DuCell, LANE_RULE, Meter, Spark, StatusChip, TermLink, termTable } from "../components/termtable";
+import { cls, DuCell, LANE_RULE, Meter, ScoreSpark, Spark, StatusChip, TermLink, termTable } from "../components/termtable";
 import { dayPicker } from "../components/datepick";
 import { drawCompare, METRIC, type Metric } from "../components/compare";
 import { bindTips, esc, fmt, load, show, title } from "../lib/site";
@@ -240,7 +240,7 @@ export default async function termsPage() {
                 <tr>
                   <td><div class="tname"><TermLink t={t} /></div><div class="meta small"><StatusChip s={t.status} /></div></td>
                   <td><Meter v={t.match ?? 0} wide /><b class="mono">{t.match}%</b></td>
-                  <td class="n mono">{t.age} d</td><td class="n mono">{t.entrants}</td><td class="n mono up">+{fmt(t.pace)}</td><td class="n mono">{t.score}</td>
+                  <td class="n mono">{t.age} d</td><td class="n mono">{t.entrants}</td><td class="n mono up">+{fmt(t.pace)}</td><td class="n nw"><ScoreSpark scores={t.scores} score={t.score} /></td>
                 </tr>
               ))}
             </tbody>

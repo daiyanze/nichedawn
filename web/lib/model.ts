@@ -45,6 +45,8 @@ export interface Term {
   first?: string;
   /** the same users on each day a scan checked it, oldest first */
   trend?: number[];
+  /** the score on each day a scan judged it, up to the day this row is from, oldest first (scoresTo) */
+  scores?: number[];
 }
 
 /** RFC 4180 CSV -> rows of strings. */
@@ -329,8 +331,20 @@ export function mostSimilar<T extends Term>(terms: T[], ref: Term, n = 20): (T &
     .sort((a, b) => b.match - a.match || b.score - a.score).slice(0, n);
 }
 
-/** Each term's status and early score on every day a scan judged it: term → day → [status, early score]. */
-export type TermHistory = Record<string, Record<string, [Status, number]>>;
+/**
+ * Each term's status and early score on every day a scan judged it: term → day → [status, early score], and for a day judged by older
+ * rules the score that today's rules give it.
+ */
+export type TermHistory = Record<string, Record<string, [Status, number, number?]>>;
+
+/**
+ * A term's score day by day, up to and with `end`. All by the same rules, or a change of the rules reads as a change of the term: today's
+ * when the last day was judged by them, or else those of the time. So the last score is always the one the scan of that day gave.
+ */
+export function scoresTo(h: TermHistory[string] | undefined, end = "9999"): { day: string; score: number }[] {
+  const days = Object.keys(h ?? {}).filter((d) => d <= end).sort(), last = days[days.length - 1];
+  return days.map((day) => ({ day, score: (h![last][2] === undefined ? h![day][2] : undefined) ?? h![day][1] }));
+}
 
 /** The answer of /api/term: the latest brief with its day (null: no scan wrote one), the term's part of the history, of the readings (index/terms.json) and of the latest list, how the extensions with it did beside the whole store, and which of the brief's have few ratings for their users. */
 export interface TermAnswer { day: string | null; brief: Brief | null; history: TermHistory[string]; days: TermIndex[string]; row: Term | null; fate?: Fate | null; store?: StoreFate | null; few?: Record<string, Few> | null }
@@ -338,8 +352,11 @@ export interface TermAnswer { day: string | null; brief: Brief | null; history: 
 /** The history from the judged.csv of each day (written at build time as data/index/history.json). */
 export function historyIndex(days: { day: string; csv: string }[]): TermHistory {
   const out: TermHistory = {};
-  for (const { day, csv } of [...days].sort((a, b) => (a.day < b.day ? -1 : 1)))
-    for (const t of termsFromCsv(csv)) (out[t.term] ??= {})[day] = [t.status, Math.round(t.score)];
+  for (const { day, csv } of [...days].sort((a, b) => (a.day < b.day ? -1 : 1))) {
+    // a scan judges all its terms by one version of the rules; the first version did not write which
+    const [head = [], first = []] = parseCsv(csv.split("\n", 2).join("\n")), old = Number(first[head.indexOf("rule")] || 1) !== J.rule;
+    for (const t of termsFromCsv(csv)) (out[t.term] ??= {})[day] = old ? [t.status, Math.round(t.score), earlyScore(t.age, t.pace, t.followerPace, t.entrants)] : [t.status, Math.round(t.score)];
+  }
   return out;
 }
 

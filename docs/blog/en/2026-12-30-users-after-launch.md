@@ -1,19 +1,17 @@
 ---
 title: Three weeks in, still four users
-description: A Chrome extension has been in the store for over three weeks and its user count keeps wobbling between 4 and 5. We looked at others of its age and older ones to see if 4 is bad, and if waiting helps.
+description: A Chrome extension has been in the store for over three weeks and its user count keeps moving between 4 and 5. We looked at others of its age and older ones to see if 4 is bad, and if waiting helps.
 ---
 
-There's an extension that went up in the Chrome Web Store on 6 December. On the 20th we read 4 users on its page. On the 30th we looked again and it was still 4.
+There's an extension that went up in the Chrome Web Store on 6 December. On the 20th we read 4 users on its page, and when we looked again on the 30th it was still 4. It had moved in between, up to 5 on the 26th and back down the next day, then up to 5 again on the 29th and down once more, like a bulb with a loose contact.
 
-It did move in between. It got to 5 on the 26th, dropped back the next day, got to 5 again on the 29th, and lost that one too. Like a bulb with a loose contact: it flickers, then it's out again.
+We don't know the author. But suppose it was yours: you've finished the thing, it's through review, and every morning you open the dashboard to the same number. Most people would start to wonder whether they'd built something bad.
 
-We don't know the author. But suppose it was yours. You've finished the thing, it's through review, you open the dashboard every morning, and that's it? Anyone would start to wonder if they'd built something terrible.
+We can't say if it is, since we haven't installed it. Four users is nothing unusual, though. We went through a little over 5,700 extensions launched around the same time, and half of them had no more than 4.
 
-Maybe it is terrible. We haven't installed it. Four users is nothing unusual, though. We went through the extensions launched around the same time, a little over 5,700 of them, and half had no more than 4.
+## The older ones aren't doing much better
 
-## What about the older ones?
-
-Not much better.
+We went further back and sorted the extensions that had been out longer into groups by age, to see what the one in the middle of each group had.
 
 | Time since launch | Users of the one in the middle | To be in the top tenth |
 | --- | --- | --- |
@@ -23,58 +21,44 @@ Not much better.
 | 6–8 months | 10 | 159 |
 | 9–11 months | 12 | 244 |
 
-(Each row is a different batch of extensions, not one batch growing up. We only started reading the store every day in mid-December, so we don't have records that long yet.)
+Nearly a year in, the one in the middle has 12 users, which works out at less than one more a month. Each row is a different group of extensions, because we only started reading the store every day in mid-December and don't have a year of records for any single group. Extensions that were taken down aren't counted either, and with those included the numbers would probably be lower still.
 
-Nearly a year in, the one in the middle has 12 users. That's less than one more a month. And the ones that were taken down aren't in here. If they were, it would probably look worse.
-
-The top tenth isn't that hard to get into, at least early on. Nineteen users at three weeks will do it. You could fit them all in one classroom.
-
-You keep running into posts about someone hitting a thousand users in their first week, and after a while it feels like everybody does. We counted. Of the extensions two to four weeks old, one in 240 has a thousand. The rest aren't going to write a post to say they have 4.
+The top tenth isn't hard to get into in the first weeks, when 19 users will do it. You often see posts about someone reaching a thousand users in their first week, and after enough of them it feels as if everybody does. When we counted, only one in 240 extensions between two and four weeks old had got that far. The other authors don't usually write a post to say they have 4.
 
 ## Does it grow if you leave it alone?
 
-We picked about 3,900 extensions that were around three weeks old with fewer than 10 users, and kept watching. Some we could follow for five days, some for thirteen.
+We picked about 3,900 extensions that were around three weeks old and had fewer than 10 users, and kept watching them for anywhere between five and thirteen days. Only two of them got past 100.
 
-How many got past 100? Two.
-
-One of those two is a strange one. It launched on 29 November, had 8 users after three weeks and 9 two days later, so about the same as our flickering bulb. The next day it had 71. Then 234, then 410, then 551, and on day 30 the page said 1,000.
+One of the two had launched on 29 November. It had 8 users after three weeks and 9 two days later, so up to that point it looked much like the extension we started with. The next day it had 71, then 234, 410 and 551, and by day 30 the page said 1,000.
 
 ![Users of two extensions after launch. One stays at 4 or 5 from day 14 to day 24, the other has 9 on day 23 and 1,000 on day 30](../img/still-four-users-en.png)
 
-We'd love to know what happened that day. Did someone share it? Did the author buy ads? You can't tell from the store page.
+We'd love to know what happened that day. Maybe someone shared it, or the author bought ads, but you can't tell from the store page. What you can tell is that it was last updated on the day it launched, so it went from 9 users to 1,000 on the same version.
 
-What you can tell is that it was never updated. The last update was on launch day, so the version with 9 users and the version with 1,000 are the same one.
+That's only one example and it doesn't prove much. Still, imagine the author deciding on day 23 that it must be missing features, and disappearing for two weeks to write them. By the time they were done, all those people would already have arrived.
 
-It's only one example, so don't read too much into it. But imagine the author on day 23 deciding it must be missing features, and shutting the door to code for two weeks. By the time they came out, everyone would already have arrived.
+So while an extension has a handful of users, we'd put the new features aside for a bit and find out whether anyone has seen it. The developer dashboard shows impressions, which is how many times it was seen in the store. If that number is tiny, hardly anyone will know about the new features, however good they are. If plenty of people see it and don't install, work on the icon, the screenshots and the description, which is a lot quicker than writing code.
 
-So with a handful of users, we'd leave the features for now and find out whether anyone has seen the thing. The developer dashboard has impressions, which is how many times it was seen in the store. If there are hardly any, you're writing those features for yourself. If plenty of people see it and don't install, go and fix the icon, the screenshots and the description. That's a lot quicker than writing code anyway.
+And if you know any of your 4 users, you could simply ask whether they're still using it. With four people you'll be done in an afternoon, and with four thousand you won't get the chance.
 
-Then there are your 4 users. If you know any of them, ask if they're still using it. It's only 4 people, you'll be done in an afternoon. With four thousand you couldn't if you wanted to.
+## The count goes down, too
 
-## It can go down, too
+When that first extension went from 5 back to 4, someone had probably installed it and then removed it. The store doesn't show a running total of installs, so the number drops when people leave.
 
-When that first extension went from 5 back to 4, someone had probably installed it and then removed it. The number in the store isn't a running total, so when people leave, it drops.
-
-It happens a lot. We took extensions with 1 to 999 users and read them twice, about a week apart. Nine in ten of those less than a week old were growing. Past three months, more were dropping than growing, and of the ones over a year old, six in ten were dropping.
+This is common. We took extensions with 1 to 999 users and read them twice, about a week apart. Nine in ten of those less than a week old were growing, but past three months more were dropping than growing, and of the ones over a year old, six in ten had fewer users than the week before.
 
 ![A week later, by time since launch: more users, the same, or fewer. More users falls from 89% in the first week to 24% after a year or more](../img/first-year-week-en.png)
 
-Six in ten looks scary. Then we looked at the calendar, and of course, Christmas was right in the middle.
+Six in ten looks scary until you check the calendar, because Christmas was right in the middle of those two weeks. Someone on the [developers' forum](https://groups.google.com/a/chromium.org/g/chromium-extensions/c/ikDay6v77yY) says the store shows how many browsers checked for an update in the last seven days. If that's right, the number drops when people go on holiday and leave their computers off, whatever the extension is like. But nobody from Google confirmed it there, and we couldn't find it on [Google's own page](https://developer.chrome.com/docs/webstore/metrics) either, so we're not sure.
 
-Someone on the [developers' forum](https://groups.google.com/a/chromium.org/g/chromium-extensions/c/ikDay6v77yY) says the store shows how many browsers checked for an update in the last seven days. If that's right, people go on holiday, their computers stay off, and the number drops without the extension doing anything wrong. But nobody from Google has confirmed it there, and we couldn't find it on [Google's own page](https://developer.chrome.com/docs/webstore/metrics) either, so we're not sure.
+We also split the extensions by the date of the second reading, with the 26th or earlier in one group and the 28th or later in the other. The later group did drop more. In the earlier one, though, extensions past three months were also dropping more often than growing, so Christmas is probably only part of the reason, and we'll need another round in January to know how big a part. If yours has been dropping lately, give it two weeks and see whether it comes back.
 
-We split the extensions into two batches and looked again, one where the second reading was on the 26th or earlier and one where it was on the 28th or later. The later batch did drop more. In the earlier batch, though, the ones past three months were also dropping more often than growing. So Christmas probably takes some of the blame. How much, we'll only know after another round in January.
+## Back to the first extension
 
-If yours has been dropping lately, don't get upset yet. Look again in two weeks.
+It hasn't been updated since launch either, and there are plenty like it. Of the extensions six months to a year old, four in ten were published and never touched again, and the one in the middle of those has 6 users. Among the ones still getting updates three months or more after launch, it has 32.
 
-## Back to the flickering bulb
+It's tempting to conclude that if you keep updating, the users will come. But with 300 people using your extension there's always someone asking you to fix a bug, and it would be hard not to update. With 4 there's nobody even to complain, and sooner or later you stop bothering. These numbers can't tell you whether the updates brought the users or the users brought the updates.
 
-It hasn't been updated since launch either.
+To see where yours stands, check it against the table above. If it's already in the store, [My extensions](/app/mine) compares it with the ones launched around the same day. You need to log in for that, and the [pricing page](/pricing) says what an account includes. How users are spread over the whole store is in [an earlier post](./2026-12-23-how-many-users.md).
 
-There are plenty like that. Of the extensions six months to a year old, four in ten were put up and left there, and the one in the middle of those has 6 users. For the ones still getting updates three months or more after launch, it's 32.
-
-So keep updating and it'll grow? It sounds right, but think about it. With 300 people using your extension there's always someone asking you to fix a bug, and you couldn't stop updating if you tried. With 4 there's nobody even to complain, and sooner or later you stop bothering. Which came first, you can't tell from these numbers.
-
-If you want to know where you stand, check the table above. If yours is already in the store, [My extensions](/app/mine) compares it with the ones launched around the same day. You need to log in for that, and the [pricing page](/pricing) says what an account gets you. How users are spread over the whole store is in [an earlier post](./2026-12-23-how-many-users.md).
-
-We'll keep an eye on the bulb. Who knows, maybe one day it'll be 71 too.
+We'll keep an eye on that first extension. Who knows, maybe one day it'll be at 71 too.

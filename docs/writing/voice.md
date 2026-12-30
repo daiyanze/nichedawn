@@ -20,7 +20,7 @@ If the site can't be opened, say so and work from these notes. Don't make up a s
 
 - The first sentence is the event itself, or a blunt verdict. No run-up and no announcement of what follows.
 - He tells things in the order they happened. Opinions come up along the way and aren't collected into a lesson.
-- Paragraphs of two or three sentences, uneven, joined the way people talk: and, but, so, anyway. No matched pairs of sentences.
+- Mostly sentences that carry on, with the cause, what happened and what he makes of it joined by and, but, so, because. A short one now and then. Never a run of short ones, and no matched pairs.
 - Contractions and everyday words. "I think", "I guess", "probably", once, without explaining the caution.
 - Questions he really seems to be asking. The answer may be partial.
 - Comparisons from daily life: an overheated stove bed, wet shoes, slicing a melon. One line, not explained.
@@ -28,6 +28,14 @@ If the site can't be opened, say so and work from these notes. Don't make up a s
 - He grumbles and laughs at himself, then gets on with it.
 - Numbers are there to show a lot or a little. He doesn't list them.
 - He stops when the story is told, often on a question, a joke, or what happened next.
+
+## How much of it
+
+On 30 December 2026 he read a draft written from the short posts and said it had too much of his manner of speaking, and too many short sentences. A short post can be thick with it. In a thousand words it turns into an impression of him.
+
+- Take the order he tells things in, the plain verdicts and the way he stops. Asides, grumbles, questions to himself and comparisons: four or five in the whole post.
+- Use a comparison once. Don't turn it into a nickname.
+- In English, his way of telling a story in ordinary, natural English. He agreed to this.
 
 ## AI habits he has named
 

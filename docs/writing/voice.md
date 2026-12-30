@@ -33,7 +33,8 @@ If the site can't be opened, say so and work from these notes. Don't make up a s
 
 On 30 December 2026 he read a draft written from the short posts and said it had too much of his manner of speaking, and too many short sentences. A short post can be thick with it. In a thousand words it turns into an impression of him.
 
-- Take the order he tells things in, the plain verdicts and the way he stops. Asides, grumbles, questions to himself and comparisons: four or five in the whole post.
+- Take the order he tells things in, the plain verdicts and the way he stops. Asides, grumbles, questions to himself and comparisons: seven or eight in the whole post, spread out so that every section has one. The draft with four or five had lost him, he said.
+- Go easy on commas. He said that draft still read as short pieces because of them. Joining two sentences with a comma doesn't make one; rewrite them as a single clause, or leave the full stop.
 - Use a comparison once. Don't turn it into a nickname.
 - In English, his way of telling a story in ordinary, natural English. He agreed to this.
 

@@ -269,7 +269,7 @@ td a.mono{white-space:nowrap}.terms td:first-child{min-width:11rem}
 .terms [data-c=users]{display:block;grid-area:1/2}.terms [data-c=score]{display:block;grid-area:1/3}
 .terms [data-c=status],.terms [data-c=verdict]{display:block;grid-area:2/1}.terms [data-c=verdict]{justify-self:end;z-index:3}.terms td[data-c=verdict]>.meta{display:none}
 .terms:not(.dated) [data-c=age],.terms.dated [data-c=extra]{display:block;grid-area:2/2}.terms [data-c=pace]{display:block;grid-area:2/3}
-.terms .sparkn{display:grid;grid-template-columns:48px 1fr}.terms .sparkn svg{width:48px}
+.terms .sparkn{display:grid;grid-template-columns:48px 1fr}.terms .sparkn svg{width:48px}.terms .scoren{grid-template-columns:1fr 3ch;gap:4px}.terms .scoren svg{width:100%}
 }
 /* a name with its icon: a long one breaks beside the icon, not under it */
 .iname{display:flex;align-items:center;min-width:16rem}.iname .t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.iname .ico{margin-block:0}
@@ -298,7 +298,7 @@ th.sort:focus-visible{outline-offset:-2px}
 :is(.wkday,.wkheat) :is(tbody tr:last-child,thead tr:first-child){border-bottom:0}:is(.wkday,.wkheat) thead tr{padding-block:4px 0}
 :is(.wkday,.wkheat) :is(th,td){display:block;z-index:auto;min-width:0!important;border:0;box-shadow:none;padding:3px .5rem;white-space:normal;align-self:start}
 :is(.wkday,.wkheat) [data-k=term]{grid-area:1/1}
-.wkday [data-k=kind]{grid-area:1/2}.wkday [data-k=day]{grid-area:1/3;text-align:right}.wkday [data-k=text]{grid-area:2/1/auto/3}.wkday [data-k=score]{grid-area:2/3}
+.wkday [data-k=kind]{grid-area:1/2}.wkday [data-k=day]{grid-area:1/3;text-align:right}.wkday [data-k=text]{grid-area:2/1/auto/3}.wkday [data-k=score]{grid-area:2/3}.wkday .scoren{display:grid;grid-template-columns:1fr 3ch}.wkday .scoren svg{width:100%}
 .wkheat [data-k=to]{grid-area:1/2}.wkheat [data-k=gain]{grid-area:1/3}.wkheat [data-k=days]{grid-area:2/3}.wkheat [data-k=from]{grid-area:2/2}
 /* the openings have no score, and longer names for their signs */
 .wkday tr:not(:has([data-k=score])){grid-template-columns:minmax(0,1fr) 9.5rem 7rem}.wkday tr:not(:has([data-k=score])) [data-k=text]{grid-column-end:4}
@@ -576,7 +576,7 @@ form.grow{flex:1 1 320px}
 .sb{fill:var(--dot)}.sb:hover,.sb:focus{opacity:.75}
 .tsteps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:12px 0 0}.tsteps .arrow{margin:0 2px}
 /* Explore: a users sparkline with its number beside it; overlapping washes stay light when terms are compared */
-/* the trend and the count in fixed columns, so every row's chart starts and ends at the same place */.sparkn{display:inline-grid;grid-template-columns:90px 6ch;align-items:center;gap:8px;white-space:nowrap;vertical-align:middle}.sparkn svg{width:90px;height:22px}.sparkn .mono{text-align:right;font-variant-numeric:tabular-nums}.multi .area{fill-opacity:.06}:root[data-theme="dark"] .multi .area{fill-opacity:.1}
+/* the trend and the count in fixed columns, so every row's chart starts and ends at the same place */.sparkn{display:inline-grid;grid-template-columns:90px 6ch;align-items:center;gap:8px;white-space:nowrap;vertical-align:middle}.sparkn svg{width:90px;height:22px}.sparkn .mono{text-align:right;font-variant-numeric:tabular-nums}.scoren{grid-template-columns:56px 3ch}.scoren>span{display:grid}.scoren svg{width:56px}@media (min-width:641px){.wkday td[data-k=score]{white-space:nowrap}}.multi .area{fill-opacity:.06}:root[data-theme="dark"] .multi .area{fill-opacity:.1}
 .card.note ul{margin:.5rem 0 0;padding-left:1.1rem}.card.note li{margin:.25rem 0}
 /* /replay: the headline numbers as an aligned row of label and figure, no tiles */
 .rstats{display:flex;flex-wrap:wrap;gap:16px 40px;margin:16px 0 8px}

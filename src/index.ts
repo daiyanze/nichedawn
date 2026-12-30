@@ -275,7 +275,7 @@ function kept<T>(env: Env, key: string, make: () => Promise<T>): Promise<T> {
   let p = had.get(key) as Promise<T> | undefined;
   if (!p) {
     // a few days at most, or somebody paging through the past fills the memory
-    if (had.size >= 12) had.delete(had.keys().next().value!);
+    if (had.size >= 13) had.delete(had.keys().next().value!);
     had.set(key, (p = make()));
     // what could not be read is read again the next time
     p.then((v) => { if (!v || (typeof v === "object" && !Object.keys(v).length)) had.delete(key); }, () => had.delete(key));
@@ -283,6 +283,8 @@ function kept<T>(env: Env, key: string, make: () => Promise<T>): Promise<T> {
   return p;
 }
 const readings = (env: Env, origin: string) => kept(env, "terms.json", () => json<TermIndex>(env, origin, "/data/index/terms.json", {}));
+/** Each term's status and score day by day, for its page and the score column of the lists. */
+const historyOf = (env: Env, origin: string) => kept(env, "history.json", () => json<TermHistory>(env, origin, "/data/index/history.json", {}));
 /** The terms of one scan, or without a day every term as of its latest scan; null when there is no such list. */
 const listOf = (env: Env, origin: string, day?: string) => kept(env, day ?? "latest", async (): Promise<Term[] | null> => {
   const f = await file(env, origin, day ? `/data/runs/${day}/judged.csv` : "/data/index/latest.csv");
@@ -320,7 +322,7 @@ async function termAnswer(url: URL, env: Env, show: ShowTerms): Promise<Response
   if (pathname === "/api/term") {
     const term = (p.get("t") ?? "").trim().toLowerCase();
     if (!term) return bad("Give a term.");
-    const [got, history, latest, tried] = await Promise.all([briefOf(env, origin, term), json<TermHistory>(env, origin, "/data/index/history.json", {}), listOf(env, origin), fatesOf(env, origin)]);
+    const [got, history, latest, tried] = await Promise.all([briefOf(env, origin, term), historyOf(env, origin), listOf(env, origin), fatesOf(env, origin)]);
     const body: TermAnswer = {
       day: got?.day ?? null, brief: got?.brief ?? null, history: Object.hasOwn(history, term) ? history[term] : {},
       days: Object.hasOwn(idx, term) ? idx[term] : {}, row: latest?.find((t) => t.term === term) ?? null,
@@ -332,16 +334,16 @@ async function termAnswer(url: URL, env: Env, show: ShowTerms): Promise<Response
   const days = await scanDays(env, origin), latest = days[days.length - 1];
   if (pathname === "/api/marks") {
     const scans = await Promise.all(days.slice(-SHOWN.scans).reverse().map(async (day) => ({ day, terms: (await listOf(env, origin, day)) ?? [] })));
-    const body = marksPage(p, scans, latest, idx);
+    const body = marksPage(p, scans, latest, idx, await historyOf(env, origin));
     return (await show(handed(body), false)) ?? Response.json(body, { headers });
   }
   const all = p.get("scope") === "all", day = p.get("day") || latest;
   if (!day) return bad("No finished scan yet.", 404);
   if (!all && !days.includes(day)) return bad("No scan that day.", 404);
   const before = days[days.indexOf(day) - 1];
-  const [list, was] = await Promise.all([listOf(env, origin, all ? undefined : day), !all && before ? listOf(env, origin, before) : null]);
+  const [list, was, hist] = await Promise.all([listOf(env, origin, all ? undefined : day), !all && before ? listOf(env, origin, before) : null, historyOf(env, origin)]);
   if (!list) return bad("The terms of that scan are not kept any more.", 404);
-  const body = termsPage(p, list, was, idx);
+  const body = termsPage(p, list, was, idx, hist, all ? undefined : day);
   return (await show(handed(body), false)) ?? Response.json(body, { headers });
 }
 
@@ -504,7 +506,7 @@ function tools(env: Env, origin: string, off: Feature[], ctx?: ExecutionContext,
         const now = kept?.[t] ? null : await judge(t), brief = kept?.[t] ?? now!.brief, fate = now ? now.fate : fateIn(tried, t);
         return { day: day ?? null, brief, earlier: fate ? { ...fate, says: fateSays(fate, tried?.store) } : null, prompt: prototypePrompt(brief) };
       } },
-    { name: "get_week", description: `The last 7 days in one answer: terms that became GO or WATCH (day: when; verdict, score and reasons: from the latest scan that checked the term, on the day in read), the terms whose leader gained most users, and the first openings${off.includes("feed") ? "" : " (get_alerts has the rest)"}.`,
+    { name: "get_week", description: `The last 7 days in one answer: terms that became GO or WATCH (day: when; verdict, score and reasons: from the latest scan that checked the term, on the day in read; scores: its score at each scan up to then), the terms whose leader gained most users, and the first openings${off.includes("feed") ? "" : " (get_alerts has the rest)"}.`,
       inputSchema: { type: "object", properties: {} }, async run() { const w = await json<Weekly | null>(env, origin, "/data/weekly.json", null); return w?.openings ? { ...w, openings: w.openings.slice(0, LIST.rows), openings_total: w.openings.length } : w; } },
     { name: "get_record", description: "The track record: every term the scan flagged GO or WATCH with its leader's users 7, 30 and 90 days later, and what entrants got by how late they launched.",
       inputSchema: { type: "object", properties: {} }, run: async () => ({ record: await json<unknown>(env, origin, "/data/record.json", null), payoff: await json<unknown>(env, origin, "/data/index/payoff.json", null) }) },

@@ -46,7 +46,7 @@ The filters and the view live in the address, so a link reopens the same screen.
 | Column | Meaning |
 | --- | --- |
 | status | the stage the term is in. See [Status, score and tags](./11-status.md) |
-| score | the early score, 0 to 100 |
+| score | the early score, 0 to 100, with how it moved from scan to scan. Every row is drawn on the scale of 0 to 100, and scores from before a change of the rules are worked out again by the rules of today |
 | users trend | the entrants' users together |
 | 3-check change | how those users moved over the last three checks |
 | first entrant | days since the first extension with the term launched |

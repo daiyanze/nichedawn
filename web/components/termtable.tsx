@@ -28,6 +28,13 @@ export const StatusChip = ({ s }: { s: Status }) => <span class={`chipst ${cls(s
 export const Meter = ({ v, wide = false }: { v: number; wide?: boolean }) => <span class={wide ? "meter wide dark" : "meter"}><i style={`width:${v}%`}></i></span>;
 export const DuCell = ({ t }: { t: Term }) => <td data-c="du" class={{ "n mono": true, up: (t.du ?? 0) > 0 }}>{t.du ? (t.du > 0 ? "+" : "") + fmt(t.du) : "–"}</td>;
 export const Spark = ({ t }: { t: Term }) => <span class="sparkn"><Html html={sparkOf(t.trend ?? [])} /><span class="mono">{fmt(t.users)}</span></span>;
+/** The score with how it moved, always on the scale of 0 to 100. */
+export const ScoreSpark = ({ scores = [], score }: { scores?: number[]; score: number }) => (
+  <span class="sparkn scoren">
+    {scores.length > 1 ? <span role="img" aria-label={`Score from ${scores[0]} to ${score} over ${scores.length} scans`}><Html html={sparkOf(scores, 56, 22, [0, 100])} /></span> : <Html html={sparkOf(scores, 56, 22, [0, 100])} />}
+    <b class="mono">{score}</b>
+  </span>
+);
 /** The call, filled in only for a marked term so the eye finds those rows. */
 const CallCell = ({ t }: { t: Term }) => <td data-c="verdict" class="nw">{called(t) ? <span class={`call ${t.verdict === "GO" ? "c-go" : "c-watch"}`}>{VERDICT_LABEL[t.verdict]}</span> : <span class="meta">–</span>}</td>;
 
@@ -70,7 +77,7 @@ export function termTable<T extends Term>(rows: T[], o: TermTableOpts<T>): HTMLE
             </td>
             {o.call ? <CallCell t={t} /> : null}
             <td data-c="status"><StatusChip s={t.status} /></td>
-            <td data-c="score" class="n" title={partsText(t)}><b class="mono">{t.score}</b></td>
+            <td data-c="score" class="n nw" title={partsText(t)}><ScoreSpark scores={t.scores} score={t.score} /></td>
             <td data-c="users" class="n nw"><Spark t={t} /></td>
             <DuCell t={t} />
             <td data-c="age" class="n mono">{t.entrants ? t.age + " d" : "–"}</td><td data-c="entrants" class="n mono">{t.entrants}</td>

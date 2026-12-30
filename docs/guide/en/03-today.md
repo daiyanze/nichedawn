@@ -34,7 +34,7 @@ Some tabs show the first rows only. <!--on lists-->**Extensions** beside Taking 
 
 [This week](/week) is the week in one page, in three lists:
 
-- **New terms**: terms first seen this week.
+- **New terms**: terms called Build now or Watch this week. The verdict and score are from the latest scan, so some have turned to Skip.
 - **Heating up**: terms whose leader started gaining users fast.
 - **Openings**: niches where the leader was delisted or has not been updated in a long time.
 

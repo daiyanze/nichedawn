@@ -662,7 +662,7 @@ const PHRASES: Record<string, string> = {
   "Fewer than two of this publisher's extensions are in the catalog.": "目录里这个发布者的插件不到两个。",
   "No extension of this publisher is known.": "不知道这个发布者有哪些插件。",
   "new extensions": "新插件", "left the store": "下架", "terms to build now or watch": "个词可以现在做或观察", "openings": "空位",
-  "New terms": "新关键词", "verdict": "判定", "score": "分数", "No new term to build now or watch this week.": "本周没有新的可以现在做或观察的词。",
+  "New terms": "新关键词", "first called": "首次判定日", "verdict": "判定", "score": "分数", "No new term to build now or watch this week.": "本周没有新的可以现在做或观察的词。",
   "Heating up": "正在升温", "Topic": "话题", "No opening passes these filters.": "没有空位通过这些筛选。", "leader users, start": "领头者用户（周初）", "now": "现在", "gain": "增长", "days checked": "检查天数",
   "No leader gained users this week.": "本周没有领头者涨用户。", "No opening this week.": "本周没有空位。",
   "The rules changed in December 2026. Version 1 skipped every term more than 14 days old. Version 2 asks whether people install the new extensions. Earlier calls stay as they were published, and each version is counted on its own.":
@@ -1966,6 +1966,7 @@ const RULES: Rule[] = [
       .replace(/^most of the others have almost no users$/, "其余大多几乎没有用户").replace(/^it needs a device to test$/, "要有设备才能测试"));
     return `${who}，${m[1] ? "但" : "而且"}${but.join("，")}；${most}。`;
   }],
+  [/^as of (\d\d-\d\d)$/, (m) => `截至 ${m[1]}`],
   [/^Missing since (\S+)$/, (m) => `${m[1]} 起消失`],
   [/^off-limits category: (.+)$/, (m) => `受限类别：${m[1]}`],
   [/^taken: (\d+) relevant extension\(s\) with (\d+)\+ users$/, (m) => `已被占：${m[1]} 个相关插件超过 ${m[2]} 用户`],

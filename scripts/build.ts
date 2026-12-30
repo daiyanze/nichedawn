@@ -43,7 +43,7 @@ import { readReports } from "./reports";
 import { patterns, writeRoutes } from "../lean/fsroutes";
 import { docVars } from "../web/lib/docvars";
 import { withIcons } from "../web/components/icons";
-import { historyIndex, latestRows } from "../web/lib/model";
+import { historyIndex, latestRows, termsFromCsv } from "../web/lib/model";
 import { ALIKE, FEW, NAMING } from "../src/config";
 import { knownItems, parseSnapshot } from "../src/pipeline";
 import { DirStore } from "../src/store";
@@ -135,8 +135,9 @@ if (existsSync(join(data, "index"))) {
   const judged = await Promise.all(days.filter((d) => existsSync(join(data, `runs/${d}/judged.csv`))).map(async (d) => ({ day: d, csv: await Bun.file(join(data, `runs/${d}/judged.csv`)).text() })));
   await Bun.write("public/data/index/history.json", JSON.stringify(historyIndex(judged)));
   // every term of those days once, from the latest scan that judged it: the "All terms" scope of Explore
-  await Bun.write("public/data/index/latest.csv", csv(latestRows(judged)));
-  await Bun.write("public/data/weekly.json", JSON.stringify(weekly(dayData, termIndex)));
+  const latest = csv(latestRows(judged));
+  await Bun.write("public/data/index/latest.csv", latest);
+  await Bun.write("public/data/weekly.json", JSON.stringify(weekly(dayData, termIndex, termsFromCsv(latest))));
   await Bun.write("public/data/record.json", JSON.stringify(record(termIndex, dayData[dayData.length - 1]?.day ?? "")));
   // publishers over the whole store (the backfill and the re-reads under the catalog), only what is still listed
   const known = await knownItems(new DirStore(data), catalog);

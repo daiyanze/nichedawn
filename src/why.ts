@@ -3,8 +3,6 @@
  * "; ", which other code reads and which is stored for every day, so the words are put together only where they are shown.
  * What decides comes first, then the size of the biggest new extension. Its Chinese is in web/shell/zh.ts.
  */
-import type { Alert } from "./alerts";
-
 const n = (x: string) => Number(x).toLocaleString("en-US");
 
 /** The sentence, or the reasons as they came when they are not of this shape (a Skip, or a day judged by the first rules). */
@@ -31,4 +29,4 @@ export function whyText(reasons: string): string {
 }
 
 /** An alert with its text as people read it; an opening's text is a sentence already. */
-export const saidAlert = (a: Alert): Alert => (a.kind === "GO" || a.kind === "WATCH" ? { ...a, text: whyText(a.text) } : a);
+export const saidAlert = <A extends { kind: string; text: string }>(a: A): A => (a.kind === "GO" || a.kind === "WATCH" ? { ...a, text: whyText(a.text) } : a);

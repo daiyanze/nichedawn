@@ -1,14 +1,15 @@
 /**
- * /week: the week in one page, one topic at a time: the new terms the scan called Build now or Watch, the
+ * /week: the week in one page, one topic at a time: the new terms the scan called Build now or Watch with what it says of them now, the
  * leaders that gained users, and the openings. Each topic is a data table with paging, sorting and a filter
  * under each column, whose pages the Worker gives (src/lists.ts). The tab last opened is kept, and ?view= opens one directly.
  */
 import type { Alert } from "../../src/alerts";
 import type { Heat, Topic, WeekAnswer } from "../../src/lists";
+import type { WeekTerm } from "../../src/weekly";
 import { effect, setQuery, signal, untrack } from "../../lean";
 import { ALERT_CHIP, AlertChip } from "../components/alerts";
 import { askRows, dataTable, type Col } from "../components/datatable";
-import { Facts, plural } from "../components/ui";
+import { Facts, plural, VERDICT_LABEL, VerdictChip } from "../components/ui";
 import { ago, fmt, kept, q, show, title } from "../lib/site";
 
 type View = Topic;
@@ -20,12 +21,19 @@ const TermLink = ({ t }: { t: string }) => <a class="t" href={`/term?t=${q(t)}`}
 export default async function weekPage() {
   title("This week");
   show(<h1>This week</h1>, <p class="loading">Loading…</p>);
-  const alertCols = (kindLabel: string, textLabel: string): Col<Alert>[] => [
+  const termCols: Col<WeekTerm>[] = [
+    { key: "day", label: "first called", type: "date", range: [ago(8), ago(0)], cell: (a) => <span class="mono nw">{a.day}</span> },
+    { key: "kind", label: "verdict", type: "cat", choice: (v) => VERDICT_LABEL[v] ?? v, cell: (a) => <VerdictChip v={a.kind} /> },
+    { key: "term", label: "term", type: "text", cell: (a) => <TermLink t={a.term} /> },
+    // a term that the latest scan did not check says which day its score is from
+    { key: "score", label: "score", type: "num", num: true, cell: (a) => <>{a.read !== w.to && <><span class="meta nw" style="margin-right:.3rem">{`as of ${a.read.slice(5)}`}</span>{" "}</>}{a.score}</> },
+    { key: "text", label: "why", type: "text", sort: false, cell: (a) => <span class="said">{a.text}</span> },
+  ];
+  const openingCols: Col<Alert>[] = [
     { key: "day", label: "day", type: "date", range: [ago(8), ago(0)], cell: (a) => <span class="mono nw">{a.day}</span> },
-    { key: "kind", label: kindLabel, type: "cat", choice: (v) => ALERT_CHIP[v as Alert["kind"]]?.[1] ?? v, cell: (a) => <AlertChip kind={a.kind} /> },
+    { key: "kind", label: "signal", type: "cat", choice: (v) => ALERT_CHIP[v as Alert["kind"]]?.[1] ?? v, cell: (a) => <AlertChip kind={a.kind} /> },
     { key: "term", label: "term", type: "text", cell: (a) => (a.term ? <TermLink t={a.term} /> : "") },
-    ...(kindLabel === "verdict" ? [{ key: "score", label: "score", type: "num", num: true, cell: (a: Alert) => <>{a.score ?? ""}</> } as Col<Alert>] : []),
-    { key: "text", label: textLabel, type: "text", sort: false, cell: (a) => <span class="said">{a.text}</span> },
+    { key: "text", label: "what happened", type: "text", sort: false, cell: (a) => <span class="said">{a.text}</span> },
   ];
   const heatCols: Col<Heat>[] = [
     { key: "term", label: "term", type: "text", cell: (h) => <TermLink t={h.term} /> },
@@ -40,7 +48,8 @@ export default async function weekPage() {
   const table = (v: View) => {
     const host = <div class="homeview"></div> as HTMLElement, load = askRows<never, WeekAnswer & { rows: never[] }>(`/api/week?topic=${v}`, (a) => { w = a ?? w; });
     const ready = v === "heating" ? dataTable<Heat>(host, { cls: "wkheat", cols: heatCols, order: "gain", dir: "desc", empty: "No term passes these filters.", load }).ready
-      : dataTable<Alert>(host, { cls: "wkday", cols: v === "terms" ? alertCols("verdict", "why") : alertCols("signal", "what happened"), order: "day", dir: "desc", empty: v === "terms" ? "No term passes these filters." : "No opening passes these filters.", load }).ready;
+      : v === "terms" ? dataTable<WeekTerm>(host, { cls: "wkday", cols: termCols, order: "day", dir: "desc", empty: "No term passes these filters.", load }).ready
+      : dataTable<Alert>(host, { cls: "wkday", cols: openingCols, order: "day", dir: "desc", empty: "No opening passes these filters.", load }).ready;
     return { host, ready };
   };
   const NONE: Record<View, string> = { terms: "No new term to build now or watch this week.", heating: "No leader gained users this week.", openings: "No opening this week." };

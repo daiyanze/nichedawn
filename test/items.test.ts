@@ -5,6 +5,7 @@ import { ITEMS_SCHEMA, upsertSql } from "../src/backfill";
 import { change, iconUrl, idIn, ItemError, itemPage, nameTerms, searchItems, words, type Db } from "../src/items";
 import { usersChart } from "../web/components/itemchart";
 import { zh } from "../web/shell/zh";
+import { recentSince } from "../src/namecounts";
 
 const id = (c: string) => c.repeat(32);
 
@@ -120,7 +121,7 @@ describe("one extension", () => {
     const d = seeded();
     for (const sql of upsertSql([[id("e"), "Claude Export Pro", 50, null, null, "productivity/tools", new Date().toISOString().slice(0, 10), "", "", "pub9", "", "2026-12-19"]])) d.run(sql);
     const k = (await itemPage(d, id("a")))!.keywords;
-    const aRecent = Date.now() - Date.parse("2026-10-01") < 90 * 864e5 ? 1 : 0; // a launched on 2026-10-01, e today
+    const aRecent = "2026-10-01" >= recentSince() ? 1 : 0; // a launched on 2026-10-01, e today
     expect(k.find((x) => x.term === "claude export")).toEqual({ term: "claude export", names: 2, recent: 1 + aRecent, checked: false });
     expect(k.find((x) => x.term === "export")!.names).toBe(4); // "100% claude_export" has the word too
   });

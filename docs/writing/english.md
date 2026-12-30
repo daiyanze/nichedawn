@@ -9,6 +9,13 @@ Follow this for every article in English: a blog post, a launch post, an article
 - Where a skill and Grant's prompt disagree, the prompt decides. The word lists in the skills are hints, not bans.
 - A blog post goes in `docs/blog/en/`, with its Chinese in `docs/blog/zh/` ([internals.md](../internals.md#pages-the-build-writes)). For a post that starts in English, the Chinese is written after the English is final, by [chinese.md](chinese.md).
 - The editorial report and the open questions go in the reply to Grant and the pull request, never in the post.
+- Do every step for real. Open each `SKILL.md` and his short posts (tweets) this time, not from memory, and hand over the audit with the article: each passage, what was wrong, what it became. Say which steps were not done.
+- A post built on data turns into a report easily. Grant sent back the first version of the 30 December 2026 post. Check for its faults before drafting and again in the audit:
+  - It opened on statistics. Open on one concrete case, such as what happened to a single extension (unnamed), and come back to it.
+  - Every section ran the same way: a question as the heading, a one-line answer, figures, a caveat. Let each section take up what the one before left open.
+  - Three or four figures in a paragraph. Keep one or two and leave the rest to a table or chart.
+  - It ended on a list of tips with bold openings. Put advice where the story leads to it.
+  - Nobody seemed to have written it. Say what we suspected, how we checked and what we think, as long as it really happened.
 
 ## Grant's prompt
 

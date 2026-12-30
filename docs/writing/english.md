@@ -4,7 +4,7 @@ Follow this for every article in English: a blog post, a launch post, an article
 
 ## In this repository
 
-- The skills are in [skills/](skills). They are not installed: read the `SKILL.md` of each when its step comes, and `elements-of-style.md` in step 3. For `persona-voice`, read [voice.md](voice.md) and the samples it names.
+- The skills are in [skills/](skills). They are not installed: read the `SKILL.md` of each when its step comes, and `elements-of-style.md` in step 3. For `persona-voice`, read [grant-voice](../../.claude/skills/grant-voice/SKILL.md) and the samples it names.
 - The skills suggest handing work to a subagent. Do the steps yourself unless Grant asks for that.
 - Where a skill and Grant's prompt disagree, the prompt decides. The word lists in the skills are hints, not bans.
 - A blog post goes in `docs/blog/en/`, with its Chinese in `docs/blog/zh/` ([internals.md](../internals.md#pages-the-build-writes)). For a post that starts in English, the Chinese is written after the English is final, by [chinese.md](chinese.md).

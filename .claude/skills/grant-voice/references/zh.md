@@ -1,6 +1,6 @@
 # Grant 的中文文风
 
-[chinese.md](chinese.md) 第一阶段用这份说明，代替没有找到的 `persona-voice`。英文文风见 [voice.md](voice.md)。
+[chinese.md](../../../../docs/writing/chinese.md) 第一阶段用这份说明，代替没有找到的 `persona-voice`。英文文风见 [en.md](en.md)。
 
 ## 样本
 

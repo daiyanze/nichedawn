@@ -4,7 +4,7 @@
 
 ## 在这个仓库里
 
-- skill 放在 [skills/](skills)，没有安装。轮到哪一步，就读哪个的 `SKILL.md`，以及它为这一步指定的参考文件。`persona-voice` 用 [voice-zh.md](voice-zh.md) 和里面列的样本代替。
+- skill 放在 [skills/](skills)，没有安装。轮到哪一步，就读哪个的 `SKILL.md`，以及它为这一步指定的参考文件。`persona-voice` 用 [grant-voice](../../.claude/skills/grant-voice/SKILL.md) 和里面列的样本代替。
 - skill 和 Grant 的提示词不一致时，以提示词为准；和他的文风不一致时，以文风为准。`human-writing` 的“绝对不能出现”和检查脚本只当线索，不当禁令。
 - `lieflat-less-ai-tone` 不在仓库里：它的许可（CC BY-NC 4.0）不允许商业使用，要另外购买授权。第四阶段改为自己审：通读定稿，对照 `humanizer-zh` 的 31 条，再运行 `python3 docs/writing/skills/human-writing/scripts/check_prose.py <稿件>` 找线索。报告仍按提示词要求的四项写，改完用同样的办法复测一遍。
 - `write-like-human` 只用在技术说明和工程文档上。`human-writing` 不适用于这类文字。

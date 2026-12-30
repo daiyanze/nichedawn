@@ -1,6 +1,6 @@
 # Grant's voice in English
 
-For step 1 of [english.md](english.md), in place of the `persona-voice` skill. For Chinese, see [voice-zh.md](voice-zh.md).
+For step 1 of [english.md](../../../../docs/writing/english.md), in place of the `persona-voice` skill. For Chinese, see [zh.md](zh.md).
 
 ## Samples
 

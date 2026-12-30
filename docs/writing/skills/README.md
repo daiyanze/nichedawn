@@ -12,6 +12,6 @@ Copies of other people's skills for articles in [English](../english.md) and [Ch
 | `write-like-human` | [Nicander93/write-like-human](https://github.com/Nicander93/write-like-human) | 1fdbafb | MIT |
 | `writing-clearly-and-concisely` | [obra/the-elements-of-style](https://github.com/obra/the-elements-of-style) | 05fc4f0 | Public domain, as its package says |
 
-`persona-voice` is not here: no published skill of that name was found (December 2026). [voice.md](../voice.md) and [voice-zh.md](../voice-zh.md) do its part.
+`persona-voice` is not here: no published skill of that name was found (December 2026). [grant-voice](../../../.claude/skills/grant-voice/SKILL.md), written for this repository, does its part.
 
 `lieflat-less-ai-tone` is not here either: [its license](https://github.com/larashero3-dotcom/lieflat-less-ai-tone) is CC BY-NC 4.0, and commercial use needs a paid one. Don't copy its files or its text into this repository without that. [chinese.md](../chinese.md) says what takes its place.

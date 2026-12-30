@@ -8,7 +8,7 @@
 import { change } from "../web/components/termchart";
 import {
   apply, applyBase, called, daysLeft, fromQuery, inBrush, markMoves, mostSimilar, noFilters, pageOf, SORTS, sortTerms, STATUSES,
-  type Status, type Term, type TermSort,
+  scoresTo, type Status, type Term, type TermHistory, type TermSort,
 } from "../web/lib/model";
 import { matching, worthFollowing, type Suggestion } from "../web/lib/suggest";
 import { LIST } from "./config";
@@ -27,7 +27,7 @@ export const SHOWN = {
   typed: 8, cards: 12, spark: 14,
 };
 
-export type Row = Term & { trend: number[] };
+export type Row = Term & { trend: number[]; scores: number[] };
 export type View = "table" | "map" | "lanes" | "themes" | "similar" | "compare";
 export const VIEWS: View[] = ["table", "map", "lanes", "themes", "similar", "compare"];
 
@@ -52,11 +52,11 @@ export interface TermsAnswer {
   picked?: TermIndex;
 }
 
-const of = (idx: TermIndex, term: string) => (Object.hasOwn(idx, term) ? idx[term] : undefined);
-/** The users trend of each term beside its row. */
-export const withTrend = (terms: Term[], idx: TermIndex): Row[] => terms.map((t) => {
+const of = <V>(idx: Record<string, V>, term: string): V | undefined => (Object.hasOwn(idx, term) ? idx[term] : undefined);
+/** The users trend and the score's beside each term's row. `dayOf`: the scan the row is from, where the score's trend ends. */
+export const withTrend = <T extends Term>(terms: T[], idx: TermIndex, hist: TermHistory, dayOf: (t: T) => string | undefined): (T & Row)[] => terms.map((t) => {
   const byDay = of(idx, t.term) ?? {}, { users, du, first } = change(byDay);
-  return { ...t, users, du, first, trend: Object.keys(byDay).sort().map((d) => byDay[d][1]) };
+  return { ...t, users, du, first, trend: Object.keys(byDay).sort().map((d) => byDay[d][1]), scores: scoresTo(of(hist, t.term), dayOf(t)).map((s) => s.score) };
 });
 
 function sortOf(p: URLSearchParams, first: TermSort): TermSort {
@@ -68,9 +68,9 @@ function pageIn<T>(rows: T[], p: URLSearchParams) {
   return { rows: rows.slice(at.from, at.to), page: at.page };
 }
 
-/** /api/terms: one view of a list. `before` is the scan before it, to say what changed. */
-export function termsPage(p: URLSearchParams, list: Term[], before: Term[] | null, idx: TermIndex): TermsAnswer {
-  const all = withTrend(markMoves(list, before), idx), f = fromQuery(p), view = VIEWS.find((v) => v === p.get("view")) ?? "table";
+/** /api/terms: one view of a list. `before` is the scan before it, to say what changed; `day` the scan it is from, none for every term's latest. */
+export function termsPage(p: URLSearchParams, list: Term[], before: Term[] | null, idx: TermIndex, hist: TermHistory, day?: string): TermsAnswer {
+  const all = withTrend(markMoves(list, before), idx, hist, (t) => t.seen ?? day), f = fromQuery(p), view = VIEWS.find((v) => v === p.get("view")) ?? "table";
   const rows = sortTerms(apply(all, f), { key: "score", dir: -1 }), others = applyBase(all, { ...f, status: [...STATUSES] }).filter((t) => inBrush(t, f.brush));
   const out: TermsAnswer = {
     view, total: all.length, match: rows.length, rows: [], page: 0,
@@ -125,13 +125,13 @@ const termOn = (term: string, key: string) => {
  * scan's terms with the usual filters, a marked one also when its status is filtered out. Neither: only how many there are.
  * `scans`: the last days, the newest first.
  */
-export function marksPage(p: URLSearchParams, scans: { day: string; terms: Term[] }[], latest: string, idx: TermIndex): MarksAnswer {
+export function marksPage(p: URLSearchParams, scans: { day: string; terms: Term[] }[], latest: string, idx: TermIndex, hist: TermHistory): MarksAnswer {
   const host = p.get("host") ?? "", mine = (t: Term) => !host || termOn(t.term, host), seen = new Set<string>(), marked: (Term & { on: string })[] = [];
   for (const { day, terms } of scans) for (const t of terms) if (called(t) && !seen.has(t.term)) { seen.add(t.term); if (mine(t)) marked.push({ ...t, on: day }); }
   const last = scans.find((s) => s.day === latest)?.terms ?? [], shown = new Set(apply(last, noFilters())), terms = last.filter((t) => (called(t) || shown.has(t)) && mine(t));
   const list = p.get("list"), counts = { marked: marked.length, terms: terms.length };
   if (list !== "marked" && list !== "terms") return { ...counts, rows: [], page: 0 };
-  const rows: MarkRow[] = withTrend(list === "marked" ? marked : terms, idx);
+  const rows: MarkRow[] = withTrend<Term & { on?: string }>(list === "marked" ? marked : terms, idx, hist, (t) => t.on ?? latest);
   return { ...counts, ...pageIn(sortTerms(rows, sortOf(p, { key: list === "marked" ? "verdict" : "score", dir: -1 })), p) };
 }
 

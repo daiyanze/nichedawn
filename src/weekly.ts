@@ -4,6 +4,7 @@
  */
 import { dayAlerts, type Alert } from "./alerts";
 import type { DayData, TermIndex, VerdictKind } from "./types";
+import { scoresTo, type TermHistory } from "../web/lib/model";
 
 /** What the latest scan that judged a term says of it. A day's own file leaves most SKIPs out, so this comes from the full lists (latestRows in web/lib/model.ts). */
 export interface Now { term: string; verdict: string; score: number; reasons: string; seen?: string }
@@ -17,6 +18,8 @@ export interface WeekTerm extends Omit<Alert, "kind" | "id"> {
   score: number;
   /** the day of the scan that the call, score and reasons are from: `to`, unless the term has not been checked since */
   read: string;
+  /** its score at each scan that judged it, oldest first, the last one `score` */
+  scores: number[];
 }
 
 export interface Weekly {
@@ -33,8 +36,8 @@ export interface Weekly {
   openings: Alert[];
 }
 
-/** `days` sorted oldest first; the window is the 7 calendar days ending on the last one. `now` has every term once. */
-export function weekly(days: DayData[], idx: TermIndex, now: Now[]): Weekly | null {
+/** `days` sorted oldest first; the window is the 7 calendar days ending on the last one. `now` has every term once, `hist` its scores day by day. */
+export function weekly(days: DayData[], idx: TermIndex, now: Now[], hist: TermHistory = {}): Weekly | null {
   const last = days[days.length - 1];
   if (!last) return null;
   const from = new Date(Date.parse(last.day) - 6 * 864e5).toISOString().slice(0, 10);
@@ -51,7 +54,7 @@ export function weekly(days: DayData[], idx: TermIndex, now: Now[]): Weekly | nu
   const called = new Map<string, string>();
   for (const a of alerts) if ((a.kind === "GO" || a.kind === "WATCH") && !called.has(a.term)) called.set(a.term, a.day);
   const terms = now.filter((t) => called.has(t.term)).map((t): WeekTerm => (
-    { day: called.get(t.term)!, kind: t.verdict as VerdictKind, term: t.term, score: t.score, text: t.reasons, read: t.seen ?? last.day }));
+    { day: called.get(t.term)!, kind: t.verdict as VerdictKind, term: t.term, score: t.score, text: t.reasons, read: t.seen ?? last.day, scores: scoresTo(hist[t.term], t.seen ?? last.day).map((s) => s.score) }));
   const ORDER: Record<VerdictKind, number> = { GO: 0, WATCH: 1, SKIP: 2 };
   const heating: Weekly["heating"] = [];
   for (const [term, byDay] of Object.entries(idx)) {

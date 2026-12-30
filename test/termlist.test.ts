@@ -4,7 +4,7 @@ import { LIMITS, LIST } from "../src/config";
 import { handed, marksPage, offers, SHOWN, termsPage, type MarksAnswer, type TermsAnswer } from "../src/termlist";
 import type { AdminLimits, Caps, DayOver } from "../src/me";
 import type { TermIndex } from "../src/types";
-import { termsFromCsv, type TermAnswer } from "../web/lib/model";
+import { termsFromCsv, type TermAnswer, type TermHistory } from "../web/lib/model";
 import { site } from "./help/site";
 
 const N = 300, DAY = "2026-12-22", OLD = "2026-12-21", name = (i: number) => `word${String(i).padStart(3, "0")}${i % 3 ? "" : " chatgpt"}`;
@@ -12,7 +12,8 @@ const row = (i: number, verdict = i === 7 ? "GO" : i === 8 ? "WATCH" : "SKIP", s
 const CSV = (rows: string[]) => `verdict,score,term,reasons,wave_days,newest_days,entrants,leader,leader_pace,best_follower_pace,max_users_relevant,n_10k_plus,status,early,s_early,s_growth,s_followers,tags\n${rows.join("\n")}\n`;
 const NOW = CSV(Array.from({ length: N }, (_, i) => row(i))), WAS = CSV([row(1, "SKIP", "Heating"), row(2), row(7, "WATCH")]);
 const idx: TermIndex = Object.fromEntries(Array.from({ length: N }, (_, i) => [name(i), { ...(i < 5 && { [OLD]: [1, i, i, 0, "S", 1] as TermIndex[string][string] }), [DAY]: [2, i * 3, i * 2, 0, "S", 1] as TermIndex[string][string] }]));
-const list = termsFromCsv(NOW), before = termsFromCsv(WAS), ask = (q: string) => termsPage(new URLSearchParams(q), list, before, idx);
+const hist: TermHistory = { [name(1)]: { [OLD]: ["Heating", 10, 40], [DAY]: ["New", 1] } };
+const list = termsFromCsv(NOW), before = termsFromCsv(WAS), ask = (q: string) => termsPage(new URLSearchParams(q), list, before, idx, hist, DAY);
 
 test("the table: one page, in the order asked for, with the counts of the whole list", () => {
   const a = ask("page=1&sort=pace&dir=desc");
@@ -25,6 +26,9 @@ test("the table: one page, in the order asked for, with the counts of the whole 
   expect(ask("size=5000&sort=constructor").rows).toHaveLength(LIST.rows);
   const w = ask("q=word001").rows[0];
   expect([w.moved, w.users, w.du, w.first, w.trend]).toEqual(["Was Heating yesterday", 3, 2, OLD, [1, 3]]);
+  // the score's trend by one set of rules, up to the scan the row is from
+  expect([w.scores, ask("q=word002").rows[0].scores]).toEqual([[40, 1], []]);
+  expect(termsPage(new URLSearchParams("q=word001"), before, null, idx, hist, OLD).rows[0].scores).toEqual([10]);
 });
 
 test("no view names more than its share of the list", () => {
@@ -44,7 +48,7 @@ test("no view names more than its share of the list", () => {
 });
 
 test("Today: the newest call of each marked term, the latest scan's terms, and their number per platform", () => {
-  const scans = [{ day: DAY, terms: list }, { day: OLD, terms: before }], ask = (q: string) => marksPage(new URLSearchParams(q), scans, DAY, idx);
+  const scans = [{ day: DAY, terms: list }, { day: OLD, terms: before }], ask = (q: string) => marksPage(new URLSearchParams(q), scans, DAY, idx, hist);
   expect(ask("")).toEqual({ marked: 2, terms: 270, rows: [], page: 0 });
   expect(ask("list=marked").rows.map((t) => [t.term, t.verdict, t.on])).toEqual([[name(7), "GO", DAY], [name(8), "WATCH", DAY]]);
   expect(ask("list=terms&host=chatgpt")).toMatchObject({ marked: 0, terms: 90 });

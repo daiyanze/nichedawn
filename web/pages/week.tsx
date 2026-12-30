@@ -9,6 +9,7 @@ import type { WeekTerm } from "../../src/weekly";
 import { effect, setQuery, signal, untrack } from "../../lean";
 import { ALERT_CHIP, AlertChip } from "../components/alerts";
 import { askRows, dataTable, type Col } from "../components/datatable";
+import { ScoreSpark } from "../components/termtable";
 import { Facts, plural, VERDICT_LABEL, VerdictChip } from "../components/ui";
 import { ago, fmt, kept, q, show, title } from "../lib/site";
 
@@ -26,7 +27,7 @@ export default async function weekPage() {
     { key: "kind", label: "verdict", type: "cat", choice: (v) => VERDICT_LABEL[v] ?? v, cell: (a) => <VerdictChip v={a.kind} /> },
     { key: "term", label: "term", type: "text", cell: (a) => <TermLink t={a.term} /> },
     // a term that the latest scan did not check says which day its score is from
-    { key: "score", label: "score", type: "num", num: true, cell: (a) => <>{a.read !== w.to && <><span class="meta nw" style="margin-right:.3rem">{`as of ${a.read.slice(5)}`}</span>{" "}</>}{a.score}</> },
+    { key: "score", label: "score", type: "num", num: true, cell: (a) => <>{a.read !== w.to && <><span class="meta nw" style="margin-right:.3rem">{`as of ${a.read.slice(5)}`}</span>{" "}</>}<ScoreSpark scores={a.scores} score={a.score} /></> },
     { key: "text", label: "why", type: "text", sort: false, cell: (a) => <span class="said">{a.text}</span> },
   ];
   const openingCols: Col<Alert>[] = [

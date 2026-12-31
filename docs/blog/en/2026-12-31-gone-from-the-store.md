@@ -1,35 +1,37 @@
 ---
-title: A million people used this extension and then it was gone
-description: More than 150 extensions disappear from the Chrome Web Store every day. We went through 12 days of records to see who leaves, who comes back and what to do if it's you.
+title: An extension with a million users disappeared. What can its author still do?
+description: A Chrome extension with a million users has dropped out of the store. We read Google's rules and counted how many left and how many came back in 12 days.
 ---
 
-On 20 December we read the page of an extension that showed 1,000,000 users. It had been in the store for well over ten years and had been updated only a month before.
+On 20 December we read the page of an extension with 1,000,000 users. It had been in the Chrome Web Store for well over ten years and had last been updated in late November. By the 22nd it was gone from the store's list. When we opened its page again on the 31st it was empty and didn't even show a name.
 
-By the 22nd it had dropped off the store's list. When we opened its page again on the 31st there was nothing on it, not even the name.
+We searched once and found no explanation. An author pulling an extension and Google taking it down look exactly the same from outside.
 
-We don't know why it went and the store won't tell you. Maybe the author pulled it or maybe Google took it down. From the outside both look like the same blank page.
+Suppose Google did take it down. What can the author still do?
 
-If that can happen to something a million people use, how safe is everybody else?
+## There are probably a few weeks left
 
-## More than 150 go missing every day
+According to Google's [notes on the review process](https://developer.chrome.com/docs/webstore/review-process), it depends on how serious the problem is. For a minor one you get a warning and 7 to 30 days to fix it, and the extension stays up in the meantime. A serious one comes down immediately. Malware is the worst case and the developer isn't even told (if it really is malware, fair enough).
 
-Every day we read the store's full list and compare it with the one from the day before. In the 12 days from 20 to 31 December, extensions dropped off it 1,886 times. That's a bit over 150 a day.
+People who already have the extension can go on using it after that. Only if nothing has been fixed after several weeks does Chrome switch it off and tell them it broke the rules. They can switch it back on themselves, unless it was malware.
 
-In the same 12 days 12,614 new ones arrived. For every one that leaves another six or seven walk in, so if you only look at the total the store just keeps getting busier and nobody notices who left.
+So unless it's malware the author probably has a few weeks. Google says most takedowns aren't permanent. You fix the problem, submit the extension again and it comes back if it passes the review.
 
-To be fair, hardly anyone knew most of them. We had already read the pages of 1,588 of the ones that left and the one in the middle had 5 users. Only 79 had reached 1,000 and 19 had reached 10,000.
+What the author can't do in those weeks is tell anyone what happened. The store shows a developer how many people have the extension and never who they are. And where would those people go to look for the author? If there was never a contact address in the extension or anywhere else, all they have is the store page, and right now that page is empty. In that case, after more than ten years in the store, the author can't reach a single one of those million people.
 
-## The first days are the riskiest
+## How many came back
 
-You'd expect the ones with the fewest users to go first. But the number of users doesn't make that much difference. How long the extension has been around does.
+Every day we compare the store's full list with the one from the day before. From 20 to 31 December extensions dropped off it 1,886 times, a bit over 150 a day. But 12,614 new ones arrived in the same 12 days, so you'd never guess from the total that so many were on their way out.
 
-![How many of every 10,000 extensions disappeared in the nine days from 23 to 31 December, by time since launch: 113 for those under a week old, 11 for those over three years](../img/gone-by-age-en.png)
+By the 31st, 92 had come back, and 47 of those were only away for a day. The largest has 50,000 users. The count will probably go up, since the ones that left at the end of the month have hardly had time to return.
 
-Out of every 10,000 extensions less than a week old 113 were gone within nine days. Among those over three years old it was 11, about a tenth of that. Get through three years and you're an old hand.
+Some never really left. We picked 150 of the missing extensions at random and opened their pages, and 15 were still there looking perfectly fine. Most likely the author had switched them to [unlisted](https://developer.chrome.com/docs/webstore/cws-dashboard-distribution). The store doesn't list an extension like that but anyone with the link can still install it. We also opened all 79 of the missing ones that had 1,000 users or more, and three of them were like that. The largest has 600,000 users.
 
-Split by users the differences are much smaller:
+## A lot of users won't keep you safe
 
-| Users | Extensions | Gone per 10,000 |
+Most of the ones that disappeared were tiny. We had read the pages of 1,588 of them and the one in the middle had 5 users. But most of the store is tiny too, so the fair comparison is per 10,000 extensions of the same size.
+
+| Users | Extensions | Gone per 10,000 in nine days |
 | --- | ---: | ---: |
 | Under 10 | 195,787 | 37 |
 | 10–99 | 127,430 | 26 |
@@ -37,46 +39,30 @@ Split by users the differences are much smaller:
 | 1,000–9,999 | 20,809 | 26 |
 | 10,000 or more | 8,653 | 21 |
 
-Growing from a hundred users to ten thousand barely changes your odds. A big user count won't protect you, as our first extension found out.
+Extensions with fewer than 10 users do go more often. But once you have a hundred, growing to ten thousand doesn't lower the rate any further, so there's not much comfort in a big user count.
 
-If a whole year went the way those nine days did, about one extension in nine would disappear. That's just nine days multiplied up with Christmas in the middle of them, so don't hold us to it.
+How long an extension has been in the store matters more.
 
-## Some leave as a family
+![How many of every 10,000 extensions disappeared in the nine days from 23 to 31 December, by time since launch: 113 for those under a week old, 11 for those over three years](../img/gone-by-age-en.png)
 
-We sorted the missing ones by publisher and quite a few turned out to belong together.
+Extensions less than a week old disappeared at ten times the rate of those over three years old. Most of the drop comes early: for extensions between three months and a year old the figure is already down to 30 per 10,000. We don't know yet why the gap is that wide.
 
-The biggest group was 20 extensions from one publisher, all gone on 21 December. Most were little helpers for ChatGPT with an ingredient scanner and a virtual try-on mixed in. The largest had 1,000 users. That publisher now has nothing left in the store.
+(The chart and the table only cover 23 to 31 December because we hadn't yet read the pages of some that went earlier. Themes are included. Extensions that came back aren't.)
 
-There were 36 publishers that lost at least three extensions on the same day and 16 of them were left with none. Our guess is that something usually happened to the whole account. Who spends an afternoon deleting twenty of their own extensions one by one? But it is a guess, and maybe some people had simply had enough.
+## One account can go all at once
 
-Others hardly feel it. One publisher of wallpapers for the new tab page lost 14 in a day and still has 111 in the store.
+On 21 December a single publisher lost 20 extensions, most of them small helpers for ChatGPT. That publisher has nothing left in the store. It isn't always the whole lot, though. One publisher of wallpapers lost 14 in a day and still has 111.
 
-So if you keep several extensions under one account, don't use one of them to find out how far the rules will bend. You could lose more than that one.
+There were 36 publishers that lost at least three on the same day, and 16 of them ended up with none. Who deletes everything they've made in one day? Our guess is that for many of them something happened to the whole account, though some authors may simply have had enough.
 
-## Missing doesn't always mean dead
+If it was the account, then one extension that breaks the rules can take the others down with it. That's worth remembering before you use one of yours to see how much you can get away with.
 
-We picked 150 of the missing extensions at random and opened their pages. For 15 of them the page was still there as if nothing had happened.
+## What you can do now
 
-The author has most likely switched those to "unlisted". Google [describes it](https://developer.chrome.com/docs/webstore/cws-dashboard-distribution) as an option where the store doesn't list the extension but anyone with the link can still install it. We also opened the pages of all 79 with 1,000 users or more and found three like that, the largest with 600,000 users. It's like taking down the sign over your shop and only serving the regulars.
+While your extension is still up, put a website or an email address inside it or somewhere else outside the store. Once the store page goes, the contact details on it go too.
 
-Others leave and come back. By the 31st 92 of them were on the list again and 47 of those had only been away for a day. The biggest had 50,000 users. That must have been a long day for the author.
+Then check which email address your developer account uses, because that's where the warnings are sent. If it's one you haven't opened in years, change it.
 
-## And if it's yours?
+And if yours has already been taken down, go through [the list we wrote earlier](./2026-12-25-before-you-submit.md) before you submit it again.
 
-We looked it up in Google's [notes on the review process](https://developer.chrome.com/docs/webstore/review-process). Extensions get checked again from time to time after they're published, and a report from a user can set off a check too.
-
-For something minor Google sends a warning first and usually gives you 7 to 30 days to fix it. The extension stays up in the meantime. Something more serious gets taken down right away and for the worst cases, such as malware, the developer isn't even told. So please read the mail that goes to your developer account and don't leave it to an address you last opened years ago. Imagine losing the whole thing because the warning sat in your spam folder.
-
-People who already have the extension aren't told straight away. If nothing is fixed for several weeks Chrome switches it off and tells them it broke the rules, though they can switch it back on. With malware there's no such choice and it stays off.
-
-Most takedowns aren't final, luckily. You fix the problem and submit it again and if it passes the review it's back. Before you do, it's worth going through [the list we wrote earlier](./2026-12-25-before-you-submit.md).
-
-We'd also give your users some way to find you outside the store while the extension is still up. A website or an email address will do. On the day the store page goes, the contact details on it go too. Somewhere among those million people there's probably someone searching for what happened right now.
-
-## Where these numbers come from
-
-We compare the store's public sitemap from one day to the next and count whatever is no longer in it. That puts takedowns, authors who left by themselves and unlisted extensions all in one pile and the list can't tell them apart.
-
-The chart and the table only cover 23 to 31 December because we hadn't yet read the pages of some that went earlier. They leave out the ones that came back. Themes are included.
-
-We'll keep an eye on that first extension. If it ever comes back we'll add a line here.
+We'll keep checking on that first extension and add a line here if it comes back.

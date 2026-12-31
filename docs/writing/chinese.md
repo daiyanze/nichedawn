@@ -4,9 +4,15 @@
 
 ## 在这个仓库里
 
+- **2026 年 12 月 31 日起按下面五步写。** Grant 看了当天那篇说“AI太浓了”，指定用三个 skill，最后用仓库的 skill 追加写作风格。和后面那份提示词里的 skill 分工不同时，以这五步为准；提示词里其他要求照旧。每一步存一份稿子，后一步在前一步的稿子上改，改了哪几处、为什么都记下来。
+  1. **找角度：[nuwa-skill](skills/nuwa-skill/SKILL.md)。** 用它提炼出来的 [thinking.md](../../.claude/skills/grant-voice/references/thinking.md)，先回答文末那三句话再动笔。他有了新的短文就按 nuwa 的提炼方法补进去。平时不用从头再蒸馏一遍。
+  2. **起草：[shuorenhua](skills/shuorenhua/SKILL.md) 的“起草”。** 只用查到的事实，写平实的一稿，先不加口吻。一篇只讲一个问题，跟它无关的数据再有意思也不放。
+  3. **润色：[humanizer-zh](skills/humanizer-zh/SKILL.md)。** 31 条逐条对照，只改真有问题的。
+  4. **审稿：shuorenhua 的“哪些地方值得动”和“先保住原意和口气”，** 加上它的 [references](skills/shuorenhua/references)。重点看有没有把猜的写成事实、漏掉条件、同一条限制说几遍。
+  5. **追加风格：[grant-voice](../../.claude/skills/grant-voice/SKILL.md)。** 到这一步才加他的口吻，加完跑 `count.py`，再对照事实查一遍。
 - skill 放在 [skills/](skills)，没有安装。轮到哪一步，就读哪个的 `SKILL.md`，以及它为这一步指定的参考文件。`persona-voice` 用 [grant-voice](../../.claude/skills/grant-voice/SKILL.md) 和里面列的样本代替。
 - skill 和 Grant 的提示词不一致时，以提示词为准；和他的文风不一致时，以文风为准。`human-writing` 的“绝对不能出现”和检查脚本只当线索，不当禁令。
-- `lieflat-less-ai-tone` 不在仓库里：它的许可（CC BY-NC 4.0）不允许商业使用，要另外购买授权。第四阶段改为自己审：通读定稿，对照 `humanizer-zh` 的 31 条，再运行 `python3 docs/writing/skills/human-writing/scripts/check_prose.py <稿件>` 找线索。报告仍按提示词要求的四项写，改完用同样的办法复测一遍。
+- `lieflat-less-ai-tone` 不在仓库里：它的许可（CC BY-NC 4.0）不允许商业使用，要另外购买授权。第四阶段按上面第 4 步自己审，再运行 `python3 docs/writing/skills/human-writing/scripts/check_prose.py <稿件>` 找线索。报告仍按提示词要求的四项写，改完用同样的办法复测一遍。
 - `write-like-human` 只用在技术说明和工程文档上。`human-writing` 不适用于这类文字。
 - 不派子任务，除非 Grant 要求。
 - 博客文章放在 `docs/blog/zh/`，英文放在 `docs/blog/en/`，文件同名（[internals.md](../internals.md#pages-the-build-writes)）。先写中文的，五个阶段都走。由英文定稿改写成中文的，事实以英文为准，写完走第三到第五阶段。
@@ -17,6 +23,7 @@
   - 每节都是“小标题提问，一句话作答，堆数字，补一句限制”。各节的走法要不同，后一节接着前一节留下的问题写。
   - 一段里放三四个数字。一段留一两个，其余放进表或图。
   - 结尾是加粗开头的建议清单。建议写进正文，跟着引出它的那件事走。
+  - 像逛一圈：每节换一个新数据，讲完抖一句机灵再收尾。12 月 31 日那篇第一稿就是这样。全文追着一个问题写，俏皮话长在事情里，不放在节尾。
   - 看不出作者是谁。写出我们查的时候怀疑过什么、怎么核对、怎么看；只写真的做过的。
 
 ## Grant 的提示词

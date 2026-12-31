@@ -5,6 +5,7 @@ Follow this for every article in English: a blog post, a launch post, an article
 ## In this repository
 
 - The skills are in [skills/](skills). They are not installed: read the `SKILL.md` of each when its step comes, and `elements-of-style.md` in step 3. For `persona-voice`, read [grant-voice](../../.claude/skills/grant-voice/SKILL.md) and the samples it names.
+- From 31 December 2026, at Grant's request, three skills come in around the steps below. Before drafting, find the angle with [thinking.md](../../.claude/skills/grant-voice/references/thinking.md), distilled from his short posts by the method of [nuwa-skill](skills/nuwa-skill/SKILL.md), and answer its three questions. In step 4, audit with [shuorenhua](skills/shuorenhua/SKILL.md) as well, which works on English too. Add his voice last, with grant-voice. `humanizer-zh` is for the Chinese only.
 - The skills suggest handing work to a subagent. Do the steps yourself unless Grant asks for that.
 - Where a skill and Grant's prompt disagree, the prompt decides. The word lists in the skills are hints, not bans.
 - A blog post goes in `docs/blog/en/`, with its Chinese in `docs/blog/zh/` ([internals.md](../internals.md#pages-the-build-writes)). For a post that starts in English, the Chinese is written after the English is final, by [chinese.md](chinese.md).
@@ -15,6 +16,7 @@ Follow this for every article in English: a blog post, a launch post, an article
   - Every section ran the same way: a question as the heading, a one-line answer, figures, a caveat. Let each section take up what the one before left open.
   - Three or four figures in a paragraph. Keep one or two and leave the rest to a table or chart.
   - It ended on a list of tips with bold openings. Put advice where the story leads to it.
+  - It toured the data, a new finding per section, each closed with a quip. The first version of the 31 December post did. Follow one question all the way through and let a joke sit inside the story, not at the end of a section.
   - Nobody seemed to have written it. Say what we suspected, how we checked and what we think, as long as it really happened.
 
 ## Grant's prompt

@@ -1,6 +1,6 @@
 # Grant 怎么想事情
 
-用 [nuwa-skill](../../../../docs/writing/skills/nuwa-skill/SKILL.md) 的办法从他公开的短文里提炼的，2026 年 12 月 31 日，快速档：读了 [grant-dai.com/zh/tweets](https://grant-dai.com/zh/tweets) 上的 53 篇。文风（怎么说）在 [zh.md](zh.md)，这里只管怎么想：碰到一件事他先看哪儿，拿什么下判断。动笔前用它找角度，不要把下面的话搬进文章。
+用 [nuwa-skill](../../../../docs/writing/skills/nuwa-skill/SKILL.md) 的办法从他公开的短文里提炼的，2026 年 12 月 31 日，快速档：读了 [grant-dai.com/zh/tweets](https://grant-dai.com/zh/tweets) 上的 53 篇；2027 年 1 月 1 日又读了 6 篇，补了第 7 条。文风（怎么说）在 [zh.md](zh.md)，这里只管怎么想：碰到一件事他先看哪儿，拿什么下判断。动笔前用它找角度，不要把下面的话搬进文章。
 
 ## 他会做的事
 
@@ -10,6 +10,7 @@
 4. **按时间和钱算账。** 以前搭一个 nas 一周都不一定行，现在随手问问就行。[自己搭服务](https://grant-dai.com/zh/tweets/81-agents-made-self-hosting-fun-again)
 5. **自己碰到的问题给出具体的做法和先后。** 每个里程碑做完再让人测，要人决定的放到最后，不要挡住能做的。[我成了瓶颈](https://grant-dai.com/zh/tweets/94-i-became-the-project-bottleneck)
 6. **看错了就直说看错了。** 不找补。[IPO 猜错了](https://grant-dai.com/zh/tweets/60-my-anthropic-ipo-call-was-wrong)
+7. **给新做法找一个旧的来比。** 讲 agent 分工，从 1971 年的首席程序员团队讲起，再讲当年反对它的那本书，最后回到现在。[首席程序员团队](https://grant-dai.com/zh/tweets/125-chief-programmer-team-meets-agents)
 
 ## 他拿什么下判断
 

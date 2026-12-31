@@ -25,11 +25,11 @@ Every day we compare the store's full list with the one from the day before. Fro
 
 By the 31st, 92 had come back, and 47 of those were only away for a day. The largest has 50,000 users. The count will probably go up, since the ones that left at the end of the month have hardly had time to return.
 
-Some never really left. We picked 150 of the missing extensions at random and opened their pages, and 15 were still there looking perfectly fine. Most likely the author had switched them to [unlisted](https://developer.chrome.com/docs/webstore/cws-dashboard-distribution). The store doesn't list an extension like that but anyone with the link can still install it. We also opened all 79 of the missing ones that had 1,000 users or more, and three of them were like that. The largest has 600,000 users.
+Some never really left. We picked 150 of the missing extensions at random and opened their pages, and 15 were still there. Most likely the author had switched them to [unlisted](https://developer.chrome.com/docs/webstore/cws-dashboard-distribution). The store doesn't list an extension like that but anyone with the link can still install it. We also opened all 79 of the missing ones that had 1,000 users or more, and three of them were like that. The largest has 600,000 users.
 
 ## A lot of users won't keep you safe
 
-Most of the ones that disappeared were tiny. We had read the pages of 1,588 of them and the one in the middle had 5 users. But most of the store is tiny too, so the fair comparison is per 10,000 extensions of the same size.
+Most of the ones that disappeared were tiny. We had read the pages of 1,588 of them and the one in the middle had 5 users. Most of the store is tiny too, so the fair comparison is per 10,000 extensions of the same size.
 
 | Users | Extensions | Gone per 10,000 in nine days |
 | --- | ---: | ---: |
